@@ -113,7 +113,7 @@ function warning(text = "") {
   if (text) $("setupError").scrollIntoView({ block: "nearest" });
 }
 function displayModel(provider, id) {
-  $("activeModel").textContent =
+  $("activeModel").title = $("activeModel").textContent =
     tr(names[provider]) + " · " + (id || tr("Automatic model"));
   $("identity").hidden = !$("settings").hidden;
 }
@@ -625,6 +625,7 @@ function closeSettings() {
   $("command").hidden = false;
   $("identity").hidden = !prefs?.onboarded;
   $("key").value = "";
+  resizeBar();
   input.focus();
 }
 async function openSettings(saved, reconnect = false) {
@@ -652,7 +653,7 @@ async function openSettings(saved, reconnect = false) {
   $("slow").checked = prefs.slow;
   $("autoListen").checked = prefs.autoListen;
   tabs("Connection");
-  sky.send("resize", document.querySelector("main").offsetHeight + 32);
+  resizeBar();
   await loadProvider(false, first || reconnect);
 }
 $("back").onclick = closeSettings;

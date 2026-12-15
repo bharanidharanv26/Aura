@@ -42,8 +42,15 @@ footer,
   align-items: center;
   gap: 6px;
 }
+main:has(#settings[hidden]) {
+  margin: 6px 8px 10px;
+  border-radius: 19px;
+  box-shadow:
+    0 2px 8px #111f3924,
+    0 1px 2px #142f451c;
+}
 #command {
-  padding: 9px 10px 9px 14px;
+  padding: 5px 6px 5px 10px;
   -webkit-app-region: drag;
 }
 img {
@@ -72,11 +79,20 @@ input:focus,
 textarea:focus {
   border-color: var(--blue);
 }
+#command img {
+  margin: 0 3px 0 0;
+}
+#entry {
+  flex: 1;
+  min-width: 0;
+}
 #prompt {
+  display: block;
   border: none;
   padding: 0;
-  font-size: 15px;
-  flex: 1;
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
 }
 ::placeholder {
   color: var(--muted);
@@ -97,9 +113,10 @@ summary:hover {
 }
 #command button {
   border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  padding: 7px;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
   display: grid;
   place-items: center;
 }
@@ -121,8 +138,8 @@ svg {
     0 2px 4px #144abe24;
 }
 #command #go {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
 }
 #go:hover,
 .primary:hover {
@@ -175,7 +192,7 @@ i:last-child {
 #response {
   align-items: flex-start;
   justify-content: space-between;
-  padding: 10px 0 12px 5px;
+  padding: 6px 0 8px;
 }
 #answer {
   user-select: text;
@@ -275,10 +292,10 @@ footer {
 #identity {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin: -2px 22px 11px;
+  gap: 5px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 14px;
 }
 #activeModel {
   white-space: nowrap;
@@ -296,8 +313,12 @@ footer {
   background: #16b77d;
 }
 #state {
+  flex: none;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--blue);
 }
 #settings {

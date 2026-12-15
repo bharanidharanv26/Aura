@@ -123,7 +123,7 @@ const korean = {
   "Install grim to capture your display.":
     "화면을 캡처하려면 grim을 설치하세요.",
   "Drag to move Opensky": "드래그하여 Opensky 이동",
-  "Ask Opensky to do something…": "Opensky에 무엇을 할지 알려주세요…",
+  "Ask Opensky…": "Opensky에 요청하세요…",
   Command: "명령",
   Settings: "설정",
   Stop: "중지",

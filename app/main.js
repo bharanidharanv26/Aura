@@ -49,6 +49,7 @@ const {
 } = require("./providers");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone } = require("./permissions");
+const { compact, BarBounds } = require("./bar-bounds");
 const { Visibility, watchActiveWindow } = require("./visibility");
 const { Guard, needsReview } = require("./controls/guard");
 const { platformAccess } = require("./controls/platform");
@@ -268,14 +269,12 @@ ipcMain.handle("testScreen", async () => {
   }
   return false;
 });
+const layout = new BarBounds();
+let showingSettings = false;
 function position(height) {
-  const a = primary().workArea;
-  bar.setBounds({
-    x: Math.round(a.x + (a.width - 480) / 2),
-    y: a.y + 12,
-    width: 480,
-    height,
-  });
+  bar.setBounds(
+    layout.place(primary().workArea, null, height, showingSettings),
+  );
 }
 function show() {
   if (!bar || bar.isDestroyed()) return;
@@ -793,14 +792,21 @@ ipcMain.handle("save", (_, prefs) => {
   stop();
   return settings();
 });
-ipcMain.on("resize", (_, h) => {
-  if (bar.isDestroyed()) return;
-  const height = Math.max(82, Math.min(670, Math.ceil(h)));
+ipcMain.on("resize", (event, height, settings) => {
+  if (
+    !bar ||
+    bar.isDestroyed() ||
+    event.sender !== bar.webContents ||
+    !Number.isFinite(height) ||
+    typeof settings !== "boolean"
+  )
+    return;
+  showingSettings = settings;
   const bounds = bar.getBounds();
   const area = screen.getDisplayMatching(bounds).workArea;
-  const y = Math.max(area.y, Math.min(bounds.y, area.y + area.height - height));
-  if (bounds.height !== height || bounds.y !== y)
-    bar.setBounds({ ...bounds, y, width: 480, height });
+  const next = layout.place(area, bounds, height, settings);
+  if (Object.keys(next).some((key) => next[key] !== bounds[key]))
+    bar.setBounds(next);
 });
 ipcMain.on("stop", () => stop());
 ipcMain.on("hide", () => {
@@ -1012,12 +1018,11 @@ else
     overlay = windowFor("overlay", { focusable: false, ...primary().bounds });
     overlay.setIgnoreMouseEvents(true);
     bar = windowFor("bar", {
-      width: 480,
-      height: 94,
+      ...compact,
       ...(mac ? { type: "panel" } : {}),
     });
     visibility = new Visibility(bar);
-    position(94);
+    position(compact.height);
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
         previous = driver.active();

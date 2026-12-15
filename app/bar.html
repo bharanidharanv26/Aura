@@ -14,17 +14,23 @@
       <form id="command">
         <img
           src="../assets/icon.svg"
-          width="32"
+          width="26"
           alt="Opensky"
           title="Drag to move Opensky"
         />
-        <input
-          id="prompt"
-          dir="auto"
-          placeholder="Ask Opensky to do something…"
-          autocomplete="off"
-          aria-label="Command"
-        />
+        <div id="entry">
+          <input
+            id="prompt"
+            dir="auto"
+            placeholder="Ask Opensky…"
+            autocomplete="off"
+            aria-label="Command"
+          />
+          <div id="identity" hidden>
+            <span id="dot"></span><span id="activeModel"></span
+            ><span id="state" role="status"></span>
+          </div>
+        </div>
         <button type="button" id="gear" title="Settings" aria-label="Settings">
           <svg viewBox="0 0 24 24">
             <path d="M4 7h7m4 0h5M4 17h3m4 0h9" />
@@ -57,10 +63,6 @@
         <div role="status" id="answer" dir="auto"></div>
         <button id="dismiss" title="Dismiss">×</button>
       </section>
-      <div id="identity" hidden>
-        <span id="dot"></span><span id="activeModel"></span
-        ><span id="state"></span>
-      </div>
       <form id="settings" hidden>
         <header>
           <img src="../assets/icon.svg" width="36" alt="" />
