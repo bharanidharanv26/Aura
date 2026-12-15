@@ -96,6 +96,29 @@ test("every localized shortcut is exact in automatic and explicit language modes
   assert.equal(local("label مرحبا ١٢٣", "ar").text, "مرحبا ١٢٣");
 });
 
+test("Chinese commands accept either script without changing examples or matching fragments", () => {
+  for (const language of ["zh", "zh-Hans", "zh-Hant"]) {
+    for (const row of [phrases.zh, phrases["zh-Hant"]]) {
+      for (const command of ["up", "down", "calculator", "browser"]) {
+        for (const text of [row[command]].flat()) {
+          assert.deepEqual(
+            local(text + "。 ", language),
+            local(text, "auto"),
+            text,
+          );
+          assert.equal(local(text + "再点击", language), undefined);
+        }
+      }
+    }
+    assert.equal(local("向下碌", language), undefined);
+  }
+  assert.equal(local("向下滚动", "ja"), undefined);
+  assert.equal(local("向下捲動", "yue"), undefined);
+  const examples = (id) => languageCatalog().find((l) => l.id === id).examples;
+  assert.equal(examples("zh-Hans")[0], "向下滚动");
+  assert.equal(examples("zh-Hant")[0], "向下捲動");
+});
+
 test("Whisper receives the correct token and keeps original scripts", async () => {
   const signal = new AbortController().signal;
   for (const [id, code] of Object.entries({

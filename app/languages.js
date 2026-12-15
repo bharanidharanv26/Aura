@@ -65,6 +65,11 @@ function phraseId(id) {
   if (id === "zh-Hans") return "zh";
   if (id === "pt-PT") return "pt";
 }
+// Whisper uses zh for both scripts. Share only the exact shortcuts and
+// keep the selected script for examples, status text and model replies.
+function shortcutLanguage(id) {
+  return id === "zh-Hant" ? "zh" : phraseId(id);
+}
 function normalize(text) {
   return text
     .normalize("NFC")
@@ -87,7 +92,7 @@ for (const [code, row] of Object.entries(phrases)) {
       if (prior && prior.command !== command)
         throw Error("Conflicting shortcut: " + text);
       if (!prior) shortcuts.set(key, { command, languages: new Set() });
-      shortcuts.get(key).languages.add(code);
+      shortcuts.get(key).languages.add(shortcutLanguage(code));
     }
   }
 }
@@ -97,7 +102,7 @@ function quickCommand(text, language) {
   const id = languageCode(language);
   if (
     id !== "auto" &&
-    !hit.languages.has(phraseId(id)) &&
+    !hit.languages.has(shortcutLanguage(id)) &&
     !hit.languages.has("en")
   )
     return;
