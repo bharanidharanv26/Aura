@@ -78,11 +78,11 @@ class Guard {
     if (!bounds) return Promise.resolve([]);
     return this.access.run("snapshot").then((s) => controlMap(s, bounds));
   }
-  async point(text) {
-    const label = pointTarget(text);
-    if (!label) return false;
+  async point(text, language) {
+    const target = pointTarget(text, language);
+    if (!target) return false;
     const { signal } = this;
-    const item = findLabel(await this.map(), label);
+    const item = findLabel(await this.map(), target);
     if (
       !item ||
       signal.aborted ||
@@ -90,7 +90,12 @@ class Guard {
       signal.aborted
     )
       return false;
-    this.showLabel({ action: "label", text: label, x: item.x, y: item.y });
+    this.showLabel({
+      action: "label",
+      text: target.label,
+      x: item.x,
+      y: item.y,
+    });
     return true;
   }
   // Start a read only for a command, never for idle live video. Without

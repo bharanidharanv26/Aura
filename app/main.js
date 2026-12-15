@@ -728,7 +728,7 @@ function connect() {
     shortcuts,
     observe: (frame, share = true) =>
       guard.observe(frame, share && config.shareControls === true),
-    point: (text) => guard.point(text),
+    point: (text) => guard.point(text, config.language),
     act: (steps, localOnly) =>
       act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
     done: finish,
@@ -905,7 +905,8 @@ ipcMain.on("warm", () => {
 ipcMain.on("command", async (_, input) => {
   if (!input.trim()) return;
   const step = shortcuts.match(input, config.language);
-  if (!step && !configured() && !pointTarget(input)) {
+  const target = !step && pointTarget(input, config.language);
+  if (!step && !configured() && !target) {
     ui("setup", input);
     return;
   }
@@ -929,11 +930,11 @@ ipcMain.on("command", async (_, input) => {
         finish(result || tr("Done"));
       }
     } else {
-      if (pointTarget(input)) {
+      if (target) {
         arm();
         status(tr("Looking…"));
       }
-      if (await guard.point(input)) {
+      if (await guard.point(input, config.language)) {
         if (token === epoch) finish(tr("Marked"));
         return;
       }
