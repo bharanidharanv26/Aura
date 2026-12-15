@@ -92,6 +92,8 @@ I edited together several real Linux runs, shortened the waits and added a voice
 
 ## Quick start
 
+Opensky uses Korean for onboarding, settings, and the main controls when Korean is the operating system’s preferred language. Other locales use English. This does not change built-in command syntax or which languages a model understands.
+
 To try Opensky without an account or key, choose **Skip for now**, type `label Hello` and press Enter. A label should appear on your screen. [More offline commands ↓](#local-commands)
 
 For voice control or questions about your screen, open **Connection** during setup or in **Settings**.

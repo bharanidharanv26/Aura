@@ -20,6 +20,7 @@ const dir = fs.mkdtempSync(
   require("node:path").join(require("node:os").tmpdir(), "opensky-test-"),
 );
 app.setPath("userData", dir);
+app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
 process.env.OPENSKY_CUSTOM_API_KEY = "synthetic-gateway-key";
@@ -520,6 +521,24 @@ app
     );
     assert.equal(prompts, 1);
     console.log("Microphone permission request and revocation refresh passed");
+    await run(
+      'setUiLanguage("ko-KR"); applyLanguage(prefs); refreshVoice(); refreshPermissions()',
+    );
+    await check(
+      'document.documentElement.lang==="ko" && $("micPerm").textContent==="설정 ↗"',
+    );
+    assert.equal(await run('$("micRow").hidden'), false);
+    assert.equal(
+      await run('$("prompt").placeholder'),
+      "Opensky에 무엇을 할지 알려주세요…",
+    );
+    assert.equal(
+      await run(
+        '$("provider").querySelector("option[value=custom]").textContent',
+      ),
+      "OpenAI 호환 API",
+    );
+    console.log("Korean settings and microphone recovery passed");
     console.log("Synthetic capture, crop and recording passed");
     app.exit(process.exitCode || 0);
   })

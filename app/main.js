@@ -56,6 +56,9 @@ const {
   watchMovement,
   alignWindowsPointer,
 } = require("./input-guard");
+const { language, translate } = require("./i18n");
+let locale = "en";
+const tr = (text) => translate(locale, text);
 let visibility;
 const provider = () => config.provider || availableKey(config) || "chatgpt";
 let auth;
@@ -161,6 +164,7 @@ function settings() {
     packaged: app.isPackaged,
     automaticUpdates: !!config.automaticUpdates,
     provider: provider(),
+    locale,
     fallbackProvider: availableKey(config) || "gemini",
     defaults,
     models: modelSettings(config),
@@ -304,8 +308,8 @@ function stop(message = "") {
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
-    ? "Opensky · Sharing screen and microphone"
-    : "Opensky · Listening";
+    ? tr("Opensky · Sharing screen and microphone")
+    : tr("Opensky · Listening");
 }
 function finish(message) {
   visibility?.restore();
@@ -477,7 +481,7 @@ async function act(steps, localOnly = false) {
         },
       );
       await clipboard.write([new ClipboardItem({ "image/png": image })]);
-      result = "Screenshot copied";
+      result = localOnly ? tr("Screenshot copied") : "Screenshot copied";
       continue;
     }
     if (a === "record") {
@@ -606,7 +610,7 @@ function connect() {
   let settled;
   function prepare() {
     if (visibility.park()) {
-      tray.setToolTip(voice ? listeningTip() : "Opensky · Working");
+      tray.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
       settled = delay(55);
     }
   }
@@ -734,14 +738,14 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     ui("busy", true);
     status(
       provider() === "chatgpt" && !config.localVoice
-        ? "Connecting to ChatGPT…"
+        ? tr("Connecting to ChatGPT…")
         : liveModels[provider()]
-          ? "Connecting to Gemini Live…"
+          ? tr("Connecting to Gemini Live…")
           : provider() === "openrouter"
-            ? "Preparing OpenRouter…"
+            ? tr("Preparing OpenRouter…")
             : provider() === "minicpm"
-              ? "Loading MiniCPM Live…"
-              : "Checking local Whisper…",
+              ? tr("Loading MiniCPM Live…")
+              : tr("Checking local Whisper…"),
     );
     await client.voiceReady();
   }
@@ -752,7 +756,7 @@ ipcMain.handle("voice", async (_, automatic = false) => {
   ui("busy", false);
   tray.setToolTip(listeningTip());
   watchEscape();
-  status("Listening…");
+  status(tr("Listening…"));
   return { capture: !driver.hypr, rate: client.rate || 24000 };
 });
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
@@ -809,7 +813,7 @@ ipcMain.on("command", async (_, input) => {
       const result = await act([step], true);
       if (token === epoch) {
         shortcuts.completed(step);
-        finish(result || "Done");
+        finish(result || tr("Done"));
       }
     } else {
       const client = connect();
@@ -847,6 +851,7 @@ if (!app.requestSingleInstanceLock() || process.argv.includes("--stop"))
   app.quit();
 else
   app.whenReady().then(() => {
+    locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (fs.existsSync(configPath)) {
       try {
@@ -896,7 +901,7 @@ else
       ? "Ctrl + Space"
       : globalShortcut.register("Alt+Space", toggle)
         ? "Alt + Space"
-        : "Tray only";
+        : tr("Tray only");
     tray = new Tray(
       nativeImage
         .createFromPath(path.join(__dirname, "../assets/tray.png"))
@@ -905,11 +910,11 @@ else
     tray.setToolTip("Opensky");
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: "Show Opensky", click: show },
-        { label: "Stop", click: () => stop() },
-        { label: "Check for Updates…", click: () => updates.check() },
+        { label: tr("Show Opensky"), click: show },
+        { label: tr("Stop"), click: () => stop() },
+        { label: tr("Check for Updates…"), click: () => updates.check() },
         { type: "separator" },
-        { label: "Quit Opensky", click: () => app.quit() },
+        { label: tr("Quit Opensky"), click: () => app.quit() },
       ]),
     );
     tray.on("click", show);
