@@ -54,6 +54,7 @@ const { Visibility, watchActiveWindow } = require("./visibility");
 const { Guard, needsReview } = require("./controls/guard");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
+const { isWorkflow, workflow } = require("./workflows");
 const {
   approve,
   patchMatches,
@@ -726,6 +727,8 @@ function connect() {
       .join("\n"),
     cancel,
     shortcuts,
+    workflow: (text) =>
+      isWorkflow(text) ? runWorkflow(text, true) : undefined,
     observe: (frame, share = true) =>
       guard.observe(frame, share && config.shareControls === true),
     point: (text) => guard.point(text, config.language),
@@ -902,11 +905,22 @@ ipcMain.on("warm", () => {
     if (/Codex CLI/.test(e.message)) ui("reconnect");
   }
 });
+function runWorkflow(input, voice) {
+  shortcuts.reset();
+  return workflow(input, {
+    directory: app.getPath("userData"),
+    voice,
+    guard,
+    act,
+    arm,
+  }).catch((error) => error.message);
+}
 ipcMain.on("command", async (_, input) => {
   if (!input.trim()) return;
   const step = shortcuts.match(input, config.language);
   const target = !step && pointTarget(input, config.language);
-  if (!step && !configured() && !target) {
+  const saved = isWorkflow(input);
+  if (!saved && !step && !configured() && !target) {
     ui("setup", input);
     return;
   }
@@ -921,7 +935,13 @@ ipcMain.on("command", async (_, input) => {
     await release();
     if (token !== epoch) return;
 
-    if (step) {
+    if (saved) {
+      await delay(35);
+      if (token !== epoch) return;
+      const { signal } = guard;
+      const result = await runWorkflow(input, false);
+      if (token === epoch && !signal.aborted) finish(result);
+    } else if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
       const result = await act([step], true);

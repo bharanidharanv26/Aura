@@ -134,6 +134,12 @@ class LocalVision {
         text = await this.speech.transcript(audio, signal, pending);
         if (signal.aborted) return;
         if (!text) return this.done("Listening…");
+        const workflow = this.workflow?.(text);
+        if (workflow) {
+          const result = await workflow;
+          if (!signal.aborted) this.done(result);
+          return;
+        }
         const step = this.shortcuts.match(text, this.language);
         if (step) {
           const result = await this.act(validate([step]), true);

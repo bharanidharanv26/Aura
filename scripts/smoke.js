@@ -359,6 +359,15 @@ app
       times[18].toFixed(1),
       "ms",
     );
+    // Save and run through the real command bar before configuring a model.
+    await send('save workflow badge ["label Ready"]');
+    await check('$("answer").textContent==="Saved badge"');
+    await send("run workflow badge");
+    await check('$("answer").textContent==="Workflow complete"');
+    await waitForLabel("Ready");
+    await send("delete workflow badge");
+    await check('$("answer").textContent==="Deleted badge"');
+    console.log("Offline workflow save, replay and deletion passed");
     await send("What is this?");
     await check('!$("settings").hidden && $("prompt").value==="What is this?"');
     assert.equal(await run('$("pointerMode").value'), "controller");

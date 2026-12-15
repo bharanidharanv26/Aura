@@ -287,6 +287,12 @@ class Subscription {
       if (this.closed || g !== this.generation) return;
       this.voiceTurn = null;
       if (!text) return this.done("Listening…");
+      const workflow = this.workflow?.(text);
+      if (workflow) {
+        const result = await workflow;
+        if (!this.closed && g === this.generation) this.done(result);
+        return;
+      }
       const step = this.shortcuts.match(text, this.language);
       if (navigation(step)) {
         const result = await this.act(validate([step]), true);

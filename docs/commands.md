@@ -24,6 +24,32 @@ For all the English commands below, use [Opensky 0.7.0](../README.md#download) o
 
 Spoken English can include “Hey Opensky”, “Can you”, “Could you” and “please”. For example, try “Hey Opensky, can you open Chrome?” The greeting is optional. It won't turn the microphone on. For other languages, see the [exact local phrases](../app/phrases.json) or choose a [translated README](languages/README.md).
 
+## Save and replay a workflow
+
+In a source build, type each line separately in the bar. The first line saves the definition without running it. Bring the browser window you want to search to the front before running the second line.
+
+```text
+save workflow find-text ["find on page","type {{query}}"]
+run workflow find-text with ferry tickets
+list workflows
+delete workflow find-text
+```
+
+With local Whisper transcription you can also say “Run workflow find text with ferry tickets” or “List workflows”. Use the bar to save and delete workflows. Pick a name of up to 48 letters, numbers or hyphens, starting with a letter. Spaces become hyphens. Delete a workflow before reusing its name.
+
+The definition is a JSON array of local commands, up to the desktop action limit. For typing, use a named input like `type {{query}}`. Values stay literal, even if they sound like commands. Supply one value after `with` or pass a JSON object for multiple inputs.
+
+```text
+save workflow select-view ["wait for {{section}}","click {{section}}","expect {{heading}}"]
+run workflow select-view {"section":"Reports","heading":"Overview"}
+```
+
+- `wait` pauses for 400 ms. `wait for` looks for a uniquely named accessible control for about four seconds. `expect` checks once.
+- `click Reports` looks up the control again just before the click. These checks use the active window’s accessibility data. They cannot find arbitrary text in an image. If the app or desktop does not expose a matching control, replay pauses.
+- Replay uses the normal action reviews and screen checks. Press Escape or Stop to interrupt. A failed check skips the remaining steps. Completed steps stay in effect.
+
+Opensky stores names and step templates as plain text in `workflows.json` in its app data directory. Keep private text out of names and literal labels. The file excludes runtime inputs, audio and screen images. Recognized workflow commands run without a model turn. Other voice connections may already be sharing audio and video, so stop live sharing before entering private information.
+
 ## Open an app or a folder
 
 | Type | Result |
