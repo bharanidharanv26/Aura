@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
+const { setImmediate: tick } = require("node:timers/promises");
 const Live = require("../app/realtime");
 
 class Socket extends EventEmitter {
@@ -103,6 +104,51 @@ test("replacing a queued request keeps live audio and only the latest prompt, im
   ]);
   assert.equal(ws.sent[4].response.metadata.turn, "2");
   assert.deepEqual(errors, []);
+});
+
+test("a late capture failure cannot close a replacement voice turn", async () => {
+  const capture = Promise.withResolvers();
+  let frames = 0;
+  const { ws, errors } = setup({
+    frame: async () => (++frames === 2 ? capture.promise : "screen"),
+  });
+  ws.open();
+  const speech = (event) =>
+    ws.emit("message", JSON.stringify({ type: "input_audio_buffer." + event }));
+  speech("speech_started");
+  // Commit before the preview resolves, forcing a fresh capture.
+  speech("committed");
+  assert.equal(frames, 2);
+  speech("speech_started");
+  await tick();
+  speech("committed");
+  await tick();
+  capture.reject(Error("Screen capture timed out."));
+  await tick();
+  assert.deepEqual(errors, []);
+  assert.equal(ws.readyState, 1);
+  assert.deepEqual(
+    ws.sent
+      .filter((e) => e.type === "response.create")
+      .map((e) => e.response.metadata.turn),
+    ["2"],
+  );
+});
+
+test("a failed preview still closes the current voice turn", async () => {
+  const { ws, errors } = setup({
+    frame: async () => {
+      throw Error("No screen");
+    },
+  });
+  ws.open();
+  ws.emit(
+    "message",
+    JSON.stringify({ type: "input_audio_buffer.speech_started" }),
+  );
+  await tick();
+  assert.deepEqual(errors, ["No screen"]);
+  assert.equal(ws.readyState, 3);
 });
 
 test("error event without nested error payload fails cleanly", async () => {

@@ -65,7 +65,12 @@ class Live {
       }
       if (!event || typeof event !== "object")
         return this.fail("Invalid OpenAI Realtime message.");
-      this.receive(event).catch((e) => this.fail(e.message));
+      const work = this.receive(event);
+      // speech_started advances the generation synchronously in receive().
+      const g = this.generation;
+      work.catch((e) => {
+        if (g === this.generation) this.fail(e.message);
+      });
     });
     this.ws.on("error", (e) => this.fail(e.message));
     this.ws.on("close", () => this.fail("Disconnected. Try again."));
