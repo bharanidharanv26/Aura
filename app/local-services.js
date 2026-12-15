@@ -92,16 +92,40 @@ async function ready(name, request = fetch, signal) {
     );
   }
 }
-async function discover(provider, request = fetch) {
+// Only probe metadata when someone asks for a local recommendation. Listing
+// tags alone cannot tell us whether a model is installed and vision-capable.
+async function localSetup(request = fetch) {
+  const [ollama, studio, speech] = await Promise.all([
+    discover("ollama", request, false),
+    discover("studio", request, false),
+    whisperReady(request),
+  ]);
+  const preferred = ["qwen3-vl:2b-instruct", "qwen3-vl:4b-instruct"];
+  const tags = [
+    ...new Set([
+      ...preferred.filter((id) => ollama.models.includes(id)),
+      ...ollama.models,
+    ]),
+  ].slice(0, 4);
+  const checked = await Promise.allSettled(
+    tags.map((id) => verifyOllama(id, request)),
+  );
+  return {
+    speech,
+    ollama: tags.find((_, i) => checked[i].status === "fulfilled") || "",
+    studio: studio.models[0] || "",
+  };
+}
+function whisperReady(request) {
+  return ready("whisper", request).then(
+    () => true,
+    () => false,
+  );
+}
+async function discover(provider, request = fetch, checkSpeech = true) {
   if (!["ollama", "studio", "minicpm"].includes(provider))
     throw Error("Unknown local provider.");
-  const speech =
-    provider === "minicpm"
-      ? false
-      : ready("whisper", request).then(
-          () => true,
-          () => false,
-        );
+  const speech = provider !== "minicpm" && checkSpeech && whisperReady(request);
   const result = { models: [], error: "" };
   try {
     if (provider === "studio") result.models = [await studioModel(request)];
@@ -182,6 +206,7 @@ module.exports = {
   localModel,
   ready,
   discover,
+  localSetup,
   studioModel,
   verifyOllama,
   transcribe,

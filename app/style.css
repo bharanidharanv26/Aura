@@ -339,6 +339,7 @@ nav [aria-pressed="true"] {
   box-shadow: 0 1px 4px #121b351a;
 }
 #modelList,
+#guideProvider,
 #language,
 #pointerMode,
 #speed {
@@ -442,6 +443,7 @@ button:disabled {
   font-size: 13px;
 }
 #automaticUpdates,
+#localVoice,
 #autoListen {
   width: 17px;
   height: 17px;
@@ -456,4 +458,80 @@ footer {
 }
 footer button {
   padding: 9px 14px;
+}
+.providerHeading label {
+  margin: 0;
+}
+.providerHeading {
+  margin-bottom: 6px;
+}
+#chooseSetup,
+#guideBack,
+#guideDocs,
+#guideRefresh {
+  color: var(--blue);
+  font-size: 13px;
+  padding: 6px 0;
+}
+#guideBack {
+  margin-top: 10px;
+}
+#guideTitle {
+  font-size: 17px;
+  outline: none;
+  margin: 6px 0 12px;
+}
+#guideChoices button {
+  width: 100%;
+  position: relative;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 13px 28px 13px 14px;
+  border: 1px solid var(--line);
+  margin-bottom: 9px;
+  color: var(--ink);
+}
+#guideChoices button::after {
+  content: "›";
+  position: absolute;
+  right: 12px;
+  top: calc(50% - 13px);
+  color: var(--blue);
+  font-size: 21px;
+}
+#guideChoices button:hover,
+#guideChoices button:focus-visible {
+  border-color: var(--blue);
+  background: light-dark(#eff5ff, #202c42);
+}
+#guideChoices span {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: normal;
+  margin-top: 4px;
+}
+#guideSummary {
+  background: light-dark(#eaf3ff, #1d2b45);
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+#guideSummary strong {
+  color: var(--blue);
+}
+#guideSummary p {
+  margin-bottom: 0;
+  color: var(--ink);
+}
+#guideSpeed {
+  color: var(--ink);
+  font-weight: 500;
+}
+#useSetup {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
 }

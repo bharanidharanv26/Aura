@@ -139,6 +139,8 @@ function buttons() {
 }
 function tabs(name) {
   page = name;
+  $("guidePage").hidden = name !== "Guide";
+  $("settingsTabs").hidden = $("settingsActions").hidden = name === "Guide";
   for (const tab of ["Connection", "Permissions", "Options"]) {
     $(
       tab === "Connection"
@@ -316,6 +318,7 @@ $("localVoice").onchange = () => {
 };
 async function loadProvider(login = false, detect = false, refresh = false) {
   const ticket = ++generation;
+  $("chooseSetup").disabled = login;
   const id = selected();
   const cred = prefs.credentials[id];
   // Switching providers must never opt someone into sharing their screen on launch.
@@ -450,6 +453,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   }
   if (ticket !== generation) return;
   if (id === "chatgpt") {
+    $("chooseSetup").disabled = false;
     if (!list.length && detect) {
       $("provider").value = prefs.fallbackProvider;
       const loading = loadProvider();
@@ -651,7 +655,7 @@ async function openSettings(saved, reconnect = false) {
 $("back").onclick = closeSettings;
 $("gear").onclick = () => openSettings();
 async function save(listen) {
-  if (checking || $("save").disabled) return;
+  if (page === "Guide" || checking || $("save").disabled) return;
   const id = selected();
   const cred = prefs.credentials[id];
   if (
