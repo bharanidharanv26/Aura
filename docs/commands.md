@@ -96,6 +96,8 @@ If input goes to the wrong window, use **Stop**, refocus the app and try a singl
 
 In Opensky 0.7.0, open a window with a visible Search button and type **point to the Search button**. If Opensky finds a single matching control and can verify its location, it marks it locally. An exact match also works with local Whisper on supported connections. If the lookup fails, your configured model can still receive a screenshot to help locate it. Use **Stop** first to end any live stream.
 
+With **Language** set to Automatic or Chinese, try **指出静音按钮** for a button named **静音**, or **指出靜音按鈕** for **靜音**. The name must match the button's accessibility label. If the local lookup fails, Ollama and Studio can return coordinates for a marker. Opensky rejects click instructions from these models for a pointing request.
+
 - **Mac** uses Accessibility. Make sure Opensky is enabled in **Privacy & Security → Accessibility**.
 - **Windows** uses the built-in Windows PowerShell and UI Automation. Restricted systems, elevated windows and slow applications can prevent a match.
 - **Linux** uses AT-SPI on X11 at normal display scaling. It needs system Python 3 with the D-Bus and Xlib modules. On Debian or Ubuntu the packages are `python3-dbus` and `python3-xlib`. Hyprland keeps the existing screenshot and pointer path.

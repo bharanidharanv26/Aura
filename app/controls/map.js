@@ -85,19 +85,37 @@ function hit(items, x, y) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-function pointTarget(text) {
-  return (
-    typeof text === "string" &&
-    /^(?:point (?:to|at)|highlight) (?:the )?(.{1,96}?)\s*[.?]?$/i.exec(
-      text.trim(),
-    )?.[1]
-  );
+function pointTarget(text, language = "auto", limit = 96) {
+  if (typeof text !== "string") return;
+  const command = text.trim();
+  const label =
+    /^(?:point (?:to|at)|highlight) (?:the )?(.{1,160}?)\s*[.?]?$/i.exec(
+      command,
+    )?.[1];
+  if (label) return label.length <= limit ? { label } : undefined;
+  if (!["auto", "zh", "zh-Hans", "zh-Hant"].includes(language)) return;
+  // Only accept a single named button. Keep other requests intact for the model.
+  const match = /^[请請]?指出(.{1,158})(按钮|按鈕)[。！？.!?]?$/.exec(command);
+  const button = match?.[1].trim();
+  if (
+    !button ||
+    button.length + match[2].length > limit ||
+    /按钮|按鈕|指出|然后|然後|[，。！？、；,.!?;\p{Cc}\p{Cf}]/u.test(match[1])
+  )
+    return;
+  return { label: button + match[2], button };
 }
-function findLabel(items, label) {
+function findLabel(items, { label, button }) {
   const query = label.toLowerCase().trim();
-  const matches = items.filter(({ name, role }) =>
-    [name, name + " " + role].some((s) => s.toLowerCase() === query),
-  );
+  const shortName = button?.toLowerCase();
+  const matches = items.filter(({ name, role }) => {
+    const fullName = name.toLowerCase();
+    if (shortName)
+      return (
+        role === "button" && (fullName === shortName || fullName === query)
+      );
+    return fullName === query || fullName + " " + role === query;
+  });
   return matches.length === 1 ? matches[0] : null;
 }
 module.exports = { controlMap, hints, hit, pointTarget, findLabel, cleanName };

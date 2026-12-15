@@ -152,6 +152,55 @@ test("exact local pointing rechecks identity and never presses a button", async 
     assert(!events.includes("press"));
   }
 });
+test("Chinese pointing marks a unique button locally and checks its identity", async () => {
+  for (const [language, input, name, label] of [
+    ["auto", "指出静音按钮", "静音", "静音按钮"],
+    ["zh", "請指出靜音按鈕。", "靜音", "靜音按鈕"],
+    ["zh-Hans", "指出搜尋按鈕", "搜尋", "搜尋按鈕"],
+    ["zh-Hant", "请指出 Search 按钮！", "Search", "Search按钮"],
+  ]) {
+    const { guard, events } = setup({
+      snapshot: () => view({ ...button, name }),
+    });
+    assert.equal(await guard.point(input, language), true);
+    assert.deepEqual(events, [
+      "matches",
+      { action: "label", x: 500, y: 500, text: label },
+    ]);
+  }
+});
+test("Chinese pointing leaves ambiguous, stale and compound requests alone", async () => {
+  const mute = { ...button, name: "静音" };
+  for (const args of [
+    { snapshot: () => view(mute, { ...mute, id: "other" }) },
+    { snapshot: () => view(mute, { ...button, name: "静音按钮" }) },
+    { snapshot: () => view({ ...mute, role: "link" }) },
+    { snapshot: () => view({ ...mute, name: "取消静音" }) },
+    { snapshot: () => view(mute), matches: () => false },
+  ]) {
+    const { guard, events } = setup(args);
+    assert.equal(await guard.point("指出静音按钮"), false);
+    assert(events.every((event) => event === "matches"));
+  }
+  let reads = 0;
+  const { guard } = setup({
+    snapshot: () => {
+      reads++;
+      return view(mute);
+    },
+  });
+  for (const input of [
+    "指出按钮",
+    "指出静音按钮，然后点击",
+    "指出静音按钮再指出取消按钮",
+    "指出靜音然後點擊退出按鈕",
+    "指出" + "名".repeat(95) + "按钮",
+    "点击静音按钮",
+  ])
+    assert.equal(await guard.point(input), false);
+  assert.equal(await guard.point("指出静音按钮", "fr"), false);
+  assert.equal(reads, 0);
+});
 test("only centered, checked navigation buttons skip review", async () => {
   const { guard, events } = setup({ screen: ["before", "after"] });
   await guard.observe("before");

@@ -1,4 +1,5 @@
 const { LocalCommands, validate, tool } = require("./commands");
+const { pointTarget } = require("./controls/map");
 const { instructions } = require("./realtime");
 
 const { Speech } = require("./speech");
@@ -138,10 +139,7 @@ class LocalVision {
         return;
       }
       if (signal.aborted) return;
-      const target =
-        /^(?:point (?:to|at)|highlight) (?:the )?(.{1,160}?)\s*[.?]?$/i.exec(
-          text.trim(),
-        )?.[1];
+      const target = pointTarget(text, this.language, 160)?.label;
       const studio = this.provider === "studio";
       const messages = target
         ? []
