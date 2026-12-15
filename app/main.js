@@ -816,8 +816,7 @@ ipcMain.on("command", async (_, input) => {
     if (token !== epoch) return;
 
     if (step) {
-      if (!["label", "open", "record", "copy_region"].includes(step.action))
-        await delay(35);
+      if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
       const result = await act([step], true);
       if (token === epoch) {
