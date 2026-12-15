@@ -8,11 +8,13 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   ipcMain.handle = () => {};
   const attempts = [];
   const errors = [];
+  let restartOnAsk = false;
   class Client {
     constructor(_, callbacks) {
       this.interrupt = callbacks.cancel;
     }
     ask() {
+      if (restartOnAsk) this.interrupt();
       const attempt = Promise.withResolvers();
       attempts.push(attempt);
       return attempt.promise;
@@ -59,4 +61,12 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   attempts[1].reject(Error("current"));
   await second;
   assert.deepEqual(errors, ["current"]);
+
+  // OpenAI Realtime interrupts synchronously at the start of ask().
+  restartOnAsk = true;
+  const third = command(null, "Describe the last picture");
+  await tick();
+  attempts[2].reject(Error("current after restart"));
+  await third;
+  assert.deepEqual(errors, ["current", "current after restart"]);
 });
