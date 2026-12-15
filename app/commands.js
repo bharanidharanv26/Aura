@@ -94,13 +94,19 @@ class LocalCommands {
   reset() {
     this.previous = null;
   }
-  match(input, language) {
+  match(input, language = "auto") {
     const previous = this.previous;
     this.reset();
     if (
       previous &&
       this.now() - previous.at < 15000 &&
-      /^(?:a little more|a bit more|scroll a little more)$/.test(spoken(input))
+      (/^(?:a little more|a bit more|scroll a little more)$/.test(
+        spoken(input),
+      ) ||
+        (["auto", "zh", "zh-Hans", "zh-Hant"].includes(language) &&
+          /^(?:再滚动一点|再滾動一點|再捲動一點)[。！？.!?]?$/.test(
+            input.trim(),
+          )))
     )
       return { action: "scroll", dy: previous.direction * 200 };
     return local(input, language);
