@@ -283,14 +283,16 @@ class Gemini {
         this.screen.previous,
         turn.target,
         turn.controller.signal,
+        turn,
       );
     }
   }
-  // Transcript fragments refine the target on one frame. Read its words once.
-  findLabel(frame, text, signal) {
-    if (this.ocr?.frame !== frame || this.ocr.signal !== signal)
-      this.ocr = { frame, signal, words: this.readWords(frame, signal) };
-    return this.ocr.words.then(
+  // Transcript fragments refine the target on one frame. Read its words once
+  // per turn, so the cache ends with the turn.
+  findLabel(frame, text, signal, turn = {}) {
+    if (turn.ocr?.frame !== frame)
+      turn.ocr = { frame, words: this.readWords(frame, signal) };
+    return turn.ocr.words.then(
       (r) => r && matchLabel(r.words, text, r.width, r.height),
     );
   }
