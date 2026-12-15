@@ -17,6 +17,7 @@ async function deepseekModels(key, request = fetch) {
 }
 
 class DeepSeek extends WhisperGateway {
+  static stream = true;
   static label = "DeepSeek";
   static endpoint = base + "/chat/completions";
   // Thinking is on by default and would need reasoning_content round-trips.

@@ -45,6 +45,7 @@ test("DeepSeek gets the model, image and tool with thinking disabled", async () 
       assert.equal(options.headers.Authorization, "Bearer sk-deepseek");
       const body = JSON.parse(options.body);
       assert.equal(body.model, "deepseek-flash");
+      assert.equal(body.stream, true);
       assert.deepEqual(body.thinking, { type: "disabled" });
       assert.equal(body.parallel_tool_calls, undefined);
       assert.equal(body.messages.at(-1).content[1].type, "image_url");
@@ -54,6 +55,72 @@ test("DeepSeek gets the model, image and tool with thinking disabled", async () 
     { done: (answer) => answers.push(answer) },
   ).ask("What is on my screen?");
   assert.deepEqual(answers, ["A browser window"]);
+});
+
+test("DeepSeek's streamed tool call runs once after the stream completes", async () => {
+  // Shaped like DeepSeek's SSE: a keep-alive comment, split arguments and
+  // usage on the last content chunk instead of a separate usage event.
+  const events = [
+    ": keep-alive",
+    { delta: { role: "assistant", content: "" } },
+    {
+      delta: {
+        tool_calls: [
+          {
+            index: 0,
+            id: "call_0",
+            type: "function",
+            function: { name: "desktop", arguments: '{"steps": [{"action"' },
+          },
+        ],
+      },
+    },
+    {
+      delta: {
+        tool_calls: [
+          {
+            index: 0,
+            function: { arguments: ': "click", "x": 867, "y": 844}]}' },
+          },
+        ],
+      },
+    },
+    { delta: {}, finish_reason: "tool_calls", usage: true },
+  ];
+  const sse = events
+    .map((e) =>
+      typeof e === "string"
+        ? e + "\n\n"
+        : "data: " +
+          JSON.stringify({
+            choices: [
+              { index: 0, delta: e.delta, finish_reason: e.finish_reason },
+            ],
+            ...(e.usage ? { usage: { prompt_tokens: 1253 } } : {}),
+          }) +
+          "\n\n",
+    )
+    .join("");
+  const actions = [],
+    answers = [];
+  let calls = 0;
+  await client(
+    async () =>
+      calls++
+        ? reply({ content: "Saved" })
+        : new Response(sse + "data: [DONE]\n\n", {
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+    {
+      act: async (steps) => {
+        actions.push(steps);
+        return "Executed";
+      },
+      done: (answer) => answers.push(answer),
+    },
+  ).ask("Click Save");
+  assert.deepEqual(actions, [[{ action: "click", x: 867, y: 844 }]]);
+  assert.deepEqual(answers, ["Saved"]);
 });
 
 test("DeepSeek failures name DeepSeek", async () => {
