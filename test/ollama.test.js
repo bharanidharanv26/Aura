@@ -148,11 +148,18 @@ test("local vision turns off thinking so the token budget goes to the answer", a
   ]);
 });
 test("local vision rejects unsupported model actions without executing them", async () => {
-  const { client, events } = setup([
+  const { client, calls, events } = setup([
+    { answer: "", steps: [{ action: "shell" }] },
     { answer: "", steps: [{ action: "shell" }] },
   ]);
   await client.ask("look");
   assert.deepEqual(events, ["Unsupported action"]);
+  // One retry that names the reason, then the error.
+  assert.equal(calls.length, 2);
+  assert.match(
+    calls[1].messages.at(-1).content,
+    /rejected those steps before running them: Unsupported action/,
+  );
 });
 test("discard late local results after manual takeover", async () => {
   const { client, calls, events } = setup([]);
