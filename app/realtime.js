@@ -232,7 +232,7 @@ class Live {
         break;
       }
       case "response.created":
-        if (e.response.metadata?.turn === String(this.generation))
+        if (e.response?.metadata?.turn === String(this.generation))
           this.id = e.response.id;
         break;
       case "response.output_text.delta":
@@ -241,15 +241,17 @@ class Live {
         break;
       case "response.done": {
         const g = this.generation;
-        if (e.response.metadata?.turn !== String(g) || !this.pending) return;
+        if (e.response?.metadata?.turn !== String(g) || !this.pending) return;
         this.pending = false;
         if (e.response.status !== "completed")
           throw Error(
             e.response.status_details?.error?.message ||
               "Response interrupted.",
           );
-        const calls = (e.response.output || []).filter(
-          (i) => i.type === "function_call",
+        if (!Array.isArray(e.response.output))
+          throw Error("Invalid OpenAI Realtime response.");
+        const calls = e.response.output.filter(
+          (i) => i?.type === "function_call",
         );
         if (!calls.length) {
           this.done(this.reply || "Done");

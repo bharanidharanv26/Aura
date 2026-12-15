@@ -21,6 +21,7 @@ class Socket extends EventEmitter {
 function setup(overrides = {}) {
   const errors = [];
   const done = [];
+  const acted = [];
   const client = new Live(
     "fake",
     {
@@ -30,12 +31,14 @@ function setup(overrides = {}) {
       error: (s) => errors.push(s),
       cancel: () => {},
       frame: async () => "data:image/jpeg;base64,AA==",
-      act: async () => {},
+      act: async (steps) => {
+        acted.push(steps);
+      },
       ...overrides,
     },
     Socket,
   );
-  return { client, ws: client.ws, errors, done };
+  return { client, ws: client.ws, errors, done, acted };
 }
 
 test("malformed WebSocket JSON calls error callback instead of throwing uncaught SyntaxError", () => {
@@ -56,22 +59,76 @@ test("closing before socket open discards queued frames and sends nothing on lat
   assert.deepEqual(ws.sent, []);
 });
 
-test("error event without nested error payload and response.done without output fail cleanly", async () => {
-  const first = setup();
-  first.ws.open();
-  await first.client.receive({ type: "error" });
-  assert.equal(first.errors.length, 1);
-  assert.ok(first.errors[0]);
+test("error event without nested error payload fails cleanly", async () => {
+  const { client, ws, errors, done, acted } = setup();
+  ws.open();
+  await client.receive({ type: "error" });
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0]);
+  assert.deepEqual(done, []);
+  assert.deepEqual(acted, []);
+});
 
-  const second = setup();
-  second.ws.open();
-  await second.client.ask("Hi");
-  await second.client.receive({
-    type: "response.done",
-    response: { metadata: { turn: "1" }, status: "completed" },
+test("response.done rejects missing or non-array output without calling done or act", async () => {
+  for (const response of [
+    { metadata: { turn: "1" }, status: "completed" },
+    { metadata: { turn: "1" }, status: "completed", output: null },
+    { metadata: { turn: "1" }, status: "completed", output: {} },
+  ]) {
+    const { client, ws, done, acted } = setup();
+    ws.open();
+    await client.ask("Hi");
+    await assert.rejects(
+      client.receive({ type: "response.done", response }),
+      /Invalid OpenAI Realtime response/,
+    );
+    assert.deepEqual(done, []);
+    assert.deepEqual(acted, []);
+  }
+
+  const viaSocket = setup();
+  viaSocket.ws.open();
+  await viaSocket.client.ask("Hi");
+  viaSocket.ws.emit(
+    "message",
+    Buffer.from(
+      JSON.stringify({
+        type: "response.done",
+        response: { metadata: { turn: "1" }, status: "completed" },
+      }),
+    ),
+  );
+  await new Promise((r) => setImmediate(r));
+  assert.equal(viaSocket.errors.length, 1);
+  assert.match(viaSocket.errors[0], /Invalid OpenAI Realtime response/);
+  assert.deepEqual(viaSocket.done, []);
+  assert.deepEqual(viaSocket.acted, []);
+});
+
+test("response.done completes normally for valid text-only responses", async () => {
+  const { client, ws, done, errors, acted } = setup();
+  ws.open();
+  await client.ask("Hi");
+  await client.receive({
+    type: "response.created",
+    response: { id: "r1", metadata: { turn: "1" } },
   });
-  assert.deepEqual(second.done, ["Done"]);
-  assert.deepEqual(second.errors, []);
+  await client.receive({
+    type: "response.output_text.delta",
+    response_id: "r1",
+    delta: "All set.",
+  });
+  await client.receive({
+    type: "response.done",
+    response: {
+      metadata: { turn: "1" },
+      status: "completed",
+      output: [{ type: "message", role: "assistant" }],
+    },
+  });
+  assert.deepEqual(done, ["All set."]);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(acted, []);
 });
 
 test("malformed function_call arguments surface a clean tool error", async () => {
