@@ -9,7 +9,7 @@ function applyLanguage(settings) {
   input.placeholder =
     entry?.examples && entry.id !== "en"
       ? "“" + entry.examples[0] + "”"
-      : defaultPrompt;
+      : tr(defaultPrompt);
   refresh();
 }
 let voice = false,
@@ -29,15 +29,19 @@ function refresh() {
   const text = !!input.value.trim();
   $("go").classList.toggle("text", text);
   $("go").classList.toggle("voice", voice);
-  $("go").title = text ? "Run command" : voice ? "End voice" : "Start voice";
+  $("go").title = text
+    ? tr("Run command")
+    : voice
+      ? tr("End voice")
+      : tr("Start voice");
   $("go").setAttribute("aria-label", $("go").title);
   $("stop").hidden = !busy && !voice;
   $("state").textContent = voice
     ? prefs?.liveModels?.[prefs.provider] || prefs?.provider === "minicpm"
-      ? "Sharing mic + screen"
-      : wording?.listening || "Listening"
+      ? tr("Sharing mic + screen")
+      : wording?.listening || tr("Listening")
     : busy
-      ? wording?.working || "Working"
+      ? wording?.working || tr("Working")
       : "";
   $("identity").classList.toggle("listening", voice);
 }
@@ -201,7 +205,7 @@ async function media(kind, arg) {
 sky.on("ui", async (name, data) => {
   if (name === "updateProgress") {
     $("checkUpdates").disabled = !!data;
-    $("updateStatus").textContent = data || "Updates from GitHub";
+    $("updateStatus").textContent = data || tr("Updates from GitHub");
     return;
   }
   switch (name) {
