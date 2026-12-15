@@ -165,12 +165,49 @@ test("a little more follows only a recent, completed local scroll", () => {
   }
 });
 
+test("Chinese scroll follow-ups need a recent local direction and an exact phrase", () => {
+  let now = 0;
+  const commands = new LocalCommands(() => now);
+  for (const language of ["auto", "zh", "zh-Hans", "zh-Hant"]) {
+    for (const text of ["再滚动一点。", "再滾動一點", "再捲動一點！ "]) {
+      const step = commands.match("向上滚动", language);
+      assert.equal(commands.match(text, language), undefined);
+      commands.completed(step);
+      assert.deepEqual(commands.match(text, language), {
+        action: "scroll",
+        dy: -200,
+      });
+      assert.equal(commands.match(text, language), undefined);
+    }
+  }
+  for (const [text, language] of [
+    ["再滚动一点", "ja"],
+    ["再捲動一點", "yue"],
+    ["不要再滚动一点", "zh"],
+    ["再滚动一点然后点击", "zh-Hans"],
+    ["再一點", "zh-Hant"],
+  ]) {
+    commands.completed(local("向下滚动"));
+    assert.equal(commands.match(text, language), undefined);
+    assert.equal(commands.match("再滚动一点"), undefined);
+  }
+  commands.completed(local("向下滚动"));
+  now += 15000;
+  assert.equal(commands.match("再滾動一點"), undefined);
+});
+
 for (const Client of [LocalVision, Vercel])
   test(
     Client.name +
       " routes Whisper shortcuts without requesting a screen or a model",
     async () => {
-      const lines = ["Scroll down.", "A little more.", "Next tab."];
+      const lines = [
+        "Scroll down.",
+        "A little more.",
+        "Next tab.",
+        "向下捲動。",
+        "再滚动一点。",
+      ];
       const steps = [];
       const client = new Client(
         null,
@@ -191,12 +228,15 @@ for (const Client of [LocalVision, Vercel])
           return Response.json({ text: lines.shift() });
         },
       );
-      for (let turn = 0; turn < 3; turn++)
+      const turns = lines.length;
+      for (let turn = 0; turn < turns; turn++)
         await client.ask(null, "data:audio/wav;base64,YXVkaW8=");
       assert.deepEqual(steps, [
         { action: "scroll", dy: 600 },
         { action: "scroll", dy: 200 },
         { action: "press", text: "ctrl+tab" },
+        { action: "scroll", dy: 600 },
+        { action: "scroll", dy: 200 },
       ]);
     },
   );
