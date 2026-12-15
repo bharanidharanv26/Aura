@@ -2,7 +2,7 @@ const WebSocket = require("ws");
 const { isDeepStrictEqual } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
 const { validate, local } = require("./commands");
-const { readLabel } = require("./pointing");
+const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
 const { liveModels } = require("./providers");
@@ -283,11 +283,21 @@ class Gemini {
         this.screen.previous,
         turn.target,
         turn.controller.signal,
+        turn,
       );
     }
   }
-  findLabel(frame, text, signal) {
-    return readLabel(frame, text, signal);
+  // Transcript fragments refine the target on one frame. Read its words once
+  // per turn, so the cache ends with the turn.
+  findLabel(frame, text, signal, turn = {}) {
+    if (turn.ocr?.frame !== frame)
+      turn.ocr = { frame, words: this.readWords(frame, signal) };
+    return turn.ocr.words.then(
+      (r) => r && matchLabel(r.words, text, r.width, r.height),
+    );
+  }
+  readWords(frame, signal) {
+    return readWords(frame, signal);
   }
   async receive(e) {
     if (e.resume) this.handle = e.resume.resumable ? e.resume.newHandle : null;
@@ -312,7 +322,13 @@ class Gemini {
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
     if (!turn || turn.preparing) return;
-    if (e.transcript && this.streaming) this.expect(turn, e.transcript);
+    if (e.transcript && this.streaming) {
+      // Google streams input transcription in fragments; OpenRouter sends it whole.
+      turn.heard = this.direct
+        ? (turn.heard || "") + e.transcript
+        : e.transcript;
+      this.expect(turn, turn.heard);
+    }
     if (e.delta) {
       turn.reply += e.delta;
       this.status(turn.reply);
