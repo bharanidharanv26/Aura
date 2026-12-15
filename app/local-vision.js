@@ -79,6 +79,9 @@ class LocalVision {
       : {
           ...common,
           ...(point ? {} : { format }),
+          // Thinking models (qwen3.5) would spend the token budget reasoning
+          // and return no answer. Models without thinking accept false.
+          think: false,
           options: { temperature: 0, num_predict: point ? 80 : 384 },
         };
     const response = await this.request(url, {

@@ -46,6 +46,23 @@ test("local vision sends only the latest frame and validates action feedback", a
   assert.deepEqual(events, [steps, "At the next heading"]);
   assert(!client.history.some((m) => m.images));
 });
+test("local vision turns off thinking so the token budget goes to the answer", async () => {
+  const { client, calls, events } = setup([
+    [502, 193],
+    { answer: "Blue", steps: [] },
+  ]);
+  await client.ask("point to the Permissions tab");
+  await client.ask("what color is it?");
+  assert.deepEqual(
+    calls.map((c) => c.think),
+    [false, false],
+  );
+  assert.deepEqual(events, [
+    [{ action: "label", text: "Permissions tab", x: 502, y: 193 }],
+    "Marked · Permissions tab",
+    "Blue",
+  ]);
+});
 test("local vision rejects unsupported model actions without executing them", async () => {
   const { client, events } = setup([
     { answer: "", steps: [{ action: "shell" }] },
