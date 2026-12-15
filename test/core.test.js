@@ -269,3 +269,35 @@ test("Realtime validates a whole completed group and rejects replayed tool IDs",
   await assert.rejects(client.receive(single), /Duplicate/);
   assert.equal(events.filter(Array.isArray).length, 1);
 });
+test("Realtime checks for replays from earlier rounds before running the rest of a group", async () => {
+  for (const early of [false, true]) {
+    const { client, ws, events } = setup();
+    ws.open();
+    await client.ask("inspect");
+    const first = done(1, [local("scroll down")]);
+    await client.receive(first);
+
+    const next = done(1, [local("scroll up")]);
+    next.response.id = "r2";
+    await client.receive({
+      type: "response.created",
+      response: { id: "r2", metadata: { turn: "1" } },
+    });
+    const calls = next.response.output;
+    calls[0].call_id = "call2";
+    if (early) {
+      await client.receive({
+        type: "response.output_item.done",
+        response_id: "r2",
+        item: { ...calls[0], status: "completed" },
+      });
+      assert.equal(events.filter(Array.isArray).length, 2);
+      calls.push({ ...calls[0], call_id: "call3" });
+    }
+    calls.push(first.response.output[0]);
+    const sent = ws.sent.length;
+    await assert.rejects(client.receive(next), /Duplicate/);
+    assert.equal(events.filter(Array.isArray).length, early ? 2 : 1);
+    assert.equal(ws.sent.length, sent);
+  }
+});
