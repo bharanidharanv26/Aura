@@ -184,6 +184,8 @@ class Desktop:
         self.session = self.pipeline = self.sample = None
         self.cursor = self.target = None
         self.count = 0
+        self.waiting = None
+        self.stopping = False
 
     def call(self, interface, method, args, fds=False):
         if fds:
@@ -203,8 +205,15 @@ class Desktop:
 
         def response(_bus, _sender, _path, _interface, _signal, params):
             self.bus.signal_unsubscribe(subscription)
+            self.waiting = None
             code, results = params.unpack()
-            if code == 0:
+            # GNOME replaces the token each time, so keep it even when stopping.
+            if results.get("restore_token"):
+                self.emit({"event": "token", "token": results["restore_token"]})
+            if self.stopping:
+                self.session = results.get("session_handle", self.session)
+                self.finish()
+            elif code == 0:
                 try:
                     done(results)
                 except Exception as error:
@@ -226,9 +235,46 @@ class Desktop:
         options = dict(options, handle_token=V("s", token))
         try:
             self.call(interface, method, V(signature, (*args, options)))
+            self.waiting = path
         except GLib.Error:
             self.bus.signal_unsubscribe(subscription)
             raise
+
+    def stop(self):
+        """Close the session before exiting.
+
+        Exiting while GNOME is still setting a session up can leave it open and
+        use up the saved permission, so give it a moment to reply. No reply means
+        GNOME is asking the person. Withdraw the question.
+        """
+        if self.stopping:
+            return
+        self.stopping = True
+        if self.waiting:
+            GLib.timeout_add(500, self.finish)
+        else:
+            self.finish()
+
+    def finish(self):
+        for path, kind in ((self.waiting, "Request"), (self.session, "Session")):
+            if path:
+                try:
+                    self.bus.call_sync(
+                        PORTAL,
+                        path,
+                        "org.freedesktop.portal." + kind,
+                        "Close",
+                        None,
+                        None,
+                        0,
+                        1000,
+                        None,
+                    )
+                except GLib.Error:
+                    pass  # It already ended.
+        self.waiting = self.session = None
+        self.loop.quit()
+        return False
 
     def start(self, restore, done, fail):
         def created(results):
@@ -290,12 +336,7 @@ class Desktop:
             self.play()
             self.first_frame(
                 time.monotonic() + 5,
-                lambda: done(
-                    {
-                        "token": results.get("restore_token"),
-                        "monitor": self.monitor(),
-                    }
-                ),
+                lambda: done({"monitor": self.monitor()}),
                 fail,
             )
             GLib.timeout_add(40, self.poll)
@@ -364,6 +405,8 @@ class Desktop:
 
     def first_frame(self, deadline, done, fail):
         def ready():
+            if self.stopping:
+                return False
             if self.sample:
                 done()
             elif time.monotonic() > deadline:
@@ -394,8 +437,10 @@ class Desktop:
         return True
 
     def closed(self):
-        self.emit({"event": "closed"})
-        self.loop.quit()
+        if not self.stopping:
+            self.emit({"event": "closed"})
+            self.session = None
+            self.stop()
 
     def notify(self, method, signature, *args):
         self.call(REMOTE, method, V(signature, (self.session, {}, *args)))
@@ -530,6 +575,8 @@ def main():
 
     def handle(message):
         number, name = message["id"], message["op"]
+        if desktop.stopping:
+            return
 
         def fail(text):
             emit({"id": number, "error": text})
@@ -557,7 +604,7 @@ def main():
     def read(fd, _condition):
         data = os.read(fd, 65536)
         if not data:
-            loop.quit()
+            desktop.stop()
             return False
         pending.extend(data)
         while b"\n" in pending:
@@ -569,10 +616,11 @@ def main():
     GLib.io_add_watch(
         0, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, read
     )
+    # Until this arrives, nothing has contacted GNOME and it's safe to kill us.
+    emit({"event": "ready"})
     loop.run()
     if desktop.pipeline:
         desktop.pipeline.set_state(Gst.State.NULL)
-    # Dropping the bus connection ends the portal session and GNOME's indicator.
 
 
 if __name__ == "__main__":

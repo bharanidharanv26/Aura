@@ -536,8 +536,9 @@ async function checkPermission(name) {
   }
   if (name === "input") {
     await sky.invoke("permissions", "input");
-    // GNOME has no setting to read. Opening a session is the test.
-    if (prefs.gnome) tested.add(name);
+    // GNOME has no setting to read, so this opened a session and captured the
+    // screen. One permission covers both. Don't ask twice.
+    if (prefs.gnome) tested.add("input").add("screen");
     return;
   }
   try {

@@ -4,6 +4,7 @@ const { spawn: start } = require("node:child_process");
 const path = require("node:path");
 
 const SILENT = 90000;
+const ENDED = "GNOME screen sharing ended.";
 const symbols = {
   enter: 0xff0d,
   tab: 0xff09,
@@ -41,16 +42,35 @@ class Portal {
     this.requests = new Map();
     this.id = 0;
     this.touched = false;
+    // Only open() turns this on. After Stop, a late reply or pointer check
+    // must not start sharing again.
+    this.allowed = false;
     // Replaced by the app so a later launch can skip the GNOME dialog.
     this.token = { load: () => null, save: () => {} };
+    // Called if sharing ends without Opensky asking for it.
+    this.ended = () => {};
   }
   open() {
-    return (this.opening ||= this.connect().catch((e) => {
-      this.close();
+    this.allowed = true;
+    return this.resume();
+  }
+  resume() {
+    if (!this.allowed) return Promise.reject(Error(ENDED));
+    if (this.opening) return this.opening;
+    const opening = (this.opening = this.connect().catch((e) => {
+      // Stop and a new command can come first. Leave that session alone.
+      if (this.opening === opening) this.close();
       throw e;
     }));
+    return opening;
   }
   async connect() {
+    const turn = (this.turn = {});
+    const current = () => this.turn === turn;
+    // GNOME replaces the saved permission each time. Let a stopped session
+    // hand back the new one before asking again.
+    await this.gone;
+    if (!current()) throw Error(ENDED);
     const env = { ...process.env };
     // An AppImage sets these for Electron. They can break the system Python.
     for (const name of ["LD_LIBRARY_PATH", "LD_PRELOAD"]) delete env[name];
@@ -61,13 +81,24 @@ class Portal {
       env,
       stdio: ["pipe", "pipe", "pipe"],
     }));
+    this.gone = new Promise((resolve) => {
+      child.once("close", resolve);
+      child.once("error", resolve);
+    });
+    let connected;
+    const ready = new Promise((resolve) => (connected = resolve));
     let problem = "",
       data = Buffer.alloc(0),
       chunks = [],
       size = 0,
-      header;
+      header,
+      failure;
     const ended = (message) => {
-      if (this.child === child) this.close(message);
+      if (!current()) return;
+      // The reason usually arrives together with the disconnect.
+      message = failure ||= message;
+      this.close(message);
+      this.ended(message);
     };
     child.stderr.on("data", (text) => {
       problem = (problem + text).slice(-2000);
@@ -80,7 +111,7 @@ class Portal {
       ended(
         /No module named|Namespace .* not available|no element/.test(problem)
           ? "Install python3-gi, gir1.2-gst-plugins-base-1.0 and gstreamer1.0-pipewire."
-          : "GNOME screen sharing ended.",
+          : ENDED,
       ),
     );
     child.stdout.on("data", (chunk) => {
@@ -107,15 +138,31 @@ class Portal {
           chunks = [data.subarray(end + 1)];
           size = chunks[0].length;
           if (message.bytes) header = message;
-          else if (message.event === "closed")
-            ended("GNOME screen sharing ended.");
-          else this.settle(message);
+          else if (message.event === "ready") connected();
+          else if (message.event === "token") this.token.save(message.token);
+          else if (message.event === "closed") ended(ENDED);
+          else {
+            if (current() && !this.bounds) failure = message.error;
+            this.settle(message);
+          }
         }
       }
     });
-    const ready = await this.send("start", { token: this.token.load() });
-    if (ready.token) this.token.save(ready.token);
-    this.bounds = ready.monitor;
+    // Until now the helper hasn't contacted GNOME, so Stop can just kill it.
+    await Promise.race([ready, this.gone]);
+    if (!current()) throw Error(failure || ENDED);
+    this.contacted = true;
+    const { monitor } = await this.send("start", { token: this.token.load() });
+    if (!current()) throw Error(ENDED);
+    this.bounds = monitor;
+    this.rest();
+  }
+  // Stop sharing when Opensky has nothing to do. A voice session that is still
+  // listening can resume with its next request.
+  rest() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.disconnect(ENDED), this.silent);
+    this.timer.unref?.();
   }
   settle(message, image) {
     const request = this.requests.get(message.id);
@@ -126,25 +173,34 @@ class Portal {
   }
   send(op, values) {
     return new Promise((resolve, reject) => {
+      if (!this.child) throw Error(ENDED);
       const id = ++this.id;
       this.requests.set(id, { resolve, reject });
       this.child.stdin.write(JSON.stringify({ ...values, id, op }) + "\n");
     });
   }
   async call(op, values) {
-    await this.open();
-    clearTimeout(this.timer);
-    // Stop sharing when Opensky has nothing to do.
-    this.timer = setTimeout(() => this.close(), this.silent);
-    this.timer.unref?.();
+    await this.resume();
+    this.rest();
     return this.send(op, values);
   }
-  close(message = "GNOME screen sharing ended.") {
+  close(message = ENDED) {
+    this.allowed = false;
+    this.disconnect(message);
+  }
+  disconnect(message) {
     clearTimeout(this.timer);
     const child = this.child;
-    this.child = this.opening = this.bounds = null;
-    this.touched = false;
-    child?.stdin.end();
+    const contacted = this.contacted;
+    this.child = this.opening = this.bounds = this.turn = null;
+    this.touched = this.contacted = false;
+    if (child && contacted) {
+      // The helper closes the session and exits. Don't wait for a stuck one.
+      child.stdin.end();
+      const kill = setTimeout(() => child.kill("SIGKILL"), 3000);
+      kill.unref?.();
+      child.once("close", () => clearTimeout(kill));
+    } else child?.kill();
     for (const request of this.requests.values())
       request.reject(Error(message));
     this.requests.clear();
@@ -159,6 +215,7 @@ function gnome(options) {
     // Updated by cursor(), which Opensky reads right before this.
     typing: () => portal.touched,
     open: () => portal.open(),
+    ready: () => Boolean(portal.bounds),
     close: () => portal.close(),
     // Ignore the key or click that started the command.
     async release() {
@@ -171,7 +228,7 @@ function gnome(options) {
       return { x, y };
     },
     async monitor() {
-      await portal.open();
+      await portal.resume();
       return portal.bounds;
     },
     // Raw BGRA pixels. There is no image to compress or decode on the way.

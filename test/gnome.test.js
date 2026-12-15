@@ -21,23 +21,33 @@ function helper(reply) {
         const message = JSON.parse(line);
         sent.push(message);
         queueMicrotask(() => {
-          if (message.op === "start" && !reply.start)
+          if (message.op === "start" && !reply.start) {
+            child.say({ event: "token", token: "next" });
             child.say({
               id: message.id,
-              token: "next",
               monitor: { x: 0, y: 0, width: 800, height: 600 },
             });
-          else (reply[message.op] || child.ack)(message, child);
+          } else (reply[message.op] || child.ack)(message, child);
         });
       },
-      end: () => (child.ended = true),
+      // Like the real helper, close the session and then exit.
+      end() {
+        child.ended = true;
+        if (!reply.stuck) setImmediate(() => child.emit("close"));
+      },
     });
+    child.kill = (signal = "SIGTERM") => {
+      child.killed = signal;
+      setImmediate(() => child.emit("close"));
+    };
     child.say = (message, bytes = Buffer.alloc(0)) =>
       child.stdout.emit(
         "data",
         Buffer.concat([Buffer.from(JSON.stringify(message) + "\n"), bytes]),
       );
     child.ack = ({ id }) => child.say({ id });
+    if (reply.boot) reply.boot(child);
+    else queueMicrotask(() => child.say({ event: "ready" }));
     return child;
   };
   return { spawn, started, sent };
@@ -61,8 +71,11 @@ test("use the portal on GNOME Wayland only", () => {
 test("share once, remember the permission and reuse the session", async () => {
   const fake = helper({});
   const driver = gnome({ spawn: fake.spawn });
+  await assert.rejects(driver.move({ x: 1, y: 2 }), /sharing ended/);
+  assert.equal(fake.started.length, 0, "only open() may start sharing");
   const saved = [];
   driver.portal.token = { load: () => "old", save: (t) => saved.push(t) };
+  await Promise.all([driver.open(), driver.open()]);
   await Promise.all([driver.move({ x: 1, y: 2 }), driver.scroll(-250)]);
   assert.equal(fake.started.length, 1);
   assert.deepEqual(saved, ["next"]);
@@ -134,10 +147,14 @@ test("a declined request or a stopped share fails clearly and can be retried", a
 
 test("missing system packages name what to install", async () => {
   const fake = helper({
-    start(_, child) {
-      child.stderr.emit("data", "ValueError: Namespace GstVideo not available");
-      child.emit("close");
-    },
+    boot: (child) =>
+      setImmediate(() => {
+        child.stderr.emit(
+          "data",
+          "ValueError: Namespace GstVideo not available",
+        );
+        child.emit("close");
+      }),
   });
   await assert.rejects(
     gnome({ spawn: fake.spawn }).open(),
@@ -145,13 +162,154 @@ test("missing system packages name what to install", async () => {
   );
 });
 
-test("stop sharing after a quiet period", async () => {
+test("stop sharing after a quiet period, even if only the permission was tested", async () => {
   const fake = helper({});
   const driver = gnome({ spawn: fake.spawn, silent: 10 });
+  const quiet = () => new Promise((resolve) => setTimeout(resolve, 60));
+  await driver.open();
+  await quiet();
+  assert(fake.started[0].child.ended);
+  // A voice session that is still listening can pick up where it left off.
   await driver.press(["ctrl", "enter", "a"]);
   assert.deepEqual(fake.sent.at(-1).keys, [0xffe3, 0xff0d, "a"]);
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  await quiet();
+  assert.equal(fake.started.length, 2);
+  assert(fake.started[1].child.ended);
+});
+
+test("Stop ends sharing and late work can't bring it back", async () => {
+  const fake = helper({});
+  const driver = gnome({ spawn: fake.spawn });
+  await driver.open();
+  assert(driver.ready());
+  driver.close();
   assert(fake.started[0].child.ended);
+  assert(!driver.ready());
+  for (const late of [
+    () => driver.cursor(),
+    () => driver.monitor(),
+    () => driver.screenshot(),
+    () => driver.move({ x: 1, y: 1 }),
+    () => driver.click({}, "left", 1),
+    () => driver.type("late"),
+    () => driver.release(),
+  ])
+    await assert.rejects(late(), /sharing ended/);
+  assert.equal(fake.started.length, 1);
+  // The next command starts a fresh session.
+  await driver.open();
+  await driver.move({ x: 1, y: 1 });
+  assert.equal(fake.started.length, 2);
+  driver.close();
+});
+
+test("Stop before the helper reaches GNOME just ends it", async () => {
+  const fake = helper({ boot() {} });
+  const driver = gnome({ spawn: fake.spawn });
+  const rejected = assert.rejects(driver.open(), /sharing ended/);
+  await new Promise(setImmediate);
+  const { child } = fake.started[0];
+  driver.close();
+  assert.equal(child.killed, "SIGTERM");
+  child.say({ event: "ready" });
+  await rejected;
+  assert.deepEqual(fake.sent, []);
+});
+
+test("Stop while GNOME is opening ignores the late approval", async () => {
+  const pending = [];
+  const fake = helper({
+    start: ({ id, token }, child) => pending.push({ id, token, child }),
+  });
+  const driver = gnome({ spawn: fake.spawn });
+  let token = "first";
+  driver.portal.token = { load: () => token, save: (next) => (token = next) };
+  const rejected = assert.rejects(driver.open(), /sharing ended/);
+  await new Promise(setImmediate);
+  driver.close();
+  assert(fake.started[0].child.ended);
+  assert.equal(fake.started[0].child.killed, undefined);
+  // A new command can arrive before the stopped helper has finished.
+  const second = driver.open();
+  await rejected;
+  const { id, child } = pending[0];
+  child.say({ event: "token", token: "second" });
+  child.say({ id, monitor: { width: 1 } });
+  child.say({ event: "closed" });
+  assert(!driver.ready(), "the late approval belongs to a stopped session");
+  assert.equal(fake.started.length, 1);
+  while (!pending[1]) await new Promise(setImmediate);
+  // GNOME had already used up the first token. Asking with it would prompt.
+  assert.equal(pending[1].token, "second");
+  pending[1].child.say({ id: pending[1].id, monitor: { width: 2 } });
+  await second;
+  assert.deepEqual(await driver.monitor(), { width: 2 });
+  assert.equal(fake.started.length, 2);
+  assert(!fake.started[1].child.ended);
+  driver.close();
+});
+
+test("Stop cancels a session that is waiting for the last one to end", async () => {
+  const fake = helper({});
+  const driver = gnome({ spawn: fake.spawn });
+  await driver.open();
+  driver.close();
+  const rejected = assert.rejects(driver.open(), /sharing ended/);
+  driver.close();
+  await rejected;
+  await new Promise(setImmediate);
+  assert.equal(fake.started.length, 1);
+});
+
+test("a helper that ignores Stop is killed", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const fake = helper({ stuck: true });
+  const driver = gnome({ spawn: fake.spawn });
+  await driver.open();
+  driver.close();
+  const { child } = fake.started[0];
+  t.mock.timers.tick(2999);
+  assert.equal(child.killed, undefined);
+  t.mock.timers.tick(1);
+  assert.equal(child.killed, "SIGKILL");
+});
+
+test("report sharing that ended elsewhere, but not our own Stop", async () => {
+  const fake = helper({});
+  const driver = gnome({ spawn: fake.spawn });
+  const ended = [];
+  driver.portal.ended = (message) => ended.push(message);
+  await driver.open();
+  driver.close();
+  fake.started[0].child.emit("close");
+  assert.deepEqual(ended, []);
+  await driver.open();
+  fake.started[1].child.say({ event: "closed" });
+  fake.started[1].child.emit("close");
+  assert.deepEqual(ended, ["GNOME screen sharing ended."]);
+  await assert.rejects(driver.cursor(), /sharing ended/);
+  assert.equal(fake.started.length, 2);
+});
+
+test("keep the reason when GNOME declines and disconnects at once", async () => {
+  const fake = helper({
+    start({ id }, child) {
+      child.stdout.emit(
+        "data",
+        Buffer.from(
+          JSON.stringify({ id, error: "Screen sharing was declined." }) +
+            "\n" +
+            JSON.stringify({ event: "closed" }) +
+            "\n",
+        ),
+      );
+    },
+  });
+  const driver = gnome({ spawn: fake.spawn });
+  const ended = [];
+  driver.portal.ended = (message) => ended.push(message);
+  await assert.rejects(driver.open(), /declined/);
+  assert.deepEqual(ended, ["Screen sharing was declined."]);
 });
 
 test("setup explains the GNOME permission", () => {

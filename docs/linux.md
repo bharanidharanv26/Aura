@@ -72,13 +72,15 @@ Opensky asks GNOME for permission through the desktop portal. It doesn’t need 
 
 1. Open **Settings → Permissions → Desktop control** and click **Test**, or run your first command.
 2. In GNOME’s dialog, choose a display and turn on **Allow Remote Interaction**. Keep **Remember This Selection** checked to skip the dialog next time.
-3. Click **Share**. GNOME shows an orange indicator in the top bar while Opensky can see and control your desktop. Click it to stop sharing. Opensky also stops after 90 seconds without a command.
+3. Click **Share**. GNOME shows an orange indicator in the top bar while Opensky can see and control your desktop. Click it to stop sharing. Stop in Opensky ends sharing too, and so does finishing the permission check. Otherwise it ends after 90 seconds without a command. GNOME keeps the indicator up for at least 5 seconds, even if sharing ended sooner.
 
 **Set a shortcut.** GNOME doesn’t let Opensky register Ctrl + Space. In GNOME **Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts**, add one that runs `opensky`, and another that runs `opensky --stop`. Use the full path if it isn’t in your `PATH`.
 
 **Take back control.** Move the mouse, click or press any key while Opensky works.
 
-**Typing in other languages.** GNOME can only press keys on your active keyboard layout. For other characters, Opensky pastes the text and then puts your clipboard back.
+**Typing in other languages.** GNOME can only press keys on your active keyboard layout. For other characters, Opensky pastes the text and then puts your clipboard back. If you copy something in the meantime, it keeps your new copy. If it can’t save what’s on the clipboard first, it doesn’t paste.
+
+**If you build from source**, use a folder without spaces in its path. Electron’s sandbox can’t start from one.
 
 **If Opensky exits with a “SUID sandbox helper” error**, Ubuntu is blocking Electron’s sandbox. Give the helper the owner it needs. Don’t turn the sandbox off. Run this from the source folder after each `npm ci`. For the tar.gz, use the `chrome-sandbox` file next to `opensky`.
 

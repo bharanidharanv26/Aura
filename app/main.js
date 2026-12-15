@@ -50,6 +50,7 @@ const {
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone } = require("./permissions");
 const { Visibility } = require("./visibility");
+const { paste } = require("./paste");
 const {
   pointerMode,
   movedDuringAction,
@@ -234,8 +235,7 @@ ipcMain.handle("permissions", async (_, action) => {
         "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
       );
   }
-  if (action === "input" && driver.gnome)
-    await share().finally(() => bar.show());
+  if (action === "input" && driver.gnome) await testSharing();
   if (action === "screen" && mac)
     shell.openExternal(
       "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
@@ -251,12 +251,10 @@ ipcMain.handle("permissions", async (_, action) => {
   return permissionState();
 });
 ipcMain.handle("testScreen", async () => {
-  if (compositor) {
-    await share();
-    await capture();
-    return true;
-  }
-  return false;
+  if (driver.gnome) await testSharing();
+  else if (driver.hypr) await capture();
+  else return false;
+  return true;
 });
 function position(height) {
   const a = primary().workArea;
@@ -276,13 +274,30 @@ function show() {
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
 async function share() {
-  if (!driver.gnome || driver.portal.child) return;
-  const visible = bar.isVisible();
-  bar.hide();
+  if (!driver.gnome) return;
+  const token = epoch;
+  if (!driver.ready() && bar.isVisible()) {
+    visibility.parked = true;
+    bar.hide();
+  }
   try {
     await driver.open();
   } finally {
-    if (visible) bar.showInactive();
+    // After Stop, the bar may be hidden for the next request instead.
+    if (token === epoch) visibility.restore();
+  }
+}
+// Checking the permission isn't a reason to keep sharing.
+async function testSharing() {
+  const token = epoch;
+  try {
+    await share();
+    await capture();
+  } finally {
+    if (token === epoch) {
+      if (!busy && !voice) driver.close();
+      show();
+    }
   }
 }
 async function release() {
@@ -337,6 +352,8 @@ function stop(message = "") {
   cancel();
   live?.close();
   live = null;
+  // Ends GNOME's screen sharing. Only a new command or voice session opens it.
+  driver.close?.();
   voice = busy = false;
   visibility?.restore();
   tray?.setToolTip("Opensky");
@@ -461,41 +478,6 @@ function mark(s) {
     overlay.webContents.send("clear");
   }, 7000);
 }
-// Electron won't write an item it read, so load the contents into a new one.
-async function snapshot(place) {
-  try {
-    const items = [];
-    for (const item of await place.read()) {
-      const types = item.types.filter((type) => !type.startsWith("electron "));
-      const data = await Promise.all(types.map((type) => item.getType(type)));
-      if (types.length)
-        items.push(
-          new ClipboardItem(
-            Object.fromEntries(types.map((type, i) => [type, data[i]])),
-          ),
-        );
-    }
-    return items;
-  } catch {
-    return [];
-  }
-}
-// Put the clipboard back afterwards. Terminals paste from the selection.
-async function paste(text, check) {
-  const places = [clipboard, clipboard.selection].filter(Boolean);
-  const saved = await Promise.all(places.map(snapshot));
-  try {
-    for (const place of places) await place.writeText(text);
-    await delay(60);
-    await check();
-    await driver.paste();
-    await delay(250);
-  } finally {
-    for (const [i, place] of places.entries())
-      if (saved[i].length) await place.write(saved[i]).catch(() => {});
-      else place.clear();
-  }
-}
 async function openProgram(name) {
   if (folders.includes(name)) {
     const error = await shell.openPath(app.getPath(name));
@@ -528,6 +510,7 @@ async function act(steps, localOnly = false) {
   let last = await cursor(),
     result = "";
   const check = async () => {
+    if (token !== epoch) throw Error("Cancelled");
     const current = await cursor();
     if (token !== epoch) throw Error("Cancelled");
     if (
@@ -646,7 +629,17 @@ async function act(steps, localOnly = false) {
       }
     }
     if (a === "type" && driver.gnome && !(await driver.typable(s.text)))
-      await paste(s.text, check);
+      // Terminals paste from the selection, other apps from the clipboard.
+      await paste(s.text, {
+        places: [clipboard, clipboard.selection],
+        ClipboardItem,
+        send: async () => {
+          await delay(60);
+          await check();
+          await driver.paste();
+          await delay(250);
+        },
+      });
     else if (a === "type") {
       for (const chunk of linux && !driver.gnome
         ? [s.text]
@@ -836,7 +829,12 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     await client.voiceReady();
   }
   if (requested !== epoch) return;
-  await release();
+  try {
+    await release();
+  } catch (e) {
+    // Stop closes the GNOME session that release() was waiting for.
+    if (requested === epoch) throw e;
+  }
   if (requested !== epoch) return;
   voice = true;
   ui("busy", false);
@@ -963,6 +961,10 @@ else
           }
         },
         save: (token) => fs.writeFileSync(file, token, { mode: 0o600 }),
+      };
+      // GNOME has its own stop button. Stop listening too, not just sharing.
+      driver.portal.ended = (message) => {
+        if (busy || voice) stop(message);
       };
     }
     if (fs.existsSync(configPath)) {
