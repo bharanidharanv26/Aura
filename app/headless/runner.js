@@ -36,15 +36,15 @@ function createRunner({
 
   // Same policy as alignWindowsPointer, without Electron's DIP conversion:
   // the headless screen already reports the space SetCursorPos uses.
-  async function align(target, current) {
+  async function align(target, current, { send, read }) {
     const atTarget = (p) => p.x === target.x && p.y === target.y;
     if (atTarget(current)) return;
-    await driver.move(target);
-    const observed = await screen.cursor();
+    await send("move", target);
+    const observed = await read();
     if (atTarget(observed)) return;
     if (!movedDuringAction(mode, target, observed)) {
-      await driver.move(target);
-      if (atTarget(await screen.cursor())) return;
+      await send("move", target);
+      if (atTarget(await read())) return;
     }
     throw Error("Paused · The pointer moved off target");
   }
@@ -52,6 +52,17 @@ function createRunner({
   async function execute(steps, signal) {
     const cancelled = () => {
       if (signal?.aborted) throw Error("Cancelled");
+    };
+    // A cancel can land during any await, so check right before every input.
+    const send = async (method, ...args) => {
+      cancelled();
+      await driver[method](...args);
+      cancelled();
+    };
+    const read = async () => {
+      const point = await screen.cursor();
+      cancelled();
+      return point;
     };
     const pause = async (ms) => {
       await delay(ms);
@@ -61,8 +72,7 @@ function createRunner({
     cancelled();
     let last = await screen.cursor();
     const check = async () => {
-      const current = await screen.cursor();
-      cancelled();
+      const current = await read();
       if (movedDuringAction(mode, last, current) || driver.typing())
         throw Error("Paused · You took control");
       return current;
@@ -98,18 +108,19 @@ function createRunner({
             x: Math.round(start.x + ((p.x - start.x) * i) / frames),
             y: Math.round(start.y + ((p.y - start.y) * i) / frames),
           };
-          await driver.move(last);
+          await send("move", last);
           if (frames > 1) await pause(12);
         }
         if (a.includes("click")) await pause(15);
         if (a.includes("click") || (a === "scroll" && windows))
           observed = await check();
       }
-      if (pointerInput && windows) await align(last, observed);
+      if (pointerInput && windows) await align(last, observed, { send, read });
       if (a.includes("click")) {
         const current = await check();
-        if (windows) await align(last, current);
-        await driver.click(
+        if (windows) await align(last, current, { send, read });
+        await send(
+          "click",
           last,
           a === "right_click" ? "right" : "left",
           a === "double_click" ? 2 : 1,
@@ -117,14 +128,14 @@ function createRunner({
       }
       if (a === "scroll") {
         await check();
-        await driver.scroll(s.dy);
+        await send("scroll", s.dy);
       }
-      if (a === "press") await driver.press(s.text);
+      if (a === "press") await send("press", s.text);
       if (a === "type") {
         const linux = platform === "linux";
         for (const chunk of linux ? [s.text] : s.text.match(/.{1,60}/gsu)) {
           await check();
-          await driver.type(chunk);
+          await send("type", chunk);
           await pause(12);
         }
       }

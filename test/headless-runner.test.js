@@ -241,6 +241,37 @@ test("Windows retries a pointer that landed off target, then gives up", async ()
   assert.deepEqual(input(stuck.log), []);
 });
 
+test("aborting while Windows rereads the pointer sends no click", async () => {
+  const d = desk();
+  let moves = 0,
+    reading;
+  const move = d.driver.move;
+  d.driver.move = async (p) => {
+    moves++;
+    await move(p);
+  };
+  // The read just before the final align lands two pixels off.
+  d.state.drift = (p, reads) => (reads === 5 ? { x: 742, y: 450 } : p);
+  const read = d.screen.cursor;
+  // The read after the corrective move stalls until the test aborts.
+  d.screen.cursor = async () => {
+    if (moves === 2 && !reading)
+      await new Promise((resolve) => (reading = resolve));
+    return read();
+  };
+  const controller = new AbortController();
+  const run = runner(d, { platform: "win32" }).act(
+    [{ action: "click", x: 500, y: 500 }],
+    { signal: controller.signal },
+  );
+  while (!reading) await new Promise(setImmediate);
+  controller.abort();
+  reading();
+  await assert.rejects(run, /Cancelled/);
+  assert.equal(moves, 2);
+  assert.deepEqual(input(d.log), []);
+});
+
 function fakeSpawn(calls) {
   return (file, args) => {
     calls.push([file, ...args]);
