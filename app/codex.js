@@ -3,7 +3,8 @@ const { createInterface } = require("node:readline");
 const { homedir, tmpdir } = require("node:os");
 const { join, dirname, delimiter } = require("node:path");
 const { existsSync, realpathSync } = require("node:fs");
-const { tool, validate, maxSteps } = require("./commands");
+const { tool, validate, maxSteps, LocalCommands } = require("./commands");
+const { ready, transcribe } = require("./local-services");
 const { instructions } = require("./realtime");
 const { Speech } = require("./speech");
 
@@ -148,10 +149,23 @@ class Server {
   }
 }
 
+// Only exact, single navigation commands can bypass a ChatGPT turn.
+function navigation(step) {
+  return (
+    step?.action === "scroll" ||
+    step?.action === "open" ||
+    (step?.action === "press" &&
+      /^(?:primary\+[0-9tfl=-]|ctrl\+(?:shift\+)?tab|pageup|pagedown)$/.test(
+        step.text,
+      ))
+  );
+}
+
 class Subscription {
   constructor(_, callbacks, Transport = Server) {
     Object.assign(this, callbacks);
     this.generation = 0;
+    this.rate = this.localVoice ? 16000 : 24000;
     this.server = new Transport();
     this.server.onError = (message) => this.fail(message);
     this.server.onEvent = (msg) => {
@@ -165,9 +179,22 @@ class Subscription {
         this.interrupt();
         this.status("Listening…");
       },
-      (url) => this.ask(null, url).catch((e) => this.fail(e.message)),
+      (url, pending) => {
+        const g = this.generation;
+        this.ask(null, url, pending).catch((e) => {
+          if (g === this.generation) this.fail(e.message);
+        });
+      },
       this.prepare,
+      this.rate,
     );
+    if (this.localVoice) {
+      this.shortcuts ??= new LocalCommands();
+      this.request ??= fetch;
+      this.speech.useLocalTranscription((audio, signal) =>
+        transcribe(audio, this.request, signal, this.language),
+      );
+    }
     this.ready = this.start();
     this.ready.catch((e) => this.fail(e.message));
   }
@@ -211,20 +238,45 @@ class Subscription {
   }
   async voiceReady() {
     await this.ready;
+    if (this.localVoice) return ready("whisper", this.request);
     if (!this.hasAudio)
       throw Error(
-        "Your Codex models support text and screen input only. Use system dictation in the text box.",
+        "This ChatGPT model needs local Whisper for voice. Enable it in Connection or use system dictation.",
       );
   }
   audio(bytes) {
     this.speech.push(bytes);
   }
-  async ask(text, audio) {
+  async ask(text, audio, pending) {
     const g = this.generation;
+    const turnController =
+      audio && this.localVoice
+        ? (pending?.controller ?? new AbortController())
+        : null;
+    if (turnController) this.voiceTurn = turnController;
     if (!this.threadId) this.status("Connecting to ChatGPT…");
     await this.ready;
     if (this.closed || g !== this.generation) return;
     this.arm();
+    if (turnController) {
+      this.status("Transcribing locally…");
+      text = await this.speech.transcript(
+        audio,
+        turnController.signal,
+        pending,
+      );
+      if (this.closed || g !== this.generation) return;
+      this.voiceTurn = null;
+      if (!text) return this.done("Listening…");
+      const step = this.shortcuts.match(text, this.language);
+      if (navigation(step)) {
+        const result = await this.act(validate([step]), true);
+        if (this.closed || g !== this.generation) return;
+        this.shortcuts.completed(step);
+        return this.done(result || "Done · " + text);
+      }
+      audio = null;
+    }
     this.status("Looking…");
     const url = await this.frame();
     if (this.closed || g !== this.generation) return;
@@ -325,6 +377,8 @@ class Subscription {
   }
   interrupt() {
     this.generation++;
+    this.voiceTurn?.abort();
+    this.voiceTurn = null;
     this.speech.reset();
     if (this.current) this.abort(this.current.id);
     this.current = null;
@@ -333,6 +387,9 @@ class Subscription {
   close() {
     this.closed = true;
     this.generation++;
+    this.voiceTurn?.abort();
+    this.voiceTurn = null;
+    this.speech.reset();
     this.current = null;
     this.server.close();
   }

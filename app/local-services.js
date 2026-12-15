@@ -155,6 +155,11 @@ async function transcribe(wav, request, signal, language) {
     body: form,
     redirect: "error",
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+  }).catch((error) => {
+    if (error.message !== "fetch failed") throw error;
+    throw Error(
+      "Local Whisper disconnected. Restart whisper-server and try again.",
+    );
   });
   if (!res.ok)
     throw Error("Local speech recognition failed. Check whisper-server.");

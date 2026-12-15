@@ -15,7 +15,7 @@ class ChatCompletions {
         this.interrupt();
         this.status("Listening…");
       },
-      (audio) => this.ask(null, audio),
+      (audio, pending) => this.ask(null, audio, pending),
       this.prepare,
       this.rate,
     );
@@ -23,17 +23,17 @@ class ChatCompletions {
   audio(data) {
     this.speech.push(data);
   }
-  async ask(text, audio) {
+  async ask(text, audio, pending) {
     this.turn?.abort();
     const { label } = this.constructor;
     const endpoint = this.constructor.endpoint ?? this.endpoint;
-    const turn = new AbortController();
+    const turn = pending?.controller ?? new AbortController();
     this.turn = turn;
     try {
-      if (audio && this.transcribe) {
+      if (audio && this.speech.recognize) {
         this.arm();
         this.status("Transcribing locally…");
-        text = await this.transcribe(audio, turn.signal);
+        text = await this.speech.transcript(audio, turn.signal, pending);
         if (turn.signal.aborted) return;
         if (!text) return this.done("Listening…");
         const step = this.shortcuts.match(text, this.language);

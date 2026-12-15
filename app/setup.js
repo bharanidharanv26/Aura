@@ -44,16 +44,20 @@ const tested = new Set();
 const selected = () => $("provider").value;
 const modelId = () =>
   $("model").hidden ? $("modelList").value : $("model").value.trim();
+const chatWhisper = () => selected() === "chatgpt" && $("localVoice").checked;
 const usesWhisper = () =>
+  chatWhisper() ||
   ["studio", "ollama", "vercel", "custom"].includes(selected());
 const languageEntry = () =>
   prefs.languages.find(({ id }) => id === $("language").value);
 const speechBlocked = () => usesWhisper() && languageEntry()?.whisper === false;
 const canSpeak = () =>
   !speechBlocked() &&
-  (choices.some((m) => m.id === modelId() && m.audio) ||
-    selected() === "api" ||
-    (["ollama", "vercel", "custom"].includes(selected()) && localSpeech));
+  (chatWhisper()
+    ? localSpeech && choices.some((m) => m.id === modelId())
+    : choices.some((m) => m.id === modelId() && m.audio) ||
+      selected() === "api" ||
+      (["ollama", "vercel", "custom"].includes(selected()) && localSpeech));
 
 function loadLanguages() {
   $("language").replaceChildren(
@@ -231,7 +235,11 @@ function populate(list, custom = false) {
   menu.replaceChildren(
     ...list.map(
       (m) =>
-        new Option(m.id + (m.audio && !usesWhisper() ? " · Voice" : ""), m.id),
+        new Option(
+          m.id +
+            (m.audio && (!usesWhisper() || chatWhisper()) ? " · Voice" : ""),
+          m.id,
+        ),
     ),
   );
   if (custom) menu.add(new Option("Custom model…", "custom"));
@@ -250,13 +258,42 @@ $("modelList").onchange = () => {
 };
 $("model").oninput = capabilities;
 $("language").onchange = refreshVoice;
+let speechCheck = 0;
+async function checkChatSpeech() {
+  const ticket = ++speechCheck;
+  const providerTicket = generation;
+  localSpeech = false;
+  $("localPanel").hidden = !chatWhisper();
+  $("notice").textContent = chatWhisper()
+    ? "Audio stays on this computer. If Whisper stops, you can still type. ChatGPT plan limits apply to model requests."
+    : descriptions.chatgpt;
+  refreshVoice();
+  if (!chatWhisper()) return;
+  $("localState").textContent = "Checking local Whisper…";
+  const result = await sky
+    .invoke("gatewayModels", "chatgpt")
+    .catch(() => ({ speech: false }));
+  if (ticket !== speechCheck || providerTicket !== generation) return;
+  localSpeech = result.speech;
+  $("localState").textContent = localSpeech
+    ? "Whisper ready"
+    : "Text only · Start Whisper to use voice";
+  refreshVoice();
+}
+$("localVoice").onchange = () => {
+  $("autoListen").checked = false;
+  return checkChatSpeech();
+};
 async function loadProvider(login = false, detect = false, refresh = false) {
   const ticket = ++generation;
   const id = selected();
   const cred = prefs.credentials[id];
   // Switching providers must never opt someone into sharing their screen on launch.
   if (!refresh)
-    $("autoListen").checked = prefs.provider === id && prefs.autoListen;
+    $("autoListen").checked =
+      prefs.provider === id &&
+      prefs.autoListen &&
+      (id !== "chatgpt" || chatWhisper() === !!prefs.localVoice);
   $("getKey").hidden = !cred || !!cred.env || id === "custom";
   if (!refresh) {
     remove = false;
@@ -271,6 +308,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   $("customBase").hidden = id !== "custom";
   $("api").hidden = !cred;
   $("plan").hidden = id !== "chatgpt";
+  $("chatVoice").hidden = id !== "chatgpt";
   $("localPanel").hidden = !localProviders.includes(id) && !usesWhisper();
   localSpeech = false;
   $("notice").textContent = descriptions[id];
@@ -365,6 +403,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   }
   populate([]);
   $("modelList").add(new Option("Checking available models…", ""));
+  if (id === "chatgpt") checkChatSpeech();
   let list = [],
     reason = "";
   try {
@@ -403,7 +442,8 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   }
   populate(list);
 }
-$("rescan").onclick = () => loadProvider(false, false, true);
+$("rescan").onclick = () =>
+  chatWhisper() ? checkChatSpeech() : loadProvider(false, false, true);
 $("localGuide").onclick = () =>
   sky.invoke("localGuide").catch((e) => warning(message(e)));
 $("login").onclick = () => loadProvider(true);
@@ -560,6 +600,7 @@ async function openSettings(saved, reconnect = false) {
   $("updateRow").hidden = !prefs.packaged;
   $("automaticUpdates").checked = prefs.automaticUpdates;
   $("provider").value = prefs.provider;
+  $("localVoice").checked = !!prefs.localVoice;
   loadLanguages();
   $("preferences").value = prefs.preferences;
   $("slow").checked = prefs.slow;
@@ -623,6 +664,7 @@ async function save(listen) {
       baseUrl: id === "custom" ? customRoot : undefined,
       language: $("language").value,
       speed: $("speed").value,
+      localVoice: chatWhisper(),
       key: cred ? $("key").value.trim() : "",
       remove,
       preferences: $("preferences").value,

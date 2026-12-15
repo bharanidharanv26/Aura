@@ -29,13 +29,12 @@ class WhisperGateway extends ChatCompletions {
 
   constructor(...args) {
     super(...args);
-    this.speech.pauseBlocks = 13;
+    this.speech.useLocalTranscription((audio, signal) =>
+      transcribe(audio, this.request, signal, this.language),
+    );
   }
   voiceReady() {
     return ready("whisper", this.request);
-  }
-  transcribe(audio, signal) {
-    return transcribe(audio, this.request, signal, this.language);
   }
 }
 class Vercel extends WhisperGateway {

@@ -35,7 +35,13 @@ Setup builds whisper.cpp and downloads the multilingual `base` model (148 MB). I
 
 For the larger `small` model (488 MB), run `npm run setup:opensky -- whisper --small` before starting the server. Run setup again without `--small` to switch back. I compared both on [12 short voice commands](benchmarks/whisper.md).
 
-Leave the server running. In Opensky, choose **Settings → Connection** and select Ollama, MonstarX Studio, Vercel AI Gateway or OpenAI-compatible API. Click **Refresh** and look for **Whisper ready**. In the [source build](../README.md#build-from-source), set **Language** for short requests, or use **Automatic** for language detection. If Whisper has no language code for your choice, use text or a voice provider that understands it.
+Leave the server running. In Opensky, choose **Settings → Connection** and select Ollama, MonstarX Studio, Vercel AI Gateway or OpenAI-compatible API. For ChatGPT, turn on **Use local Whisper for voice** in the [source build](../README.md#build-from-source). Click **Refresh** and look for **Whisper ready**. Set **Language** for short requests, or use **Automatic** for language detection. If Whisper has no language code for your choice, use text or a voice provider that understands it.
+
+### Using Whisper with a ChatGPT subscription
+
+Sign in through Codex and choose a vision model. With local Whisper enabled, it doesn’t need native audio support. You don’t need Ollama or a local vision model. Save your changes, start listening and try “scroll down”, “a little more” or “new tab”. These commands run locally without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the transcript and screen image. Your usual plan limits apply.
+
+Whisper can start transcribing a short command during the pause at the end. If you continue speaking before the pause ends, Opensky discards that attempt. Press Escape to stop. If Whisper goes offline, you can still type. Restart the server and click **Refresh** to use voice again. Changing the speech setting clears **Listen automatically on launch** until you choose it again.
 
 Allow microphone access and try “scroll down” in a test window. When the transcript matches a built-in command, Opensky skips the screenshot and vision model. With Ollama and Studio, other requests go to the selected local vision model. With Vercel AI Gateway, the transcript and screenshot go to Vercel and the selected provider. With an [OpenAI-compatible API](../SECURITY.md#custom-gateways), they go to the URL you configured. The microphone audio stays on your computer.
 

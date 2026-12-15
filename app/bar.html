@@ -91,16 +91,29 @@
               <option value="minicpm">MiniCPM Live · Experimental</option>
             </optgroup>
           </select>
+          <div id="plan" class="row">
+            <span id="account" role="status"></span
+            ><button id="login" type="button" hidden>Sign in ↗</button>
+          </div>
+          <div id="chatVoice" hidden>
+            <label class="row"
+              >Use local Whisper for voice<input
+                type="checkbox"
+                id="localVoice"
+                aria-describedby="chatVoiceDetail"
+            /></label>
+            <p id="chatVoiceDetail">
+              Run simple commands like “scroll down” on this computer. Other
+              requests send text and a screenshot to ChatGPT. Requires a local
+              Whisper server.
+            </p>
+          </div>
           <div id="localPanel" hidden>
             <div class="row">
               <span id="localState" role="status"></span>
               <button id="rescan" type="button">Refresh</button>
             </div>
             <button type="button" id="localGuide">Local setup guide ↗</button>
-          </div>
-          <div id="plan" class="row">
-            <span id="account" role="status"></span
-            ><button id="login" type="button" hidden>Sign in ↗</button>
           </div>
           <div id="customBase" hidden>
             <label for="baseUrl">Base URL</label>
@@ -152,7 +165,7 @@
             <select id="speed"></select>
             <p>
               Faster tiers use more of your ChatGPT allowance. They also shorten
-              the pause that ends a voice command.
+              the pause for direct voice input to ChatGPT.
             </p>
           </div>
           <p id="notice"></p>
