@@ -14,6 +14,8 @@ Opensky 是一款实验性开源应用，可用语音或文字操作 macOS、Win
 
 [Opensky 0.7.0](https://github.com/saadkamal/opensky/releases/tag/v0.7.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.7.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
+0.7.0 安装包支持中文指令和回复，界面仅提供英文和韩文。要使用简体或繁体中文界面，请[从最新源码构建](#build-from-source)。界面语言跟随系统首选语言。
+
 **Windows 0.7.0** · [Settings → Preferences → Pointer tolerance → Controller](../commands.md#gamepads-and-pointer-drift)
 
 通过 **Settings → Preferences → Check for Updates** 或托盘检查更新。可选启用 **Check GitHub daily for updates**。Mac 和 Linux AppImage 可在应用内安装更新，`tar.gz` 需要手动更新。

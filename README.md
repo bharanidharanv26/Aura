@@ -92,7 +92,9 @@ I edited together several real Linux runs, shortened the waits and added a voice
 
 ## Quick start
 
-Onboarding, settings, and the main controls follow your operating system’s preferred language. Opensky supports Simplified Chinese, Traditional Chinese, and Korean, with English as the fallback. For Chinese, an explicit script (`zh-Hans` or `zh-Hant`) takes priority. Otherwise Taiwan, Hong Kong, and Macao use Traditional Chinese and other Chinese locales use Simplified Chinese.
+Onboarding, settings, and the main controls follow your operating system’s preferred language, with English as the fallback. The 0.7.0 installers support Korean and English. For a Simplified or Traditional Chinese interface, [build from the latest source](#build-from-source).
+
+For Chinese, an explicit script (`zh-Hans` or `zh-Hant`) takes priority. Otherwise Taiwan, Hong Kong, and Macao use Traditional Chinese and other Chinese locales use Simplified Chinese.
 
 The **Language** menu controls commands and replies independently. Changing the interface language does not change built-in command syntax or which languages a model understands.
 
