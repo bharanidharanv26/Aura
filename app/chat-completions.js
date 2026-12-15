@@ -24,6 +24,7 @@ class ChatCompletions {
     this.speech.push(data);
   }
   async ask(text, audio, pending) {
+    if (this.closed) return;
     this.turn?.abort();
     const { label } = this.constructor;
     const endpoint = this.constructor.endpoint ?? this.endpoint;
@@ -103,7 +104,13 @@ class ChatCompletions {
             }[res.status] ||
               label + " returned " + res.status + ". Check model availability.",
           );
-        const message = (await res.json()).choices?.[0]?.message;
+        let data;
+        try {
+          data = await res.json();
+        } catch {
+          throw Error("Invalid response from " + label + ".");
+        }
+        const message = data?.choices?.[0]?.message;
         if (turn.signal.aborted) return;
         if (!message) throw Error("No response from " + label + ".");
         if (!message.tool_calls?.length) {
@@ -124,9 +131,13 @@ class ChatCompletions {
         )
           throw Error("Unsupported tool request.");
         const call = message.tool_calls[0];
-        const result = await this.act(
-          validate(JSON.parse(call.function.arguments).steps),
-        );
+        let parsed;
+        try {
+          parsed = JSON.parse(call.function.arguments);
+        } catch {
+          throw Error("Invalid tool arguments from " + label + ".");
+        }
+        const result = await this.act(validate(parsed?.steps));
         if (turn.signal.aborted) return;
         content.pop();
         messages.push(message, {
@@ -146,11 +157,13 @@ class ChatCompletions {
     this.cancel();
   }
   close() {
+    this.closed = true;
     this.turn?.abort();
     this.speech.reset();
     this.history = [];
   }
   fail(message) {
+    if (this.closed) return;
     this.close();
     this.error(message);
   }
