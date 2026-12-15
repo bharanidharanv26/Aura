@@ -398,6 +398,110 @@ test("connection errors never echo upstream data or API keys", async (t) => {
     (e) => e.message.includes("failed") && !e.message.includes("google-test"),
   );
 });
+test("Google transcript fragments constrain the call like one transcript", async (t) => {
+  const scroll = [
+    { action: "scroll", dy: 600 },
+    { action: "press", text: "space" },
+  ];
+  const click = [{ action: "click", x: 500, y: 500 }];
+  for (const [fragments, steps, expected, error] of [
+    [["Scroll", " up."], scroll, [[{ action: "scroll", dy: -600 }]]],
+    [["Point at", " the Play", " button"], click, [], /marker/],
+  ]) {
+    const { bot, actions, errors } = setup(t, "gemini", {
+      findLabel: async () => null,
+    });
+    const ws = await start(bot);
+    bot.audio(Buffer.alloc(640));
+    await flush();
+    for (const text of fragments)
+      ws.message({ serverContent: { inputTranscription: { text } } });
+    ws.message({
+      toolCall: {
+        functionCalls: [{ id: "call", name: "desktop", args: { steps } }],
+      },
+    });
+    await flush();
+    await flush();
+    assert.deepEqual(actions, expected, fragments.join(""));
+    if (error)
+      assert.match(
+        JSON.stringify(ws.sent.at(-1)) + errors.join(" "),
+        error,
+        fragments.join(""),
+      );
+  }
+});
+test("Google pointing fragments read the frame's words once", async (t) => {
+  let reads = 0;
+  const word = (text, i, last) => ({
+    text,
+    confidence: 0.9,
+    flags: last ? 3 : 1,
+    rect: { left: 40 * i, right: 40 * i + 30, top: 30, bottom: 50 },
+  });
+  const { bot, actions } = setup(t, "gemini", {
+    readWords: async (frame) => {
+      assert.equal(frame, blue);
+      reads++;
+      return {
+        words: [word("Play", 0, true)],
+        width: 100,
+        height: 200,
+      };
+    },
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  await bot.screen.update(true);
+  for (const text of ["Point at", " the Play", " button"])
+    ws.message({ serverContent: { inputTranscription: { text } } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  await flush();
+  assert.equal(reads, 1);
+  assert.deepEqual(actions, [
+    [{ action: "label", text: "Play button", x: 150, y: 200 }],
+  ]);
+  // The words belong to the turn: Stop drops them and the next turn reads again.
+  const ask = bot.ask("Point to the Play button.");
+  await flush();
+  bot.interrupt();
+  await ask;
+  const again = bot.ask("Point to the Play button.");
+  await flush();
+  if (bot.ws !== ws) {
+    bot.ws.open();
+    bot.ws.message({ setupComplete: {} });
+  }
+  await again;
+  assert.equal(reads, 3);
+  assert.equal(bot.ocr, undefined);
+});
+test("readLabel matches one target on a frame's words", async () => {
+  const { readLabel } = require("../app/pointing");
+  const words = [
+    {
+      text: "Play",
+      confidence: 0.9,
+      flags: 3,
+      rect: { left: 0, right: 30, top: 30, bottom: 50 },
+    },
+  ];
+  const read = async (frame, signal) => {
+    assert.equal(frame, blue);
+    assert.equal(signal, "signal");
+    return { words, width: 100, height: 200 };
+  };
+  assert.deepEqual(await readLabel(blue, "the play button", "signal", read), {
+    x: 150,
+    y: 200,
+  });
+  assert.equal(await readLabel(blue, "pause", "signal", read), null);
+  assert.equal(await readLabel(blue, "play", "signal", async () => null), null);
+  assert.equal(await readLabel("", "play"), null);
+});
 test("OpenRouter uses its existing key and Google uses a separate key", () => {
   const storage = {
     isEncryptionAvailable: () => true,

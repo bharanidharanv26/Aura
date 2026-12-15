@@ -44,7 +44,8 @@ function matchLabel(words, target, width, height) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-function readLabel(frame, target, signal) {
+// Resolve the OCR words of one frame, or null.
+function readWords(frame, signal) {
   if (!frame || signal?.aborted) return Promise.resolve(null);
   return new Promise((resolve) => {
     let worker, timer;
@@ -69,9 +70,7 @@ function readLabel(frame, target, signal) {
       });
       timer = setTimeout(cancel, 700);
       signal?.addEventListener("abort", cancel, { once: true });
-      worker.once("message", (words) =>
-        finish(matchLabel(words, target, width, height)),
-      );
+      worker.once("message", (words) => finish({ words, width, height }));
       worker.once("error", cancel);
       worker.once("exit", cancel);
     } catch {
@@ -79,4 +78,10 @@ function readLabel(frame, target, signal) {
     }
   });
 }
-module.exports = { matchLabel, readLabel };
+// Find one target on a frame. The demo recorder uses this directly.
+function readLabel(frame, target, signal, read = readWords) {
+  return read(frame, signal).then(
+    (r) => r && matchLabel(r.words, target, r.width, r.height),
+  );
+}
+module.exports = { matchLabel, readWords, readLabel };
