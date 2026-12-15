@@ -7,10 +7,10 @@ function matchLabel(words, target, width, height) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
-  const name = clean(target)
-    .replace(/^(?:the )/, "")
-    .replace(/ (?:button|tab|link)$/, "");
-  if (name.length < 2 || /[^\x00-\x7f]/.test(target)) return null;
+  const full = clean(target).replace(/^(?:the )/, "");
+  // "the copy link" may name a "Copy link" control or a "Copy" link.
+  const names = [full, full.replace(/ (?:button|tab|link)$/, "")];
+  if (names[1].length < 2 || /[^\x00-\x7f]/.test(target)) return null;
   const matches = [];
   let line = [];
   for (const word of words) {
@@ -24,7 +24,7 @@ function matchLabel(words, target, width, height) {
     )
       line.shift();
     if (
-      line.map((w) => w.text).join(" ") === name &&
+      names.includes(line.map((w) => w.text).join(" ")) &&
       line.every((w) => w.confidence >= 0.78)
     ) {
       const rects = line.map((w) => w.rect);
