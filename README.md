@@ -102,16 +102,16 @@ For voice control or questions about your screen, open **Connection** during set
 2. Select **Continue → Check all permissions**. On Mac, allow Accessibility and Screen Recording, then reopen Opensky if prompted. On Windows, Opensky can’t control elevated windows. On Linux, it checks for the required desktop tools. Allow microphone access for voice.
 3. Choose **Start listening** or **Use text only**. For a text model, choose **Save changes**. The bar shows your provider and model below the input. Change either in **Settings → Connection**.
 
-Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> or choose **Show Opensky** from the tray. The bar gets out of the way while Opensky works. Check **Preferences** for your shortcut if another app already uses it.
+Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> or choose **Show Opensky** from the tray. In 0.7.0 the compact bar keeps the model under your command. Drag the logo to move it. Settings opens at full width, then the bar returns to the spot you chose. Check **Preferences** for your shortcut if another app already uses it.
 
 > [!IMPORTANT]
 > Use **Stop** in the bar or tray to end the session. **Gemini Live and MiniCPM Live share your mic and primary screen even when you’re silent.** MiniCPM processes them locally. If you enable **Listen automatically on launch**, sharing starts as soon as you open Opensky. Close private windows and watch each action. [What leaves your computer?](SECURITY.md)
 
 Where global shortcuts work, press <kbd>Esc</kbd> during a task to stop. Press it again within a second to hide the bar. On Hyprland, use the [stop shortcut](packaging/omarchy/opensky.lua) or run `opensky --stop`.
 
-**Try “point to the Search button.”** The [source build](#build-from-source) checks the active window locally first. When it finds a matching control, it can point without sending a new screenshot to the model. For supported buttons, it can perform a requested click without moving your mouse. Review prompts let you inspect the proposed action and choose **Allow once** or **Cancel**. [How targeting and review work](docs/commands.md#how-opensky-checks-a-target)
+**Try “point to the Search button.”** Opensky 0.7.0 checks the active window locally first. When it finds a matching control, it can point without sending a new screenshot to the model. For supported buttons, it can perform a requested click without moving your mouse. Review prompts let you inspect the proposed action and choose **Allow once** or **Cancel**. [How targeting and review work](docs/commands.md#how-opensky-checks-a-target)
 
-**Using a gamepad to move the mouse?** In Windows 0.6.3 or the [source build](#build-from-source), choose **Settings → Preferences → Pointer tolerance → Controller** if stick drift keeps pausing commands. It works without an account or API key. [How to test it](docs/commands.md#gamepads-and-pointer-drift)
+**Using a gamepad to move the mouse?** In 0.7.0 or Windows 0.6.3, choose **Settings → Preferences → Pointer tolerance → Controller** if stick drift keeps pausing commands. It works without an account or API key. [How to test it](docs/commands.md#gamepads-and-pointer-drift)
 
 ### Use your language
 
@@ -156,7 +156,7 @@ All 20 warm scrolls went the right way in **262–271 ms**. I used generated spe
 | I want to… | I’d start with | What I measured |
 | --- | --- | --- |
 | Get started with live screen sharing | **Gemini 4 Live** and a [Google AI Studio key](https://aistudio.google.com/apikey). One connection handles voice and screen updates. | **1.31 s** to request a label after a color change. |
-| Navigate quickly with my ChatGPT plan | **Local Whisper + ChatGPT via Codex**. Select Terra if your account offers it. [Source build](#build-from-source) required. | **266 ms** to see a scroll in the test window. A request that needs ChatGPT takes longer. |
+| Navigate quickly with my ChatGPT plan | **Local Whisper + ChatGPT via Codex**. Select Terra if your account offers it. Requires Opensky 0.7.0 or later. | **266 ms** to see a scroll in the test window. A request that needs ChatGPT takes longer. |
 | Keep speech and images on my computer | **[Ollama + Whisper](docs/local.md#ollama)** with `qwen3-vl:2b-instruct`, or a vision model in **[MonstarX Studio](docs/local.md#monstarx-studio)**. | **1.14 s** for the 2B model to point at a control from a screenshot. Built-in scroll commands skip the vision model. |
 
 Those are three different tasks. [How I timed each one](docs/latency.md)
@@ -200,15 +200,15 @@ For “scroll down” I took a shortcut. Whisper starts transcribing while Opens
 
 ## Choose a connection
 
-In the [source build](#build-from-source), open **Settings → Connection → Help me choose** for a recommendation. [Compare the three setups](docs/fast-voice.md) or pick a provider below.
+In Opensky 0.7.0, open **Settings → Connection → Help me choose** for a recommendation. [Compare the three setups](docs/fast-voice.md) or pick a provider below.
 
 | In Settings → Connection | How it works | What you need |
 | --- | --- | --- |
-| ChatGPT subscription · Codex | Sends a voice clip and screenshot after you pause. With [local Whisper](docs/local.md#using-whisper-with-a-chatgpt-subscription), simple navigation runs on your computer and other requests send text and a screenshot. | [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT. Choose a **Voice** model or enable **Use local Whisper for voice** in the [source build](#build-from-source). |
+| ChatGPT subscription · Codex | Sends a voice clip and screenshot after you pause. With [local Whisper](docs/local.md#using-whisper-with-a-chatgpt-subscription), simple navigation runs on your computer and other requests send text and a screenshot. | [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT. Choose a **Voice** model or enable **Use local Whisper for voice** in Opensky 0.7.0. |
 | Gemini Live · Google AI Studio | Streams audio and screen updates. Defaults to `gemini-4-live`. | [Google Gemini API key](https://aistudio.google.com/apikey) |
 | Gemini Live · OpenRouter | Streams to `google/gemini-3.8-live`. | [OpenRouter key](https://openrouter.ai/settings/keys) with realtime access (alpha) |
 | OpenAI API · Realtime | Streams audio and sends screenshots as you speak. Defaults to `gpt-realtime-2.1`. | OpenAI API key with Realtime access. Billed separately from ChatGPT. |
-| [OpenAI-compatible API](docs/screenshots/custom.png) · [source build](#build-from-source) | Sends text and screenshots to your own Chat Completions endpoint. | Base URL, a model ID with image and tool support, and a key if required. Add [local Whisper](docs/local.md#add-voice-with-whisper) for voice. |
+| [OpenAI-compatible API](docs/screenshots/custom.png) · 0.7.0 | Sends text and screenshots to your own Chat Completions endpoint. | Base URL, a model ID with image and tool support, and a key if required. Add [local Whisper](docs/local.md#add-voice-with-whisper) for voice. |
 | Vercel AI Gateway | Sends text and a screenshot on demand. Defaults to `google/gemini-4-neon-fast`. | [AI Gateway key](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) and optional [local Whisper](docs/local.md#add-voice-with-whisper) for voice. |
 | OpenRouter API | Sends a prompt or voice clip with a screenshot. Defaults to `google/gemini-4-neon` when available. | [OpenRouter key](https://openrouter.ai/settings/keys) and a [model](https://openrouter.ai/models) that supports images and tools. Look for **Voice** for audio. |
 | Ollama | Local commands and screen questions. Add Whisper for speech. | [Ollama](https://ollama.com/) with `qwen3-vl:2b-instruct` or another installed vision model. |
