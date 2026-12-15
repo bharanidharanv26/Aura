@@ -34,6 +34,7 @@ const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
 const MiniCPM = require("./minicpm");
 const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
+const { DeepSeek, deepseekModels } = require("./deepseek");
 const { ready, discover, localSetup } = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
@@ -304,9 +305,14 @@ function settings() {
     permissions: permissionState(),
   };
 }
-ipcMain.handle("gatewayModels", async (_, id) => {
+ipcMain.handle("gatewayModels", async (_, id, key) => {
+  const list = {
+    vercel: gatewayModels,
+    deepseek: () =>
+      deepseekModels(key || readKey("deepseek", config, safeStorage)),
+  }[id];
   const [models, speech] = await Promise.all([
-    id === "vercel" ? gatewayModels().catch(() => []) : [],
+    list ? list().catch(() => []) : [],
     ready("whisper").then(
       () => true,
       () => false,
@@ -835,6 +841,8 @@ function connect() {
   const key = apiKey();
   if (mode === "vercel" && !key)
     throw Error(tr("Add your Vercel AI Gateway API key in Settings."));
+  if (mode === "deepseek" && !key)
+    throw Error(tr("Add your DeepSeek API key in Settings."));
   if (mode === "openrouter" && !key)
     throw Error(tr("Add your OpenRouter API key in Settings."));
   if (mode === "api" && !key)
@@ -851,6 +859,7 @@ function connect() {
     minicpm: MiniCPM,
     openrouter: OpenRouter,
     vercel: Vercel,
+    deepseek: DeepSeek,
     custom: CustomGateway,
   }[mode];
   let settled;
@@ -932,6 +941,8 @@ ipcMain.handle("getKey", (_, id) => {
     return shell.openExternal(
       "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
     );
+  if (id === "deepseek")
+    return shell.openExternal("https://platform.deepseek.com/api_keys");
   if (id === "gemini")
     return shell.openExternal("https://aistudio.google.com/apikey");
   if (id === "routerlive" || id === "openrouter")
@@ -974,7 +985,9 @@ ipcMain.on("audio", (_, bytes) => {
 ipcMain.handle("voice", async (_, automatic = false) => {
   const requested = epoch;
   if (
-    (["studio", "ollama", "vercel", "custom"].includes(provider()) ||
+    (["studio", "ollama", "vercel", "deepseek", "custom"].includes(
+      provider(),
+    ) ||
       (provider() === "chatgpt" && config.localVoice)) &&
     !whisperLanguage(config.language)
   )

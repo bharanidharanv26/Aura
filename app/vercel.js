@@ -52,4 +52,4 @@ class CustomGateway extends WhisperGateway {
   }
 }
 
-module.exports = { Vercel, CustomGateway, gatewayModels };
+module.exports = { Vercel, CustomGateway, WhisperGateway, gatewayModels };
