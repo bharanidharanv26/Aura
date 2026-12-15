@@ -5,6 +5,7 @@ const names = {
   routerlive: "OpenRouter",
   openrouter: "OpenRouter",
   vercel: "Vercel AI Gateway",
+  deepseek: "DeepSeek",
   custom: "OpenAI-compatible API",
   ollama: "Ollama",
   studio: "MonstarX Studio",
@@ -20,6 +21,8 @@ const descriptions = {
     "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.",
   vercel:
     "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.",
+  deepseek:
+    "DeepSeek receives prompts and screenshots on demand. Thinking is off for faster, steadier clicks. Voice uses local Whisper.",
   custom:
     "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.",
   openrouter:
@@ -47,7 +50,7 @@ const modelId = () =>
 const chatWhisper = () => selected() === "chatgpt" && $("localVoice").checked;
 const usesWhisper = () =>
   chatWhisper() ||
-  ["studio", "ollama", "vercel", "custom"].includes(selected());
+  ["studio", "ollama", "vercel", "deepseek", "custom"].includes(selected());
 const languageEntry = () =>
   prefs.languages.find(({ id }) => id === $("language").value);
 const speechBlocked = () => usesWhisper() && languageEntry()?.whisper === false;
@@ -57,7 +60,8 @@ const canSpeak = () =>
     ? localSpeech && choices.some((m) => m.id === modelId())
     : choices.some((m) => m.id === modelId() && m.audio) ||
       selected() === "api" ||
-      (["ollama", "vercel", "custom"].includes(selected()) && localSpeech));
+      (["ollama", "vercel", "deepseek", "custom"].includes(selected()) &&
+        localSpeech));
 
 let languageNames;
 function loadLanguages() {
@@ -136,9 +140,14 @@ function buttons() {
   $("save").disabled =
     checking ||
     (!choices.length &&
-      ["chatgpt", "openrouter", "vercel", "studio", "minicpm"].includes(
-        selected(),
-      ));
+      [
+        "chatgpt",
+        "openrouter",
+        "vercel",
+        "deepseek",
+        "studio",
+        "minicpm",
+      ].includes(selected()));
   $("secondary").disabled = checking;
 }
 function tabs(name) {
@@ -395,10 +404,10 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     );
     return;
   }
-  if (id === "vercel" || id === "custom") {
+  if (id === "vercel" || id === "deepseek" || id === "custom") {
     $("localState").textContent = tr("Checking local Whisper…");
-    if (id === "vercel" || !refresh) populate([]);
-    if (id === "vercel")
+    if (id !== "custom" || !refresh) populate([]);
+    if (id !== "custom")
       $("modelList").replaceChildren(
         new Option(tr("Loading vision models…"), ""),
       );
@@ -412,13 +421,19 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       refreshVoice();
       return;
     }
-    if (!result.models.length) {
+    // DeepSeek lists models only with a key, so a new user sees the default.
+    const listed = id !== "deepseek" || cred.saved || cred.env;
+    if (!result.models.length && listed) {
       warning(
-        tr("Couldn’t load the gateway catalog. Check the model ID or refresh."),
+        id === "deepseek"
+          ? tr("Couldn’t load DeepSeek models. Check your key or refresh.")
+          : tr(
+              "Couldn’t load the gateway catalog. Check the model ID or refresh.",
+            ),
       );
     }
     populate(
-      result.models.length ? result.models : [{ id: prefs.models.vercel }],
+      result.models.length ? result.models : [{ id: prefs.models[id] }],
       true,
     );
     return;

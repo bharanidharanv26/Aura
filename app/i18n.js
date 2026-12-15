@@ -198,6 +198,8 @@ const korean = {
     "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 OpenRouter와 Google에 전송됩니다. OpenRouter 키와 크레딧을 사용하며, 실시간 기능은 알파 단계입니다.",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "Gemini 4 Neon Fast는 요금이 더 높은 Vercel Fast 등급을 사용합니다. 요청 시 프롬프트와 화면 캡처가 Vercel과 모델 제공업체에 전송됩니다. 음성은 로컬 Whisper에서 처리합니다.",
+  "DeepSeek receives prompts and screenshots on demand. Thinking is off for faster, steadier clicks. Voice uses local Whisper.":
+    "요청 시 프롬프트와 화면 캡처가 DeepSeek에 전송됩니다. 더 빠르고 안정적인 클릭을 위해 사고 모드는 꺼져 있습니다. 음성은 로컬 Whisper에서 처리합니다.",
   "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.":
     "OpenRouter API 계정에 요금이 청구됩니다. 프롬프트, 화면 이미지, 음성 클립이 제3자 모델 제공업체에 전송될 수 있습니다.",
   "Choose a local vision model. Turn off Ollama cloud features. Whisper runs on this computer for voice commands.":
@@ -243,6 +245,8 @@ const korean = {
     "텍스트만 사용 가능 · 음성을 사용하려면 Whisper를 시작하세요",
   "Couldn’t load the gateway catalog. Check the model ID or refresh.":
     "게이트웨이 모델 목록을 불러오지 못했습니다. 모델 ID를 확인하거나 새로고침하세요.",
+  "Couldn’t load DeepSeek models. Check your key or refresh.":
+    "DeepSeek 모델 목록을 불러오지 못했습니다. 키를 확인하거나 새로고침하세요.",
   "Checking local services…": "로컬 서비스 확인 중…",
   "Looking for models…": "모델 검색 중…",
   "Live server ready · On this computer":
