@@ -176,6 +176,8 @@ function saveConfig(config, prefs, storage, env = process.env) {
         throw Error("Use a Vercel AI Gateway API key.");
       if ((id === "api" || id === "deepseek") && key.startsWith("sk-or-"))
         throw Error("Choose OpenRouter for this key.");
+      if (id === "deepseek" && key.startsWith("sk-proj-"))
+        throw Error("Choose OpenAI API · Realtime for this key.");
       if (slot === "routerSecret" && !key.startsWith("sk-or-"))
         throw Error("Use an OpenRouter key beginning with sk-or-.");
       if (id === "gemini" && key.startsWith("sk-"))

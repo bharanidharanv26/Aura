@@ -405,6 +405,8 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     return;
   }
   if (id === "vercel" || id === "deepseek" || id === "custom") {
+    // A refresh keeps the model picked since the last save.
+    const picked = refresh ? modelId() : undefined;
     $("localState").textContent = tr("Checking local Whisper…");
     if (id !== "custom" || !refresh) populate([]);
     if (id !== "custom")
@@ -435,6 +437,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     populate(
       result.models.length ? result.models : [{ id: prefs.models[id] }],
       true,
+      picked || undefined,
     );
     return;
   }

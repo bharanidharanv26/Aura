@@ -23,6 +23,7 @@ app.setPath("userData", dir);
 app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
+delete process.env.DEEPSEEK_API_KEY;
 process.env.OPENSKY_CUSTOM_API_KEY = "synthetic-gateway-key";
 process.env.OPENSKY_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
 delete process.env.OPENROUTER_API_KEY;
@@ -272,6 +273,12 @@ app
     assert.equal(await run('$("setupError").textContent'), "");
     await run('$("settings").requestSubmit()');
     await check('$("setupError").textContent.includes("DeepSeek API key")');
+    // Refreshing Whisper keeps a model picked since the last save.
+    await run(
+      '$("modelList").value="custom";$("modelList").onchange();$("model").value="deepseek-next"',
+    );
+    await run("loadProvider(false, false, true)");
+    await check('modelId()==="deepseek-next"');
     await run('$("provider").value="custom";loadProvider()');
     await check(
       '!$("customBase").hidden && $("modelList").hidden && !$("model").hidden && canSpeak()',
