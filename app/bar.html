@@ -84,6 +84,7 @@
             <option value="api">OpenAI API · Realtime</option>
             <option value="openrouter">OpenRouter API</option>
             <option value="vercel">Vercel AI Gateway</option>
+            <option value="custom">OpenAI-compatible API</option>
             <optgroup label="On this computer">
               <option value="studio">MonstarX Studio</option>
               <option value="ollama">Ollama</option>
@@ -101,6 +102,18 @@
             <span id="account" role="status"></span
             ><button id="login" type="button" hidden>Sign in ↗</button>
           </div>
+          <div id="customBase" hidden>
+            <label for="baseUrl">Base URL</label>
+            <input
+              id="baseUrl"
+              aria-describedby="baseHint"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://gateway.example.com/v1"
+            />
+            <p id="baseHint" role="status"></p>
+          </div>
           <div id="api" hidden>
             <div class="row">
               <label for="key" id="keyLabel">OpenAI API key</label>
@@ -117,7 +130,8 @@
             </div>
           </div>
           <div class="row modelLabel">
-            <label for="modelList">Model</label><span id="capability"></span>
+            <label id="modelLabel" for="modelList">Model</label
+            ><span id="capability"></span>
           </div>
           <select id="modelList" aria-label="Model"></select>
           <input
@@ -240,6 +254,7 @@
       </form>
     </main>
     <script src="bar.js"></script>
+    <script src="gateway-url.js"></script>
     <script src="setup.js"></script>
   </body>
 </html>

@@ -22,6 +22,8 @@ const dir = fs.mkdtempSync(
 app.setPath("userData", dir);
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
+process.env.OPENSKY_CUSTOM_API_KEY = "synthetic-gateway-key";
+process.env.OPENSKY_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
 delete process.env.OPENROUTER_API_KEY;
 delete process.env.GEMINI_API_KEY;
 delete process.env.HYPRLAND_INSTANCE_SIGNATURE;
@@ -32,15 +34,19 @@ require("../app/codex").Server = class {
   close() {}
 };
 const start = performance.now();
+// Keep local performance samples out of the public CI log.
+const logTiming = (...args) => {
+  if (!process.env.CI) console.log(...args);
+};
 require("../app/main");
 ipcMain.removeHandler("gatewayModels");
-ipcMain.handle("gatewayModels", () => ({
+ipcMain.handle("gatewayModels", (_, id) => ({
   models: [
     { id: "google/vision" },
     { id: "google/gemini-4-neon-fast" },
     { id: "openai/gpt-5.4-mini" },
   ],
-  speech: false,
+  speech: id === "custom",
 }));
 ipcMain.removeHandler("localModels");
 ipcMain.handle("localModels", (_, id) => ({
@@ -74,7 +80,7 @@ app
       );
     };
     assert(bar.isVisible());
-    console.log(
+    logTiming(
       "Visible after initial wait",
       Math.round(performance.now() - start),
       bar.getBounds(),
@@ -133,6 +139,28 @@ app
     await check(
       '$("setupError").textContent.includes("Vercel AI Gateway API key")',
     );
+    await run('$("provider").value="custom";loadProvider()');
+    await check(
+      '!$("customBase").hidden && $("modelList").hidden && !$("model").hidden && canSpeak()',
+    );
+    assert.equal(
+      await run('$("baseUrl").value'),
+      "https://gateway.example.com/team/v1",
+    );
+    assert(
+      await run(
+        '$("key").disabled && $("key").placeholder.includes("OPENSKY_CUSTOM_API_KEY")',
+      ),
+    );
+    assert(
+      !(await run('JSON.stringify(prefs).includes("synthetic-gateway-key")')),
+    );
+    await run(
+      '$("baseUrl").value="http://remote.example.com/v1";$("baseUrl").oninput();$("settings").requestSubmit()',
+    );
+    await check(
+      '!$("connectionPage").hidden && $("setupError").textContent.includes("HTTPS")',
+    );
     for (const [provider, model, label] of [
       ["gemini", "gemini-4-live", "Google Gemini"],
       ["routerlive", "google/gemini-3.8-live", "OpenRouter"],
@@ -170,7 +198,7 @@ app
     const t = performance.now();
     await send("label Hello");
     await check('document.getElementById("answer").textContent==="Done"');
-    console.log(
+    logTiming(
       "Label dispatch observed within",
       Math.round(performance.now() - t),
       "ms",
@@ -222,11 +250,11 @@ app
       times.push(performance.now() - begin);
     }
     if (process.env.OPENSKY_SAMPLE_TIMES)
-      console.log(
+      logTiming(
         JSON.stringify({ labelMs: times.map((t) => Number(t.toFixed(3))) }),
       );
     times.sort((a, b) => a - b);
-    console.log(
+    logTiming(
       "Warm submit to overlay DOM (20 samples), median",
       ((times[9] + times[10]) / 2).toFixed(1),
       "ms, p95",
@@ -283,6 +311,45 @@ app
     );
     console.log("Language selection and RTL labels passed");
     console.log("Settings, overlay and offline error passed");
+    // Use real settings IPC in this isolated profile. No custom server is contacted.
+    await run("openSettings()");
+    await run('$("provider").value="custom";loadProvider()');
+    await run(
+      '$("model").value="@org/vision+local";$("autoListen").checked=true;save(false)',
+    );
+    await check(
+      '$("settings").hidden && $("activeModel").textContent.includes("@org/vision+local")',
+    );
+    await run("openSettings()");
+    await check('$("autoListen").checked && $("key").disabled');
+    await run('$("baseUrl").value+="/";$("baseUrl").oninput()');
+    assert(await run('$("autoListen").checked && $("key").disabled'));
+    await run(
+      '$("baseUrl").value="https://gateway.example.com/other/v1";$("baseUrl").oninput()',
+    );
+    assert(
+      await run(
+        '!$("autoListen").checked && $("autoListen").disabled && !$("key").disabled',
+      ),
+    );
+    await run(
+      '$("key").value="unsaved";$("baseUrl").value="http://127.0.0.1:8081/v1/";$("baseUrl").oninput()',
+    );
+    assert.equal(await run('$("key").value'), "");
+    await run('$("rescan").click()');
+    await check('canSpeak() && modelId()==="@org/vision+local"');
+    await run("save(false)");
+    await run("openSettings()");
+    assert(
+      await run(
+        '!$("autoListen").checked && !$("autoListen").disabled && !$("key").disabled',
+      ),
+    );
+    assert.equal(await run('$("baseUrl").value'), "http://127.0.0.1:8081/v1");
+    await run('$("back").click()');
+    console.log(
+      "Custom gateway validation, credential isolation and keyless save passed",
+    );
     // Exercise video, downsampling, cropping and recording without capturing the user's desktop.
     bar.hide();
     const proof = await run(`(async()=>{

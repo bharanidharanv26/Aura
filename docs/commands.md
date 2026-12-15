@@ -18,7 +18,7 @@ For all the English commands below, use [Windows 0.6.3, Mac or Linux 0.6.2](../R
 ## What runs locally?
 
 - **Typed commands.** Opensky checks the whole phrase before asking a model. Matching commands run directly. For a strict offline test, use **Skip for now** with no provider configured. With a provider connected, a phrase that doesn't match can go to the model. Use **Stop** to end any live sharing session first.
-- **Voice with local Whisper.** With Ollama, MonstarX Studio or Vercel AI Gateway, Opensky checks the local transcript before requesting a screenshot or asking the vision model. Vercel uses the cloud for requests that need the model. Check [Whisper setup](local.md#add-voice-with-whisper) for supported languages.
+- **Voice with local Whisper.** With Ollama, MonstarX Studio, Vercel AI Gateway or an OpenAI-compatible API, Opensky checks the local transcript before requesting a screenshot or asking the vision model. Other requests go to the selected model or gateway. Check [Whisper setup](local.md#add-voice-with-whisper) for supported languages.
 - **Other voice connections** process audio through the selected connection. Gemini Live and MiniCPM Live keep receiving audio and screen updates during a session. The latter runs locally. [Privacy details](../SECURITY.md)
 
 Spoken English can include “Hey Opensky”, “Can you”, “Could you” and “please”. For example, try “Hey Opensky, can you open Chrome?” The greeting is optional. It won't turn the microphone on. For other languages, see the [exact local phrases](../app/phrases.json) or choose a [translated README](languages/README.md).

@@ -33,7 +33,7 @@ const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
 const MiniCPM = require("./minicpm");
-const { Vercel, gatewayModels } = require("./vercel");
+const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
 const { ready, discover } = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
@@ -166,6 +166,7 @@ function settings() {
     models: modelSettings(config),
     liveModels,
     credentials: credentials(config),
+    customBaseUrl: config.customBaseUrl || "",
     language: languageCode(config.language),
     languages: languageCatalog(),
     preferences: config.preferences || "",
@@ -180,9 +181,9 @@ function settings() {
     permissions: permissionState(),
   };
 }
-ipcMain.handle("gatewayModels", async () => {
+ipcMain.handle("gatewayModels", async (_, id) => {
   const [models, speech] = await Promise.all([
-    gatewayModels().catch(() => []),
+    id === "custom" ? [] : gatewayModels().catch(() => []),
     ready("whisper").then(
       () => true,
       () => false,
@@ -599,6 +600,7 @@ function connect() {
     minicpm: MiniCPM,
     openrouter: OpenRouter,
     vercel: Vercel,
+    custom: CustomGateway,
   }[mode];
   let settled;
   function prepare() {
@@ -611,6 +613,7 @@ function connect() {
     prepare,
     provider: mode,
     model: modelSettings(config)[mode],
+    ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
     speed: config.speed,
     selected: (model) => ui("model", model),
     audioEnabled: !!config.routerAudio,
@@ -701,7 +704,7 @@ ipcMain.on("audio", (_, bytes) => {
 ipcMain.handle("voice", async (_, automatic = false) => {
   const requested = epoch;
   if (
-    ["studio", "ollama", "vercel"].includes(provider()) &&
+    ["studio", "ollama", "vercel", "custom"].includes(provider()) &&
     !whisperLanguage(config.language)
   )
     throw Error(

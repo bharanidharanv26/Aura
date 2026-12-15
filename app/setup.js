@@ -5,6 +5,7 @@ const names = {
   routerlive: "OpenRouter",
   openrouter: "OpenRouter",
   vercel: "Vercel AI Gateway",
+  custom: "OpenAI-compatible API",
   ollama: "Ollama",
   studio: "MonstarX Studio",
   minicpm: "Local live",
@@ -19,6 +20,8 @@ const descriptions = {
     "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.",
   vercel:
     "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.",
+  custom:
+    "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.",
   openrouter:
     "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.",
   ollama:
@@ -41,7 +44,8 @@ const tested = new Set();
 const selected = () => $("provider").value;
 const modelId = () =>
   $("model").hidden ? $("modelList").value : $("model").value.trim();
-const usesWhisper = () => ["studio", "ollama", "vercel"].includes(selected());
+const usesWhisper = () =>
+  ["studio", "ollama", "vercel", "custom"].includes(selected());
 const languageEntry = () =>
   prefs.languages.find(({ id }) => id === $("language").value);
 const speechBlocked = () => usesWhisper() && languageEntry()?.whisper === false;
@@ -49,7 +53,7 @@ const canSpeak = () =>
   !speechBlocked() &&
   (choices.some((m) => m.id === modelId() && m.audio) ||
     selected() === "api" ||
-    (["ollama", "vercel"].includes(selected()) && localSpeech));
+    (["ollama", "vercel", "custom"].includes(selected()) && localSpeech));
 
 function loadLanguages() {
   $("language").replaceChildren(
@@ -152,6 +156,43 @@ function capabilities() {
     $("speed").value = prefs.speed;
   refreshVoice();
 }
+let customRoot = "";
+function updateCustomRoot() {
+  const cred = prefs.credentials.custom;
+  let root = "";
+  let hint = "Use HTTPS or a local server. Opensky adds /chat/completions.";
+  try {
+    root = normalizeBaseUrl($("baseUrl").value);
+  } catch (error) {
+    if ($("baseUrl").value.trim()) hint = error.message;
+  }
+  // Never carry a freshly typed key across a change of destination either.
+  if (customRoot !== root) $("key").value = "";
+  customRoot = root;
+  const changed = !!prefs.customBaseUrl && root !== prefs.customBaseUrl;
+  const fromEnv = !!root && root === cred.envBaseUrl;
+  const saved = cred.saved && !changed && !remove;
+  if (changed && root)
+    hint =
+      "Saving a new URL clears the previous key and turns off automatic listening.";
+  $("baseHint").textContent = hint;
+  $("key").disabled = !root || fromEnv;
+  $("key").placeholder = fromEnv
+    ? "Using OPENSKY_CUSTOM_API_KEY"
+    : saved
+      ? "Saved in your key store"
+      : remove
+        ? "Key will be removed on save"
+        : "Leave blank if no key is required";
+  $("remove").hidden = !saved || fromEnv;
+  $("autoListen").disabled = changed;
+  if (changed) $("autoListen").checked = false;
+}
+$("baseUrl").oninput = () => {
+  warning();
+  updateCustomRoot();
+  refreshVoice();
+};
 function refreshVoice() {
   updateLanguage();
   const live = prefs.liveModels[selected()] || selected() === "minicpm";
@@ -164,10 +205,11 @@ function refreshVoice() {
   $("micDetail").textContent = canSpeak()
     ? "Allow voice commands. Optional for typing."
     : "You can check access now. Choose a voice model or enable local speech to listen.";
-  $("voiceNote").textContent =
-    selected() === "minicpm"
+  $("voiceNote").textContent = $("autoListen").disabled
+    ? "Save the new API URL first. You can then turn on automatic listening here."
+    : selected() === "minicpm"
       ? "Starts streaming mic audio and screen images to the local MiniCPM server when Opensky opens."
-      : localProviders.includes(selected()) || selected() === "vercel"
+      : usesWhisper()
         ? "Starts the microphone on launch. Whisper transcribes speech locally. Your selected vision model gets text and screen images as needed."
         : live
           ? "Opening Opensky will stream your mic and primary screen to " +
@@ -184,6 +226,8 @@ function populate(list, custom = false) {
   choices = list;
   const menu = $("modelList");
   const saved = prefs.models[selected()];
+  const manual = selected() === "custom";
+  $("modelLabel").htmlFor = manual ? "model" : "modelList";
   menu.replaceChildren(
     ...list.map(
       (m) =>
@@ -191,12 +235,12 @@ function populate(list, custom = false) {
     ),
   );
   if (custom) menu.add(new Option("Custom model…", "custom"));
-  menu.hidden = false;
+  menu.hidden = manual;
   if (list.some((m) => m.id === saved)) menu.value = saved;
   else if (custom && saved && (selected() !== "ollama" || !list.length))
     menu.value = "custom";
   $("model").value = saved || "";
-  $("model").hidden = menu.value !== "custom";
+  $("model").hidden = !manual && menu.value !== "custom";
   capabilities();
 }
 $("modelList").onchange = () => {
@@ -213,15 +257,21 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   // Switching providers must never opt someone into sharing their screen on launch.
   if (!refresh)
     $("autoListen").checked = prefs.provider === id && prefs.autoListen;
-  $("getKey").hidden = !cred || !!cred.env;
+  $("getKey").hidden = !cred || !!cred.env || id === "custom";
   if (!refresh) {
     remove = false;
     $("key").value = "";
+    $("autoListen").disabled = false;
+    if (id === "custom") {
+      $("baseUrl").value = prefs.customBaseUrl || cred.envBaseUrl;
+      updateCustomRoot();
+    }
   }
   warning();
+  $("customBase").hidden = id !== "custom";
   $("api").hidden = !cred;
   $("plan").hidden = id !== "chatgpt";
-  $("localPanel").hidden = !localProviders.includes(id) && id !== "vercel";
+  $("localPanel").hidden = !localProviders.includes(id) && !usesWhisper();
   localSpeech = false;
   $("notice").textContent = descriptions[id];
   $("fallback").hidden = true;
@@ -229,8 +279,10 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   $("account").textContent = login
     ? "Finish signing in in your browser…"
     : "Checking ChatGPT…";
-  if (cred && !refresh) {
-    $("keyLabel").textContent = names[id] + " API key";
+  if (cred)
+    $("keyLabel").textContent =
+      id === "custom" ? "API key (optional)" : names[id] + " API key";
+  if (cred && id !== "custom" && !refresh) {
     $("key").disabled = !!cred.env;
     $("key").placeholder = cred.env
       ? "Using " + cred.env
@@ -260,16 +312,21 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     );
     return;
   }
-  if (id === "vercel") {
+  if (id === "vercel" || id === "custom") {
     $("localState").textContent = "Checking local Whisper…";
-    populate([]);
-    $("modelList").replaceChildren(new Option("Loading vision models…", ""));
-    const result = await sky.invoke("gatewayModels");
+    if (id === "vercel" || !refresh) populate([]);
+    if (id === "vercel")
+      $("modelList").replaceChildren(new Option("Loading vision models…", ""));
+    const result = await sky.invoke("gatewayModels", id);
     if (ticket !== generation) return;
     localSpeech = result.speech;
     $("localState").textContent = localSpeech
       ? "Whisper ready"
       : "Text only · Start Whisper to use voice";
+    if (id === "custom") {
+      refreshVoice();
+      return;
+    }
     if (!result.models.length) {
       warning(
         "Couldn’t load the gateway catalog. Check the model ID or refresh.",
@@ -517,13 +574,32 @@ async function save(listen) {
   if (checking || $("save").disabled) return;
   const id = selected();
   const cred = prefs.credentials[id];
-  if (cred && !cred.env && !cred.saved && !$("key").value.trim()) {
+  if (
+    id !== "custom" &&
+    cred &&
+    !cred.env &&
+    !cred.saved &&
+    !$("key").value.trim()
+  ) {
     tabs("Connection");
     warning(
       "Enter your " + names[id] + " API key or choose another connection.",
     );
     $("key").focus();
     return;
+  }
+  if (id === "custom") {
+    updateCustomRoot();
+    if (!customRoot) {
+      tabs("Connection");
+      $("baseUrl").focus();
+      warning(
+        $("baseUrl").value.trim()
+          ? $("baseHint").textContent
+          : "Enter the API base URL.",
+      );
+      return;
+    }
   }
   if (!modelId()) {
     tabs("Connection");
@@ -544,6 +620,7 @@ async function save(listen) {
     prefs = await sky.invoke("save", {
       provider: id,
       model: modelId(),
+      baseUrl: id === "custom" ? customRoot : undefined,
       language: $("language").value,
       speed: $("speed").value,
       key: cred ? $("key").value.trim() : "",

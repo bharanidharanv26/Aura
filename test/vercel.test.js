@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { Vercel, gatewayModels } = require("../app/vercel");
+const { Vercel, CustomGateway, gatewayModels } = require("../app/vercel");
 const {
   saveConfig,
   readKey,
@@ -201,4 +201,77 @@ test("gateway failures surface actionable errors without falling back to another
   assert.match(errors[1], /credits/);
   assert.match(errors[2], /rate limit/);
   assert.match(errors[3], /Invalid scroll/);
+});
+
+test("a custom provider uses its own base URL and optional API key", async () => {
+  const prefs = {
+    provider: "custom",
+    baseUrl: "https://gateway.example.com/compatible/v1/",
+    key: "sk-gateway",
+    model: "vision/model",
+    preferences: "",
+  };
+  const storage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (key) => Buffer.from(key),
+    decryptString: (secret) => secret.toString(),
+  };
+  const before = { gatewaySecret: "vercel-secret" };
+  const config = saveConfig(before, prefs, storage, {});
+  assert.equal(
+    config.customBaseUrl,
+    "https://gateway.example.com/compatible/v1",
+  );
+  assert.equal(config.gatewaySecret, before.gatewaySecret);
+  assert.throws(
+    () =>
+      saveConfig(
+        before,
+        { ...prefs, baseUrl: "file:///tmp/model" },
+        storage,
+        {},
+      ),
+    /base URL/,
+  );
+
+  const local = saveConfig(
+    config,
+    { ...prefs, baseUrl: "http://127.0.0.1:8081/v1", key: "" },
+    storage,
+    {},
+  );
+  for (const saved of [config, local]) {
+    const endpoint = saved.customBaseUrl + "/chat/completions";
+    const answers = [];
+    const bot = new CustomGateway(
+      readKey("custom", saved, storage, {}),
+      {
+        model: saved.models.custom,
+        baseUrl: saved.customBaseUrl,
+        preferences: "",
+        arm() {},
+        cancel() {},
+        status() {},
+        frame: async () => "data:image/jpeg;base64,AA==",
+        act: assert.fail,
+        error: assert.fail,
+        done: (answer) => answers.push(answer),
+      },
+      async (url, options) => {
+        assert.equal(url, endpoint);
+        assert.equal(options.redirect, "error");
+        assert.equal(
+          options.headers.Authorization,
+          saved === config ? "Bearer sk-gateway" : undefined,
+        );
+        const { messages, model, tools } = JSON.parse(options.body);
+        assert.equal(model, "vision/model");
+        assert.equal(messages.at(-1).content[1].type, "image_url");
+        assert.equal(tools[0].function.name, "desktop");
+        return reply({ content: "Custom model response" });
+      },
+    );
+    await bot.ask("What is on my screen?");
+    assert.deepEqual(answers, ["Custom model response"]);
+  }
 });
