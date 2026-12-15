@@ -61,6 +61,66 @@ test("LocalVision surfaces clean errors for JSON null and non-JSON 200 responses
   }
 });
 
+test("LocalVision accepts completed replies with or without a stop reason", async () => {
+  const message = { content: "[120,190]" };
+  for (const reply of [
+    { message, done: true, done_reason: "stop" },
+    { message, done: true },
+    { choices: [{ message, finish_reason: "stop" }] },
+    { choices: [{ message }] },
+  ]) {
+    const provider = reply.choices ? "studio" : "ollama";
+    const { client } = setup({ provider }, async () => ok(reply));
+    const result = await client.complete(
+      [],
+      true,
+      new AbortController().signal,
+    );
+    assert.equal(result, message.content);
+  }
+});
+
+test("LocalVision ignores parseable steps when generation stopped early", async () => {
+  const message = {
+    content: JSON.stringify({
+      answer: "",
+      steps: [{ action: "scroll", dy: 90 }],
+    }),
+  };
+  for (const reply of [
+    { message, done: false },
+    { message, done: true, done_reason: "length" },
+    { choices: [{ message, finish_reason: "length" }] },
+    { choices: [{ message, finish_reason: null }] },
+    { choices: [{ message, finish_reason: "content_filter" }] },
+  ]) {
+    const actions = [];
+    let frames = 0;
+    const { client, errors, done } = setup(
+      {
+        ...(reply.choices ? {} : { provider: "ollama", model: "test" }),
+        frame: async () => {
+          frames++;
+          return "data:image/jpeg;base64,YWJj";
+        },
+        act: async (steps) => actions.push(steps),
+      },
+      async (url) => {
+        if (url.endsWith("/v1/models")) return studioInfo();
+        if (url.endsWith("/api/show")) return ok({ capabilities: ["vision"] });
+        return frames === 1 ? ok(reply) : ok(null);
+      },
+    );
+    await client.ask("show more");
+    assert.deepEqual(actions, []);
+    assert.equal(frames, 1);
+    assert.deepEqual(done, []);
+    assert.deepEqual(errors, [
+      "The local model stopped before finishing its reply.",
+    ]);
+  }
+});
+
 test("LocalVision rejects missing or malformed screen frames cleanly", async () => {
   for (const badFrame of [null, "", "not-a-data-url"]) {
     const { client, errors } = setup(
