@@ -945,7 +945,12 @@ ipcMain.on("command", async (_, input) => {
         return;
       }
       const client = connect();
-      await client.ask(input).catch((e) => client.fail(e.message));
+      const request = client.ask(input);
+      // Realtime starts its own epoch synchronously inside ask().
+      const requestEpoch = epoch;
+      await request.catch((e) => {
+        if (requestEpoch === epoch) client.fail(e.message);
+      });
     }
   } catch (e) {
     if (token === epoch) stop(e.message);
