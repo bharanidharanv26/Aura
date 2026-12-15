@@ -35,25 +35,27 @@ test("null or non-JSON gateway responses report clean provider errors", async ()
   assert.equal(errors[1], "Invalid response from Custom gateway.");
 });
 
-test("malformed tool call arguments report clean errors instead of raw TypeError or SyntaxError", async () => {
-  const toolResponse = (args) =>
-    Response.json({
-      choices: [
-        {
-          message: {
-            role: "assistant",
-            tool_calls: [
-              {
-                id: "call-1",
-                type: "function",
-                function: { name: "desktop", arguments: args },
-              },
-            ],
-          },
+function toolResponse(args, finish_reason) {
+  return Response.json({
+    choices: [
+      {
+        finish_reason,
+        message: {
+          role: "assistant",
+          tool_calls: [
+            {
+              id: "call-1",
+              type: "function",
+              function: { name: "desktop", arguments: args },
+            },
+          ],
         },
-      ],
-    });
+      },
+    ],
+  });
+}
 
+test("malformed tool call arguments report clean errors instead of raw TypeError or SyntaxError", async () => {
   const errors = [];
   await makeClient(async () => toolResponse("{truncated"), errors).ask(
     "Scroll down",
@@ -61,6 +63,20 @@ test("malformed tool call arguments report clean errors instead of raw TypeError
   await makeClient(async () => toolResponse("null"), errors).ask("Scroll down");
   assert.equal(errors[0], "Invalid tool arguments from Custom gateway.");
   assert.match(errors[1], /Expected 1–8 actions/);
+});
+
+test("a truncated JSON tool reply cannot dispatch actions or capture a follow-up frame", async () => {
+  const errors = [],
+    actions = [];
+  let frames = 0;
+  const args = JSON.stringify({ steps: [{ action: "scroll", dy: 90 }] });
+  const client = makeClient(async () => toolResponse(args, "length"), errors);
+  client.frame = async () => "screen-" + ++frames;
+  client.act = async (steps) => actions.push(steps);
+  await client.ask("Show more of this article");
+  assert.deepEqual(actions, []);
+  assert.equal(frames, 1);
+  assert.deepEqual(errors, ["The model sent an invalid response."]);
 });
 
 test("closed ChatCompletions client ignores late ask() and duplicate fail()", async () => {
