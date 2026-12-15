@@ -305,11 +305,10 @@ function settings() {
     permissions: permissionState(),
   };
 }
-ipcMain.handle("gatewayModels", async (_, id, key) => {
+ipcMain.handle("gatewayModels", async (_, id) => {
   const list = {
     vercel: gatewayModels,
-    deepseek: () =>
-      deepseekModels(key || readKey("deepseek", config, safeStorage)),
+    deepseek: () => deepseekModels(readKey("deepseek", config, safeStorage)),
   }[id];
   const [models, speech] = await Promise.all([
     list ? list().catch(() => []) : [],

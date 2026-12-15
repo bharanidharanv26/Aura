@@ -2,6 +2,7 @@ const { WhisperGateway } = require("./vercel");
 
 const base = "https://api.deepseek.com";
 async function deepseekModels(key, request = fetch) {
+  if (!key) return [];
   const response = await request(base + "/models", {
     headers: { Authorization: "Bearer " + key },
     signal: AbortSignal.timeout(8000),

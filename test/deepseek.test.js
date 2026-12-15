@@ -91,6 +91,10 @@ test("model list keeps only image models and sends the key", async () => {
     deepseekModels("bad", async () => ({ ok: false, status: 401 })),
     /DeepSeek model list unavailable/,
   );
+  assert.deepEqual(
+    await deepseekModels("", () => assert.fail("no request without a key")),
+    [],
+  );
 });
 
 test("DeepSeek saves its own key and rejects keys for other services", () => {
