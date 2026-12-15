@@ -4,7 +4,8 @@ class Visibility {
     this.win = win;
   }
   park(point) {
-    if (!this.win.isVisible() || this.win.isFocused()) return false;
+    if (this.win.isDestroyed() || !this.win.isVisible() || this.win.isFocused())
+      return false;
     if (point) {
       const b = this.win.getBounds();
       if (
@@ -26,4 +27,17 @@ class Visibility {
       this.win.showInactive();
   }
 }
-module.exports = { Visibility };
+
+function watchActiveWindow(win, onActive, intervalMs = 200) {
+  const timer = setInterval(() => {
+    if (win.isDestroyed()) {
+      clearInterval(timer);
+      return;
+    }
+    if (!win.isFocused()) onActive();
+  }, intervalMs);
+  timer.unref?.();
+  return () => clearInterval(timer);
+}
+
+module.exports = { Visibility, watchActiveWindow };
