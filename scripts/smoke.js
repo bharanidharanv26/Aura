@@ -425,6 +425,24 @@ app
     await check(
       'panel.scrollWidth <= panel.clientWidth && $("answer").scrollHeight > $("answer").clientHeight && $("activeModel").title === $("activeModel").textContent',
     );
+    // Streaming replies send the full text so far, then the final answer.
+    const atEnd =
+      '$("answer").scrollHeight - $("answer").clientHeight - $("answer").scrollTop <= 1';
+    const appendReply =
+      'status($("answer").textContent + "مرحبا ".repeat(100))';
+    assert(await run(atEnd));
+    const reading = await run(
+      '$("answer").scrollTop = 40; $("answer").scrollTop',
+    );
+    await run(appendReply);
+    assert.equal(await run('$("answer").scrollTop'), reading);
+    await run('status($("answer").textContent)');
+    assert.equal(await run('$("answer").scrollTop'), reading);
+    await run('$("answer").scrollTop = $("answer").scrollHeight');
+    await run(appendReply);
+    assert(await run(atEnd));
+    await run('$("answer").scrollTop = 40; status("New reply ".repeat(100))');
+    assert(await run(atEnd));
     await run('$("dismiss").click()');
     await check('innerHeight <= 66 && $("response").hidden');
     await run('$("gear").click()');
