@@ -43,6 +43,30 @@ test("non-streaming gateways keep complete JSON and headerless mocks", async () 
   assert.equal(await readMessage({ json: async () => ({}) }), undefined);
 });
 
+test("JSON answers require a successful finish when the gateway reports one", async () => {
+  const message = { role: "assistant", content: "A partial answer" };
+  const choice = { index: 0, message, finish_reason: "stop" };
+  for (const tool_calls of [undefined, null, []]) {
+    const payload = {
+      choices: [{ ...choice, message: { ...message, tool_calls } }],
+    };
+    const answer = await readMessage(Response.json(payload));
+    assert.equal(answer.content, message.content);
+  }
+  for (const result of [
+    { error: "private", choices: [choice] },
+    { choices: [{ ...choice, error: "private" }] },
+    { choices: [{ ...choice, message: { ...message, error: "private" } }] },
+    { choices: [{ ...choice, message: { ...message, tool_calls: {} } }] },
+    ...["length", "content_filter", "tool_calls", "error", null].map(
+      (finish_reason) => ({ choices: [{ ...choice, finish_reason }] }),
+    ),
+  ])
+    await assert.rejects(readMessage(Response.json(result)), {
+      message: "The model sent an invalid response.",
+    });
+});
+
 test("JSON tool replies respect the finish reason and preserve gateway metadata", async () => {
   const message = {
     role: "assistant",
