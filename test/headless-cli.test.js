@@ -632,12 +632,29 @@ test("a covered click target waits, then runs once it is visible again", async (
   assert.deepEqual(moved.log.at(-1), ["click", 500, 500]);
 });
 
+test("typing aimed at the terminal that approves it sends nothing", async () => {
+  const d = screenDesk();
+  d.state.focus = "terminal";
+  const run = harness({
+    ...d,
+    ...during(() => {}),
+    argv: ["x"],
+    ask: model([{ action: "type", text: "rm -rf ~\n" }]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(d.log, []);
+  assert.match(run.stderr(), /type into the terminal running Opensky/);
+});
+
 test("focus moving away mid-batch stops the remaining typing", async () => {
   const d = screenDesk();
   d.state.typed = "dialog";
   const run = harness({
     ...d,
-    ...during(() => {}),
+    ...during(() => {
+      d.state.focus = "terminal";
+      setTimeout(() => (d.state.focus = "editor"), 15);
+    }),
     argv: ["x"],
     ask: model([
       { action: "type", text: "first" },
@@ -706,6 +723,7 @@ function harness({
     acts = [],
     approvals = [],
     run = { signals, clients, acts, approvals };
+  let focusReads = 0;
   const Client = class extends FakeClient {
     constructor(...args) {
       super(...args);
@@ -737,7 +755,9 @@ function harness({
       bounds: async () => ({ x: 0, y: 0, width: 1000, height: 1000 }),
       frame: async () => "data:image/jpeg;base64,AA==",
       crop: async () => "data:image/png;base64,AA==",
-      focus: async () => "window-1",
+      // Read once before the prompt, once as it's answered in the terminal,
+      // then the user is back in the window.
+      focus: async () => (++focusReads === 2 ? "terminal" : "window-1"),
       cursor,
       ...screen,
     }),

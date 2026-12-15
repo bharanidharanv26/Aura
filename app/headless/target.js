@@ -71,6 +71,12 @@ async function bindTarget(steps, screen) {
       const cancelled = () => {
         if (signal?.aborted) throw Error("Cancelled");
       };
+      // Answering needs the terminal focused. If the typing would go to that
+      // same window, it would reach the CLI's own input.
+      if (window && (await focus()) === window)
+        throw Error(
+          "Paused · This would type into the terminal running Opensky. Nothing was sent.",
+        );
       for (let waited = false; ; waited = true) {
         cancelled();
         await display();

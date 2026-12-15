@@ -70,9 +70,11 @@ Before it asks, the CLI records what the batch applies to:
 
 Answering in the terminal moves focus there, and the terminal may cover the target. After you allow a batch, switch back to the window you were working in. The CLI waits up to 15 seconds for the focused window and the target screenshots to match what it recorded, then runs the batch. If they don't match by then, or the display changes, nothing is sent. The display and the focused window are checked again before every input, so typing stops if focus moves elsewhere partway through.
 
-Screenshots must match exactly. A hover highlight, a blinking caret or an animation near the target can stop a batch that would have been fine. Ask again if that happens.
+The window you want typed into can't be the terminal running the CLI. If the window that had focus before the prompt still has it when you answer, the typing would go to the CLI's own input, so the batch is rejected and nothing is sent. Run the CLI in one window and work in another.
 
-The focused window can be read on X11 (`xdotool getactivewindow`) and Hyprland (`hyprctl activewindow`). On macOS it can't be read yet, so a batch that types before clicking anything is rejected there before the prompt. Batches that click first still work.
+Screenshots must match exactly. A hover highlight or an animation near the target can keep them from matching until the wait runs out. Then nothing is sent, and you can ask again. A blinking caret usually matches again within the wait. To avoid this, answer the prompt with the keyboard and leave the mouse where it is.
+
+The focused window can be read on X11 (`xdotool getactivewindow`) and Hyprland (`hyprctl activewindow`). On macOS it can't be read yet, so a batch that types before clicking anything is rejected there before the prompt. Batches that click first still work. Windows has no `/dev/tty`, so batches that need approval never run there, as described above.
 
 ## Output
 
