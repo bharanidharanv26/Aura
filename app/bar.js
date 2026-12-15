@@ -105,7 +105,7 @@ async function startVoice(automatic) {
   if (v !== version) return;
   const processor = new AudioWorkletNode(context, "pcm");
   processor.port.onmessage = (e) => {
-    if (voice) sky.send("audio", e.data);
+    if (voice && v === version) sky.send("audio", e.data);
   };
   context
     .createMediaStreamSource(stream)
@@ -125,6 +125,7 @@ $("command").onsubmit = async (e) => {
   else await beginVoice();
 };
 async function beginVoice(automatic = false) {
+  const requested = version;
   try {
     if (!prefs?.onboarded) {
       await openSettings();
@@ -132,6 +133,9 @@ async function beginVoice(automatic = false) {
     }
     await startVoice(automatic);
   } catch (e) {
+    // Stop can close the AudioContext while addModule is still loading.
+    // A cancelled start must never shut down the next recording.
+    if (requested !== version) return;
     sky.send("stop");
     setTimeout(() => fail(e), 60);
   }
@@ -157,7 +161,9 @@ function capture() {
       throw Error("Cancelled");
     }
     display = s;
-    s.getVideoTracks()[0].onended = () => sky.send("stop");
+    s.getVideoTracks()[0].onended = () => {
+      if (s === display) sky.send("stop");
+    };
     video.srcObject = s;
     await video.play();
   })();

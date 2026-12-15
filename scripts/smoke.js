@@ -479,6 +479,24 @@ app
     await run('$("stop").click()');
     await check("!voice && !stream && !context");
     console.log("Automatic listening with synthetic audio and Stop passed");
+    // Simulate a worklet rejecting after Stop and a successful restart.
+    await run(`{
+      const original = AudioWorklet.prototype.addModule;
+      AudioWorklet.prototype.addModule = function () {
+        AudioWorklet.prototype.addModule = original;
+        return new Promise((_,reject)=>{ window.abortOld = () => reject(Error("stale worklet")); });
+      };
+      window.oldStart = beginVoice(); void 0;
+    }`);
+    await check('typeof window.abortOld==="function"');
+    await run('$("stop").click()');
+    await check("!voice && !stream && !context");
+    await run("beginVoice()");
+    await run("window.abortOld(); window.oldStart");
+    await run('sky.invoke("settings")');
+    await check('voice && stream && context?.state==="running"');
+    await run('$("stop").click()');
+    await check("!voice && !stream && !context");
     // Exercise both Live sample rates through the actual renderer worklet.
     for (const [provider, sampleRate] of [
       ["gemini", 16000],
