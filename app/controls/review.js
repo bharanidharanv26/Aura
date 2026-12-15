@@ -60,7 +60,11 @@ function patchMatches(old, current, step) {
 let pending,
   counter = 0;
 const shortcut = "CommandOrControl+Shift+Enter";
-function approve({ step, item, frame, signal }, tr) {
+function approve(
+  { step, item, frame, signal },
+  tr,
+  { display, globalKeys = true } = {},
+) {
   if (signal.aborted || pending) return Promise.resolve(false);
   const click = step.action.includes("click");
   const details = click
@@ -103,7 +107,8 @@ function approve({ step, item, frame, signal }, tr) {
       .toDataURL();
   }
   return new Promise((resolve) => {
-    const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
+    const { x, y, width, height } = (display || screen.getPrimaryDisplay())
+      .workArea;
     const panel = new BrowserWindow({
       focusable: false,
       frame: false,
@@ -133,7 +138,8 @@ function approve({ step, item, frame, signal }, tr) {
       if (!trusted(event) || ready || pending !== panel) return;
       panel.showInactive();
       ready = true;
-      registered = globalShortcut.register(shortcut, () => finish(true));
+      registered =
+        globalKeys && globalShortcut.register(shortcut, () => finish(true));
       if (registered)
         panel.webContents.send(
           "binding",
@@ -181,7 +187,9 @@ function approve({ step, item, frame, signal }, tr) {
           title: tr("Review this action"),
           cancel: tr("Cancel"),
           allow: tr("Allow once"),
-          note: tr("Check the active app before continuing. Esc cancels."),
+          note: globalKeys
+            ? tr("Check the active app before continuing. Esc cancels.")
+            : tr("Check the active app before continuing."),
         });
       })
       .catch(cancel);

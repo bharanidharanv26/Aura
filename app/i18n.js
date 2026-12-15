@@ -116,7 +116,12 @@ const korean = {
     "클릭과 입력을 사용하려면 손쉬운 사용 권한을 허용하세요.",
   "Standard apps only. Windows protects elevated windows.":
     "일반 앱만 제어할 수 있습니다. 관리자 권한으로 실행되는 창은 Windows가 보호합니다.",
-  "Use Hyprland or an X11 session.": "Hyprland 또는 X11 세션을 사용하세요.",
+  "Use GNOME, Hyprland or an X11 session.":
+    "GNOME, Hyprland 또는 X11 세션을 사용하세요.",
+  "Choose a display and turn on “Allow Remote Interaction”.":
+    "디스플레이를 선택하고 원격 상호작용을 허용하세요.",
+  "Uses the same GNOME permission as desktop control.":
+    "데스크톱 제어와 같은 GNOME 권한을 사용합니다.",
   "Hyprland tools found. Use one display.":
     "Hyprland 도구가 준비됐습니다. 디스플레이를 하나만 사용하세요.",
   "X11 input via xdotool.": "xdotool을 통해 X11 입력을 제어합니다.",
