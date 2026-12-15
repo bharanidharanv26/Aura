@@ -315,3 +315,25 @@ test("open uses fixed tables per platform without a shell", async () => {
   );
   fs.rmSync(home, { recursive: true });
 });
+
+test("launched apps start without provider keys", async () => {
+  const keys = { OPENAI_API_KEY: "dummy", DEEPSEEK_API_KEY: "dummy" };
+  Object.assign(process.env, keys);
+  const envs = [];
+  const exec = async (file, args, options) => envs.push(options.env);
+  const run = (file, args, options) => {
+    envs.push(options.env);
+    return fakeSpawn([])(file, args);
+  };
+  try {
+    await createOpen({ platform: "darwin", exec, run })("calculator");
+    await createOpen({ platform: "win32", exec, run })("notes");
+  } finally {
+    for (const name of Object.keys(keys)) delete process.env[name];
+  }
+  assert.equal(envs.length, 2);
+  for (const env of envs) {
+    assert.equal(env.PATH, process.env.PATH);
+    for (const name of Object.keys(keys)) assert.equal(env[name], undefined);
+  }
+});

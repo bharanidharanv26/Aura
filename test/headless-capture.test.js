@@ -1,7 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { createScreen, fit, region } = require("../app/headless/capture");
+const { createScreen, fit, region, run } = require("../app/headless/capture");
+const { credentials } = require("../app/headless/env");
 
 const image = Buffer.from("not really an image");
 const b64 = image.toString("base64");
@@ -262,4 +263,21 @@ test("Windows captures through one PowerShell call in physical pixels", async ()
     exec: async () => Buffer.from("Exception: access denied"),
   });
   await assert.rejects(broken.frame(), /No screen image/);
+});
+
+test("capture helpers start without provider keys", async () => {
+  for (const name of credentials) process.env[name] = "dummy";
+  let seen;
+  try {
+    seen = JSON.parse(
+      await run(process.execPath, [
+        "-e",
+        "process.stdout.write(JSON.stringify(Object.keys(process.env)))",
+      ]),
+    );
+  } finally {
+    for (const name of credentials) delete process.env[name];
+  }
+  assert.ok(seen.includes("PATH"));
+  for (const name of credentials) assert.ok(!seen.includes(name), name);
 });
