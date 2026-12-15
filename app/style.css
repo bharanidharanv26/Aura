@@ -42,6 +42,11 @@ footer,
   align-items: center;
   gap: 6px;
 }
+main:has(#settings:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px); /* Leave room for the panel margins. */
+}
 main:has(#settings[hidden]) {
   margin: 6px 8px 10px;
   border-radius: 19px;
