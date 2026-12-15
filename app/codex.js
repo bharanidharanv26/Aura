@@ -83,12 +83,14 @@ class Server {
       this.close("Lost the connection to Codex."),
     );
     createInterface({ input: this.child.stdout }).on("line", (line) => {
+      if (this.closed) return;
       let msg;
       try {
         msg = JSON.parse(line);
       } catch {
         return;
       }
+      if (!msg || typeof msg !== "object") return;
       if (msg.method) {
         if (msg.id != null && msg.method !== "item/tool/call") {
           this.send({
@@ -118,7 +120,8 @@ class Server {
       this.pending.set(id, (msg) => {
         clearTimeout(timer);
         this.pending.delete(id);
-        if (msg.error) reject(Error(msg.error.message));
+        if (msg.error)
+          reject(Error(msg.error.message || "Codex request failed."));
         else resolve(msg.result);
       });
       this.send({ id, method, params });
@@ -134,10 +137,10 @@ class Server {
       capabilities: { experimentalApi: true },
     });
     this.send({ method: "initialized", params: {} });
-    const { account } = await this.request("account/read", {
+    const res = await this.request("account/read", {
       refreshToken: false,
     });
-    return account?.type === "chatgpt";
+    return res?.account?.type === "chatgpt";
   }
   close(message) {
     if (this.closed) return;
@@ -246,9 +249,11 @@ class Subscription {
       );
   }
   audio(bytes) {
+    if (this.closed) return;
     this.speech.push(bytes);
   }
   async ask(text, audio, pending) {
+    if (this.closed) return;
     const g = this.generation;
     const turnController =
       audio && this.localVoice
@@ -378,16 +383,20 @@ class Subscription {
       });
       this.status("Checking…");
     }
-    if (method === "item/agentMessage/delta")
+    if (method === "item/agentMessage/delta" && typeof p.delta === "string")
       this.status((active.reply += p.delta));
-    if (method === "item/completed" && p.item.type === "agentMessage")
+    if (
+      method === "item/completed" &&
+      p.item?.type === "agentMessage" &&
+      typeof p.item.text === "string"
+    )
       active.reply = p.item.text;
     if (method === "turn/completed") {
       if (active.pending)
         throw Error("ChatGPT ended the turn during an action.");
       this.current = null;
-      if (p.turn.status !== "completed")
-        throw Error(p.turn.error?.message || "ChatGPT request interrupted.");
+      if (p.turn?.status !== "completed")
+        throw Error(p.turn?.error?.message || "ChatGPT request interrupted.");
       this.done(active.reply || "Done");
     }
   }
