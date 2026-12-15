@@ -69,3 +69,35 @@ test("X11 uses xdotool, other Wayland compositors never fall through to X11 inpu
   for (const name of ["ctrl+--help", "__proto__", "a+b", "alt+"])
     assert.throws(() => chord(name));
 });
+test("meta maps to logo for wtype on Hyprland and stays super for xdotool on X11", async () => {
+  const hyprCalls = [];
+  const hyprDriver = linux(hypr, async (...args) => {
+    hyprCalls.push(args);
+    return "ok";
+  });
+  await hyprDriver.press("meta+shift+enter");
+  assert.deepEqual(hyprCalls, [
+    [
+      "wtype",
+      [
+        "-M",
+        "logo",
+        "-M",
+        "shift",
+        "-k",
+        "Return",
+        "-m",
+        "shift",
+        "-m",
+        "logo",
+      ],
+    ],
+  ]);
+
+  const x11Calls = [];
+  const x11Driver = linux({}, async (...args) => x11Calls.push(args));
+  await x11Driver.press("meta+d");
+  assert.deepEqual(x11Calls, [
+    ["xdotool", ["key", "--clearmodifiers", "super+d"]],
+  ]);
+});
