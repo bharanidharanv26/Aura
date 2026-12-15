@@ -254,10 +254,9 @@ function refreshVoice() {
               );
   buttons();
 }
-function populate(list, custom = false) {
+function populate(list, custom = false, saved = prefs.models[selected()]) {
   choices = list;
   const menu = $("modelList");
-  const saved = prefs.models[selected()];
   const manual = selected() === "custom";
   $("modelLabel").htmlFor = manual ? "model" : "modelList";
   menu.replaceChildren(
@@ -275,7 +274,11 @@ function populate(list, custom = false) {
   if (custom) menu.add(new Option(tr("Custom model…"), "custom"));
   menu.hidden = manual;
   if (list.some((m) => m.id === saved)) menu.value = saved;
-  else if (custom && saved && (selected() !== "ollama" || !list.length))
+  else if (
+    custom &&
+    saved &&
+    (selected() !== "ollama" || !list.length || saved !== prefs.models.ollama)
+  )
     menu.value = "custom";
   $("model").value = saved || "";
   $("model").hidden = !manual && menu.value !== "custom";
@@ -418,8 +421,11 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   }
   if (localProviders.includes(id)) {
     $("localState").textContent = tr("Checking local services…");
-    populate([]);
-    $("modelList").replaceChildren(new Option(tr("Looking for models…"), ""));
+    const keepModel = refresh && id === "ollama";
+    if (!keepModel) {
+      populate([]);
+      $("modelList").replaceChildren(new Option(tr("Looking for models…"), ""));
+    }
     const result = await sky.invoke("localModels", id);
     if (ticket !== generation) return;
     localSpeech = result.speech;
@@ -433,9 +439,12 @@ async function loadProvider(login = false, detect = false, refresh = false) {
         : result.speech
           ? tr("Whisper ready")
           : tr("Text only · Start Whisper to use voice"));
+    // Read the draft after discovery so edits made during Refresh survive.
+    const picked = keepModel && modelId();
     populate(
       models.map((id) => ({ id, audio: mini || localSpeech })),
       id === "ollama",
+      picked || undefined,
     );
     if (!models.length && id !== "ollama")
       $("modelList").replaceChildren(new Option(tr("No model connected"), ""));
