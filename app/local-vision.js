@@ -108,9 +108,18 @@ class LocalVision {
     } catch {
       throw Error("Invalid local model response.");
     }
-    const message = studio ? data?.choices?.[0]?.message : data?.message;
+    const choice = data?.choices?.[0];
+    const message = studio ? choice?.message : data?.message;
     if (typeof message?.content !== "string")
       throw Error("Missing local model response.");
+    // A token limit can leave parseable JSON or coordinates. Older servers
+    // may omit completion metadata on non-streaming replies.
+    const reason = studio ? choice.finish_reason : data.done_reason;
+    if (
+      (!studio && data.done !== undefined && data.done !== true) ||
+      (reason !== undefined && reason !== "stop")
+    )
+      throw Error("The local model stopped before finishing its reply.");
     return message.content;
   }
   async ask(text, audio, pending) {
