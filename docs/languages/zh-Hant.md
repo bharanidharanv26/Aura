@@ -14,6 +14,8 @@ Opensky 是一款實驗性開源應用程式，可以用語音或文字操作 ma
 
 [Opensky 0.7.0](https://github.com/saadkamal/opensky/releases/tag/v0.7.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.7.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
+0.7.0 安裝版支援中文指令與回覆，介面僅提供英文和韓文。如需繁體或簡體中文介面，請[從最新原始碼建置](#build-from-source)。Opensky 會依照系統的語言偏好設定顯示介面。
+
 **Windows 0.7.0** · [Settings → Preferences → Pointer tolerance → Controller](../commands.md#gamepads-and-pointer-drift)
 
 從 **Settings → Preferences → Check for Updates** 或系統匣檢查更新。需要時可開啟 **Check GitHub daily for updates**。Mac 和 Linux AppImage 可在應用程式內安裝更新，`tar.gz` 須手動更新。
