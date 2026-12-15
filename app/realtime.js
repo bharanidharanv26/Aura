@@ -314,6 +314,10 @@ class Live {
             (call.status && call.status !== "completed")
           )
             throw Error("Invalid Realtime tool call.");
+          // Only the first call started by output_item.done can already be
+          // in this turn's history. Check the rest before running any of them.
+          if (this.seen.has(call.call_id) && call.call_id !== this.started?.id)
+            throw Error("Paused · Duplicate or missing tool ID.");
           ids.add(call.call_id);
           toolSteps(call);
         }
