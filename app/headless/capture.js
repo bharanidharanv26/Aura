@@ -78,6 +78,9 @@ function x11(exec, env) {
     "error",
     "-f",
     "x11grab",
+    // The desktop app's captures don't include the pointer either.
+    "-draw_mouse",
+    "0",
     "-video_size",
     r.width + "x" + r.height,
     "-i",

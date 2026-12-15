@@ -167,12 +167,10 @@ test("a click without a position stays where the pointer was", async () => {
   const d = desk({ start: { x: 740, y: 450 } });
   await runner(d).act([{ action: "click" }]);
   assert.deepEqual(input(d.log), [["click", 740, 450, "left", 1]]);
+  // Like the desktop app, it clicks in place even off the primary display.
   const outside = desk({ start: { x: 5, y: 5 } });
-  await assert.rejects(
-    runner(outside).act([{ action: "click" }]),
-    /outside the primary display/,
-  );
-  assert.deepEqual(outside.log, []);
+  await runner(outside).act([{ action: "click" }]);
+  assert.deepEqual(input(outside.log), [["click", 5, 5, "left", 1]]);
 });
 
 test("marks go to onMark and send no input", async () => {

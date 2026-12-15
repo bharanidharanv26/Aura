@@ -67,20 +67,12 @@ function createRunner({
         throw Error("Paused · You took control");
       return current;
     };
-    for (let s of steps) {
+    for (const s of steps) {
       const a = s.action;
       cancelled();
       const pointerInput = a.includes("click") || a === "scroll";
       let observed;
       if (!marks.includes(a) && a !== "open") observed = await check();
-      // Keep the original destination for clicks that omitted a position.
-      if (a.includes("click") && s.x == null) {
-        const x = ((last.x - bounds.x) * 1000) / bounds.width,
-          y = ((last.y - bounds.y) * 1000) / bounds.height;
-        if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000))
-          throw Error("Pointer outside the primary display.");
-        s = { ...s, x, y };
-      }
       if (marks.includes(a)) {
         const { action, x, y, w, h, text } = s;
         onMark({ action, x, y, w, h, text });
