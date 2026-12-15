@@ -51,11 +51,13 @@ class LocalVision {
         this.interrupt();
         this.status("Listening…");
       },
-      (audio) => this.ask(null, audio),
+      (audio, pending) => this.ask(null, audio, pending),
       this.prepare,
       this.rate,
     );
-    this.speech.pauseBlocks = 13;
+    this.speech.useLocalTranscription((audio, signal) =>
+      transcribe(audio, this.request, signal, this.language),
+    );
   }
   voiceReady() {
     return ready("whisper", this.request);
@@ -79,6 +81,9 @@ class LocalVision {
       : {
           ...common,
           ...(point ? {} : { format }),
+          // Thinking models (qwen3.5) would spend the token budget reasoning
+          // and return no answer. Models without thinking accept false.
+          think: false,
           options: { temperature: 0, num_predict: point ? 80 : 384 },
         };
     const response = await this.request(url, {
@@ -101,15 +106,15 @@ class LocalVision {
       throw Error("Missing local model response.");
     return message.content;
   }
-  async ask(text, audio) {
+  async ask(text, audio, pending) {
     this.round?.abort();
-    const round = (this.round = new AbortController());
+    const round = (this.round = pending?.controller ?? new AbortController());
     const { signal } = round;
     try {
       if (audio) {
         this.arm();
         this.status("Transcribing locally…");
-        text = await transcribe(audio, this.request, signal, this.language);
+        text = await this.speech.transcript(audio, signal, pending);
         if (signal.aborted) return;
         if (!text) return this.done("Listening…");
         const step = this.shortcuts.match(text, this.language);

@@ -12,6 +12,8 @@ Once the models are downloaded, all three routes can run with the internet disco
 
 Opensky checks the model’s local metadata and vision support before sending an image. A text-only model, a cloud tag or an alias that points to a remote model won’t work. For speech, add Whisper below.
 
+I’d try [Qwen3-VL 2B Instruct](https://ollama.com/library/qwen3-vl:2b-instruct) first. It placed the marker inside all seven controls in my [screenshot test](latency.md#pointing-at-controls). [4B Instruct](https://ollama.com/library/qwen3-vl:4b-instruct) matched that result and took longer. Gemma 3 4B found one of seven. Check the labels in your own apps before asking a model to click. These results cover seven images and say little about longer tasks.
+
 ## MonstarX Studio
 
 1. Open [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) on Mac or Windows. Load a model that accepts pictures. I tested **Qwen4 35B-A3B 4-bit** on Apple silicon. Leave network sharing off.
@@ -35,11 +37,19 @@ Setup builds whisper.cpp and downloads the multilingual `base` model (148 MB). I
 
 For the larger `small` model (488 MB), run `npm run setup:opensky -- whisper --small` before starting the server. Run setup again without `--small` to switch back. I compared both on [12 short voice commands](benchmarks/whisper.md).
 
-Leave the server running. In Opensky, choose **Settings → Connection** and select Ollama, MonstarX Studio or Vercel AI Gateway. Click **Refresh** and look for **Whisper ready**. In the [source build](../README.md#build-from-source), set **Language** for short requests, or use **Automatic** for language detection. If Whisper has no language code for your choice, use text or a voice provider that understands it.
+Leave the server running. In Opensky, choose **Settings → Connection** and select Ollama, MonstarX Studio, Vercel AI Gateway or OpenAI-compatible API. For ChatGPT, turn on **Use local Whisper for voice** in the [source build](../README.md#build-from-source). Click **Refresh** and look for **Whisper ready**. Set **Language** for short requests, or use **Automatic** for language detection. If Whisper has no language code for your choice, use text or a voice provider that understands it.
 
-Allow microphone access and try “scroll down” in a test window. When the transcript matches a built-in command, Opensky skips the screenshot and vision model. With Ollama and Studio, other requests go to the selected local vision model. With Vercel AI Gateway, the transcript and screenshot go to Vercel and the selected provider. The microphone audio stays on your computer.
+Allow microphone access and try “scroll down” in a test window. With Ollama and Studio, requests that need vision go to the local model. With Vercel AI Gateway, the transcript and screenshot go to Vercel and the selected provider. With an [OpenAI-compatible API](../SECURITY.md#custom-gateways), they go to your configured URL.
 
 Whisper can mishear you. A spoken command can click or type as soon as it’s recognized. Stay at the keyboard and use **Stop** to end listening.
+
+### Using Whisper with a ChatGPT subscription
+
+Sign in through Codex and choose a vision model. With local Whisper enabled, it doesn’t need native audio support. You don’t need Ollama or a local vision model. Save your changes, start listening and try “scroll down”, “a little more” or “new tab”. These commands run locally without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the transcript and screen image. Your usual plan limits apply.
+
+Whisper can start transcribing a short command during the pause at the end. If you continue speaking before the pause ends, Opensky discards that attempt. Press Escape to stop. If Whisper goes offline, you can still type. Restart the server and click **Refresh** to use voice again. Changing the speech setting clears **Listen automatically on launch** until you choose it again.
+
+[See my setup with Terra and rerun the scroll benchmark](fast-voice.md#run-the-test).
 
 ## MiniCPM Live
 

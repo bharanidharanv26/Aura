@@ -196,14 +196,15 @@ function linux(env = process.env, exec = run) {
     async press(value) {
       supported();
       const { mods, key } = chord(value);
-      if (hypr)
+      if (hypr) {
+        const wtypeMods = mods.map((m) => (m === "super" ? "logo" : m));
         await exec("wtype", [
-          ...mods.flatMap((m) => ["-M", m]),
+          ...wtypeMods.flatMap((m) => ["-M", m]),
           "-k",
           key,
-          ...mods.reverse().flatMap((m) => ["-m", m]),
+          ...wtypeMods.reverse().flatMap((m) => ["-m", m]),
         ]);
-      else
+      } else
         await exec("xdotool", [
           "key",
           "--clearmodifiers",

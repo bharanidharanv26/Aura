@@ -33,8 +33,8 @@ const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
 const MiniCPM = require("./minicpm");
-const { Vercel, gatewayModels } = require("./vercel");
-const { ready, discover } = require("./local-services");
+const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
+const { ready, discover, localSetup } = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
 const {
@@ -56,6 +56,9 @@ const {
   watchMovement,
   alignWindowsPointer,
 } = require("./input-guard");
+const { language, translate } = require("./i18n");
+let locale = "en";
+const tr = (text) => translate(locale, text);
 let visibility;
 const provider = () => config.provider || availableKey(config) || "chatgpt";
 let auth;
@@ -181,11 +184,13 @@ function settings() {
     packaged: app.isPackaged,
     automaticUpdates: !!config.automaticUpdates,
     provider: provider(),
+    locale,
     fallbackProvider: availableKey(config) || "gemini",
     defaults,
     models: modelSettings(config),
     liveModels,
     credentials: credentials(config),
+    customBaseUrl: config.customBaseUrl || "",
     language: languageCode(config.language),
     languages: languageCatalog(),
     preferences: config.preferences || "",
@@ -194,6 +199,7 @@ function settings() {
     speed: config.speed || "",
     shortcut,
     autoListen: !!config.autoListen,
+    localVoice: !!config.localVoice,
     onboarded: !!config.onboarded,
     platform: process.platform,
     hypr: !!driver.hypr,
@@ -201,9 +207,9 @@ function settings() {
     permissions: permissionState(),
   };
 }
-ipcMain.handle("gatewayModels", async () => {
+ipcMain.handle("gatewayModels", async (_, id) => {
   const [models, speech] = await Promise.all([
-    gatewayModels().catch(() => []),
+    id === "vercel" ? gatewayModels().catch(() => []) : [],
     ready("whisper").then(
       () => true,
       () => false,
@@ -340,8 +346,8 @@ function stop(message = "") {
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
-    ? "Opensky · Sharing screen and microphone"
-    : "Opensky · Listening";
+    ? tr("Opensky · Sharing screen and microphone")
+    : tr("Opensky · Listening");
 }
 function finish(message) {
   visibility?.restore();
@@ -556,7 +562,7 @@ async function act(steps, localOnly = false) {
         },
       );
       await clipboard.write([new ClipboardItem({ "image/png": image })]);
-      result = "Screenshot copied";
+      result = localOnly ? tr("Screenshot copied") : "Screenshot copied";
       continue;
     }
     if (a === "record") {
@@ -616,7 +622,7 @@ async function act(steps, localOnly = false) {
         observed = await check();
       }
       if (process.platform === "win32")
-        alignWindowsPointer(last, observed, screen, driver.move);
+        alignWindowsPointer(last, observed, screen, driver.move, mode);
     }
     if (a.includes("click")) {
       await driver.click(
@@ -684,11 +690,12 @@ function connect() {
     minicpm: MiniCPM,
     openrouter: OpenRouter,
     vercel: Vercel,
+    custom: CustomGateway,
   }[mode];
   let settled;
   function prepare() {
     if (visibility.park()) {
-      tray.setToolTip(voice ? listeningTip() : "Opensky · Working");
+      tray.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
       settled = delay(55);
     }
   }
@@ -696,9 +703,11 @@ function connect() {
     prepare,
     provider: mode,
     model: modelSettings(config)[mode],
+    ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
     speed: config.speed,
     selected: (model) => ui("model", model),
     audioEnabled: !!config.routerAudio,
+    localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
     preferences: [languageInstructions(config.language), config.preferences]
       .filter(Boolean)
@@ -737,6 +746,7 @@ function connect() {
 }
 ipcMain.handle("settings", settings);
 ipcMain.handle("localModels", (_, id) => discover(id));
+ipcMain.handle("localSetup", () => localSetup());
 ipcMain.handle("localGuide", () =>
   shell.openExternal(
     "https://github.com/saadkamal/opensky/blob/main/docs/local.md",
@@ -786,7 +796,8 @@ ipcMain.on("audio", (_, bytes) => {
 ipcMain.handle("voice", async (_, automatic = false) => {
   const requested = epoch;
   if (
-    ["studio", "ollama", "vercel"].includes(provider()) &&
+    (["studio", "ollama", "vercel", "custom"].includes(provider()) ||
+      (provider() === "chatgpt" && config.localVoice)) &&
     !whisperLanguage(config.language)
   )
     throw Error(
@@ -812,15 +823,15 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     watchEscape();
     ui("busy", true);
     status(
-      provider() === "chatgpt"
-        ? "Connecting to ChatGPT…"
+      provider() === "chatgpt" && !config.localVoice
+        ? tr("Connecting to ChatGPT…")
         : liveModels[provider()]
-          ? "Connecting to Gemini Live…"
+          ? tr("Connecting to Gemini Live…")
           : provider() === "openrouter"
-            ? "Preparing OpenRouter…"
+            ? tr("Preparing OpenRouter…")
             : provider() === "minicpm"
-              ? "Loading MiniCPM Live…"
-              : "Checking local Whisper…",
+              ? tr("Loading MiniCPM Live…")
+              : tr("Checking local Whisper…"),
     );
     await client.voiceReady();
   }
@@ -831,7 +842,7 @@ ipcMain.handle("voice", async (_, automatic = false) => {
   ui("busy", false);
   tray.setToolTip(listeningTip());
   watchEscape();
-  status("Listening…");
+  status(tr("Listening…"));
   return { capture: !compositor, rate: client.rate || 24000 };
 });
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
@@ -888,7 +899,7 @@ ipcMain.on("command", async (_, input) => {
       const result = await act([step], true);
       if (token === epoch) {
         shortcuts.completed(step);
-        finish(result || "Done");
+        finish(result || tr("Done"));
       }
     } else {
       const client = connect();
@@ -939,6 +950,7 @@ if (relaunch) {
   app.quit();
 else
   app.whenReady().then(() => {
+    locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (driver.gnome) {
       const file = path.join(app.getPath("userData"), "gnome-session");
@@ -1007,12 +1019,12 @@ else
     // XWayland only sees keys while one of its own windows has focus, so a
     // shortcut registered here would look set up and then do nothing.
     shortcut = driver.gnome
-      ? "Tray only"
+      ? tr("Tray only")
       : globalShortcut.register("Control+Space", toggle)
         ? "Ctrl + Space"
         : globalShortcut.register("Alt+Space", toggle)
           ? "Alt + Space"
-          : "Tray only";
+          : tr("Tray only");
     tray = new Tray(
       nativeImage
         .createFromPath(path.join(__dirname, "../assets/tray.png"))
@@ -1021,11 +1033,11 @@ else
     tray.setToolTip("Opensky");
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: "Show Opensky", click: show },
-        { label: "Stop", click: () => stop() },
-        { label: "Check for Updates…", click: () => updates.check() },
+        { label: tr("Show Opensky"), click: show },
+        { label: tr("Stop"), click: () => stop() },
+        { label: tr("Check for Updates…"), click: () => updates.check() },
         { type: "separator" },
-        { label: "Quit Opensky", click: () => app.quit() },
+        { label: tr("Quit Opensky"), click: () => app.quit() },
       ]),
     );
     tray.on("click", show);

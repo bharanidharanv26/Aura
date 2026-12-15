@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("sky", {
         "routerModels",
         "gatewayModels",
         "localModels",
+        "localSetup",
         "localGuide",
         "permissions",
         "testScreen",

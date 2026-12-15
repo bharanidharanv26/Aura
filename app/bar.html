@@ -70,13 +70,55 @@
           </div>
           <button type="button" id="back" aria-label="Close settings">×</button>
         </header>
-        <nav>
+        <nav id="settingsTabs">
           <button type="button" id="tabConnection">Connection</button
           ><button type="button" id="tabPermissions">Permissions</button
           ><button type="button" id="tabOptions">Preferences</button>
         </nav>
+        <section id="guidePage" hidden aria-labelledby="guideTitle">
+          <button type="button" id="guideBack">‹ Back</button>
+          <h2 id="guideTitle" tabindex="-1">What would you like to use?</h2>
+          <div id="guideChoices">
+            <button type="button" data-route="live">
+              <strong>Live screen sharing</strong>
+              <span>Gemini Live with a Google or OpenRouter key</span>
+            </button>
+            <button type="button" data-route="chat">
+              <strong>Quick commands with my ChatGPT plan</strong>
+              <span>Local Whisper for speech, ChatGPT for visual tasks</span>
+            </button>
+            <button type="button" data-route="local">
+              <strong>Keep speech and screenshots on this computer</strong>
+              <span>Ollama or MonstarX Studio with local Whisper</span>
+            </button>
+            <p>You can review everything before saving.</p>
+          </div>
+          <div id="guideResult" hidden>
+            <label for="guideProvider">Connection</label>
+            <select id="guideProvider"></select>
+            <div id="guideSummary" role="status">
+              <strong id="guideModel"></strong>
+              <p id="guideStatus"></p>
+              <p id="guideInstall" hidden>
+                <code>ollama pull qwen3-vl:2b-instruct</code>
+              </p>
+            </div>
+            <p id="guidePrivacy"></p>
+            <p id="guideSpeed"></p>
+            <div class="row">
+              <button type="button" id="guideDocs">Local setup guide ↗</button>
+              <button type="button" id="guideRefresh">Refresh</button>
+            </div>
+            <button type="button" class="primary" id="useSetup">
+              Review setup
+            </button>
+          </div>
+        </section>
         <section id="connectionPage">
-          <label for="provider">Provider</label>
+          <div class="row providerHeading">
+            <label for="provider">Provider</label>
+            <button type="button" id="chooseSetup">Help me choose</button>
+          </div>
           <select id="provider">
             <option value="chatgpt">ChatGPT subscription · Codex</option>
             <option value="gemini">Gemini Live · Google AI Studio</option>
@@ -84,12 +126,30 @@
             <option value="api">OpenAI API · Realtime</option>
             <option value="openrouter">OpenRouter API</option>
             <option value="vercel">Vercel AI Gateway</option>
+            <option value="custom">OpenAI-compatible API</option>
             <optgroup label="On this computer">
               <option value="studio">MonstarX Studio</option>
               <option value="ollama">Ollama</option>
               <option value="minicpm">MiniCPM Live · Experimental</option>
             </optgroup>
           </select>
+          <div id="plan" class="row">
+            <span id="account" role="status"></span
+            ><button id="login" type="button" hidden>Sign in ↗</button>
+          </div>
+          <div id="chatVoice" hidden>
+            <label class="row"
+              >Use local Whisper for voice<input
+                type="checkbox"
+                id="localVoice"
+                aria-describedby="chatVoiceDetail"
+            /></label>
+            <p id="chatVoiceDetail">
+              Run simple commands like “scroll down” on this computer. Other
+              requests send text and a screenshot to ChatGPT. Requires a local
+              Whisper server.
+            </p>
+          </div>
           <div id="localPanel" hidden>
             <div class="row">
               <span id="localState" role="status"></span>
@@ -97,9 +157,17 @@
             </div>
             <button type="button" id="localGuide">Local setup guide ↗</button>
           </div>
-          <div id="plan" class="row">
-            <span id="account" role="status"></span
-            ><button id="login" type="button" hidden>Sign in ↗</button>
+          <div id="customBase" hidden>
+            <label for="baseUrl">Base URL</label>
+            <input
+              id="baseUrl"
+              aria-describedby="baseHint"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://gateway.example.com/v1"
+            />
+            <p id="baseHint" role="status"></p>
           </div>
           <div id="api" hidden>
             <div class="row">
@@ -117,7 +185,8 @@
             </div>
           </div>
           <div class="row modelLabel">
-            <label for="modelList">Model</label><span id="capability"></span>
+            <label id="modelLabel" for="modelList">Model</label
+            ><span id="capability"></span>
           </div>
           <select id="modelList" aria-label="Model"></select>
           <input
@@ -138,7 +207,7 @@
             <select id="speed"></select>
             <p>
               Faster tiers use more of your ChatGPT allowance. They also shorten
-              the pause that ends a voice command.
+              the pause for direct voice input to ChatGPT.
             </p>
           </div>
           <p id="notice"></p>
@@ -233,13 +302,16 @@
           </details>
         </section>
         <p role="alert" hidden id="setupError"></p>
-        <footer>
+        <footer id="settingsActions">
           <button type="button" id="secondary">Skip for now</button
           ><button class="primary" id="save">Continue</button>
         </footer>
       </form>
     </main>
+    <script src="i18n.js"></script>
     <script src="bar.js"></script>
+    <script src="gateway-url.js"></script>
     <script src="setup.js"></script>
+    <script src="setup-guide.js"></script>
   </body>
 </html>

@@ -42,6 +42,8 @@ The bar itself caused one of the most annoying bugs. It could cover the very but
 
 ## How I timed “scroll down”
 
+**December 16 update.** I now start Whisper during the pause and check when the page actually moves. On my Mac, the median was **266 ms** with ChatGPT connected and **267 ms** with Whisper alone. [See the new setup and the raw scroll timings](https://github.com/saadkamal/opensky/blob/main/docs/fast-voice.md). The earlier test below stopped when Opensky requested a scroll.
+
 I used an Apple M3 Max with 48 GB of unified memory, macOS 27.2.1 and a synthetic voice. I fed the same recording through the real local client at speaking speed. Instead of scrolling a real page, the test recorded the action that would have gone to the desktop driver. That let me check the direction, amount and number of screenshots on every trial.
 
 The audio worklet delivers 20 ms blocks. The [speech detector](https://github.com/saadkamal/opensky/blob/v0.6.0/app/speech.js) keeps a short prefix so it doesn’t lose the first syllable. On the local route, 13 quiet blocks end the utterance. That means **260 ms of the wait is deliberate**. It gives you a moment to pause without splitting your sentence.

@@ -27,7 +27,15 @@ module.exports = async ({
     throw Error(
       "Unexpected package contents: " + (extra || "missing app/main.js"),
     );
+  const buildTool = entries.find((s) =>
+    /\/node_modules\/(?:@electron\/asar|electron-builder|electron-winstaller|glob)\/package\.json$/.test(
+      s,
+    ),
+  );
+  if (buildTool)
+    throw Error("Unexpected build dependency in app: " + buildTool);
   for (const file of [
+    "/app/gateway-url.js",
     "/app/label-worker.js",
     "/node_modules/tesseract-wasm/dist/tesseract-core.wasm",
     "/node_modules/tesseract-wasm/dist/tesseract-core-fallback.wasm",

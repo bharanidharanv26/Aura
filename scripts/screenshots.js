@@ -6,9 +6,12 @@ const path = require("node:path");
 const { setTimeout: wait } = require("node:timers/promises");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-gallery-"));
 app.setPath("userData", dir);
+app.getPreferredSystemLanguages = () => ["en-US"];
 for (const name of [
   "OPENAI_API_KEY",
   "AI_GATEWAY_API_KEY",
+  "OPENSKY_CUSTOM_API_KEY",
+  "OPENSKY_CUSTOM_BASE_URL",
   "OPENROUTER_API_KEY",
   "GEMINI_API_KEY",
   "HYPRLAND_INSTANCE_SIGNATURE",
@@ -31,6 +34,11 @@ require("../app/codex").Server = class {
           serviceTiers: [{ id: "priority", name: "Fast" }],
           inputModalities: ["image", "audio"],
           isDefault: true,
+        },
+        {
+          model: "gpt-6.1-terra",
+          serviceTiers: [],
+          inputModalities: ["image"],
         },
       ],
     };
@@ -69,6 +77,9 @@ app
       console.log(name, png.getSize());
     }
     await shot("connect", '$("tabConnection").click()');
+    await shot("choose", '$("chooseSetup").click()');
+    await shot("suggestion", 'suggest("chat")');
+    await run('$("guideBack").click();$("guideBack").click()');
     await shot(
       "languages",
       '$("language").value="ar";$("language").onchange()',
@@ -85,6 +96,16 @@ app
       '$("tabConnection").click();$("provider").value="openrouter";loadProvider()',
     );
     await shot("vercel", '$("provider").value="vercel";loadProvider()');
+    await shot(
+      "custom",
+      `(async () => {
+        $("provider").value="custom";
+        await loadProvider();
+        $("baseUrl").value="https://gateway.example.com/v1";
+        $("baseUrl").oninput();
+        $("model").value="team/vision";
+      })()`,
+    );
     await shot("studio", '$("provider").value="studio";loadProvider()');
     nativeTheme.themeSource = "dark";
     await shot("minicpm", '$("provider").value="minicpm";loadProvider()');

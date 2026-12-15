@@ -9,6 +9,7 @@ const { endpoint } = require("../app/local-services");
 test("allow only named folders and apps, including polite spoken requests", () => {
   for (const [input, name] of [
     ["Hey Opensky, can you open Chrome?", "chrome"],
+    ["Hey, Open Sky, can you open Chrome?", "chrome"],
     ["Opensky, please open my Downloads folder.", "downloads"],
     ["Open the desktop", "desktop"],
     ["Open my documents", "documents"],
@@ -32,6 +33,10 @@ test("allow only named folders and apps, including polite spoken requests", () =
     "open downloads and erase them",
     "double click the second one",
     "open my work folder",
+    "Hey, Open Sky, don't open Chrome",
+    "scroll down, then go back up",
+    "go to the next tab and close it",
+    "switch to the previous tab if it is open",
   ])
     assert.equal(local(input), undefined, input);
   assert.throws(
@@ -45,6 +50,9 @@ test("navigation, selection and formatting send chords supported by each platfor
     ["open a new tab", "primary+t"],
     ["switch to tab 3", "primary+3"],
     ["next tab", "ctrl+tab"],
+    ["go to the next tab", "ctrl+tab"],
+    ["switch to the previous tab", "ctrl+shift+tab"],
+    ["go to last tab", "primary+9"],
     ["previous tab", "ctrl+shift+tab"],
     ["reopen closed tab", "primary+shift+t"],
     ["select the address bar", "primary+l"],
@@ -91,11 +99,30 @@ test("pointer actions use the current location and literals preserve punctuation
   assert.equal(local("label Already\nDone!").text, "Already\nDone!");
   assert.throws(() => validate([local("scroll down 3001")]), /Invalid scroll/);
 });
+test("exact shortcuts accept whitespace after sentence-final punctuation", () => {
+  const commands = new LocalCommands();
+  for (const [input, language, expected] of [
+    [" 向下滚动。   ", "zh-Hans", { action: "scroll", dy: 600 }],
+    ["向下捲動。\u3000", "zh-Hant", { action: "scroll", dy: 600 }],
+    ["Desplázate hacia abajo.\t", "es", { action: "scroll", dy: 600 }],
+    ["Open calculator.   ", "en", { action: "open", text: "calculator" }],
+  ])
+    assert.deepEqual(commands.match(input, language), expected, language);
+  for (const [input, language] of [
+    ["不要向下滚动。   ", "zh-Hans"],
+    ["向下捲動。接著停住。\u3000", "zh-Hant"],
+    ["No te desplaces; desplázate hacia abajo. ", "es"],
+    ["Desplázate hacia abajo. ", "zh-Hans"],
+    ["Don't open calculator. ", "en"],
+  ])
+    assert.equal(commands.match(input, language), undefined, input);
+});
 test("a little more follows only a recent, completed local scroll", () => {
   let now = 10;
   const commands = new LocalCommands(() => now);
   const down = commands.match("Scroll down a bit.");
   assert.deepEqual(down, { action: "scroll", dy: 200 });
+  assert.deepEqual(local("scroll down a little bit more"), down);
   assert.equal(commands.match("A little more."), undefined);
   commands.completed(down);
   now += 14999;

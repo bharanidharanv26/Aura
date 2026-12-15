@@ -1,6 +1,8 @@
 # How fast is Opensky?
 
-In eight tests with Gemini Live, Opensky had its first action ready **0.91 to 1.58 seconds after the voice clip ended**. I used real API calls, a computer-generated voice and a simulated desktop. A real app still needs time to respond to the click or keystroke.
+**A local voice shortcut.** I measured **266 ms** from the last voiced audio block to a page moving in an offscreen window with Whisper and ChatGPT connected. All ten warm scrolls ran locally. Whisper alone measured **267 ms**. [Choose a setup, inspect the architecture and rerun the scroll test](fast-voice.md).
+
+**A changing screen.** In eight tests with Gemini Live, Opensky had its first action ready **0.91 to 1.58 seconds after the voice clip ended**. I used real API calls, a computer-generated voice and a simulated desktop. A real app still needs time to respond to the click or keystroke.
 
 [Read the engineering post](https://saadkamal.github.io/opensky/inside-opensky/) · [Local models](#local-models) · [Run the test](#run-it-yourself) · [Raw timings](#raw-timings) · [What Opensky streams](#what-opensky-streams) · [API costs](costs.md)
 
@@ -110,6 +112,8 @@ To measure the app without an API call, run `npm run smoke` in a graphical sessi
 I used a Mac with an M3 Max, 48 GB of unified memory and macOS 27.2.1. These are three different tasks. Each clock starts after any setup shown separately. The test clients use prepared inputs and record proposed actions. They have no access to your microphone, live desktop or input driver.
 
 ### Spoken commands
+
+The [current scroll test](fast-voice.md#how-i-measured-it) starts Whisper during the pause and checks that the document actually moved. The earlier test below started transcription after the pause, used different weights and timed only the action request.
 
 Whisper `base.en` transcribed “Scroll down.” six times. The clock starts at the end of the last loud 20 ms block and stops at a validated scroll request. It includes 260 ms of quiet to detect the pause. The first request took 778 ms. The next five took **376, 364, 369, 363 and 370 ms** for a median of **369 ms**. A second run measured **309 ms** warm. All twelve returned the expected scroll amount without requesting a frame. [First run](benchmarks/whisper.jsonl) · [Repeat](benchmarks/whisper-repeat.jsonl)
 

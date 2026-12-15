@@ -2,6 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Subscription } = require("../app/codex");
 const { Speech } = require("../app/speech");
+const { endpoint } = require("../app/local-services");
+const { setImmediate: tick } = require("node:timers/promises");
 class Mock {
   messages = [];
   account() {
@@ -89,6 +91,118 @@ test("no desktop action after interruption", async () => {
   bot.interrupt();
   await bot.receive(tool);
   assert.equal(bot.server.messages.at(-1).result.success, false);
+  assert.deepEqual(events, ["frame"]);
+});
+class VisionOnly extends Mock {
+  async request(method, p) {
+    const result = await super.request(method, p);
+    if (method === "model/list") result.data[0].inputModalities = ["image"];
+    return result;
+  }
+}
+function withWhisper(recognize, Transport = VisionOnly) {
+  const signals = [];
+  const { bot, events } = client(Transport, {
+    localVoice: true,
+    language: "en",
+    request: async (url, params) => {
+      assert.equal(params.redirect, "error");
+      if (url === endpoint("whisper") + "/health")
+        return Response.json({ status: "ok" });
+      assert.equal(url, endpoint("whisper") + "/inference");
+      signals.push(params.signal);
+      assert.equal(params.body.get("language"), "en");
+      return Response.json({ text: await recognize(signals.length) });
+    },
+  });
+  const push = (n, loud = false) => {
+    for (let i = 0; i < n; i++) bot.audio(Buffer.alloc(640, loud ? 20 : 0));
+  };
+  return { bot, events, signals, push };
+}
+test("a vision-only ChatGPT connection can navigate by voice without a screenshot or model turn", async () => {
+  const { bot, events, signals, push } = withWhisper(
+    (n) => ["Scroll down.", "A little more.", "New tab."][n - 1],
+  );
+  await bot.voiceReady();
+  assert.equal(bot.hasAudio, false);
+  assert.equal(bot.rate, 16000);
+  for (let i = 1; i <= 3; i++) {
+    push(10, true);
+    push(12);
+    await tick();
+    assert.equal(signals.length, i);
+    assert.equal(events.length, 2 * (i - 1));
+    push(1);
+    await tick();
+  }
+  assert.deepEqual(events.filter(Array.isArray), [
+    [{ action: "scroll", dy: 600 }],
+    [{ action: "scroll", dy: 200 }],
+    [{ action: "press", text: "primary+t" }],
+  ]);
+  assert(!events.includes("frame"));
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+});
+test("other Whisper commands go to ChatGPT as text with a fresh frame, even on audio-capable models", async () => {
+  for (const text of [
+    "Click",
+    "Type hello",
+    "Press enter",
+    "Scroll down and stop at the map",
+  ]) {
+    const { bot, events, push } = withWhisper(() => text, Mock);
+    await bot.voiceReady();
+    push(8, true);
+    push(12);
+    await tick();
+    assert.deepEqual(events, []);
+    push(1);
+    await tick();
+    assert.deepEqual(events, ["frame"]);
+    assert.deepEqual(bot.server.messages.at(-1).p.input, [
+      { type: "image", url: "sample" },
+      { type: "text", text, text_elements: [] },
+    ]);
+  }
+});
+test("ChatGPT drops paused, corrected and stopped Whisper requests", async () => {
+  for (const action of ["close", "interrupt"]) {
+    for (const quiet of [6, 13]) {
+      const late = Promise.withResolvers();
+      const { bot, events, push, signals } = withWhisper((n) =>
+        n === 1 ? "Open Chrome." : late.promise,
+      );
+      await bot.voiceReady();
+      push(9, true);
+      push(10);
+      await tick();
+      push(6, true);
+      push(quiet);
+      await tick();
+      bot[action]();
+      late.resolve("New tab.");
+      await tick();
+      assert.equal(signals.length, 2);
+      assert(signals.every((s) => s.aborted));
+      assert.deepEqual(events, []);
+      assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+    }
+  }
+});
+test("an unavailable local server cannot switch ChatGPT back to uploading microphone audio", async () => {
+  const { bot, events } = client(Mock, {
+    localVoice: true,
+    request: async () => Response.json({}, { status: 503 }),
+  });
+  await assert.rejects(bot.voiceReady(), /whisper-server/);
+  await assert.rejects(
+    bot.ask(null, "data:audio/wav;base64,AQ=="),
+    /speech recognition failed/,
+  );
+  assert.deepEqual(events, []);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+  await bot.ask("What is on my screen?");
   assert.deepEqual(events, ["frame"]);
 });
 test("ChatGPT can correct an oversized batch once before any actions run", async () => {

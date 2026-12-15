@@ -44,6 +44,29 @@ const sample = {
   model: "gpt-realtime",
   autoListen: true,
 };
+test("ChatGPT local voice is opt-in and survives switching providers", () => {
+  const prefs = { provider: "chatgpt", model: "mock", preferences: "" };
+  const initial = saveConfig({}, prefs, storage, {});
+  assert.equal(initial.localVoice, false);
+  const enabled = saveConfig(
+    initial,
+    { ...prefs, localVoice: true },
+    storage,
+    {},
+  );
+  const switched = saveConfig(
+    enabled,
+    { ...sample, localVoice: false },
+    storage,
+    {},
+  );
+  assert.equal(saveConfig(switched, prefs, storage, {}).localVoice, true);
+  assert.equal(
+    saveConfig(switched, { ...prefs, localVoice: false }, storage, {})
+      .localVoice,
+    false,
+  );
+});
 test("provider secrets, overrides and model selections stay independent", () => {
   const a = saveConfig({}, sample, storage, {});
   const b = saveConfig(
