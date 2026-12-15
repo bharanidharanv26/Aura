@@ -2,7 +2,7 @@ const WebSocket = require("ws");
 const { isDeepStrictEqual } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
 const { validate, local } = require("./commands");
-const { readLabel } = require("./pointing");
+const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
 const { liveModels } = require("./providers");
@@ -286,8 +286,16 @@ class Gemini {
       );
     }
   }
+  // Transcript fragments refine the target on one frame. Read its words once.
   findLabel(frame, text, signal) {
-    return readLabel(frame, text, signal);
+    if (this.ocr?.frame !== frame || this.ocr.signal !== signal)
+      this.ocr = { frame, signal, words: this.readWords(frame, signal) };
+    return this.ocr.words.then(
+      (r) => r && matchLabel(r.words, text, r.width, r.height),
+    );
+  }
+  readWords(frame, signal) {
+    return readWords(frame, signal);
   }
   async receive(e) {
     if (e.resume) this.handle = e.resume.resumable ? e.resume.newHandle : null;

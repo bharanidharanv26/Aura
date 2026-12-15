@@ -432,6 +432,39 @@ test("Google transcript fragments constrain the call like one transcript", async
       );
   }
 });
+test("Google pointing fragments read the frame's words once", async (t) => {
+  let reads = 0;
+  const word = (text, i, last) => ({
+    text,
+    confidence: 0.9,
+    flags: last ? 3 : 1,
+    rect: { left: 40 * i, right: 40 * i + 30, top: 30, bottom: 50 },
+  });
+  const { bot, actions } = setup(t, "gemini", {
+    readWords: async (frame) => {
+      assert.equal(frame, blue);
+      reads++;
+      return {
+        words: [word("Play", 0, true)],
+        width: 100,
+        height: 200,
+      };
+    },
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  await bot.screen.update(true);
+  for (const text of ["Point at", " the Play", " button"])
+    ws.message({ serverContent: { inputTranscription: { text } } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  await flush();
+  assert.equal(reads, 1);
+  assert.deepEqual(actions, [
+    [{ action: "label", text: "Play button", x: 150, y: 200 }],
+  ]);
+});
 test("OpenRouter uses its existing key and Google uses a separate key", () => {
   const storage = {
     isEncryptionAvailable: () => true,
