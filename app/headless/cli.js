@@ -267,7 +267,10 @@ function createSession({
     }
     client ??= new provider.Client(provider.key, callbacks);
     const active = client;
-    await active.ask(text).catch((e) => active.fail(e.message));
+    await active.ask(text).catch((e) => {
+      // A cancelled request's late failure must not end the one after it.
+      if (request === current && active === client) active.fail(e.message);
+    });
   }
   return {
     get busy() {

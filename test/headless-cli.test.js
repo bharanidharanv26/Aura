@@ -270,6 +270,33 @@ test("in stdin mode Ctrl+C cancels the current request and continues", async () 
   assert.equal(run.stderr(), "Cancelled\n");
 });
 
+test("a late capture failure from a cancelled request can't end the next one", async () => {
+  const stdin = new PassThrough();
+  const captures = [];
+  const run = harness({
+    stdin,
+    screen: {
+      frame: () => new Promise((resolve, reject) => captures.push(reject)),
+    },
+    async ask(client) {
+      await client.frame();
+    },
+  });
+  stdin.write("A\n");
+  while (captures.length < 1) await delay(1);
+  run.signals.emit("SIGINT");
+  stdin.write("B\n");
+  while (captures.length < 2) await delay(1);
+  captures[0](Error("A's capture failed"));
+  await delay(10);
+  assert.equal(run.clients[0].closed, undefined);
+  captures[1](Error("B's capture failed"));
+  stdin.end();
+  assert.equal(await run.code, 1);
+  assert.equal(run.stderr(), "Cancelled\nB's capture failed\n");
+  assert.equal(run.clients.length, 1);
+});
+
 test("a second Ctrl+C exits 130 even if another request started", async () => {
   const stdin = new PassThrough();
   const run = harness({ stdin, async ask() {} });
@@ -489,6 +516,7 @@ function harness({
   approve,
   driver = { typing },
   createRunner,
+  screen,
 }) {
   const out = sink(),
     err = sink(),
@@ -527,7 +555,9 @@ function harness({
       bounds: async () => ({ x: 0, y: 0, width: 1000, height: 1000 }),
       frame: async () => "data:image/jpeg;base64,AA==",
       crop: async () => "data:image/png;base64,AA==",
+      focus: async () => "window-1",
       cursor,
+      ...screen,
     }),
     createRunner:
       createRunner ??
