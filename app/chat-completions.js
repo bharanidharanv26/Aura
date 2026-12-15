@@ -1,3 +1,4 @@
+const { conversation } = require("./conversation");
 const { Speech } = require("./speech");
 const { readMessage } = require("./chat-stream");
 const { instructions } = require("./realtime");
@@ -53,7 +54,9 @@ class ChatCompletions {
         if (turn.signal.aborted) return;
         audio = null;
       }
-      const messages = [
+      const dialogue =
+        !audio && conversation(text, this.history, this.preferences);
+      const messages = dialogue || [
         { role: "system", content: instructions + "\n" + this.preferences },
         ...this.history,
       ];
@@ -66,19 +69,21 @@ class ChatCompletions {
       const seen = new Set();
       for (let i = 0; i < 20; i++) {
         this.arm();
-        this.status("Looking…");
-        const url = await this.frame();
-        if (turn.signal.aborted) return;
-        const hint = this.observe && (await this.observe(url));
-        if (turn.signal.aborted) return;
-        const content = [
-          i
-            ? { type: "text", text: "Updated screen after your actions." }
-            : prompt,
-          ...(hint ? [{ type: "text", text: hint }] : []),
-          { type: "image_url", image_url: { url } },
-        ];
-        messages.push({ role: "user", content });
+        if (!dialogue) {
+          this.status("Looking…");
+          const url = await this.frame();
+          if (turn.signal.aborted) return;
+          const hint = this.observe && (await this.observe(url));
+          if (turn.signal.aborted) return;
+          const content = [
+            i
+              ? { type: "text", text: "Updated screen after your actions." }
+              : prompt,
+            ...(hint ? [{ type: "text", text: hint }] : []),
+            { type: "image_url", image_url: { url } },
+          ];
+          messages.push({ role: "user", content });
+        }
         this.status("Thinking…");
         const requestSignal = AbortSignal.any([
           turn.signal,
@@ -97,16 +102,18 @@ class ChatCompletions {
             model: this.model,
             ...(this.constructor.stream ? { stream: true } : {}),
             messages,
-            tools: [
-              {
-                type: "function",
-                function: {
-                  name: tool.name,
-                  description: tool.description,
-                  parameters: tool.parameters,
-                },
-              },
-            ],
+            tools: dialogue
+              ? undefined
+              : [
+                  {
+                    type: "function",
+                    function: {
+                      name: tool.name,
+                      description: tool.description,
+                      parameters: tool.parameters,
+                    },
+                  },
+                ],
             ...this.options?.(),
           }),
         });
@@ -141,6 +148,7 @@ class ChatCompletions {
           return;
         }
         if (
+          dialogue ||
           message.tool_calls.length !== 1 ||
           !message.tool_calls[0]?.id ||
           message.tool_calls[0].function?.name !== tool.name
@@ -158,7 +166,7 @@ class ChatCompletions {
         }
         const result = await this.act(validate(parsed?.steps));
         if (turn.signal.aborted) return;
-        content.splice(1);
+        messages.at(-1).content.splice(1);
         messages.push(message, {
           role: "tool",
           tool_call_id: call.id,
