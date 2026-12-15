@@ -52,7 +52,7 @@ class Live {
           },
         },
       });
-      for (const msg of this.queue) this.ws.send(msg);
+      for (const { json } of this.queue) this.ws.send(json);
       this.queue = [];
     });
     this.ws.on("message", (data) => {
@@ -87,7 +87,7 @@ class Live {
     if (this.closed) return;
     const json = JSON.stringify({ type, ...data });
     if (this.ws.readyState === 1) this.ws.send(json);
-    else if (this.queue.length < 500) this.queue.push(json);
+    else if (this.queue.length < 500) this.queue.push({ type, json });
     else this.fail("Connection timed out.");
   }
   audio(bytes) {
@@ -99,7 +99,14 @@ class Live {
     this.generation++;
     this.stopPreview();
     if (this.pending) {
-      this.send("response.cancel");
+      if (this.ws.readyState === 1) this.send("response.cancel");
+      else {
+        // The server hasn't seen this turn. Drop it before the socket opens
+        // while keeping the continuous microphone stream in order.
+        this.queue = this.queue.filter(
+          ({ type }) => type === "input_audio_buffer.append",
+        );
+      }
       this.pending = false;
     }
     this.cancel();

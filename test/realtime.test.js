@@ -59,6 +59,52 @@ test("closing before socket open discards queued frames and sends nothing on lat
   assert.deepEqual(ws.sent, []);
 });
 
+test("interrupting a queued request sends neither the old screen nor a cancellation on open", async () => {
+  const { client, ws, errors } = setup();
+  await client.ask("first");
+  client.interrupt();
+  ws.open();
+  assert.deepEqual(
+    ws.sent.map((event) => event.type),
+    ["session.update"],
+  );
+  assert.deepEqual(errors, []);
+});
+
+test("replacing a queued request keeps live audio and only the latest prompt, image and controls", async () => {
+  const frames = ["first", "latest"];
+  const { client, ws, errors } = setup({
+    frame: async () => frames.shift(),
+    observe: async (frame) => "controls for " + frame,
+  });
+  client.audio(Uint8Array.of(1, 2));
+  await client.ask("first request");
+  client.audio(Uint8Array.of(3, 4));
+  await client.ask("replacement");
+  ws.open();
+  assert.deepEqual(
+    ws.sent.map((event) => event.type),
+    [
+      "session.update",
+      "input_audio_buffer.append",
+      "input_audio_buffer.append",
+      "conversation.item.create",
+      "response.create",
+    ],
+  );
+  assert.deepEqual(
+    ws.sent.slice(1, 3).map((event) => event.audio),
+    ["AQI=", "AwQ="],
+  );
+  assert.deepEqual(ws.sent[3].item.content, [
+    { type: "input_image", image_url: "latest" },
+    { type: "input_text", text: "controls for latest" },
+    { type: "input_text", text: "replacement" },
+  ]);
+  assert.equal(ws.sent[4].response.metadata.turn, "2");
+  assert.deepEqual(errors, []);
+});
+
 test("error event without nested error payload fails cleanly", async () => {
   const { client, ws, errors, done, acted } = setup();
   ws.open();
