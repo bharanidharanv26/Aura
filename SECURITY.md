@@ -43,7 +43,7 @@ Opensky 0.7.0 can read names, roles, locations and local identifiers for support
 
 **Settings → Preferences → Share control names with the model** is off by default. Turning it on adds up to 48 control names, roles and center points to supported model requests. Screen readers may see labels you can’t see in the app, including private text. Filtering can miss sensitive names. Treat the active connection and any upstream model provider as recipients. Changing the connection resets this option. The switch does not control text already visible in screenshots, audio, or previous requests.
 
-For model-proposed clicks outside a small set of navigation buttons, typed text, recording, copying a screen region and most key combinations, Opensky asks for local approval. **Allow once** authorizes one input. Cancel if the target, text or effect looks wrong. A trusted-looking label can be deceptive. Simple navigation and explicit typed built-ins can run without a prompt. This review can’t guarantee that an app will handle an action safely.
+For all model-proposed clicks, typed text, recording, copying a screen region and most key combinations, Opensky asks for local approval. **Allow once** authorizes one input. Cancel if the target, text or effect looks wrong. A trusted-looking label can be deceptive. Explicit built-in commands can run without a prompt. This review can’t guarantee that an app will handle an action safely.
 
 For a request such as “point to the pause button”, Opensky can check for an exact English text match in a frame it has already shared. The text reader runs locally with bundled files. A match can reposition a visual label. It cannot trigger a click. Treat the marker as a suggestion, especially on a changing screen.
 

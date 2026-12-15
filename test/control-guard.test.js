@@ -153,15 +153,16 @@ test("exact local pointing rechecks identity and never presses a button", async 
     assert(!events.includes("press"));
   }
 });
-test("only centered, checked navigation buttons skip review", async () => {
+test("centered navigation buttons require approval before native activation", async () => {
   const { guard, events } = setup({ screen: ["before", "after"] });
   await guard.observe("before");
   assert.deepEqual(await guard.before(click, noop), { pressed: true });
-  assert.deepEqual(events, ["press"]);
+  assert.deepEqual(events, ["ask", "press"]);
   assert.match(await guard.after(click, false), /screen changed/);
   assert.equal(guard.takeFrame(), "after");
   assert.equal(guard.takeFrame(), null);
   for (const step of [
+    click,
     { ...click, x: 509 },
     { ...click, action: "double_click" },
   ]) {
@@ -242,7 +243,7 @@ test("no progress stops a dependent batch and blocks even a slightly shifted rep
     guard.before({ ...click, x: 501 }, noop),
     /no visible effect/,
   );
-  assert.deepEqual(events, ["press"]);
+  assert.deepEqual(events, ["ask", "press"]);
   guard.reset();
   assert.equal(guard.unverified, false);
 });
@@ -255,7 +256,7 @@ test("a late screen update is sampled once without sending more input", async ()
   assert.match(await guard.after(click, false), /screen changed/);
   await guard.before(click, noop);
   assert.match(await guard.after(click, false), /screen changed/);
-  assert.deepEqual(events, ["press", "press"]);
+  assert.deepEqual(events, ["ask", "press", "ask", "press"]);
 });
 test("cancellation discards pending approval and verification", async () => {
   const { guard, events } = setup({
