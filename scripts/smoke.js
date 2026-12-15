@@ -724,21 +724,35 @@ app
     await run(
       'sky.invoke("save",{provider:"chatgpt",model:"test-model",preferences:"",language:"auto",autoListen:true})',
     );
-    // A login launch must not start the microphone or Codex, even when the
-    // person opted into automatic listening for manual launches.
+    // A login launch must not start the microphone, screen sharing or Codex,
+    // even when automatic listening is already saved from a manual launch.
     const saved = await run('sky.invoke("settings")');
+    assert.equal(saved.autoListen, true);
+    let settingsCalls = 0;
     ipcMain.removeHandler("settings");
-    ipcMain.handle("settings", () => ({ ...saved, startedAtLogin: true }));
+    ipcMain.handle("settings", () => {
+      settingsCalls++;
+      return { ...saved, startedAtLogin: true };
+    });
+    // Count the microphone and display requests main.js answers. These survive
+    // the reload, unlike renderer instrumentation.
+    const requests = [];
+    for (const name of ["voice", "media", "warm"])
+      ipcMain.once(name, () => requests.push(name));
     let loaded = new Promise((resolve) =>
       bar.webContents.once("did-finish-load", resolve),
     );
     bar.reload();
     await loaded;
-    await wait(600);
+    await wait(1200);
+    assert.equal(settingsCalls, 1);
+    assert.deepEqual(requests, []);
     assert.equal(await run("!voice && !stream && !context"), true);
+    assert.equal(await run('$("state").textContent'), "");
+    // Answering the shortcut after a quiet start still offers voice.
     ipcMain.removeHandler("settings");
     ipcMain.handle("settings", () => saved);
-    console.log("Login launch stays quiet without a microphone");
+    console.log("Login launch stays quiet with automatic listening saved");
     loaded = new Promise((resolve) =>
       bar.webContents.once("did-finish-load", resolve),
     );

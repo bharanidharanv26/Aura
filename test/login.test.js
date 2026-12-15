@@ -26,6 +26,7 @@ test("Linux writes an XDG autostart entry for the AppImage and removes it", () =
   assert.match(text, new RegExp(`^Exec="${appimage}" ${LOGIN_FLAG}$`, "m"));
   assert.match(text, /^Terminal=false$/m);
   assert.match(text, /^X-GNOME-Autostart-enabled=true$/m);
+  assert.match(text, /^X-Opensky-Managed=true$/m);
   login.set(false);
   assert.equal(login.enabled(), false);
   assert.equal(fs.existsSync(desktop(xdg)), false);
@@ -88,6 +89,76 @@ test("Linux resolves unpackaged Electron, quoting and default XDG home", () => {
         execPath: bad,
       }).set(true);
     });
+});
+
+test("an entry Opensky did not create is preserved and never claimed", () => {
+  const xdg = temp();
+  const file = desktop(xdg);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const mine = [
+    "[Desktop Entry]",
+    "Type=Application",
+    "Name=Opensky",
+    "Exec=/opt/custom/opensky --my-own-flag",
+    "Hidden=true",
+    "",
+  ].join("\n");
+  fs.writeFileSync(file, mine);
+  const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
+  // A disabled entry with a custom Exec is not Opensky's, so it stays off.
+  assert.equal(login.enabled(), false);
+  assert.throws(() => login.set(true), /did not create/);
+  login.set(false);
+  assert.equal(fs.readFileSync(file, "utf8"), mine);
+  assert.equal(login.enabled(), false);
+});
+
+test("a symlinked autostart entry is left alone", () => {
+  const xdg = temp();
+  const file = desktop(xdg);
+  const target = path.join(xdg, "real.desktop");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(target, "[Desktop Entry]\nType=Application\n");
+  fs.symlinkSync(target, file);
+  const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
+  assert.equal(login.enabled(), false);
+  assert.throws(() => login.set(true), /did not create/);
+  login.set(false);
+  assert.equal(fs.lstatSync(file).isSymbolicLink(), true);
+  assert.equal(fs.existsSync(target), true);
+});
+
+test("a disabled Opensky entry reports off and turning it off removes it", () => {
+  const xdg = temp();
+  const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
+  for (const line of ["Hidden=true", "X-GNOME-Autostart-enabled=false"]) {
+    login.set(true);
+    const entry = fs
+      .readFileSync(desktop(xdg), "utf8")
+      .replace("X-GNOME-Autostart-enabled=true", line);
+    fs.writeFileSync(desktop(xdg), entry);
+    assert.equal(login.enabled(), false, line);
+    // Turning it on again rewrites a live entry Opensky owns.
+    login.set(true);
+    assert.equal(login.enabled(), true, line);
+    fs.writeFileSync(desktop(xdg), entry);
+    login.set(false);
+    assert.equal(fs.existsSync(desktop(xdg)), false, line);
+  }
+});
+
+test("Windows reports an entry disabled in Task Manager as off", () => {
+  const app = fakeApp({ openAtLogin: true });
+  app.getLoginItemSettings = () => ({
+    openAtLogin: true,
+    executableWillLaunchAtLogin: false,
+  });
+  const login = new Login({
+    platform: "win32",
+    app,
+    execPath: "C:\\Opensky.exe",
+  });
+  assert.equal(login.enabled(), false);
 });
 
 function fakeApp(initial = { openAtLogin: false }) {

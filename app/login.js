@@ -3,6 +3,7 @@ const os = require("node:os");
 const path = require("node:path");
 const LOGIN_FLAG = "--login";
 const unavailable = "Start at login is available in the installed app.";
+const marker = "X-Opensky-Managed=true";
 
 // Quote one Exec argument for a desktop entry. The freedesktop spec reserves
 // backslash, quotes, backticks and dollar signs inside quotes, and every
@@ -21,6 +22,21 @@ function command(execPath, defaultApp, argv, env) {
   const parts = [env.APPIMAGE || execPath];
   if (defaultApp && argv[1]) parts.push(path.resolve(argv[1]));
   return parts.map(quote).join(" ") + " " + LOGIN_FLAG;
+}
+
+// Sessions honor these two keys when deciding whether to start an entry.
+function disabled(text) {
+  return text.split("\n").some((line) => {
+    const [key, value = ""] = line.split("=").map((part) => part.trim());
+    return (
+      (key === "Hidden" && /^(true|1)$/i.test(value)) ||
+      (key === "X-GNOME-Autostart-enabled" && /^(false|0)$/i.test(value))
+    );
+  });
+}
+
+function owned(text) {
+  return text.split("\n").some((line) => line.trim() === marker);
 }
 
 class Login {
@@ -60,16 +76,45 @@ class Login {
       ? { path: this.execPath, args: [LOGIN_FLAG] }
       : undefined;
   }
+  // Only a regular file with our marker belongs to Opensky. Symlinks and other
+  // people's entries stay untouched, so a custom Exec or an unrelated file is
+  // never deleted or overwritten.
+  entry() {
+    let stat;
+    try {
+      stat = fs.lstatSync(this.file);
+    } catch (e) {
+      if (e.code === "ENOENT") return null;
+      throw e;
+    }
+    if (!stat.isFile() || stat.isSymbolicLink()) return { foreign: true };
+    const text = fs.readFileSync(this.file, "utf8");
+    return { foreign: !owned(text), disabled: disabled(text) };
+  }
   enabled() {
     if (!this.available()) return false;
-    if (this.platform === "linux") return fs.existsSync(this.file);
-    return !!this.app.getLoginItemSettings(this.settings()).openAtLogin;
+    if (this.platform === "linux") {
+      const entry = this.entry();
+      return !!entry && !entry.foreign && !entry.disabled;
+    }
+    const settings = this.app.getLoginItemSettings(this.settings());
+    // Windows reports a Run entry the person disabled in Task Manager.
+    return (
+      !!settings.openAtLogin && settings.executableWillLaunchAtLogin !== false
+    );
   }
   set(enabled) {
     if (typeof enabled !== "boolean")
       throw Error("Choose true or false for start at login.");
     if (!this.available()) throw Error(unavailable);
     if (this.platform === "linux") {
+      const entry = this.entry();
+      if (enabled && entry?.foreign)
+        throw Error(
+          "An autostart entry Opensky did not create is in the way. Move or remove " +
+            this.file +
+            " to use this setting.",
+        );
       if (enabled) {
         fs.mkdirSync(path.dirname(this.file), { recursive: true });
         fs.writeFileSync(
@@ -84,11 +129,12 @@ class Login {
             "Icon=opensky",
             "Terminal=false",
             "X-GNOME-Autostart-enabled=true",
+            marker,
             "",
           ].join("\n"),
           { mode: 0o644 },
         );
-      } else fs.rmSync(this.file, { force: true });
+      } else if (entry && !entry.foreign) fs.rmSync(this.file);
     } else {
       this.app.setLoginItemSettings({
         openAtLogin: enabled,
