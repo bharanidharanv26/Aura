@@ -171,9 +171,19 @@ test(
         return execFile(
           python,
           [...args.slice(0, -1), code],
-          { ...options, env: { SCENE: scene } },
+          {
+            ...options,
+            // The fixture runs under the host's Python (including Xcode or
+            // Windows launchers). The production timeout is tested separately.
+            timeout: 15_000,
+            env: {
+              PATH: process.env.PATH,
+              SystemRoot: process.env.SystemRoot,
+              SCENE: scene,
+            },
+          },
           (err, out, stderr) => {
-            if (err) errors.push(stderr || err.message);
+            if (err) errors.push(stderr || err.code || err.signal || err.name);
             else if (stderr) calls.push(stderr.trim());
             done(err, out);
           },

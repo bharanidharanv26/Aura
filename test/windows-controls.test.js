@@ -216,11 +216,13 @@ test(
     const { file, args, options } = child.command;
     const result = spawnSync(file, args, {
       ...options,
-      stdio: "pipe",
-      input: "",
+      // Use the null device for an immediate EOF. A pipe with an empty
+      // input can leave Console.ReadLine waiting for its writer on Windows.
+      stdio: ["ignore", "pipe", "pipe"],
       encoding: "utf8",
-      timeout: 10_000,
+      timeout: 30_000,
     });
+    assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, "");
   },

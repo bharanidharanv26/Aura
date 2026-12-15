@@ -174,7 +174,7 @@ These are medians from real API calls with generated speech. Setup happens once 
 
 ### How fast are local models?
 
-I asked each model to point at seven controls in the [screenshots above](#inside-opensky). The clock starts with an image in memory and stops when Opensky has checked the proposed mark. Every attempt counts, including misses.
+I asked each model to point at seven controls in the [original screenshots](docs/benchmarks/screenshots/). The clock starts with an image in memory and stops when Opensky has checked the proposed mark. Every attempt counts, including misses.
 
 | Vision model | Median wait | Points inside the control |
 | --- | ---: | ---: |

@@ -2,7 +2,7 @@
 // keep the box and hit flag from the original run for independent comparison.
 const fs = require("node:fs");
 const path = require("node:path");
-const { controls, score } = require("./pointing");
+const { controls, score, fixture } = require("./pointing");
 const root = path.join(__dirname, "../docs");
 function rows(name) {
   return fs
@@ -60,9 +60,7 @@ function pointing(name) {
     const entry = runs[index];
     if (entry.screen !== screen || entry.target !== target)
       throw Error("Unexpected target in " + name);
-    const png = fs.readFileSync(
-      path.join(root, "screenshots", screen + ".png"),
-    );
+    const png = fs.readFileSync(fixture(screen));
     const { x, y, hit } = score(png, box, entry.point);
     return { screen, ms: entry.ms, x, y, original: entry.hit, hit };
   });
