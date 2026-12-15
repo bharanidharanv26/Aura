@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { validate } = require("../app/commands");
 const { Guard, needsReview } = require("../app/controls/guard");
 const { controlMap, hints, hit, cleanName } = require("../app/controls/map");
 const { Access } = require("../app/controls/platform");
@@ -286,4 +287,11 @@ test("timeouts cancel a slow native request and discard its late result", async 
     10,
   );
   assert.equal(await access.run("snapshot"), null);
+});
+
+test("open aliases resolve to listed programs and still run without review", () => {
+  for (const text of ["Safari", "Google Chrome", "Finder", "System Settings"]) {
+    const [step] = validate([{ action: "open", text }]);
+    assert.equal(needsReview(step), false, text);
+  }
 });
