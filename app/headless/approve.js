@@ -24,19 +24,23 @@ function openTerminal(file = "/dev/tty") {
   };
 }
 
-// Escape control and format characters so a step can't redraw the prompt.
-const quote = (text) =>
-  JSON.stringify(text).replace(
-    /[\p{C}]/gu,
+// Escape control and format characters so model text can't move the cursor,
+// clear a line or reorder what the terminal shows. Newlines and tabs stay.
+const printable = (text) =>
+  String(text).replace(
+    /(?![\n\t])\p{C}/gu,
     (c) => "\\u" + c.codePointAt(0).toString(16).padStart(4, "0"),
   );
+const quote = (text) => printable(JSON.stringify(text));
+const pointer = (a) => a === "move" || a.includes("click") || a === "scroll";
 
+// Only the fields the runner uses for this action, already validated.
 function describe({ action, x, y, dy, text }) {
   return [
     action.replaceAll("_", " "),
-    x != null && `at ${x / 10}% across, ${y / 10}% down`,
-    dy != null && `by ${dy}`,
-    text != null && quote(text),
+    pointer(action) && x != null && `at ${x / 10}% across, ${y / 10}% down`,
+    action === "scroll" && `by ${dy}`,
+    ["type", "press", "open", "label"].includes(action) && quote(text),
   ]
     .filter(Boolean)
     .join(" ");
@@ -79,4 +83,4 @@ function terminalApprover({
   };
 }
 
-module.exports = { terminalApprover, openTerminal, describe };
+module.exports = { terminalApprover, openTerminal, describe, printable };

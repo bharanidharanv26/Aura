@@ -143,6 +143,29 @@ test("the answer goes to stdout and progress to stderr", async () => {
   assert.deepEqual(run.acts, [[{ action: "click", x: 500, y: 500 }]]);
 });
 
+test("model text can't send escape sequences to the terminal", async () => {
+  const nasty = "ok\u001b[2J\u009b31m\u202edone";
+  const ask = async (client) => {
+    client.status(nasty);
+    await client.act([{ action: "label", x: 1, y: 1, text: nasty }]);
+    client.done("line one\n\tline two " + nasty);
+  };
+  const plain = harness({ argv: ["x"], ask });
+  assert.equal(await plain.code, 0);
+  const escaped = "ok\\u001b[2J\\u009b31m\\u202edone";
+  assert.equal(plain.stdout(), "line one\n\tline two " + escaped + "\n");
+  assert.equal(
+    plain.stderr(),
+    escaped + "\nActing: label\nMark: label “" + escaped + "” at 1, 1\n",
+  );
+
+  const json = harness({ argv: ["--json", "x"], ask });
+  assert.equal(await json.code, 0);
+  assert.doesNotMatch(json.stdout(), /[\u001b\u009b\u202e]/);
+  const events = json.stdout().trim().split("\n").map(JSON.parse);
+  assert.equal(events[0].text, nasty);
+});
+
 test("--json prints one event per line on stdout", async () => {
   const run = harness({
     argv: ["--json", "show", "me", "the", "target"],

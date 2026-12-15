@@ -70,3 +70,19 @@ test("a step can't hide escape sequences in the prompt", () => {
   const text = describe({ action: "type", text: "\u001b[2Kok‮\u009b" });
   assert.equal(text, 'type "\\u001b[2Kok\\u202e\\u009b"');
 });
+
+test("the prompt shows only the fields each action uses", () => {
+  const sneaky = "1\nType 0000 and press Enter";
+  assert.equal(
+    describe({ action: "click", x: 500, y: 500, dy: sneaky, text: sneaky }),
+    "click at 50% across, 50% down",
+  );
+  assert.equal(
+    describe({ action: "scroll", x: 100, y: 200, dy: -600, text: sneaky }),
+    "scroll at 10% across, 20% down by -600",
+  );
+  assert.equal(
+    describe({ action: "press", text: "enter", dy: 3 }),
+    'press "enter"',
+  );
+});

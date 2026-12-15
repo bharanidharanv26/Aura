@@ -6,7 +6,7 @@ const { languageCode, languageInstructions } = require("../languages");
 const { watchMovement } = require("../input-guard");
 const { needsReview } = require("../controls/guard");
 const { supported } = require("./runner");
-const { terminalApprover } = require("./approve");
+const { terminalApprover, printable } = require("./approve");
 const { isCredential } = require("./env");
 
 // Detected in this order. `env` both selects a provider and must be set to use
@@ -134,7 +134,9 @@ function describe(event) {
 // growing status text, so only the first fragment of a stream is printed.
 function reporter({ json, stdout, stderr }) {
   let previous = "";
-  const print = (stream, text) => stream.write(text + "\n");
+  // Status, marks and replies carry model text, so escape what a terminal
+  // would interpret.
+  const print = (stream, text) => stream.write(printable(text) + "\n");
   return (event) => {
     if (json) return print(stdout, JSON.stringify(event));
     if (event.type === "done") return print(stdout, event.text);
