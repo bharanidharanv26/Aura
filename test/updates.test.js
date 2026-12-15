@@ -169,3 +169,70 @@ test("daily checks notify once and never trigger a download or modal", async () 
   assert.equal(shown, 1);
   assert.deepEqual(events, []);
 });
+
+test("findUpdate skips malformed releases without aborting the check", () => {
+  const found = findUpdate(
+    [
+      null,
+      { tag_name: "v9.0.0" },
+      { tag_name: "v9.1.0", assets: null },
+      { tag_name: "v9.2.0", assets: [null, { state: "uploaded", name: 123 }] },
+      mac,
+    ],
+    "0.6.2",
+    "darwin",
+    "arm64",
+  );
+  assert.equal(found.version, "0.10.1");
+});
+
+test("verifyManifest throws a manifest error for non-array or null-entry files", () => {
+  const target = findUpdate([mac], "0.6.1", "darwin", "arm64");
+  for (const bad of [
+    { files: "not-an-array" },
+    { files: {} },
+    { files: [manifest.files[0], null] },
+  ])
+    assert.throws(
+      () => verifyManifest({ ...manifest, ...bad }, target),
+      /manifest does not match/,
+    );
+});
+
+test("download progress ignores non-finite percentages and clamps valid ones", async () => {
+  const listeners = new Map();
+  const progress = [];
+  const { client } = fixture([0, 1], {
+    progress: (text) => progress.push(text),
+    engine: () => ({
+      on(event, fn) {
+        listeners.set(event, fn);
+      },
+      setFeedURL() {},
+      checkForUpdates: async () => ({
+        isUpdateAvailable: true,
+        updateInfo: manifest,
+      }),
+      downloadUpdate: async () => {
+        const emit = listeners.get("download-progress");
+        emit(null);
+        emit({ percent: null });
+        emit({ percent: undefined });
+        emit({ percent: NaN });
+        emit({ percent: -5 });
+        emit({ percent: 42.6 });
+        emit({ percent: 120 });
+      },
+      quitAndInstall() {},
+    }),
+  });
+  await client.check();
+  assert.deepEqual(
+    progress.filter((t) => t.startsWith("Downloading update")),
+    [
+      "Downloading update · 0%",
+      "Downloading update · 43%",
+      "Downloading update · 100%",
+    ],
+  );
+});
