@@ -502,4 +502,17 @@ test("only unique, confident, whole lines can refine a label", () => {
   assert.equal(find([{ ...word, confidence: 0.3 }]), null);
   assert.equal(find([{ ...word, flags: 1, text: "Press" }, word]), null);
   assert.equal(find([{ ...word, text: "Paused" }]), null);
+  const line = (...texts) =>
+    texts.map((text, i) => ({
+      ...word,
+      text,
+      flags: i === texts.length - 1 ? 3 : 1,
+      rect: { left: 40 * i, right: 40 * i + 30, top: 30, bottom: 50 },
+    }));
+  const copy = line("Copy");
+  const copyLink = line("Copy", "link");
+  const link = (words) => matchLabel(words, "the copy link", 100, 200);
+  assert.deepEqual(link(copyLink), { x: 350, y: 200 });
+  assert.deepEqual(link(copy), { x: 150, y: 200 });
+  assert.equal(link([...copy, ...copyLink]), null);
 });
