@@ -20,6 +20,14 @@ function toScreen(bounds, { x, y }) {
   };
 }
 
+// Rejects the whole batch before any input.
+function supported(steps) {
+  validate(steps);
+  const blocked = steps.find((s) => unsupported.includes(s.action));
+  if (blocked)
+    throw Error(blocked.action.replace("_", " ") + " needs the desktop app.");
+}
+
 function createRunner({
   driver,
   screen,
@@ -145,10 +153,7 @@ function createRunner({
   }
 
   async function act(steps, { signal } = {}) {
-    validate(steps);
-    const blocked = steps.find((s) => unsupported.includes(s.action));
-    if (blocked)
-      throw Error(blocked.action.replace("_", " ") + " needs the desktop app.");
+    supported(steps);
     if (busy) throw Error("Paused · Another action is pending.");
     busy = true;
     try {
@@ -161,4 +166,4 @@ function createRunner({
   return { act };
 }
 
-module.exports = { createRunner, toScreen };
+module.exports = { createRunner, supported, toScreen };

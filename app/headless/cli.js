@@ -4,6 +4,10 @@ const { defaults } = require("../providers");
 const { LocalCommands } = require("../commands");
 const { languageCode, languageInstructions } = require("../languages");
 const { watchMovement } = require("../input-guard");
+const { needsReview } = require("../controls/guard");
+const { supported } = require("./runner");
+const { terminalApprover } = require("./approve");
+const { credentials } = require("./env");
 
 // Detected in this order. `env` both selects a provider and must be set to use
 // it. Providers without `env` run only when chosen with --provider.
@@ -150,6 +154,7 @@ function createSession({
   driver = defaultDriver(),
   createScreen = require("./capture").createScreen,
   createRunner = require("./runner").createRunner,
+  approve = terminalApprover(),
   interval = 100,
 }) {
   const screen = createScreen();
@@ -228,13 +233,21 @@ function createSession({
       const image = await screen.frame();
       return request === current ? image : "";
     },
-    act(steps, localOnly) {
+    async act(steps, localOnly) {
       const request = current;
       if (!request) throw Error("Cancelled");
       disarm();
       if (!localOnly) shortcuts.reset();
       emit({ type: "action", steps });
-      return runner.act(steps, { signal: request.controller.signal });
+      const { signal } = request.controller;
+      // Same review rule as the desktop, applied to the whole batch before any
+      // step runs. Built-in commands skip it there too.
+      if (!localOnly) {
+        supported(steps);
+        if (steps.some((s) => needsReview(s))) await approve(steps, signal);
+        if (signal.aborted) throw Error("Cancelled");
+      }
+      return runner.act(steps, { signal });
     },
     done: (text) => settle(current, { ok: true, text }),
     error(message) {
@@ -307,16 +320,35 @@ async function main({
     stderr.write(e.message + "\n");
     return e.exit ?? 1;
   }
+  // The client already has its key. Input helpers and launched apps inherit
+  // this environment, and none of them needs it.
+  for (const name of credentials) delete env[name];
   const emit = reporter({ json: options.json, stdout, stderr });
-  let session;
+  const { approve = terminalApprover() } = deps;
+  let session, input;
   try {
-    session = createSession({ provider, emit, slow: options.slow, ...deps });
+    session = createSession({
+      provider,
+      emit,
+      slow: options.slow,
+      ...deps,
+      // When stdin is the terminal too, don't let it read the answer.
+      async approve(...args) {
+        const reading = input && !input.closed;
+        if (reading) input.pause();
+        try {
+          return await approve(...args);
+        } finally {
+          if (reading && !input.closed) input.resume();
+        }
+      },
+    });
   } catch (e) {
     stderr.write(e.message + "\n");
     return 1;
   }
   const oneShot = !!options.request;
-  const input = oneShot
+  input = oneShot
     ? null
     : createInterface({ input: stdin, terminal: false, crlfDelay: Infinity });
   let code = 0,

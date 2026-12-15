@@ -4,6 +4,8 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { PassThrough } = require("node:stream");
 const { setTimeout: delay } = require("node:timers/promises");
+const { createRunner } = require("../app/headless/runner");
+const { terminalApprover } = require("../app/headless/approve");
 
 // Record any attempt to load Electron before the CLI or a client is required.
 const loaded = [];
@@ -325,6 +327,120 @@ test("--slow reaches the runner", async () => {
   assert.equal(run.runnerOptions.slow, true);
 });
 
+// A real runner on a fake desk, so the log is every input that was sent.
+function desk() {
+  const log = [];
+  let pointer = { x: 100, y: 100 };
+  const driver = {
+    typing: () => false,
+    move: async (p) => log.push(["move", p.x, p.y]) && (pointer = p),
+    click: async (p) => log.push(["click", p.x, p.y]),
+    type: async (text) => log.push(["type", text]),
+  };
+  return {
+    log,
+    driver,
+    cursor: async () => pointer,
+    createRunner: (options) =>
+      createRunner({ ...options, platform: "linux", delay: async () => {} }),
+  };
+}
+const formFill = async (client) => {
+  await client.act([
+    { action: "move", x: 300, y: 300 },
+    { action: "type", text: "hunter2" },
+  ]);
+  client.done("Filled");
+};
+
+test("without a terminal a guarded batch sends no input, whatever stdin says", async () => {
+  const d = desk();
+  const run = harness({
+    ...d,
+    stdin: "fill the form\ny\nyes\n",
+    approve: terminalApprover({ open: () => null }),
+    ask: formFill,
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(d.log, []);
+  assert.equal(run.stdout(), "");
+  assert.equal(
+    run.stderr().match(/need approval in a terminal\. Nothing was sent/g)
+      .length,
+    3,
+  );
+});
+
+test("the terminal approves a batch, and a wrong answer sends nothing", async () => {
+  const answer = (text) => {
+    const input = PassThrough.from([text]);
+    const shown = [];
+    return { shown, open: () => ({ input, write: (t) => shown.push(t) }) };
+  };
+  const yes = answer("4821\n");
+  const d = desk();
+  const run = harness({
+    ...d,
+    argv: ["--json", "fill", "the", "form"],
+    approve: terminalApprover({ open: yes.open, code: () => "4821" }),
+    ask: formFill,
+  });
+  assert.equal(await run.code, 0);
+  assert.deepEqual(d.log, [
+    ["move", 300, 300],
+    ["type", "hunter2"],
+  ]);
+  // The prompt goes to the terminal, so stdout stays NDJSON.
+  assert.match(yes.shown.join(""), /move at 30% across/);
+  run.stdout().trim().split("\n").map(JSON.parse);
+
+  const no = answer("y\n");
+  const other = desk();
+  const refused = harness({
+    ...other,
+    argv: ["fill", "the", "form"],
+    approve: terminalApprover({ open: no.open, code: () => "4821" }),
+    ask: formFill,
+  });
+  assert.equal(await refused.code, 1);
+  assert.deepEqual(other.log, []);
+  assert.equal(refused.stderr(), "Acting: move, type\nAction cancelled\n");
+});
+
+test("built-in commands and marks need no approval", async () => {
+  const run = harness({
+    argv: ["mark", "it"],
+    async ask(client) {
+      await client.act([{ action: "label", x: 1, y: 1, text: "Here" }]);
+      client.done("ok");
+    },
+  });
+  assert.equal(await run.code, 0);
+  const builtIn = harness({ argv: ["scroll", "down"], ask: assert.fail });
+  assert.equal(await builtIn.code, 0);
+  assert.deepEqual([...run.approvals, ...builtIn.approvals], []);
+});
+
+test("provider keys are removed from the environment once read", async () => {
+  const env = {
+    FAKE_API_KEY: "fake-key",
+    OPENAI_API_KEY: "dummy-openai",
+    DEEPSEEK_API_KEY: "dummy-deepseek",
+    OPENSKY_CUSTOM_API_KEY: "dummy-custom",
+    PATH: "/usr/bin",
+  };
+  const run = harness({
+    env,
+    argv: ["x"],
+    async ask(client) {
+      assert.equal(client.key, "fake-key");
+      client.done("ok");
+    },
+  });
+  assert.equal(await run.code, 0);
+  assert.deepEqual(env, { FAKE_API_KEY: "fake-key", PATH: "/usr/bin" });
+});
+
 class FakeClient {
   constructor(key, callbacks) {
     Object.assign(this, callbacks);
@@ -370,13 +486,17 @@ function harness({
   cursor = async () => ({ x: 100, y: 100 }),
   typing = () => false,
   table,
+  approve,
+  driver = { typing },
+  createRunner,
 }) {
   const out = sink(),
     err = sink(),
     signals = new EventEmitter(),
     clients = [],
     acts = [],
-    run = { signals, clients, acts };
+    approvals = [],
+    run = { signals, clients, acts, approvals };
   const Client = class extends FakeClient {
     constructor(...args) {
       super(...args);
@@ -397,24 +517,32 @@ function harness({
     signals,
     providers: table,
     interval: 5,
-    driver: { typing },
+    driver,
+    approve:
+      approve ??
+      (async (steps) => {
+        approvals.push(steps);
+      }),
     createScreen: () => ({
       bounds: async () => ({ x: 0, y: 0, width: 1000, height: 1000 }),
       frame: async () => "data:image/jpeg;base64,AA==",
       crop: async () => "data:image/png;base64,AA==",
       cursor,
     }),
-    createRunner: (options) => {
-      run.runnerOptions = options;
-      return {
-        act(steps, settings) {
-          acts.push(steps);
-          for (const s of steps)
-            if (["label", "box", "line"].includes(s.action)) options.onMark(s);
-          return act(steps, settings);
-        },
-      };
-    },
+    createRunner:
+      createRunner ??
+      ((options) => {
+        run.runnerOptions = options;
+        return {
+          act(steps, settings) {
+            acts.push(steps);
+            for (const s of steps)
+              if (["label", "box", "line"].includes(s.action))
+                options.onMark(s);
+            return act(steps, settings);
+          },
+        };
+      }),
   });
   run.stdout = out.text;
   run.stderr = err.text;
