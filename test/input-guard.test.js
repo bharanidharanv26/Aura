@@ -111,3 +111,32 @@ test("Windows realigns tolerated drift in physical coordinates and fails closed 
     /off target/,
   );
 });
+
+test("Windows accepts controller drift after realigning and still fails beyond it", () => {
+  const target = point(-500, 300);
+  let readback = target;
+  const screen = {
+    dipToScreenPoint: ({ x, y }) => point(x, y),
+    getCursorScreenPoint: () => readback,
+  };
+  const move = () => {};
+  for (const offset of [1, 7, 16]) {
+    readback = point(target.x + offset, target.y);
+    assert.doesNotThrow(() =>
+      alignWindowsPointer(target, point(-494, 300), screen, move, "controller"),
+    );
+  }
+  readback = point(target.x + 17, target.y);
+  assert.throws(
+    () =>
+      alignWindowsPointer(target, point(-494, 300), screen, move, "controller"),
+    /off target/,
+  );
+  // Sensitive keeps the tighter limit it uses everywhere else.
+  readback = point(target.x + 6, target.y);
+  assert.throws(
+    () =>
+      alignWindowsPointer(target, point(-494, 300), screen, move, "sensitive"),
+    /off target/,
+  );
+});

@@ -42,13 +42,15 @@ function watchMovement(mode) {
   };
 }
 
-// Windows mouse_event acts at the cursor, even for a targeted click. A
-// tolerated offset must not send input to a neighbouring control.
-function alignWindowsPointer(target, current, screen, move) {
-  const atTarget = (p) => p.x === target.x && p.y === target.y;
-  if (atTarget(current)) return;
+// Windows mouse_event acts at the cursor, even for a targeted click. Move to
+// the exact target when possible, but accept the same bounded drift as the
+// action guard: a stick that never rests must not fail every click. Beyond
+// that, fail closed instead of clicking a neighbouring control.
+function alignWindowsPointer(target, current, screen, move, mode) {
+  const limit = mode ? limits[pointerMode(mode)] : 0;
+  if (current.x === target.x && current.y === target.y) return;
   move(screen.dipToScreenPoint(target));
-  if (!atTarget(screen.getCursorScreenPoint()))
+  if (distance(screen.getCursorScreenPoint(), target) > limit)
     throw Error("Paused · The pointer moved off target");
 }
 
