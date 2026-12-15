@@ -49,7 +49,7 @@ const {
 } = require("./providers");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone } = require("./permissions");
-const { Visibility } = require("./visibility");
+const { Visibility, watchActiveWindow } = require("./visibility");
 const { paste } = require("./paste");
 const {
   pointerMode,
@@ -123,13 +123,15 @@ let bar,
   epoch = 0,
   previous,
   escapeTime = 0,
+  escapeTimer,
   idleTimer,
-  clearMarks;
+  clearMarks,
+  stopActiveWatch;
 let config = {},
   configPath,
   shortcut;
 const ui = (name, data) =>
-  !bar.isDestroyed() && bar.webContents.send("ui", name, data);
+  !bar?.isDestroyed() && bar.webContents.send("ui", name, data);
 const status = (text) => ui("status", text);
 const primary = () => screen.getPrimaryDisplay();
 // On GNOME the person picks which display to share.
@@ -266,6 +268,7 @@ function position(height) {
   });
 }
 function show() {
+  if (!bar || bar.isDestroyed()) return;
   if (visibility) visibility.parked = false;
   if (!bar.isFocused()) previous = driver.active?.();
   bar.show();
@@ -302,6 +305,7 @@ async function testSharing() {
 }
 async function release() {
   await share();
+  if (!bar || bar.isDestroyed()) return;
   if (!bar.isFocused()) {
     if (driver.gnome) await driver.release();
     return;
@@ -329,7 +333,8 @@ function watchEscape() {
       } else {
         stop();
         watchEscape();
-        setTimeout(() => {
+        clearTimeout(escapeTimer);
+        escapeTimer = setTimeout(() => {
           if (!busy && !voice) globalShortcut.unregister("Escape");
         }, 1050);
         status("Paused · Esc again to close");
@@ -341,7 +346,7 @@ function cancel() {
   disarm();
   epoch++;
   ui("cancel");
-  if (!overlay.isDestroyed()) {
+  if (overlay && !overlay.isDestroyed()) {
     overlay.hide();
     overlay.webContents.send("clear");
   }
@@ -349,6 +354,7 @@ function cancel() {
 function stop(message = "") {
   shortcuts.reset();
   clearTimeout(idleTimer);
+  clearTimeout(escapeTimer);
   cancel();
   live?.close();
   live = null;
@@ -469,13 +475,16 @@ async function media(kind, arg) {
   });
 }
 function mark(s) {
+  if (!overlay || overlay.isDestroyed()) return;
   if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
   overlay.showInactive();
   overlay.webContents.send("mark", s);
   clearTimeout(clearMarks);
   clearMarks = setTimeout(() => {
-    overlay.hide();
-    overlay.webContents.send("clear");
+    if (!overlay.isDestroyed()) {
+      overlay.hide();
+      overlay.webContents.send("clear");
+    }
   }, 7000);
 }
 async function openProgram(name) {
@@ -781,7 +790,7 @@ ipcMain.on("resize", (_, h) => {
 ipcMain.on("stop", () => stop());
 ipcMain.on("hide", () => {
   stop();
-  bar.hide();
+  if (!bar.isDestroyed()) bar.hide();
 });
 ipcMain.on("audio", (_, bytes) => {
   if (voice) live?.audio(bytes);
@@ -891,8 +900,7 @@ ipcMain.on("command", async (_, input) => {
     if (token !== epoch) return;
 
     if (step) {
-      if (!["label", "open", "record", "copy_region"].includes(step.action))
-        await delay(35);
+      if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
       const result = await act([step], true);
       if (token === epoch) {
@@ -930,6 +938,20 @@ function windowFor(file, options) {
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
+}
+function cleanup() {
+  disarm();
+  stopActiveWatch?.();
+  stopActiveWatch = null;
+  clearTimeout(idleTimer);
+  clearTimeout(escapeTimer);
+  clearTimeout(clearMarks);
+  updates.schedule(false);
+  driver.close?.();
+  live?.close();
+  live = null;
+  auth?.close();
+  auth = null;
 }
 // Electron picks Wayland or X11 before it runs this file, so on GNOME the
 // switch above is too late. Start again with it on the command line.
@@ -1009,9 +1031,9 @@ else
     visibility = new Visibility(bar);
     position(94);
     if (process.platform === "win32")
-      setInterval(() => {
-        if (!bar.isFocused()) previous = driver.active();
-      }, 200).unref();
+      stopActiveWatch = watchActiveWindow(bar, () => {
+        previous = driver.active();
+      });
     const toggle = () => {
       if (bar.isFocused()) {
         stop();
@@ -1048,24 +1070,19 @@ else
     app.on("second-instance", (_, argv) => {
       if (argv.includes("--stop")) {
         stop();
-        bar.hide();
+        if (!bar.isDestroyed()) bar.hide();
       } else show();
     });
-    screen.on("display-metrics-changed", () =>
-      position(bar.getBounds().height),
-    );
+    screen.on("display-metrics-changed", () => {
+      if (!bar.isDestroyed()) position(bar.getBounds().height);
+    });
     bar.once("ready-to-show", show);
     bar.on("closed", () => {
-      disarm();
-      clearTimeout(clearMarks);
-      live?.close();
-      auth?.close();
+      cleanup();
       app.quit();
     });
   });
 app.on("will-quit", () => {
-  driver.close?.();
-  live?.close();
-  auth?.close();
+  cleanup();
   globalShortcut.unregisterAll();
 });
