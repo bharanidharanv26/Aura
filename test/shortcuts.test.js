@@ -180,6 +180,16 @@ test("Chinese scroll follow-ups need a recent local direction and an exact phras
       assert.equal(commands.match(text, language), undefined);
     }
   }
+  const down = local("向下滚动");
+  commands.completed(down);
+  now += 14999;
+  assert.deepEqual(commands.match("再滚动一点"), { action: "scroll", dy: 200 });
+  commands.completed(down);
+  commands.reset();
+  assert.equal(commands.match("再捲動一點"), undefined);
+  commands.completed(down);
+  commands.match("click");
+  assert.equal(commands.match("再滚动一点"), undefined);
   for (const [text, language] of [
     ["再滚动一点", "ja"],
     ["再捲動一點", "yue"],
@@ -187,11 +197,11 @@ test("Chinese scroll follow-ups need a recent local direction and an exact phras
     ["再滚动一点然后点击", "zh-Hans"],
     ["再一點", "zh-Hant"],
   ]) {
-    commands.completed(local("向下滚动"));
+    commands.completed(down);
     assert.equal(commands.match(text, language), undefined);
     assert.equal(commands.match("再滚动一点"), undefined);
   }
-  commands.completed(local("向下滚动"));
+  commands.completed(down);
   now += 15000;
   assert.equal(commands.match("再滾動一點"), undefined);
 });
