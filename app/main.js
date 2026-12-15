@@ -945,7 +945,9 @@ ipcMain.on("command", async (_, input) => {
         return;
       }
       const client = connect();
-      await client.ask(input).catch((e) => client.fail(e.message));
+      await client.ask(input).catch((e) => {
+        if (token === epoch) client.fail(e.message);
+      });
     }
   } catch (e) {
     if (token === epoch) stop(e.message);
