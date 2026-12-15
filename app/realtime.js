@@ -17,6 +17,7 @@ class Live {
       },
     );
     this.ws.on("open", () => {
+      if (this.closed) return;
       this.send("session.update", {
         session: {
           type: "realtime",
@@ -45,8 +46,16 @@ class Live {
       this.queue = [];
     });
     this.ws.on("message", (data) => {
-      if (!this.closed)
-        this.receive(JSON.parse(data)).catch((e) => this.fail(e.message));
+      if (this.closed) return;
+      let event;
+      try {
+        event = JSON.parse(data);
+      } catch {
+        return this.fail("Invalid OpenAI Realtime message.");
+      }
+      if (!event || typeof event !== "object")
+        return this.fail("Invalid OpenAI Realtime message.");
+      this.receive(event).catch((e) => this.fail(e.message));
     });
     this.ws.on("error", (e) => this.fail(e.message));
     this.ws.on("close", () => this.fail("Disconnected. Try again."));
@@ -60,6 +69,7 @@ class Live {
   close() {
     this.closed = true;
     this.generation++;
+    this.queue = [];
     this.stopPreview();
     this.ws.close();
   }
@@ -151,7 +161,13 @@ class Live {
   }
   async perform(call, g) {
     if (call.name !== "desktop") throw Error("Unknown tool");
-    const steps = validate(JSON.parse(call.arguments).steps);
+    let parsed;
+    try {
+      parsed = JSON.parse(call.arguments);
+    } catch {
+      throw Error("Invalid tool arguments from OpenAI.");
+    }
+    const steps = validate(parsed?.steps);
     try {
       const result = await this.act(steps);
       if (this.closed || g !== this.generation) return;
@@ -169,8 +185,8 @@ class Live {
   async receive(e) {
     switch (e.type) {
       case "error":
-        if (e.error.code !== "response_cancel_not_active")
-          this.fail(e.error.message);
+        if (e.error?.code !== "response_cancel_not_active")
+          this.fail(e.error?.message || "OpenAI Realtime request failed.");
         break;
       case "input_audio_buffer.speech_started":
         this.interrupt();
@@ -216,7 +232,7 @@ class Live {
         break;
       }
       case "response.created":
-        if (e.response.metadata?.turn === String(this.generation))
+        if (e.response?.metadata?.turn === String(this.generation))
           this.id = e.response.id;
         break;
       case "response.output_text.delta":
@@ -225,15 +241,17 @@ class Live {
         break;
       case "response.done": {
         const g = this.generation;
-        if (e.response.metadata?.turn !== String(g) || !this.pending) return;
+        if (e.response?.metadata?.turn !== String(g) || !this.pending) return;
         this.pending = false;
         if (e.response.status !== "completed")
           throw Error(
             e.response.status_details?.error?.message ||
               "Response interrupted.",
           );
+        if (!Array.isArray(e.response.output))
+          throw Error("Invalid OpenAI Realtime response.");
         const calls = e.response.output.filter(
-          (i) => i.type === "function_call",
+          (i) => i?.type === "function_call",
         );
         if (!calls.length) {
           this.done(this.reply || "Done");
