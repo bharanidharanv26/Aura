@@ -25,6 +25,7 @@ class ChatCompletions {
     this.speech.push(data);
   }
   async ask(text, audio, pending) {
+    if (this.closed) return;
     this.turn?.abort();
     const { label } = this.constructor;
     const endpoint = this.constructor.endpoint ?? this.endpoint;
@@ -118,9 +119,14 @@ class ChatCompletions {
             }[res.status] ||
               label + " returned " + res.status + ". Check model availability.",
           );
-        const message = await readMessage(res, requestSignal, (partial) => {
-          if (!turn.signal.aborted) this.status(partial);
-        });
+        const message = await readMessage(
+          res,
+          requestSignal,
+          (partial) => {
+            if (!turn.signal.aborted) this.status(partial);
+          },
+          label,
+        );
         if (turn.signal.aborted) return;
         if (!message) throw Error("No response from " + label + ".");
         if (!message.tool_calls?.length) {
@@ -144,9 +150,13 @@ class ChatCompletions {
         if (typeof call.id !== "string" || seen.has(call.id))
           throw Error("Paused · Duplicate tool request.");
         seen.add(call.id);
-        const result = await this.act(
-          validate(JSON.parse(call.function.arguments).steps),
-        );
+        let parsed;
+        try {
+          parsed = JSON.parse(call.function.arguments);
+        } catch {
+          throw Error("Invalid tool arguments from " + label + ".");
+        }
+        const result = await this.act(validate(parsed?.steps));
         if (turn.signal.aborted) return;
         content.splice(1);
         messages.push(message, {
@@ -166,11 +176,13 @@ class ChatCompletions {
     this.cancel();
   }
   close() {
+    this.closed = true;
     this.turn?.abort();
     this.speech.reset();
     this.history = [];
   }
   fail(message) {
+    if (this.closed) return;
     this.close();
     this.error(message);
   }

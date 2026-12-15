@@ -48,6 +48,7 @@ class Server {
     delete env.OPENROUTER_API_KEY;
     delete env.GEMINI_API_KEY;
     delete env.AI_GATEWAY_API_KEY;
+    delete env.OPENSKY_CUSTOM_API_KEY;
     this.child = spawn(
       program,
       [

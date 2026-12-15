@@ -111,11 +111,17 @@ function windows() {
   const active = lib.func("void *GetForegroundWindow()");
   const focus = lib.func("int SetForegroundWindow(void *)");
   const held = lib.func("int16_t GetAsyncKeyState(int)");
+  // Page Up through the arrows and Delete share scan codes with the keypad.
+  // Without the extended flag, Num Lock makes Windows release Shift around them.
+  const extended = new Set([33, 34, 35, 36, 37, 38, 39, 40, 46]);
   function key(code, down, unicode = false) {
     const b = Buffer.alloc(40);
     b.writeUInt32LE(1);
     b.writeUInt16LE(code, unicode ? 10 : 8);
-    b.writeUInt32LE((unicode ? 4 : 0) | (down ? 0 : 2), 12);
+    b.writeUInt32LE(
+      (unicode ? 4 : extended.has(code) ? 1 : 0) | (down ? 0 : 2),
+      12,
+    );
     if (!send(1, b, 40)) throw Error("Windows blocked input to this window.");
   }
   return {

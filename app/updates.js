@@ -20,9 +20,13 @@ function findUpdate(releases, current, platform, arch) {
   let best;
   for (const release of releases) {
     if (
+      !release ||
+      typeof release !== "object" ||
       release.draft ||
       release.prerelease ||
-      !release.tag_name?.startsWith("v")
+      typeof release.tag_name !== "string" ||
+      !release.tag_name.startsWith("v") ||
+      !Array.isArray(release.assets)
     )
       continue;
     const version = release.tag_name.slice(1);
@@ -32,7 +36,9 @@ function findUpdate(releases, current, platform, arch) {
     )
       continue;
     const assets = new Set(
-      release.assets.filter((a) => a.state === "uploaded").map((a) => a.name),
+      release.assets
+        .filter((a) => a?.state === "uploaded" && typeof a.name === "string")
+        .map((a) => a.name),
     );
     const target = {
       darwin: ["mac-" + arch + ".zip", "latest-mac.yml"],
@@ -64,10 +70,13 @@ function findUpdate(releases, current, platform, arch) {
 function verifyManifest(info, target) {
   if (
     info?.version !== target.version ||
-    !info.files?.some((f) => f.url === target.file) ||
+    !Array.isArray(info.files) ||
+    !info.files.some((f) => f?.url === target.file) ||
     info.files.some(
       (f) =>
+        !f ||
         ![target.file, target.file.replace(/\.zip$/, ".dmg")].includes(f.url) ||
+        typeof f.sha512 !== "string" ||
         !/^[a-zA-Z0-9+/]{86}==$/.test(f.sha512),
     )
   )
@@ -242,9 +251,12 @@ class Updates {
       engine.allowDowngrade = false;
       engine.allowPrerelease = false;
       engine.disableDifferentialDownload = true;
-      engine.on("download-progress", ({ percent }) =>
-        this.progress("Downloading update · " + Math.round(percent) + "%"),
-      );
+      engine.on("download-progress", (info) => {
+        const percent = info?.percent;
+        if (typeof percent !== "number" || !Number.isFinite(percent)) return;
+        const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+        this.progress("Downloading update · " + clamped + "%");
+      });
       // Squirrel can still reject the signature after quitAndInstall is called.
       engine.on("error", () => {
         if (this.ready) {

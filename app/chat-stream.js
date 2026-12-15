@@ -89,13 +89,19 @@ function appendTool(call, part) {
   if (part.extra_content != null) call.extra_content = part.extra_content;
 }
 
-async function readMessage(response, signal, onText) {
+async function readMessage(response, signal, onText, label = "the model") {
   const type = response.headers?.get?.("content-type") ?? "";
   if (!/^\s*text\/event-stream\s*(?:;|$)/i.test(type)) {
     signal?.throwIfAborted();
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      signal?.throwIfAborted();
+      throw Error("Invalid response from " + label + ".");
+    }
     signal?.throwIfAborted();
-    return result.choices?.[0]?.message;
+    return result?.choices?.[0]?.message;
   }
 
   const message = { role: "assistant", content: null };
