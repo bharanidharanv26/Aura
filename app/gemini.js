@@ -312,7 +312,13 @@ class Gemini {
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
     if (!turn || turn.preparing) return;
-    if (e.transcript && this.streaming) this.expect(turn, e.transcript);
+    if (e.transcript && this.streaming) {
+      // Google streams input transcription in fragments; OpenRouter sends it whole.
+      turn.heard = this.direct
+        ? (turn.heard || "") + e.transcript
+        : e.transcript;
+      this.expect(turn, turn.heard);
+    }
     if (e.delta) {
       turn.reply += e.delta;
       this.status(turn.reply);

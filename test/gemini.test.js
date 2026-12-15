@@ -398,6 +398,40 @@ test("connection errors never echo upstream data or API keys", async (t) => {
     (e) => e.message.includes("failed") && !e.message.includes("google-test"),
   );
 });
+test("Google transcript fragments constrain the call like one transcript", async (t) => {
+  const scroll = [
+    { action: "scroll", dy: 600 },
+    { action: "press", text: "space" },
+  ];
+  const click = [{ action: "click", x: 500, y: 500 }];
+  for (const [fragments, steps, expected, error] of [
+    [["Scroll", " up."], scroll, [[{ action: "scroll", dy: -600 }]]],
+    [["Point at", " the Play", " button"], click, [], /marker/],
+  ]) {
+    const { bot, actions, errors } = setup(t, "gemini", {
+      findLabel: async () => null,
+    });
+    const ws = await start(bot);
+    bot.audio(Buffer.alloc(640));
+    await flush();
+    for (const text of fragments)
+      ws.message({ serverContent: { inputTranscription: { text } } });
+    ws.message({
+      toolCall: {
+        functionCalls: [{ id: "call", name: "desktop", args: { steps } }],
+      },
+    });
+    await flush();
+    await flush();
+    assert.deepEqual(actions, expected, fragments.join(""));
+    if (error)
+      assert.match(
+        JSON.stringify(ws.sent.at(-1)) + errors.join(" "),
+        error,
+        fragments.join(""),
+      );
+  }
+});
 test("OpenRouter uses its existing key and Google uses a separate key", () => {
   const storage = {
     isEncryptionAvailable: () => true,
