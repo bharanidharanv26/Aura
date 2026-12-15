@@ -143,7 +143,23 @@ These screenshots show Opensky on macOS with sample data. Permission checks vary
 
 ## How fast is it?
 
-**[Where the milliseconds go in Opensky →](https://saadkamal.github.io/opensky/inside-opensky/)** I wrote about how the app decides when it needs a screenshot, why four models seemed to miss the same checkbox and what I learned from testing live audio and video.
+**“Scroll down” took 266 ms** on my Mac with local Whisper and my ChatGPT subscription connected. I measured from the last voiced audio block to the first changed pixels in an offscreen Electron window. I picked GPT-6.1 Terra for harder requests. The scroll itself used **zero screenshots, zero model calls and no OpenAI API key**. With just Whisper, the median was 267 ms.
+
+All 20 warm scrolls went the right way in **262–271 ms**. I used generated speech on an M3 Max. A real microphone, OS input and physical display add work. Finding a button or finishing a task takes a different test.
+
+**[Get the same setup, see how it works and rerun the test →](docs/fast-voice.md)** · [Raw data](docs/benchmarks/README.md) · [Engineering blog](https://saadkamal.github.io/opensky/inside-opensky/)
+
+### Which setup should I use?
+
+| I want to… | I’d start with | What I measured |
+| --- | --- | --- |
+| Get started with live screen sharing | **Gemini 4 Live** and a [Google AI Studio key](https://aistudio.google.com/apikey). One connection handles voice and screen updates. | **1.31 s** to request a label after a color change. |
+| Navigate quickly with my ChatGPT plan | **Local Whisper + ChatGPT via Codex**. Select Terra if your account offers it. [Source build](#build-from-source) required. | **266 ms** to see a scroll in the test window. A request that needs ChatGPT takes longer. |
+| Keep speech and images on my computer | **[Ollama + Whisper](docs/local.md#ollama)** with `qwen3-vl:2b-instruct`, or a vision model in **[MonstarX Studio](docs/local.md#monstarx-studio)**. | **1.14 s** for the 2B model to point at a control from a screenshot. Built-in scroll commands skip the vision model. |
+
+Those are three different tasks. [How I timed each one](docs/latency.md)
+
+### What if the screen changes while I talk?
 
 I asked Gemini Live to label the background color on a simulated desktop. Halfway through the voice clip, I switched the screen from blue to red. **All eight runs came back red**, four per model.
 
@@ -156,9 +172,7 @@ These are medians from real API calls with generated speech. Setup happens once 
 
 ### How fast are local models?
 
-On my M3 Max with 48 GB of memory, “Scroll down” took **369 ms** from the last voiced sound to a scroll request with Whisper warmed up. A repeat run took **309 ms**. Opensky skipped the screenshot both times.
-
-For a harder test, I asked each model to point at seven controls in the [screenshots above](#inside-opensky). The clock starts with an image in memory and stops when Opensky has checked the proposed mark. Every attempt counts, including misses.
+I asked each model to point at seven controls in the [screenshots above](#inside-opensky). The clock starts with an image in memory and stops when Opensky has checked the proposed mark. Every attempt counts, including misses.
 
 | Vision model | Median wait | Points inside the control |
 | --- | ---: | ---: |
@@ -174,13 +188,17 @@ For a harder test, I asked each model to point at seven controls in the [screens
 
 ### Does it work like [Skydive](https://learn.chatgpt.com/docs/features/skydive)?
 
-[OpenAI’s Skydive](https://openai.com/index/meet-skydive/) keeps watching and listening while it acts. I couldn’t find a public OpenAI API for the full desktop session. **Gemini Live** lets Opensky keep sending audio and screen updates during actions, but [Google limits video to one frame per second](https://aistudio.google.com/docs/live-api/capabilities#sending-video). A change just after a frame can take nearly a second to show up.
+[OpenAI’s Skydive](https://openai.com/index/meet-skydive/) streams screen video and voice to the model while it works. Opensky’s closest option is **Gemini Live**. It streams speech and checks for screen changes about once a second. A change immediately after a frame can take nearly a second to show up.
 
-In my tests, the first action arrived after the voice clip ended. [OpenAI’s benchmark](https://openai.com/index/meet-skydive/) times how quickly its app sees new information and clicks. The two tests measure different things.
+For “scroll down” I took a shortcut. Whisper starts transcribing while Opensky waits for the pause at the end of the command. If you keep talking, Opensky throws away that early transcript. If you stop and the command matches, it can scroll immediately.
+
+![Opensky starts local transcription during the pause. An exact command scrolls locally. Requests that need vision take a separate route.](docs/voice-paths.svg)
+
+[OpenAI’s speed test](https://openai.com/index/meet-skydive/) starts with new information on screen and ends with a click. My scroll test starts with the end of speech and measures a page moving. The results can’t establish which app is faster.
 
 ## Choose a connection
 
-If your screen changes while you talk, I’d start with **Gemini Live**. Already signed in to **ChatGPT** through Codex? Try a voice model on your plan without buying API credits.
+In the [source build](#build-from-source), open **Settings → Connection → Help me choose** for a recommendation. [Compare the three setups](docs/fast-voice.md) or pick a provider below.
 
 | In Settings → Connection | How it works | What you need |
 | --- | --- | --- |
@@ -261,6 +279,7 @@ npm start
 | --- | --- |
 | `npm run check` | Check formatting and run the offline tests. |
 | `npm run audit:deps` | [Check dependencies](SECURITY.md#dependency-checks) for known vulnerabilities and verify registry signatures. Requires internet access. |
+| `npm run test:scroll` | Time a spoken scroll in an isolated window with [local Whisper](docs/fast-voice.md#run-the-test). |
 | `npm run test:gemini` | Time a [Gemini Live request](docs/latency.md#run-it-yourself) with a simulated desktop. API charges may apply. |
 | `npm run smoke` | Launch an isolated graphical test with synthetic screen data. |
 | `npm run pack` | Build and inspect an unpacked app for this OS. |
