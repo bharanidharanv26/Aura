@@ -72,6 +72,7 @@ function normalize(text) {
     .replaceAll("’", "'")
     .replace(/[\u064B-\u0652\u0640]/gu, "")
     .replace(/\s+/gu, " ")
+    .trimEnd()
     .replace(/[。.!！?？؟۔।።]+$/u, "")
     .trim();
 }

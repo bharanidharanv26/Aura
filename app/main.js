@@ -537,7 +537,7 @@ async function act(steps, localOnly = false) {
         observed = await check();
       }
       if (process.platform === "win32")
-        alignWindowsPointer(last, observed, screen, driver.move);
+        alignWindowsPointer(last, observed, screen, driver.move, mode);
     }
     if (a.includes("click")) {
       await driver.click(

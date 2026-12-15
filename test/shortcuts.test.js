@@ -99,6 +99,24 @@ test("pointer actions use the current location and literals preserve punctuation
   assert.equal(local("label Already\nDone!").text, "Already\nDone!");
   assert.throws(() => validate([local("scroll down 3001")]), /Invalid scroll/);
 });
+test("exact shortcuts accept whitespace after sentence-final punctuation", () => {
+  const commands = new LocalCommands();
+  for (const [input, language, expected] of [
+    [" 向下滚动。   ", "zh-Hans", { action: "scroll", dy: 600 }],
+    ["向下捲動。\u3000", "zh-Hant", { action: "scroll", dy: 600 }],
+    ["Desplázate hacia abajo.\t", "es", { action: "scroll", dy: 600 }],
+    ["Open calculator.   ", "en", { action: "open", text: "calculator" }],
+  ])
+    assert.deepEqual(commands.match(input, language), expected, language);
+  for (const [input, language] of [
+    ["不要向下滚动。   ", "zh-Hans"],
+    ["向下捲動。接著停住。\u3000", "zh-Hant"],
+    ["No te desplaces; desplázate hacia abajo. ", "es"],
+    ["Desplázate hacia abajo. ", "zh-Hans"],
+    ["Don't open calculator. ", "en"],
+  ])
+    assert.equal(commands.match(input, language), undefined, input);
+});
 test("a little more follows only a recent, completed local scroll", () => {
   let now = 10;
   const commands = new LocalCommands(() => now);

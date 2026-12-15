@@ -42,14 +42,20 @@ function watchMovement(mode) {
   };
 }
 
-// Windows mouse_event acts at the cursor, even for a targeted click. A
-// tolerated offset must not send input to a neighbouring control.
-function alignWindowsPointer(target, current, screen, move) {
+// Windows sends a click wherever the cursor is. Use the user's tolerance to
+// decide whether to retry a drifting pointer, never to accept a nearby click.
+function alignWindowsPointer(target, current, screen, move, mode) {
   const atTarget = (p) => p.x === target.x && p.y === target.y;
   if (atTarget(current)) return;
-  move(screen.dipToScreenPoint(target));
-  if (!atTarget(screen.getCursorScreenPoint()))
-    throw Error("Paused · The pointer moved off target");
+  const physical = screen.dipToScreenPoint(target);
+  move(physical);
+  const observed = screen.getCursorScreenPoint();
+  if (atTarget(observed)) return;
+  if (mode && !movedDuringAction(mode, target, observed)) {
+    move(physical);
+    if (atTarget(screen.getCursorScreenPoint())) return;
+  }
+  throw Error("Paused · The pointer moved off target");
 }
 
 function windowsTyping(held) {
