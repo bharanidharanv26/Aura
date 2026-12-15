@@ -50,7 +50,7 @@ async function studioModel(request = fetch, signal) {
   const data = await get("studio", "/v1/models", request, signal).catch(() => {
     throw Error(fail);
   });
-  const entry = data.data?.[0];
+  const entry = Array.isArray(data?.data) ? data.data[0] : null;
   if (entry?.owned_by !== "monstarx-studio" || !studioId(entry.id))
     throw Error(fail);
   if (entry.capabilities?.vision === false)
@@ -69,9 +69,12 @@ async function verifyOllama(model, request = fetch, signal) {
       "Start Ollama and install " + model + " before sending a screenshot.",
     );
   });
-  if (info.remote_host || info.remote_model)
+  if (info?.remote_host || info?.remote_model)
     throw Error("Ollama cloud models are disabled in local mode.");
-  if (!info.capabilities?.includes("vision"))
+  if (
+    !Array.isArray(info?.capabilities) ||
+    !info.capabilities.includes("vision")
+  )
     throw Error("Choose an installed Ollama model with vision support.");
 }
 async function ready(name, request = fetch, signal) {
@@ -131,8 +134,16 @@ async function discover(provider, request = fetch, checkSpeech = true) {
     if (provider === "studio") result.models = [await studioModel(request)];
     else if (provider === "ollama") {
       const list = await get("ollama", "/api/tags", request);
-      result.models = (list.models || [])
-        .filter((m) => localModel(m.name) && !m.remote_host && !m.remote_model)
+      const models = Array.isArray(list?.models) ? list.models : [];
+      result.models = models
+        .filter(
+          (m) =>
+            m &&
+            typeof m === "object" &&
+            localModel(m.name) &&
+            !m.remote_host &&
+            !m.remote_model,
+        )
         .map((m) => m.name);
       if (!result.models.length)
         result.error = "Install a local vision model in Ollama.";
@@ -187,7 +198,10 @@ async function transcribe(wav, request, signal, language) {
   });
   if (!res.ok)
     throw Error("Local speech recognition failed. Check whisper-server.");
-  const { text } = await res.json();
+  const data = await res.json().catch(() => {
+    throw Error("Local speech recognition failed. Check whisper-server.");
+  });
+  const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
   const trimmed = text
     .trim()
