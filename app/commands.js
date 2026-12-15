@@ -18,6 +18,10 @@ const programs = {
   notepad: ["TextEdit", "notepad.exe"],
 };
 const appNames = [...Object.keys(programs), ...folders];
+// Every desktop driver accepts these chords.
+const chordPattern =
+  "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
+const chordOnly = new RegExp("^" + chordPattern + "$", "i");
 
 function spoken(input) {
   return input
@@ -50,8 +54,7 @@ function local(input, language, platform = process.platform) {
   const step = shortcut(text, platform);
   if (step) return step;
   // Keep punctuation keys (press primary+.) intact.
-  const key =
-    /^press ((?:(?:primary|ctrl|alt|shift|meta)\s*\+\s*){0,4}(?:[a-z0-9,./=-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown))$/i;
+  const key = new RegExp("^press (" + chordPattern + ")$", "i");
   const chord = key.exec(input.trim()) || key.exec(text);
   if (chord) return { action: "press", text: chord[1] };
   if (text === "click") return { action: "click" };
@@ -157,6 +160,8 @@ function validate(steps) {
       throw Error("Invalid text");
     if (a === "open" && !appNames.includes(s.text))
       throw Error("Unsupported app");
+    if (a === "press" && !chordOnly.test(s.text.trim()))
+      throw Error("Unsupported shortcut");
     if (a === "scroll" && (!Number.isInteger(s.dy) || Math.abs(s.dy) > 3000))
       throw Error("Invalid scroll amount");
     if (
