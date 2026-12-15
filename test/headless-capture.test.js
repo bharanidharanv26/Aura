@@ -39,6 +39,7 @@ test("X11 reads geometry and pointer with xdotool and grabs with ffmpeg", async 
     if (args[0] === "getdisplaygeometry") return Buffer.from("2560 1600\n");
     if (args[0] === "getmouselocation")
       return Buffer.from("X=12\nY=345\nSCREEN=0\nWINDOW=99\n");
+    if (args[0] === "getactivewindow") return Buffer.from("12582919\n");
     return image;
   });
   const screen = createScreen({
@@ -53,6 +54,7 @@ test("X11 reads geometry and pointer with xdotool and grabs with ffmpeg", async 
     height: 1600,
   });
   assert.deepEqual(await screen.cursor(), { x: 12, y: 345 });
+  assert.equal(await screen.focus(), "12582919");
   assert.equal(await screen.frame(), "data:image/jpeg;base64," + b64);
   const frame = calls.at(-1);
   assert.equal(frame[0], "ffmpeg");
@@ -101,6 +103,8 @@ test("Hyprland reuses the driver geometry and scales grim output", async () => {
   const { calls, exec } = fake((file, args) => {
     if (args.includes("monitors")) return Buffer.from(JSON.stringify([output]));
     if (args.includes("cursorpos")) return Buffer.from('{"x":300,"y":400}');
+    if (args.includes("activewindow"))
+      return Buffer.from('{"address":"0x5f1c2e0","title":"x"}');
     return image;
   });
   const screen = createScreen({
@@ -115,6 +119,7 @@ test("Hyprland reuses the driver geometry and scales grim output", async () => {
     height: 1440,
   });
   assert.deepEqual(await screen.cursor(), { x: 300, y: 400 });
+  assert.equal(await screen.focus(), "0x5f1c2e0");
   assert.equal(await screen.frame(), "data:image/jpeg;base64," + b64);
   assert.deepEqual(calls.at(-1), [
     "grim",

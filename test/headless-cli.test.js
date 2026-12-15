@@ -491,6 +491,164 @@ test("provider keys are removed from the environment once read", async () => {
   assert.deepEqual(env, { FAKE_API_KEY: "fake-key", PATH: "/usr/bin" });
 });
 
+// A desk whose display, focus and target patch the test can change while
+// the prompt is open, as a user switching to the terminal would.
+function screenDesk() {
+  const d = desk();
+  const state = { bounds: { x: 0, y: 0, width: 1000, height: 1000 } };
+  Object.assign(state, { focus: "editor", patch: "button" });
+  d.driver.type = async (text) => {
+    d.log.push(["type", text]);
+    if (state.typed) state.focus = state.typed;
+  };
+  return {
+    ...d,
+    state,
+    screen: {
+      bounds: async () => state.bounds,
+      focus: async () => state.focus,
+      crop: async () => state.patch,
+    },
+  };
+}
+function during(change) {
+  const shown = [];
+  return {
+    shown,
+    approve: async (steps) => {
+      shown.push(steps);
+      await change();
+    },
+  };
+}
+const model = (steps) => async (client) => {
+  await client.act(steps);
+  client.done("Done");
+};
+
+test("a model click is bound to where the pointer was before the prompt", async () => {
+  const d = screenDesk();
+  let pointer = { x: 100, y: 100 };
+  d.cursor = async () => pointer;
+  d.driver.move = async (p) => d.log.push(["move", p.x, p.y]) && (pointer = p);
+  const review = during(() => (pointer = { x: 5000, y: 5000 }));
+  const run = harness({
+    ...d,
+    ...review,
+    argv: ["click", "it"],
+    ask: model([{ action: "click" }]),
+  });
+  assert.equal(await run.code, 0);
+  assert.deepEqual(review.shown, [[{ action: "click", x: 100, y: 100 }]]);
+  assert.deepEqual(d.log, [
+    ["move", 100, 100],
+    ["click", 100, 100],
+  ]);
+});
+
+test("a display change during approval sends nothing", async () => {
+  const d = screenDesk();
+  const review = during(
+    () => (d.state.bounds = { x: 0, y: 0, width: 800, height: 600 }),
+  );
+  const run = harness({
+    ...d,
+    ...review,
+    argv: ["x"],
+    ask: model([{ action: "click", x: 500, y: 500 }]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(d.log, []);
+  assert.match(run.stderr(), /The target changed/);
+});
+
+test("typing waits for focus to return from the terminal, or sends nothing", async () => {
+  const away = screenDesk();
+  const stays = harness({
+    ...away,
+    ...during(() => (away.state.focus = "terminal")),
+    argv: ["x"],
+    ask: model([{ action: "type", text: "hunter2" }]),
+  });
+  assert.equal(await stays.code, 1);
+  assert.deepEqual(away.log, []);
+  assert.match(stays.stderr(), /Waiting until the target[^]*target changed/);
+
+  const back = screenDesk();
+  const returns = harness({
+    ...back,
+    ...during(() => {
+      back.state.focus = "terminal";
+      setTimeout(() => (back.state.focus = "editor"), 15);
+    }),
+    argv: ["x"],
+    ask: model([{ action: "type", text: "hunter2" }]),
+  });
+  assert.equal(await returns.code, 0);
+  assert.deepEqual(back.log, [["type", "hunter2"]]);
+});
+
+test("typing is blocked where focus can't be read, before any prompt", async () => {
+  const d = screenDesk();
+  d.state.focus = null;
+  const review = during(() => {});
+  const run = harness({
+    ...d,
+    ...review,
+    argv: ["x"],
+    ask: model([
+      { action: "move", x: 10, y: 10 },
+      { action: "type", text: "hunter2" },
+    ]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(review.shown, []);
+  assert.deepEqual(d.log, []);
+  assert.match(run.stderr(), /Can’t check which window has focus/);
+});
+
+test("a covered click target waits, then runs once it is visible again", async () => {
+  const covered = screenDesk();
+  const stays = harness({
+    ...covered,
+    ...during(() => (covered.state.patch = "terminal")),
+    argv: ["x"],
+    ask: model([{ action: "click", x: 500, y: 500 }]),
+  });
+  assert.equal(await stays.code, 1);
+  assert.deepEqual(covered.log, []);
+
+  const moved = screenDesk();
+  const returns = harness({
+    ...moved,
+    ...during(() => {
+      moved.state.patch = "terminal";
+      setTimeout(() => (moved.state.patch = "button"), 15);
+    }),
+    argv: ["x"],
+    ask: model([{ action: "click", x: 500, y: 500 }]),
+  });
+  assert.equal(await returns.code, 0);
+  assert.deepEqual(moved.log.at(-1), ["click", 500, 500]);
+});
+
+test("focus moving away mid-batch stops the remaining typing", async () => {
+  const d = screenDesk();
+  d.state.typed = "dialog";
+  const run = harness({
+    ...d,
+    ...during(() => {}),
+    argv: ["x"],
+    ask: model([
+      { action: "type", text: "first" },
+      { action: "type", text: "second" },
+    ]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(d.log, [["type", "first"]]);
+  assert.match(run.stderr(), /The target changed/);
+});
+
 class FakeClient {
   constructor(key, callbacks) {
     Object.assign(this, callbacks);
@@ -568,6 +726,7 @@ function harness({
     signals,
     providers: table,
     interval: 5,
+    patience: 60,
     driver,
     approve:
       approve ??

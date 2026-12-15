@@ -57,12 +57,14 @@ function createRunner({
     throw Error("Paused · The pointer moved off target");
   }
 
-  async function execute(steps, signal) {
+  async function execute(steps, signal, verify = async () => {}) {
+    let step;
     const cancelled = () => {
       if (signal?.aborted) throw Error("Cancelled");
     };
     // A cancel can land during any await, so check right before every input.
     const send = async (method, ...args) => {
+      await verify(step);
       cancelled();
       await driver[method](...args);
       cancelled();
@@ -86,6 +88,7 @@ function createRunner({
       return current;
     };
     for (const s of steps) {
+      step = s;
       const a = s.action;
       cancelled();
       const pointerInput = a.includes("click") || a === "scroll";
@@ -97,6 +100,8 @@ function createRunner({
         continue;
       }
       if (a === "open") {
+        await verify(s);
+        cancelled();
         await open(s.text);
         cancelled();
         await pause(220);
@@ -152,12 +157,13 @@ function createRunner({
     return "";
   }
 
-  async function act(steps, { signal } = {}) {
+  // verify(step) runs before every input and throws to stop the batch.
+  async function act(steps, { signal, verify } = {}) {
     supported(steps);
     if (busy) throw Error("Paused · Another action is pending.");
     busy = true;
     try {
-      return await execute(steps, signal);
+      return await execute(steps, signal, verify);
     } finally {
       busy = false;
     }

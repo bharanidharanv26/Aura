@@ -96,6 +96,9 @@ function x11(exec, env) {
   ];
   return {
     bounds,
+    // The focused window's ID. Fails when no window has focus.
+    focus: async () =>
+      String(await exec("xdotool", ["getactivewindow"])).trim(),
     async cursor() {
       const out = String(
         await exec("xdotool", ["getmouselocation", "--shell"]),
@@ -148,6 +151,8 @@ function hyprland(exec, env) {
       return { x, y, width, height };
     },
     cursor: () => driver.cursor(),
+    focus: async () =>
+      JSON.parse(await exec("hyprctl", ["-j", "activewindow"])).address,
     async frame() {
       const m = await driver.monitor();
       const scale = Math.min(1, 1440 / Math.max(m.width, m.height));

@@ -6,6 +6,7 @@ const { languageCode, languageInstructions } = require("../languages");
 const { watchMovement } = require("../input-guard");
 const { needsReview } = require("../controls/guard");
 const { supported } = require("./runner");
+const { bindTarget } = require("./target");
 const { terminalApprover, printable } = require("./approve");
 const { isCredential } = require("./env");
 
@@ -158,6 +159,7 @@ function createSession({
   createRunner = require("./runner").createRunner,
   approve = terminalApprover(),
   interval = 100,
+  patience = 15000,
 }) {
   const screen = createScreen();
   const runner = createRunner({
@@ -244,12 +246,21 @@ function createSession({
       const { signal } = request.controller;
       // Same review rule as the desktop, applied to the whole batch before any
       // step runs. Built-in commands skip it there too.
-      if (!localOnly) {
-        supported(steps);
-        if (steps.some((s) => needsReview(s))) await approve(steps, signal);
-        if (signal.aborted) throw Error("Cancelled");
-      }
-      return runner.act(steps, { signal });
+      if (!localOnly) supported(steps);
+      if (localOnly || !steps.some((s) => needsReview(s)))
+        return runner.act(steps, { signal });
+      const target = await bindTarget(steps, screen);
+      await approve(target.steps, signal);
+      await target.ready({
+        signal,
+        patience,
+        interval,
+        onWait: () =>
+          callbacks.status(
+            "Allowed. Waiting until the target is visible and focused again…",
+          ),
+      });
+      return runner.act(target.steps, { signal, verify: target.verify });
     },
     done: (text) => settle(current, { ok: true, text }),
     error(message) {

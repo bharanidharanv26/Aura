@@ -61,7 +61,18 @@ The CLI asks on its controlling terminal, `/dev/tty`, and never reads the answer
 
 Without a terminal, for example in CI, under a service manager or on Windows, a batch that needs approval is rejected and nothing is sent. Piping `yes` into the CLI doesn't approve anything. Screen questions, labels and other steps that need no approval still work.
 
-The app also checks that the target still looks the same after you approve. The CLI can't compare images yet, so look at the screen before you type the code.
+Before it asks, the CLI records what the batch applies to:
+
+- the display size and position,
+- where each click or scroll lands. A model click without a position uses the pointer's position at that moment, not where the pointer is after you answer,
+- a small screenshot around each click or scroll target,
+- the focused window, when the batch types or presses keys before any click.
+
+Answering in the terminal moves focus there, and the terminal may cover the target. After you allow a batch, switch back to the window you were working in. The CLI waits up to 15 seconds for the focused window and the target screenshots to match what it recorded, then runs the batch. If they don't match by then, or the display changes, nothing is sent. The display and the focused window are checked again before every input, so typing stops if focus moves elsewhere partway through.
+
+Screenshots must match exactly. A hover highlight, a blinking caret or an animation near the target can stop a batch that would have been fine. Ask again if that happens.
+
+The focused window can be read on X11 (`xdotool getactivewindow`) and Hyprland (`hyprctl activewindow`). On macOS it can't be read yet, so a batch that types before clicking anything is rejected there before the prompt. Batches that click first still work.
 
 ## Output
 
