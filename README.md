@@ -258,6 +258,7 @@ npm start
 | Command | Purpose |
 | --- | --- |
 | `npm run check` | Check formatting and run the offline tests. |
+| `npm run audit:deps` | [Check dependencies](SECURITY.md#dependency-checks) for known vulnerabilities and verify registry signatures. Requires internet access. |
 | `npm run test:gemini` | Time a [Gemini Live request](docs/latency.md#run-it-yourself) with a simulated desktop. API charges may apply. |
 | `npm run smoke` | Launch an isolated graphical test with synthetic screen data. |
 | `npm run pack` | Build and inspect an unpacked app for this OS. |
