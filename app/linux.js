@@ -44,6 +44,8 @@ const symbols = {
   ",": "comma",
   ".": "period",
   "/": "slash",
+  "[": "bracketleft",
+  "]": "bracketright",
 };
 const modifiers = {
   ctrl: "ctrl",
