@@ -75,7 +75,7 @@ function status(text) {
 }
 function fail(e) {
   status(
-    e.message.replace(/^Error invoking remote method '[^']+': Error: /, ""),
+    tr(e.message.replace(/^Error invoking remote method '[^']+': Error: /, "")),
   );
 }
 input.oninput = () => {

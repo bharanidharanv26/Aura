@@ -1,3 +1,4 @@
+const { translate } = require("./i18n");
 const repository = "saadkamal/opensky";
 const github = "https://github.com/" + repository + "/releases";
 const catalog =
@@ -85,6 +86,7 @@ function verifyManifest(info, target) {
 
 class Updates {
   constructor({
+    tr = (text, values) => translate("en", text, values),
     app,
     dialog,
     shell,
@@ -98,6 +100,7 @@ class Updates {
     engine = () => require("electron-updater").autoUpdater,
   }) {
     Object.assign(this, {
+      tr,
       app,
       dialog,
       shell,
@@ -142,10 +145,10 @@ class Updates {
   async confirm(message, detail, action) {
     const result = await this.dialog.showMessageBox({
       type: "info",
-      title: "Opensky updates",
+      title: this.tr("Opensky updates"),
       message,
       detail,
-      buttons: action ? [action, "Later"] : ["OK"],
+      buttons: action ? [this.tr(action), this.tr("Later")] : [this.tr("OK")],
       defaultId: 0,
       cancelId: action ? 1 : 0,
     });
@@ -154,19 +157,23 @@ class Updates {
   async check(manual = true) {
     if (this.checking) return;
     this.checking = true;
-    if (manual) this.progress("Checking for updates…");
+    if (manual) this.progress(this.tr("Checking for updates…"));
     try {
       const update = this.ready || (await this.latest());
       if (!update) {
         if (manual)
           await this.confirm(
-            "Opensky is up to date",
-            "You’re running " +
-              this.current +
-              ". No newer compatible download is available.",
+            this.tr("Opensky is up to date"),
+            this.tr(
+              "You’re running {version}. No newer compatible download is available.",
+              { version: this.current },
+            ),
           );
         return;
       }
+      const available = this.tr("Opensky {version} is available", {
+        version: update.version,
+      });
       if (!manual) {
         if (
           !this.enabled ||
@@ -175,8 +182,8 @@ class Updates {
         )
           return;
         const notice = new this.Notification({
-          title: "Opensky " + update.version + " is available",
-          body: "Review the update or install it later from the tray.",
+          title: available,
+          body: this.tr("Review the update or install it later from the tray."),
         });
         notice.on("click", () => this.check());
         notice.show();
@@ -189,13 +196,13 @@ class Updates {
           update.automatic &&
           (this.platform !== "linux" || !!process.env.APPIMAGE);
         const accept = await this.confirm(
-          "Opensky " + update.version + " is available",
-          "Current version " +
-            this.current +
-            ". " +
-            (canInstall
-              ? "Download the update now? You’ll choose when to restart."
-              : "Open the release page to update this installation manually."),
+          available,
+          this.tr(
+            canInstall
+              ? "Current version {version}. Download the update now? You’ll choose when to restart."
+              : "Current version {version}. Open the release page to update this installation manually.",
+            { version: this.current },
+          ),
           canInstall ? "Download update" : "View release",
         );
         if (!accept) return;
@@ -208,20 +215,24 @@ class Updates {
       }
       if (this.busy())
         return await this.confirm(
-          "Update downloaded",
-          "Stop the current session, then choose Check for Updates again to restart.",
+          this.tr("Update downloaded"),
+          this.tr(
+            "Stop the current session, then choose Check for Updates again to restart.",
+          ),
         );
       if (
         await this.confirm(
-          "Opensky " + update.version + " is ready",
-          "Restart to install the update. Your preferences will be preserved.",
+          this.tr("Opensky {version} is ready", { version: update.version }),
+          this.tr(
+            "Restart to install the update. Your preferences will be preserved.",
+          ),
           "Restart and install",
         )
       ) {
         if (this.busy())
           return await this.confirm(
-            "A session is active",
-            "Stop the session before restarting.",
+            this.tr("A session is active"),
+            this.tr("Stop the session before restarting."),
           );
         this.beforeRestart();
         this.updater.quitAndInstall();
@@ -236,8 +247,8 @@ class Updates {
   async failure() {
     if (
       await this.confirm(
-        "Couldn’t complete the update",
-        "Check your connection or download a release from GitHub.",
+        this.tr("Couldn’t complete the update"),
+        this.tr("Check your connection or download a release from GitHub."),
         "View releases",
       )
     )
@@ -255,7 +266,9 @@ class Updates {
         const percent = info?.percent;
         if (typeof percent !== "number" || !Number.isFinite(percent)) return;
         const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-        this.progress("Downloading update · " + clamped + "%");
+        this.progress(
+          this.tr("Downloading update · {percent}%", { percent: clamped }),
+        );
       });
       // Squirrel can still reject the signature after quitAndInstall is called.
       engine.on("error", () => {
@@ -274,7 +287,9 @@ class Updates {
     const check = await engine.checkForUpdates();
     if (!check?.isUpdateAvailable) throw Error("Update unavailable");
     verifyManifest(check.updateInfo, update);
-    this.progress("Downloading Opensky " + update.version + "…");
+    this.progress(
+      this.tr("Downloading Opensky {version}…", { version: update.version }),
+    );
     await engine.downloadUpdate();
     this.progress("");
   }

@@ -68,7 +68,7 @@ const {
 } = require("./input-guard");
 const { language, translate } = require("./i18n");
 let locale = "en";
-const tr = (text) => translate(locale, text);
+const tr = (text, values) => translate(locale, text, values);
 let visibility;
 const provider = () => config.provider || availableKey(config) || "chatgpt";
 let auth;
@@ -159,12 +159,13 @@ const guard = new Guard({
   },
   showLabel: mark,
   read: () => media("frame"),
-  approve: (proposal) => approve(proposal, tr),
+  approve: (proposal) => approve(proposal, tr, locale),
   patchMatches,
 });
 const permissionState = () =>
   permissions(process.platform, systemPreferences, driver.hypr);
 const updates = new Updates({
+  tr,
   app,
   dialog,
   shell,
@@ -312,7 +313,7 @@ function watchEscape() {
         escapeTimer = setTimeout(() => {
           if (!busy && !voice) globalShortcut.unregister("Escape");
         }, 1050);
-        status("Paused · Esc again to close");
+        status(tr("Paused · Esc again to close"));
       }
       escapeTime = now;
     });
@@ -395,7 +396,7 @@ function arm() {
       if (bar.isDestroyed()) return disarm();
       if (moved(current) || driver.typing() || bar.isFocused()) {
         live?.interrupt();
-        finish("Paused · You took control");
+        finish(tr("Paused · You took control"));
       }
     },
     driver.hypr ? 140 : 45,
@@ -519,7 +520,7 @@ async function execute(steps, localOnly) {
     let observed;
     if (!["label", "line", "box", "open", "record"].includes(a))
       observed = await check();
-    status(a.replaceAll("_", " ") + "…");
+    status(tr(a.replaceAll("_", " ") + "…"));
     // Approval may move the pointer. Preserve the original destination for
     // model clicks that omitted a position. Explicit built-in commands keep
     // their existing behavior, including the local scroll shortcut.
@@ -571,7 +572,9 @@ async function execute(steps, localOnly) {
         "Opensky-" + Date.now() + ".webm",
       );
       await fs.promises.writeFile(file, Buffer.from(data));
-      result = "Saved " + (localOnly ? file : path.basename(file));
+      result = localOnly
+        ? tr("Saved {file}", { file })
+        : "Saved " + path.basename(file);
       continue;
     }
     if (a === "open") {
@@ -673,19 +676,21 @@ function configured() {
 function connect() {
   if (!configured())
     throw Error(
-      "Choose a connection in Settings and save before sharing your screen.",
+      tr(
+        "Choose a connection in Settings and save before sharing your screen.",
+      ),
     );
   clearTimeout(idleTimer);
   if (live) return live;
   const mode = provider();
   const key = apiKey();
   if (mode === "vercel" && !key)
-    throw Error("Add your Vercel AI Gateway API key in Settings.");
+    throw Error(tr("Add your Vercel AI Gateway API key in Settings."));
   if (mode === "openrouter" && !key)
-    throw Error("Add your OpenRouter API key in Settings.");
+    throw Error(tr("Add your OpenRouter API key in Settings."));
   if (mode === "api" && !key)
     throw Error(
-      "Add an OpenAI API key in Settings for voice and screen requests.",
+      tr("Add an OpenAI API key in Settings for voice and screen requests."),
     );
   const Client = {
     chatgpt: Subscription,

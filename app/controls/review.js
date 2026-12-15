@@ -60,7 +60,7 @@ function patchMatches(old, current, step) {
 let pending,
   counter = 0;
 const shortcut = "CommandOrControl+Shift+Enter";
-function approve({ step, item, frame, signal }, tr) {
+function approve({ step, item, frame, signal }, tr, locale = "en") {
   if (signal.aborted || pending) return Promise.resolve(false);
   const click = step.action.includes("click");
   const details = click
@@ -173,6 +173,7 @@ function approve({ step, item, frame, signal }, tr) {
       .then(() => {
         if (pending !== panel) return;
         panel.webContents.send("proposal", {
+          locale,
           action,
           details,
           picture,
