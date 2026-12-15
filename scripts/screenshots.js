@@ -117,12 +117,12 @@ app
     console.log("Checkbox bounds in pixels", bounds);
     await shot(
       "command",
-      'closeSettings();displayModel("chatgpt","gpt-6.3-astra");input.value="Find the next design review on my calendar";refresh();input.blur()',
+      'closeSettings();displayModel("chatgpt","gpt-6.3-astra");input.value="When’s my design review?";refresh();input.blur()',
     );
     nativeTheme.themeSource = "dark";
     await shot(
       "listening",
-      'input.value="";voice=true;refresh();status("Your next design review is Thursday at 2 pm.");input.blur()',
+      'input.value="";voice=true;refresh();status("Thursday at 2 pm.");input.blur()',
     );
     app.quit();
   })

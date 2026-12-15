@@ -11,6 +11,7 @@ async function catalog(request = fetch) {
 }
 
 class OpenRouter extends ChatCompletions {
+  static stream = true;
   static label = "OpenRouter";
   static endpoint = "https://openrouter.ai/api/v1/chat/completions";
   static headers = { "X-Title": "Opensky" };

@@ -74,6 +74,7 @@ test("response.done rejects missing or non-array output without calling done or 
     { metadata: { turn: "1" }, status: "completed" },
     { metadata: { turn: "1" }, status: "completed", output: null },
     { metadata: { turn: "1" }, status: "completed", output: {} },
+    { metadata: { turn: "1" }, status: "completed", output: [null] },
   ]) {
     const { client, ws, done, acted } = setup();
     ws.open();
@@ -153,4 +154,32 @@ test("malformed function_call arguments surface a clean tool error", async () =>
     }),
     /Expected 1–8 actions/,
   );
+});
+
+test("an invalid later tool cannot leak its arguments or run a partial batch", async () => {
+  const { client, ws, done, acted } = setup();
+  ws.open();
+  await client.ask("Go down");
+  const call = {
+    type: "function_call",
+    name: "desktop",
+    call_id: "one",
+    arguments: JSON.stringify({ steps: [{ action: "scroll", dy: 200 }] }),
+  };
+  await assert.rejects(
+    client.receive({
+      type: "response.done",
+      response: {
+        metadata: { turn: "1" },
+        status: "completed",
+        output: [
+          call,
+          { ...call, call_id: "two", arguments: "private, broken JSON" },
+        ],
+      },
+    }),
+    { message: "Invalid tool arguments from OpenAI." },
+  );
+  assert.deepEqual(acted, []);
+  assert.deepEqual(done, []);
 });

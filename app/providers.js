@@ -121,6 +121,7 @@ function saveConfig(config, prefs, storage, env = process.env) {
     provider: id,
     models: { ...config.models, [id]: model },
     slow: !!prefs.slow,
+    shareControls: id !== "minicpm" && prefs.shareControls === true,
     localVoice:
       id === "chatgpt" && typeof prefs.localVoice === "boolean"
         ? prefs.localVoice
@@ -140,6 +141,7 @@ function saveConfig(config, prefs, storage, env = process.env) {
     next.customBaseUrl = normalizeBaseUrl(prefs.baseUrl);
     if (config.customBaseUrl !== next.customBaseUrl) {
       delete next[slots.custom];
+      if (config.customBaseUrl) next.shareControls = false;
       if (config.customBaseUrl) next.autoListen = false;
     }
   }

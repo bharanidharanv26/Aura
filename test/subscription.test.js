@@ -85,6 +85,53 @@ test("one ephemeral ChatGPT thread handles screen, tools, feedback and audio", a
   assert.equal(msgs.at(-1).p.input[1].type, "audio");
   assert.equal(msgs.filter((m) => m.method === "thread/start").length, 1);
 });
+test("ChatGPT pairs each hint with its own image and preserves the tool result", async () => {
+  const frames = ["before", "after"];
+  const { bot } = client(Mock, {
+    frame: async () => frames.shift(),
+    observe: async (frame) => "controls for " + frame,
+    act: async () => "Marked",
+  });
+  await bot.ask("show me");
+  assert.deepEqual(bot.server.messages.at(-1).p.input, [
+    { type: "image", url: "before" },
+    { type: "text", text: "controls for before", text_elements: [] },
+    { type: "text", text: "show me", text_elements: [] },
+  ]);
+  await bot.receive(tool);
+  assert.deepEqual(bot.server.messages.at(-1).result.contentItems, [
+    { type: "inputText", text: "Marked\ncontrols for after" },
+    { type: "inputImage", imageUrl: "after" },
+  ]);
+  await assert.rejects(bot.receive(tool), /Duplicate/);
+});
+
+test("ChatGPT drops interrupted control lookups and blocks overlapping tool calls", async () => {
+  for (const postAction of [false, true]) {
+    const late = Promise.withResolvers();
+    let observations = 0;
+    const { bot, events } = client(Mock, {
+      observe: () =>
+        ++observations === (postAction ? 2 : 1) ? late.promise : "",
+    });
+    if (postAction) await bot.ask("show me");
+    const work = postAction ? bot.receive(tool) : bot.ask("show me");
+    await tick();
+    assert.equal(observations, postAction ? 2 : 1);
+    if (postAction) {
+      await assert.rejects(bot.receive({ ...tool, id: 2 }), /overlapping/);
+      assert.deepEqual(events.filter(Array.isArray), [
+        tool.params.arguments.steps,
+      ]);
+    }
+    bot.interrupt();
+    const sent = bot.server.messages.length;
+    late.resolve("late hint");
+    await work;
+    assert.equal(bot.server.messages.length, sent);
+  }
+});
+
 test("no desktop action after interruption", async () => {
   const { bot, events } = client();
   await bot.ask("hello");
@@ -120,6 +167,14 @@ function withWhisper(recognize, Transport = VisionOnly) {
   };
   return { bot, events, signals, push };
 }
+test("ChatGPT can mark a locally transcribed target without a frame or model turn", async () => {
+  const { bot, events } = withWhisper(() => "Point to the Play button.");
+  bot.point = async (text) => text === "Point to the Play button";
+  await bot.ask(null, "data:audio/wav;base64,AA==");
+  assert.deepEqual(events, ["Marked"]);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+});
+
 test("a vision-only ChatGPT connection can navigate by voice without a screenshot or model turn", async () => {
   const { bot, events, signals, push } = withWhisper(
     (n) => ["Scroll down.", "A little more.", "New tab."][n - 1],

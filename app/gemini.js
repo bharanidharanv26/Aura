@@ -247,6 +247,7 @@ class Gemini {
   }
   async ask(text) {
     const turn = this.begin();
+    turn.preparing = true;
     await this.connect();
     if (this.turn !== turn) return;
     const data = await this.screen.update(this.direct);
@@ -254,7 +255,15 @@ class Gemini {
     if (!this.screen.previous?.startsWith(jpeg))
       throw Error("Gemini Live needs a JPEG screen frame.");
     this.expect(turn, text);
-    for (const message of this.wire.text(text, data)) this.send(message);
+    const hint = this.observe && (await this.observe(this.screen.previous));
+    if (this.turn !== turn) return;
+    turn.observed = true;
+    turn.preparing = false;
+    for (const message of this.wire.text(
+      hint ? hint + "\n" + text : text,
+      data,
+    ))
+      this.send(message);
   }
   // Only constrain the next tool call. A transcript never triggers input by itself.
   expect(turn, raw) {
@@ -302,7 +311,7 @@ class Gemini {
     }
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
-    if (!turn) return;
+    if (!turn || turn.preparing) return;
     if (e.transcript && this.streaming) this.expect(turn, e.transcript);
     if (e.delta) {
       turn.reply += e.delta;
@@ -387,6 +396,12 @@ class Gemini {
     for (const id of ids) this.seen.add(id);
     const results = [];
     try {
+      // Live audio has no initial text turn. Keep the first lookup local.
+      if (!turn.observed && this.observe) {
+        await this.observe(this.screen.previous, false);
+        if (this.turn !== turn) return;
+        turn.observed = true;
+      }
       for (const [i, steps] of batches.entries()) {
         const skip = repeat || (i > 0 && single);
         let input = steps;
@@ -423,6 +438,9 @@ class Gemini {
       this.arm();
       const data = await this.screen.update(this.direct);
       if (this.turn !== turn) return;
+      const hint = this.observe && (await this.observe(this.screen.previous));
+      if (this.turn !== turn) return;
+      if (hint) results.at(-1).response.output += "\n" + hint;
       turn.pending = null;
       this.deadline(turn);
       for (const message of this.wire.results(results, data))

@@ -276,14 +276,22 @@ class Subscription {
         this.shortcuts.completed(step);
         return this.done(result || "Done · " + text);
       }
+      if (this.point && (await this.point(text))) {
+        if (!this.closed && g === this.generation) this.done("Marked");
+        return;
+      }
+      if (this.closed || g !== this.generation) return;
       audio = null;
     }
     this.status("Looking…");
     const url = await this.frame();
     if (this.closed || g !== this.generation) return;
     this.status("Thinking…");
+    const hint = this.observe && (await this.observe(url));
+    if (this.closed || g !== this.generation) return;
     const input = [
       { type: "image", url },
+      ...(hint ? [{ type: "text", text: hint, text_elements: [] }] : []),
       audio
         ? { type: "audio", url: audio }
         : { type: "text", text, text_elements: [] },
@@ -312,6 +320,9 @@ class Subscription {
       return;
     }
     if (method === "item/tool/call") {
+      if (active.pending || id == null || active.seen?.has(id))
+        throw Error("Paused · Duplicate or overlapping tool request.");
+      (active.seen ??= new Set()).add(id);
       if (p.tool !== "desktop" || ++active.rounds > 20)
         throw Error("Paused. Ask to continue.");
       const steps = p.arguments?.steps;
@@ -337,6 +348,7 @@ class Subscription {
         });
         return;
       }
+      active.pending = true;
       let result;
       try {
         result = await this.act(validate(steps));
@@ -348,12 +360,18 @@ class Subscription {
       this.arm();
       const imageUrl = await this.frame();
       if (this.current !== active) return;
+      const hint = this.observe && (await this.observe(imageUrl));
+      if (this.current !== active) return;
+      active.pending = false;
       this.server.send({
         id,
         result: {
           success: true,
           contentItems: [
-            { type: "inputText", text: result || "Executed" },
+            {
+              type: "inputText",
+              text: [result || "Executed", hint].filter(Boolean).join("\n"),
+            },
             { type: "inputImage", imageUrl },
           ],
         },
@@ -365,6 +383,8 @@ class Subscription {
     if (method === "item/completed" && p.item.type === "agentMessage")
       active.reply = p.item.text;
     if (method === "turn/completed") {
+      if (active.pending)
+        throw Error("ChatGPT ended the turn during an action.");
       this.current = null;
       if (p.turn.status !== "completed")
         throw Error(p.turn.error?.message || "ChatGPT request interrupted.");

@@ -12,7 +12,7 @@ function drawPoint() {
   const sample = byId("sample");
   sample.style.width = Math.min(510, (460 * width) / height) + "px";
   sample.style.aspectRatio = width + " / " + height;
-  img.src = "../screenshots/" + screen + ".png";
+  img.src = "../benchmarks/screenshots/" + screen + ".png";
   img.alt = "Opensky window containing the " + target;
   const position = (el, left, top) => {
     el.style.left = (100 * left) / width + "%";

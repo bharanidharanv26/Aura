@@ -75,6 +75,7 @@ app
       await wait(50);
     }
     assert(bar, "Command window did not appear");
+    await require("./smoke-controls")(bar);
     const run = (code) => bar.webContents.executeJavaScript(code);
     const check = async (code) => {
       for (let i = 0; i < 160; i++) {
@@ -101,6 +102,11 @@ app
     // People using local commands can skip onboarding entirely. This
     // preference must work without a saved connection or an API key.
     await run('$("tabOptions").click()');
+    assert.equal(await run('$("shareControls").checked'), false);
+    assert.equal(
+      await run('sky.invoke("settings").then(p=>p.shareControls)'),
+      false,
+    );
     assert.equal(
       await run('$("pointerMode").value'),
       process.platform === "win32" ? "standard" : "sensitive",
@@ -126,6 +132,7 @@ app
     for (let i = 0; i < 100 && bar.getBounds().height <= 300; i++)
       await wait(50);
     assert(bar.getBounds().height > 300);
+    await check("window.innerWidth === 480");
     if (process.env.SKY_TEST_IMAGES)
       fs.writeFileSync(
         "/tmp/sky4-connect.png",
@@ -386,6 +393,29 @@ app
       "controller",
     );
     assert(!overlay.isVisible());
+    // Exercise the real renderer and the frameless native window together.
+    // An invisible 480px window could still intercept desktop clicks.
+    await check("innerWidth === 360 && innerHeight <= 66");
+    assert.equal(bar.getBounds().width, 360);
+    await check('!$("identity").hidden && $("activeModel").clientWidth > 0');
+    await run(
+      'displayModel("ollama", "very-long-id-".repeat(30)); status("مرحبا ".repeat(200))',
+    );
+    await check("innerHeight > 200 && innerHeight < 310 && innerWidth === 360");
+    await check(
+      'panel.scrollWidth <= panel.clientWidth && $("answer").scrollHeight > $("answer").clientHeight && $("activeModel").title === $("activeModel").textContent',
+    );
+    await run('$("dismiss").click()');
+    await check('innerHeight <= 66 && $("response").hidden');
+    await run('$("gear").click()');
+    await check('innerWidth === 480 && !$("settings").hidden');
+    await run('$("back").click()');
+    await check(
+      "innerWidth === 360 && innerHeight <= 66 && document.activeElement === input",
+    );
+    console.log(
+      "Compact bar, long reply, model label and settings round trip passed",
+    );
     await send("label مرحبًا");
     await check('$("answer").textContent==="تم"');
     await waitForLabel("مرحبًا");
@@ -562,6 +592,10 @@ app
       );
       await run(`prefs.provider="${provider}";beginVoice()`);
       await check('voice && $("state").textContent==="Sharing mic + screen"');
+      await run('status("Listening…")');
+      await check(
+        'innerHeight <= 66 && !$("stop").hidden && $("response").hidden && $("state").clientWidth >= $("state").scrollWidth && $("activeModel").clientWidth > 0 && $("go").getBoundingClientRect().right <= innerWidth',
+      );
       assert.equal(await block, (rate / 50) * 2);
       await run('$("stop").click()');
       await check("!voice && !stream && !context");
@@ -600,10 +634,7 @@ app
       'document.documentElement.lang==="ko" && $("micPerm").textContent==="설정 ↗"',
     );
     assert.equal(await run('$("micRow").hidden'), false);
-    assert.equal(
-      await run('$("prompt").placeholder'),
-      "Opensky에 무엇을 할지 알려주세요…",
-    );
+    assert.equal(await run('$("prompt").placeholder'), "Opensky에 요청하세요…");
     assert.equal(
       await run(
         '$("provider").querySelector("option[value=custom]").textContent',

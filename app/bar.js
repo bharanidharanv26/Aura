@@ -22,9 +22,25 @@ let voice = false,
   version = 0;
 const video = document.createElement("video");
 video.muted = true;
-new ResizeObserver(() =>
-  sky.send("resize", document.querySelector("main").offsetHeight + 32),
-).observe(document.querySelector("main"));
+const panel = document.querySelector("main");
+function resizeBar() {
+  const style = getComputedStyle(panel);
+  const height =
+    panel.offsetHeight +
+    parseFloat(style.marginTop) +
+    parseFloat(style.marginBottom);
+  sky.send("resize", height, !$("settings").hidden);
+}
+new ResizeObserver(resizeBar).observe(panel);
+
+// The live state already has a dedicated line. Avoid opening an answer
+// panel for a second copy of "Listening" on every quiet turn.
+let listeningMessage = false;
+function syncResponse() {
+  $("response").hidden =
+    !$("answer").textContent ||
+    (listeningMessage && voice && !$("identity").hidden);
+}
 function refresh() {
   const text = !!input.value.trim();
   $("go").classList.toggle("text", text);
@@ -44,15 +60,17 @@ function refresh() {
       ? wording?.working || tr("Working")
       : "";
   $("identity").classList.toggle("listening", voice);
+  syncResponse();
 }
 function status(text) {
-  $("response").hidden = !text;
+  listeningMessage = text === "Listening…" || text === tr("Listening…");
   $("answer").textContent =
     wording && text === "Listening…"
       ? wording.listening + "…"
       : wording && text === "Done"
         ? wording.done
         : text;
+  syncResponse();
   $("answer").scrollTop = $("answer").scrollHeight;
 }
 function fail(e) {

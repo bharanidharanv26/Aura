@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { marked } = require("marked");
 const { vision, pointing } = require("./results");
-const { controls } = require("./pointing");
+const { controls, fixture } = require("./pointing");
 const figures = require("./figures");
 const folder = path.join(__dirname, "../docs/inside-opensky");
 const save = (name, data) => fs.writeFileSync(path.join(folder, name), data);
@@ -61,9 +61,7 @@ const slugs = [
   "next",
 ];
 const data = controls.map(([screen, target, box], index) => {
-  const file = fs.readFileSync(
-    path.join(folder, "../screenshots", screen + ".png"),
-  );
+  const file = fs.readFileSync(fixture(screen));
   return {
     screen,
     target,

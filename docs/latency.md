@@ -119,7 +119,7 @@ Whisper `base.en` transcribed “Scroll down.” six times. The clock starts at 
 
 ### Pointing at controls
 
-For each model I sent a warm-up image and then the seven original [Opensky screenshots](screenshots/). I asked for one coordinate pair for each visible target. The clock includes the server and model checks, the request, generation and validation up to completion of the label request. It excludes capture, image conversion and drawing. Each median includes all seven attempts. The 4-bit Studio run used MLX, a 4K context and thinking disabled. Ollama used the instruct variants of Qwen3-VL.
+For each model I sent a warm-up image and then the seven original [Opensky screenshots](benchmarks/screenshots/). I asked for one coordinate pair for each visible target. The clock includes the server and model checks, the request, generation and validation up to completion of the label request. It excludes capture, image conversion and drawing. Each median includes all seven attempts. The 4-bit Studio run used MLX, a 4K context and thinking disabled. Ollama used the instruct variants of Qwen3-VL.
 
 | Model and raw responses | Median | Range | Inside the target |
 | --- | ---: | ---: | ---: |

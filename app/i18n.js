@@ -1,4 +1,27 @@
 const korean = {
+  "Couldn’t match a control in the active window.":
+    "활성 창에서 일치하는 컨트롤을 찾지 못했습니다.",
+  "No visible change. Check the result before continuing.":
+    "화면에 변화가 없습니다. 계속하기 전에 결과를 확인하세요.",
+  "Display changed. Ask again.":
+    "디스플레이가 변경되었습니다. 다시 요청해 주세요.",
+  Marked: "표시됨",
+  "Share control names with the model": "모델에 컨트롤 이름 공유",
+  "Opensky checks targets locally. This also sends active window labels and positions with screen requests. Labels may include private text you can’t see.":
+    "Opensky는 기기에서 대상을 확인합니다. 이 옵션을 켜면 화면 요청과 함께 활성 창의 컨트롤 이름과 위치도 보냅니다. 화면에 보이지 않는 개인 정보가 포함될 수 있습니다.",
+  "Review this action": "작업 확인",
+  "Allow once": "한 번 허용",
+  "Check the active app before continuing. Esc cancels.":
+    "계속하기 전에 활성 앱을 확인하세요. Esc 키로 취소합니다.",
+  Click: "클릭",
+  "Double-click": "더블 클릭",
+  "Right-click": "오른쪽 클릭",
+  "Record screen": "화면 녹화",
+  "Copy screenshot": "화면 캡처 복사",
+  "Press keys": "키 누르기",
+  "Type text": "텍스트 입력",
+  "Replace the clipboard with a screenshot":
+    "클립보드를 화면 캡처로 대체합니다",
   "‹ Back": "‹ 뒤로",
   "Help me choose": "추천 설정 보기",
   "What would you like to use?": "어떻게 사용하고 싶으세요?",
@@ -100,7 +123,7 @@ const korean = {
   "Install grim to capture your display.":
     "화면을 캡처하려면 grim을 설치하세요.",
   "Drag to move Opensky": "드래그하여 Opensky 이동",
-  "Ask Opensky to do something…": "Opensky에 무엇을 할지 알려주세요…",
+  "Ask Opensky…": "Opensky에 요청하세요…",
   Command: "명령",
   Settings: "설정",
   Stop: "중지",

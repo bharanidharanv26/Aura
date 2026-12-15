@@ -113,6 +113,119 @@ test("Google setup blocks media until handshake and typed input starts no backgr
   });
   assert.deepEqual(answers, ["Blue."]);
 });
+test("Gemini pairs controls with the typed turn and final tool image", async (t) => {
+  const frames = [blue, red],
+    observed = [];
+  const { bot, actions, errors } = setup(t, "gemini", {
+    frame: async () => frames.shift(),
+    observe: async (frame) => {
+      observed.push(frame);
+      return frame === blue ? "blue controls" : "red controls";
+    },
+  });
+  const ws = await start(bot);
+  await bot.ask("show me");
+  assert.deepEqual(ws.sent.at(-1).clientContent.turns[0].parts, [
+    { inlineData: { mimeType: "image/jpeg", data: "Ymx1ZQ==" } },
+    { text: "blue controls\nshow me" },
+  ]);
+  const second = [{ ...label[0], x: 250, text: "Blue" }];
+  ws.message({
+    toolCall: {
+      functionCalls: [call, { ...call, id: "two", args: { steps: second } }],
+    },
+  });
+  await flush();
+  assert.deepEqual(observed, [blue, red]);
+  assert.deepEqual(actions, [label, second]);
+  const results = ws.sent.at(-1).toolResponse.functionResponses;
+  assert.deepEqual(
+    results.map((r) => r.response.output),
+    ["Executed", "Executed\nred controls"],
+  );
+  assert.equal(results.at(-1).parts[0].inlineData.data, "cmVk");
+  assert.deepEqual(errors, []);
+});
+
+test("Gemini audio keeps its initial control lookup local and skips idle video", async (t) => {
+  const observed = [];
+  const { bot, actions } = setup(t, "gemini", {
+    observe: async (frame, share = true) => {
+      observed.push([frame, share]);
+      return share ? "updated controls" : "private controls";
+    },
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  assert.deepEqual(observed, []);
+  ws.message({ voiceActivity: { type: "ACTIVITY_END" } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(observed, [
+    [blue, false],
+    [blue, true],
+  ]);
+  assert.deepEqual(actions, [label]);
+  assert(!JSON.stringify(ws.sent).includes("private controls"));
+  assert.equal(
+    ws.sent.at(-1).toolResponse.functionResponses[0].response.output,
+    "Executed\nupdated controls",
+  );
+});
+
+test("stale Gemini calls cannot act or finish a typed request during its control lookup", async (t) => {
+  for (const provider of ["gemini", "routerlive"]) {
+    const late = Promise.withResolvers();
+    let reads = 0;
+    const { bot, actions, answers } = setup(t, provider, {
+      observe: () => (++reads === 1 ? late.promise : ""),
+    });
+    const ws = await start(bot);
+    const work = bot.ask("look");
+    await flush();
+    assert.equal(reads, 1);
+    const count = ws.sent.length;
+    await bot.receive({ calls: [call] });
+    await bot.receive({ done: true });
+    assert.deepEqual(actions, []);
+    assert.deepEqual(answers, []);
+    assert.equal(ws.sent.length, count);
+    late.resolve("current controls");
+    await work;
+    const content = bot.direct
+      ? ws.sent.at(-1).clientContent.turns[0].parts
+      : ws.sent.at(-2).item.content;
+    assert.equal(content.at(-1).text, "current controls\nlook");
+  }
+});
+
+test("Gemini Stop discards pending lookups before sending prompts or tool results", async (t) => {
+  for (const postAction of [false, true]) {
+    const late = Promise.withResolvers();
+    let reads = 0;
+    const { bot, actions, errors } = setup(t, "gemini", {
+      observe: () => (++reads === (postAction ? 2 : 1) ? late.promise : ""),
+    });
+    const ws = await start(bot);
+    const pending = bot.ask("look");
+    if (postAction) {
+      await pending;
+      ws.message({ toolCall: { functionCalls: [call] } });
+    }
+    await flush();
+    assert.equal(reads, postAction ? 2 : 1);
+    const sent = ws.sent.length;
+    bot.close();
+    late.resolve("late controls");
+    await pending;
+    await flush();
+    assert.equal(ws.sent.length, sent);
+    assert.deepEqual(actions, postAction ? [label] : []);
+    assert.deepEqual(errors, []);
+  }
+});
+
 test("live video suppresses duplicate frames and keeps streaming while a tool runs", async (t) => {
   let view = blue,
     release;

@@ -7,9 +7,8 @@ const {
   vision,
   scroll,
 } = require("../scripts/results");
-const { controls, score } = require("../scripts/pointing");
+const { controls, score, fixture } = require("../scripts/pointing");
 const fs = require("node:fs");
-const path = require("node:path");
 test("published scroll timings include both directions and exclude only the warm-up", () => {
   for (const [name, ms, min, max] of [
     ["chatgpt", 266, 265, 269],
@@ -27,9 +26,7 @@ test("published scroll timings include both directions and exclude only the warm
   }
 });
 test("the checkbox is scored at the image coordinates measured in Electron", () => {
-  const png = fs.readFileSync(
-    path.join(__dirname, "../docs/screenshots/preferences.png"),
-  );
+  const png = fs.readFileSync(fixture("preferences"));
   const box = controls.find((c) => c[0] === "preferences")[2];
   assert.deepEqual(box, [844, 664, 877, 697]);
   assert.deepEqual(score(png, box, [894, 634]), { x: 858, y: 678, hit: true });
