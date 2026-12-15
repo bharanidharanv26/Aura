@@ -45,6 +45,23 @@ test("allow only named folders and apps, including polite spoken requests", () =
   );
 });
 
+test("model shortcuts are checked before any step in the batch runs", () => {
+  for (const text of ["f5", "shift", "alt+", "a+b", "ctrl+--help", "__proto__"])
+    assert.throws(
+      () =>
+        validate([
+          { action: "click", x: 10, y: 10 },
+          { action: "type", text: "hello" },
+          { action: "press", text },
+        ]),
+      /Unsupported shortcut/,
+      text,
+    );
+  for (const text of ["primary+[", "Ctrl + Shift + T", "meta+]", "escape"]) {
+    validate([{ action: "press", text }]);
+    chord(text);
+  }
+});
 test("navigation, selection and formatting send chords supported by each platform", () => {
   for (const [input, other, mac = other] of [
     ["open a new tab", "primary+t"],
@@ -79,7 +96,7 @@ test("navigation, selection and formatting send chords supported by each platfor
         { action: "press", text: platform === "darwin" ? mac : other },
         input,
       );
-      if (platform === "linux") chord(step.text);
+      chord(step.text);
       validate([step]);
     }
   }

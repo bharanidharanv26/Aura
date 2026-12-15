@@ -60,6 +60,8 @@ class MiniCPM {
         } catch {
           return end("Unexpected MiniCPM reply.");
         }
+        if (!event || typeof event !== "object")
+          return end("Unexpected MiniCPM reply.");
         if (event.type === "session.closed" || event.type === "error")
           return end(
             "MiniCPM session ended. Check the model files and close any other session.",
@@ -80,6 +82,8 @@ class MiniCPM {
         this.missed = 0;
         if (event.kind === "listen") {
           this.caption = "";
+          this.emitted = false;
+          this.response = null;
           return;
         }
         if (typeof event.text !== "string" || !event.text.trim()) return;
@@ -88,9 +92,11 @@ class MiniCPM {
           event.type === "response.done" &&
           this.emitted &&
           this.response === event.response_id
-        )
+        ) {
+          this.emitted = false;
           return;
-        this.emitted = true;
+        }
+        this.emitted = event.type === "response.output.delta";
         this.response = event.response_id;
         this.caption = ((this.caption || "") + event.text).slice(-3000);
         this.done(this.caption.trim());

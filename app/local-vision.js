@@ -63,6 +63,7 @@ class LocalVision {
     return ready("whisper", this.request);
   }
   audio(bytes) {
+    if (this.closed) return;
     this.speech.push(bytes);
   }
   async complete(messages, point, signal) {
@@ -100,13 +101,19 @@ class LocalVision {
           response.status +
           ". Check your vision model and context length.",
       );
-    const data = await response.json();
-    const message = studio ? data.choices?.[0]?.message : data.message;
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw Error("Invalid local model response.");
+    }
+    const message = studio ? data?.choices?.[0]?.message : data?.message;
     if (typeof message?.content !== "string")
       throw Error("Missing local model response.");
     return message.content;
   }
   async ask(text, audio, pending) {
+    if (this.closed) return;
     this.round?.abort();
     const round = (this.round = pending?.controller ?? new AbortController());
     const { signal } = round;
@@ -164,6 +171,12 @@ class LocalVision {
         if (signal.aborted) return;
         const frame = await this.frame();
         if (signal.aborted) return;
+        if (
+          typeof frame !== "string" ||
+          !frame.startsWith("data:image/") ||
+          !frame.includes(",")
+        )
+          throw Error("Missing screen image.");
         const hint = this.observe && (await this.observe(frame));
         if (signal.aborted) return;
         const prompt = target
@@ -239,11 +252,13 @@ class LocalVision {
     this.cancel();
   }
   close() {
+    this.closed = true;
     this.round?.abort();
     this.speech.reset();
     this.history = [];
   }
   fail(message) {
+    if (this.closed) return;
     this.close();
     this.error(message);
   }
