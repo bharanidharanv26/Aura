@@ -48,6 +48,9 @@ function shortcut(text, platform) {
   if (Object.hasOwn(navigation, text))
     return press(navigation[text][platform === "darwin" ? 0 : 1]);
   if (Object.hasOwn(keys, text)) return press(keys[text]);
+  const relative =
+    /^(?:go|switch) to (?:the )?((?:next|previous|last) tab)$/.exec(text);
+  if (relative) return press(keys[relative[1]]);
   const tab = /^(?:go to |switch to )?tab ([1-9])$/.exec(text);
   if (tab) return press("primary+" + tab[1]);
   const arrow = /^press (?:the )?(left|right|up|down) arrow(?: key)?$/.exec(
@@ -55,7 +58,7 @@ function shortcut(text, platform) {
   );
   if (arrow) return press(arrow[1]);
   const scroll =
-    /^scroll (up|down)(?: (a little(?: more)?|a bit(?: more)?|more|again|\d+))?$/.exec(
+    /^scroll (up|down)(?: (a (?:little(?: bit)?|bit)(?: more)?|more|again|\d+))?$/.exec(
       text,
     );
   if (scroll) {

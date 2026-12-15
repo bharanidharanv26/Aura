@@ -175,6 +175,7 @@ function settings() {
     speed: config.speed || "",
     shortcut,
     autoListen: !!config.autoListen,
+    localVoice: !!config.localVoice,
     onboarded: !!config.onboarded,
     platform: process.platform,
     hypr: !!driver.hypr,
@@ -183,7 +184,7 @@ function settings() {
 }
 ipcMain.handle("gatewayModels", async (_, id) => {
   const [models, speech] = await Promise.all([
-    id === "custom" ? [] : gatewayModels().catch(() => []),
+    id === "vercel" ? gatewayModels().catch(() => []) : [],
     ready("whisper").then(
       () => true,
       () => false,
@@ -617,6 +618,7 @@ function connect() {
     speed: config.speed,
     selected: (model) => ui("model", model),
     audioEnabled: !!config.routerAudio,
+    localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
     preferences: [languageInstructions(config.language), config.preferences]
       .filter(Boolean)
@@ -704,7 +706,8 @@ ipcMain.on("audio", (_, bytes) => {
 ipcMain.handle("voice", async (_, automatic = false) => {
   const requested = epoch;
   if (
-    ["studio", "ollama", "vercel", "custom"].includes(provider()) &&
+    (["studio", "ollama", "vercel", "custom"].includes(provider()) ||
+      (provider() === "chatgpt" && config.localVoice)) &&
     !whisperLanguage(config.language)
   )
     throw Error(
@@ -730,7 +733,7 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     watchEscape();
     ui("busy", true);
     status(
-      provider() === "chatgpt"
+      provider() === "chatgpt" && !config.localVoice
         ? "Connecting to ChatGPT…"
         : liveModels[provider()]
           ? "Connecting to Gemini Live…"

@@ -121,6 +121,10 @@ function saveConfig(config, prefs, storage, env = process.env) {
     provider: id,
     models: { ...config.models, [id]: model },
     slow: !!prefs.slow,
+    localVoice:
+      id === "chatgpt" && typeof prefs.localVoice === "boolean"
+        ? prefs.localVoice
+        : !!config.localVoice,
     speed:
       id === "chatgpt"
         ? ["priority", "ultrafast"].includes(prefs.speed)

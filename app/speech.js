@@ -29,7 +29,25 @@ class Speech {
     this.submit = submit;
     this.reset();
   }
+  useLocalTranscription(recognize) {
+    this.pauseBlocks = 13;
+    this.recognize = recognize;
+  }
+  discardTranscript() {
+    this.pending?.controller.abort();
+    this.pending = null;
+  }
+  async transcript(audio, signal, pending) {
+    if (pending) {
+      const text = await pending.result;
+      signal.throwIfAborted();
+      if (text) return text;
+    }
+    return this.recognize(audio, signal);
+  }
   reset() {
+    this.discardTranscript();
+    this.attempts = 0;
     this.parts = [];
     this.loud = 0;
     this.quiet = 0;
@@ -50,14 +68,32 @@ class Speech {
         this.active = true;
       }
     } else {
+      if (loud && this.pending) this.discardTranscript();
       this.quiet = loud ? 0 : this.quiet + 1;
       // Hide the bar while waiting for the end of speech. The screenshot itself
       // is still acquired at submission so a resumed sentence gets a fresh view.
-      if (this.quiet === this.pauseBlocks - 7) this.prepare?.();
+      if (this.quiet === this.pauseBlocks - 7) {
+        this.prepare?.();
+        // Only Whisper can start early. Keep every action, screenshot and
+        // remote request behind the normal end-of-speech boundary.
+        // Limit repeat work on the local server during longer dictation.
+        if (this.recognize && this.parts.length <= 150 && this.attempts < 2) {
+          this.attempts++;
+          const controller = new AbortController();
+          const clip = wave(Buffer.concat(this.parts), this.rate);
+          const result = this.recognize(clip, controller.signal).catch(
+            () => null,
+          );
+          this.pending = { controller, result };
+        }
+      }
       if (this.quiet >= this.pauseBlocks || this.parts.length >= 1500) {
+        // The submitted turn now owns cancellation of the local request.
+        const pending = this.pending;
+        this.pending = null;
         const audio = wave(Buffer.concat(this.parts), this.rate);
         this.reset();
-        this.submit(audio);
+        this.submit(audio, pending);
       }
     }
   }

@@ -9,6 +9,7 @@ const { endpoint } = require("../app/local-services");
 test("allow only named folders and apps, including polite spoken requests", () => {
   for (const [input, name] of [
     ["Hey Opensky, can you open Chrome?", "chrome"],
+    ["Hey, Open Sky, can you open Chrome?", "chrome"],
     ["Opensky, please open my Downloads folder.", "downloads"],
     ["Open the desktop", "desktop"],
     ["Open my documents", "documents"],
@@ -32,6 +33,10 @@ test("allow only named folders and apps, including polite spoken requests", () =
     "open downloads and erase them",
     "double click the second one",
     "open my work folder",
+    "Hey, Open Sky, don't open Chrome",
+    "scroll down, then go back up",
+    "go to the next tab and close it",
+    "switch to the previous tab if it is open",
   ])
     assert.equal(local(input), undefined, input);
   assert.throws(
@@ -45,6 +50,9 @@ test("navigation, selection and formatting send chords supported by each platfor
     ["open a new tab", "primary+t"],
     ["switch to tab 3", "primary+3"],
     ["next tab", "ctrl+tab"],
+    ["go to the next tab", "ctrl+tab"],
+    ["switch to the previous tab", "ctrl+shift+tab"],
+    ["go to last tab", "primary+9"],
     ["previous tab", "ctrl+shift+tab"],
     ["reopen closed tab", "primary+shift+t"],
     ["select the address bar", "primary+l"],
@@ -96,6 +104,7 @@ test("a little more follows only a recent, completed local scroll", () => {
   const commands = new LocalCommands(() => now);
   const down = commands.match("Scroll down a bit.");
   assert.deepEqual(down, { action: "scroll", dy: 200 });
+  assert.deepEqual(local("scroll down a little bit more"), down);
   assert.equal(commands.match("A little more."), undefined);
   commands.completed(down);
   now += 14999;

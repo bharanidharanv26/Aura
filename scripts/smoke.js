@@ -39,6 +39,7 @@ const logTiming = (...args) => {
   if (!process.env.CI) console.log(...args);
 };
 require("../app/main");
+let whisperReady = true;
 ipcMain.removeHandler("gatewayModels");
 ipcMain.handle("gatewayModels", (_, id) => ({
   models: [
@@ -46,7 +47,7 @@ ipcMain.handle("gatewayModels", (_, id) => ({
     { id: "google/gemini-4-neon-fast" },
     { id: "openai/gpt-5.4-mini" },
   ],
-  speech: id === "custom",
+  speech: id === "custom" || (id === "chatgpt" && whisperReady),
 }));
 ipcMain.removeHandler("localModels");
 ipcMain.handle("localModels", (_, id) => ({
@@ -127,7 +128,37 @@ app
       '$("setupError").textContent.includes("Google Gemini API key")',
     );
     assert.equal(await run("modelId()"), "gemini-4-live");
+    ipcMain.removeHandler("account");
+    ipcMain.handle("account", () => [
+      { id: "native", audio: true, tiers: [] },
+      { id: "vision", audio: false, tiers: [{ id: "priority", name: "Fast" }] },
+    ]);
+    await run('$("provider").value="chatgpt";loadProvider()');
+    await check(
+      '!$("chatVoice").hidden && !$("localVoice").checked && canSpeak()',
+    );
+    await run(
+      '$("modelList").value="vision";$("modelList").onchange();$("speed").value="priority"',
+    );
+    assert.equal(await run("canSpeak()"), false);
+    await run('$("autoListen").checked=true;$("localVoice").click()');
+    await check(
+      'canSpeak() && !$("autoListen").checked && $("localState").textContent==="Whisper ready"',
+    );
+    whisperReady = false;
+    await run('$("rescan").onclick()');
+    assert(
+      await run(
+        '!canSpeak() && modelId()==="vision" && $("speed").value==="priority"',
+      ),
+    );
+    await run('$("modelList").value="native";$("modelList").onchange()');
+    assert.equal(await run("canSpeak()"), false);
+    await run('$("localVoice").click()');
+    await check('canSpeak() && $("localPanel").hidden');
+    whisperReady = true;
     await run('$("provider").value="vercel";loadProvider()');
+    assert(await run('$("chatVoice").hidden'));
     assert.equal(await run("modelId()"), "google/gemini-4-neon-fast");
     await run(
       '$("modelList").value="openai/gpt-5.4-mini"; $("modelList").onchange()',
