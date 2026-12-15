@@ -116,6 +116,12 @@ test("pointer actions use the current location and literals preserve punctuation
   assert.equal(local("label Already\nDone!").text, "Already\nDone!");
   assert.throws(() => validate([local("scroll down 3001")]), /Invalid scroll/);
 });
+test("type preserves spaces after the first separator, including at the end", () => {
+  assert.deepEqual(local("type Hello, "), { action: "type", text: "Hello, " });
+  assert.equal(local("  TYPE   Hello!  ").text, "  Hello!  ");
+  assert.equal(local("type   "), undefined);
+  assert.equal(local("label Hello!  ").text, "Hello!");
+});
 test("exact shortcuts accept whitespace after sentence-final punctuation", () => {
   const commands = new LocalCommands();
   for (const [input, language, expected] of [
