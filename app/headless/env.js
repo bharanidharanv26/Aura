@@ -10,10 +10,13 @@ const credentials = [
   "DEEPSEEK_API_KEY",
 ];
 
+// Windows variable names are case-insensitive, so compare them that way.
+const isCredential = (name) => credentials.includes(name.toUpperCase());
+
 function withoutCredentials(env = process.env) {
-  const copy = { ...env };
-  for (const name of credentials) delete copy[name];
-  return copy;
+  return Object.fromEntries(
+    Object.entries(env).filter(([name]) => !isCredential(name)),
+  );
 }
 
-module.exports = { credentials, withoutCredentials };
+module.exports = { credentials, isCredential, withoutCredentials };

@@ -317,7 +317,7 @@ test("open uses fixed tables per platform without a shell", async () => {
 });
 
 test("launched apps start without provider keys", async () => {
-  const keys = { OPENAI_API_KEY: "dummy", DEEPSEEK_API_KEY: "dummy" };
+  const keys = { OPENAI_API_KEY: "dummy", DeepSeek_Api_Key: "dummy" };
   Object.assign(process.env, keys);
   const envs = [];
   const exec = async (file, args, options) => envs.push(options.env);
@@ -332,8 +332,13 @@ test("launched apps start without provider keys", async () => {
     for (const name of Object.keys(keys)) delete process.env[name];
   }
   assert.equal(envs.length, 2);
+  // Windows spells it Path, and treats names case-insensitively.
+  const find = (env, wanted) =>
+    Object.keys(env).filter((name) => wanted.includes(name.toUpperCase()));
+  const pathOf = (env) => env[find(env, ["PATH"])[0]];
   for (const env of envs) {
-    assert.equal(env.PATH, process.env.PATH);
-    for (const name of Object.keys(keys)) assert.equal(env[name], undefined);
+    assert.ok(pathOf(env));
+    assert.equal(pathOf(env), pathOf(process.env));
+    assert.deepEqual(find(env, ["OPENAI_API_KEY", "DEEPSEEK_API_KEY"]), []);
   }
 });

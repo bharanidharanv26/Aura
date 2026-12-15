@@ -7,7 +7,7 @@ const { watchMovement } = require("../input-guard");
 const { needsReview } = require("../controls/guard");
 const { supported } = require("./runner");
 const { terminalApprover } = require("./approve");
-const { credentials } = require("./env");
+const { isCredential } = require("./env");
 
 // Detected in this order. `env` both selects a provider and must be set to use
 // it. Providers without `env` run only when chosen with --provider.
@@ -325,7 +325,7 @@ async function main({
   }
   // The client already has its key. Input helpers and launched apps inherit
   // this environment, and none of them needs it.
-  for (const name of credentials) delete env[name];
+  for (const name of Object.keys(env)) if (isCredential(name)) delete env[name];
   const emit = reporter({ json: options.json, stdout, stderr });
   const { approve = terminalApprover() } = deps;
   let session, input;
