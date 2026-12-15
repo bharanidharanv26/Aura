@@ -20,6 +20,9 @@ const dir = fs.mkdtempSync(
   require("node:path").join(require("node:os").tmpdir(), "opensky-test-"),
 );
 app.setPath("userData", dir);
+// Keep a login entry out of the real desktop config while the smoke test runs.
+const xdg = require("node:path").join(dir, "xdg");
+process.env.XDG_CONFIG_HOME = xdg;
 app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
@@ -158,6 +161,39 @@ app
         ),
       ).pointerMode,
       "controller",
+    );
+    // The login entry is opt-in and must be removable again. Linux writes an
+    // autostart file; other platforms use Electron login items and skip here.
+    assert.equal(await run('$("startAtLogin").checked'), false);
+    if (process.platform === "linux") {
+      const entry = require("node:path").join(
+        xdg,
+        "autostart",
+        "opensky.desktop",
+      );
+      assert.equal(await run('$("startAtLogin").disabled'), false);
+      await run('$("startAtLogin").checked=true;$("startAtLogin").onchange()');
+      await check('!$("startAtLogin").disabled');
+      assert.equal(
+        await run('sky.invoke("settings").then(p=>p.startAtLogin)'),
+        true,
+      );
+      assert.match(fs.readFileSync(entry, "utf8"), / --login$/m);
+      await run('$("startAtLogin").checked=false;$("startAtLogin").onchange()');
+      await check('!$("startAtLogin").disabled');
+      assert.equal(
+        await run('sky.invoke("settings").then(p=>p.startAtLogin)'),
+        false,
+      );
+      assert.equal(fs.existsSync(entry), false);
+      console.log("Start at login entry written and removed");
+    } else {
+      assert.equal(await run('$("startAtLogin").disabled'), true);
+      console.log("Start at login needs an installed app on this platform");
+    }
+    assert.equal(
+      await run('sky.invoke("settings").then(p=>p.startedAtLogin)'),
+      false,
     );
     await run('$("tabConnection").click()');
     console.log("Controller preference saved without a provider");
@@ -688,7 +724,22 @@ app
     await run(
       'sky.invoke("save",{provider:"chatgpt",model:"test-model",preferences:"",language:"auto",autoListen:true})',
     );
-    const loaded = new Promise((resolve) =>
+    // A login launch must not start the microphone or Codex, even when the
+    // person opted into automatic listening for manual launches.
+    const saved = await run('sky.invoke("settings")');
+    ipcMain.removeHandler("settings");
+    ipcMain.handle("settings", () => ({ ...saved, startedAtLogin: true }));
+    let loaded = new Promise((resolve) =>
+      bar.webContents.once("did-finish-load", resolve),
+    );
+    bar.reload();
+    await loaded;
+    await wait(600);
+    assert.equal(await run("!voice && !stream && !context"), true);
+    ipcMain.removeHandler("settings");
+    ipcMain.handle("settings", () => saved);
+    console.log("Login launch stays quiet without a microphone");
+    loaded = new Promise((resolve) =>
       bar.webContents.once("did-finish-load", resolve),
     );
     bar.reload();

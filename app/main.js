@@ -65,6 +65,7 @@ const {
 } = require("./controls/review");
 const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
+const { Login, LOGIN_FLAG } = require("./login");
 const {
   pointerMode,
   movedDuringAction,
@@ -151,7 +152,9 @@ let bar,
   stopActiveWatch;
 let config = {},
   configPath,
-  shortcut;
+  shortcut,
+  barReady = false,
+  startedAtLogin = false;
 const ui = (name, data) =>
   bar && !bar.isDestroyed() && bar.webContents.send("ui", name, data);
 const status = (text) => ui("status", text);
@@ -248,6 +251,7 @@ const permissionState = () =>
     undefined,
     driver.gnome,
   );
+const login = new Login({ app });
 const updates = new Updates({
   tr,
   app,
@@ -268,6 +272,11 @@ ipcMain.handle("pointerMode", (_, mode) => {
   const next = { ...config, pointerMode: mode };
   fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
   config = next;
+});
+ipcMain.handle("startAtLogin", (_, enabled) => {
+  if (typeof enabled !== "boolean") throw Error("Choose on or off.");
+  login.set(enabled);
+  return login.enabled();
 });
 ipcMain.handle("automaticUpdates", (_, enabled) => {
   const next = { ...config, automaticUpdates: enabled === true };
@@ -296,6 +305,9 @@ function settings() {
     pointerMode: pointerMode(config.pointerMode),
     speed: config.speed || "",
     shortcut,
+    startAtLogin: login.enabled(),
+    startAtLoginAvailable: login.available(),
+    startedAtLogin,
     autoListen: !!config.autoListen,
     localVoice: !!config.localVoice,
     onboarded: !!config.onboarded,
@@ -1187,6 +1199,7 @@ if (relaunch) {
   app.quit();
 else
   app.whenReady().then(() => {
+    startedAtLogin = login.launchedAtLogin();
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (driver.gnome) {
@@ -1292,12 +1305,16 @@ else
     );
     tray.on("click", show);
     updates.schedule(config.automaticUpdates);
-    app.on("activate", show);
+    // macOS activates the app on its first launch. That must not reveal a
+    // login start; a later Dock click still opens the bar.
+    app.on("activate", () => {
+      if (!startedAtLogin || barReady) show();
+    });
     app.on("second-instance", (_, argv) => {
       if (argv.includes("--stop")) {
         stop();
         if (!bar.isDestroyed()) bar.hide();
-      } else show();
+      } else if (!argv.includes(LOGIN_FLAG)) show();
     });
     function displayChanged() {
       if (bar.isDestroyed()) return;
@@ -1307,7 +1324,11 @@ else
     }
     screen.on("display-metrics-changed", displayChanged);
     screen.on("display-removed", displayChanged);
-    bar.once("ready-to-show", show);
+    // A login launch waits in the tray; the shortcut and tray menu still work.
+    bar.once("ready-to-show", () => {
+      barReady = true;
+      if (!startedAtLogin) show();
+    });
     bar.on("closed", () => {
       cleanup();
       app.quit();

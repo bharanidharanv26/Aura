@@ -256,6 +256,21 @@
           <div class="row">
             <label>Show Opensky</label><kbd id="shortcut"></kbd>
           </div>
+          <label class="row" for="startAtLogin"
+            >Start Opensky at login<input
+              type="checkbox"
+              id="startAtLogin"
+              aria-describedby="loginHint"
+          /></label>
+          <p id="loginHint">
+            Opens quietly in the tray with the shortcut ready. The microphone
+            and screen stay off until you ask. Quit closes Opensky until the
+            next login or launch.
+          </p>
+          <p id="loginUnavailable" hidden>
+            Available in the installed app. Use an OS launcher shortcut to open
+            Opensky from a closed state.
+          </p>
           <label class="row" for="pointerMode">
             Pointer tolerance
             <select id="pointerMode" aria-describedby="pointerHint">
