@@ -203,8 +203,9 @@ test("Windows bounds unresponsive helpers", async (t) => {
   assert.equal(await result, false);
 });
 
-// Compile the actual helper on Windows CI. Empty stdin terminates the script
-// before it constructs an ActiveWindow or calls any desktop APIs.
+// Send a real newline-delimited request. Stop just before the first desktop
+// call so the test exercises the compiler and both directions of the pipe
+// even on a runner with no active foreground window.
 test(
   "Windows compiles the fixed UIA script offline",
   { skip: process.platform !== "win32" },
@@ -214,17 +215,43 @@ test(
     child.close(1);
     await pending;
     const { file, args, options } = child.command;
-    const result = spawnSync(file, args, {
+    const line = child.lines[0];
+    const source = args.at(-1);
+    const firstDesktopCall = "$view = [ActiveWindow]::new($request.self)";
+    assert.ok(source.includes(firstDesktopCall));
+    const probe = source
+      .replace(
+        "Add-Type -AssemblyName",
+        "[Console]::Error.WriteLine('loading assemblies')\nAdd-Type -AssemblyName",
+      )
+      .replace(
+        "Add-Type -ReferencedAssemblies",
+        "[Console]::Error.WriteLine('compiling')\nAdd-Type -ReferencedAssemblies",
+      )
+      .replace(
+        "$line = [Console]::ReadLine()",
+        "[Console]::Error.WriteLine('reading input')\n$line = [Console]::ReadLine()",
+      )
+      .replace(
+        firstDesktopCall,
+        `$writer.WriteLine([ActiveWindow].Name + ':' + $request.self)
+exit 0`,
+      );
+    const result = spawnSync(file, [...args.slice(0, -1), probe], {
       ...options,
-      // Use the null device for an immediate EOF. A pipe with an empty
-      // input can leave Console.ReadLine waiting for its writer on Windows.
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: "pipe",
+      input: line + "\n",
       encoding: "utf8",
-      timeout: 30_000,
+      timeout: 15_000,
     });
-    assert.ifError(result.error);
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout, "");
+    assert.equal(
+      result.status,
+      0,
+      [result.error?.code, result.stderr, result.stdout]
+        .filter(Boolean)
+        .join("\n"),
+    );
+    assert.equal(result.stdout.trim(), "ActiveWindow:" + process.pid);
   },
 );
 
