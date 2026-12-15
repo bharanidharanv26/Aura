@@ -30,6 +30,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Check dependency tree, advisories and registry signatures
+        run: npm run audit:deps
       - run: npm run check
       - name: Exercise Electron on a virtual X11 desktop
         if: runner.os == 'Linux'
