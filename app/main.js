@@ -49,7 +49,7 @@ const {
 } = require("./providers");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone } = require("./permissions");
-const { Visibility } = require("./visibility");
+const { Visibility, watchActiveWindow } = require("./visibility");
 const {
   pointerMode,
   movedDuringAction,
@@ -120,13 +120,15 @@ let bar,
   epoch = 0,
   previous,
   escapeTime = 0,
+  escapeTimer,
   idleTimer,
-  clearMarks;
+  clearMarks,
+  stopActiveWatch;
 let config = {},
   configPath,
   shortcut;
 const ui = (name, data) =>
-  !bar.isDestroyed() && bar.webContents.send("ui", name, data);
+  !bar?.isDestroyed() && bar.webContents.send("ui", name, data);
 const status = (text) => ui("status", text);
 const primary = () => screen.getPrimaryDisplay();
 const apiKey = () => readKey(provider(), config, safeStorage);
@@ -246,6 +248,7 @@ function position(height) {
   });
 }
 function show() {
+  if (!bar || bar.isDestroyed()) return;
   if (visibility) visibility.parked = false;
   if (!bar.isFocused()) previous = driver.active?.();
   bar.show();
@@ -253,7 +256,7 @@ function show() {
   ui("focus");
 }
 async function release() {
-  if (!bar.isFocused()) return;
+  if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
   if (driver.hypr) {
     await driver.release();
     return;
@@ -276,7 +279,8 @@ function watchEscape() {
       } else {
         stop();
         watchEscape();
-        setTimeout(() => {
+        clearTimeout(escapeTimer);
+        escapeTimer = setTimeout(() => {
           if (!busy && !voice) globalShortcut.unregister("Escape");
         }, 1050);
         status("Paused · Esc again to close");
@@ -288,7 +292,7 @@ function cancel() {
   disarm();
   epoch++;
   ui("cancel");
-  if (!overlay.isDestroyed()) {
+  if (overlay && !overlay.isDestroyed()) {
     overlay.hide();
     overlay.webContents.send("clear");
   }
@@ -296,6 +300,7 @@ function cancel() {
 function stop(message = "") {
   shortcuts.reset();
   clearTimeout(idleTimer);
+  clearTimeout(escapeTimer);
   cancel();
   live?.close();
   live = null;
@@ -406,13 +411,16 @@ async function media(kind, arg) {
   });
 }
 function mark(s) {
+  if (!overlay || overlay.isDestroyed()) return;
   if (!overlay.isVisible()) overlay.setBounds(primary().bounds);
   overlay.showInactive();
   overlay.webContents.send("mark", s);
   clearTimeout(clearMarks);
   clearMarks = setTimeout(() => {
-    overlay.hide();
-    overlay.webContents.send("clear");
+    if (!overlay.isDestroyed()) {
+      overlay.hide();
+      overlay.webContents.send("clear");
+    }
   }, 7000);
 }
 async function openProgram(name) {
@@ -703,7 +711,7 @@ ipcMain.on("resize", (_, h) => {
 ipcMain.on("stop", () => stop());
 ipcMain.on("hide", () => {
   stop();
-  bar.hide();
+  if (!bar.isDestroyed()) bar.hide();
 });
 ipcMain.on("audio", (_, bytes) => {
   if (voice) live?.audio(bytes);
@@ -848,6 +856,19 @@ function windowFor(file, options) {
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
 }
+function cleanup() {
+  disarm();
+  stopActiveWatch?.();
+  stopActiveWatch = null;
+  clearTimeout(idleTimer);
+  clearTimeout(escapeTimer);
+  clearTimeout(clearMarks);
+  updates.schedule(false);
+  live?.close();
+  live = null;
+  auth?.close();
+  auth = null;
+}
 if (!app.requestSingleInstanceLock() || process.argv.includes("--stop"))
   app.quit();
 else
@@ -889,9 +910,9 @@ else
     visibility = new Visibility(bar);
     position(94);
     if (process.platform === "win32")
-      setInterval(() => {
-        if (!bar.isFocused()) previous = driver.active();
-      }, 200).unref();
+      stopActiveWatch = watchActiveWindow(bar, () => {
+        previous = driver.active();
+      });
     const toggle = () => {
       if (bar.isFocused()) {
         stop();
@@ -924,23 +945,19 @@ else
     app.on("second-instance", (_, argv) => {
       if (argv.includes("--stop")) {
         stop();
-        bar.hide();
+        if (!bar.isDestroyed()) bar.hide();
       } else show();
     });
-    screen.on("display-metrics-changed", () =>
-      position(bar.getBounds().height),
-    );
+    screen.on("display-metrics-changed", () => {
+      if (!bar.isDestroyed()) position(bar.getBounds().height);
+    });
     bar.once("ready-to-show", show);
     bar.on("closed", () => {
-      disarm();
-      clearTimeout(clearMarks);
-      live?.close();
-      auth?.close();
+      cleanup();
       app.quit();
     });
   });
 app.on("will-quit", () => {
-  live?.close();
-  auth?.close();
+  cleanup();
   globalShortcut.unregisterAll();
 });
