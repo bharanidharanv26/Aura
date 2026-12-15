@@ -75,6 +75,7 @@ app
       await wait(50);
     }
     assert(bar, "Command window did not appear");
+    await require("./smoke-controls")(bar);
     const run = (code) => bar.webContents.executeJavaScript(code);
     const check = async (code) => {
       for (let i = 0; i < 160; i++) {
@@ -101,6 +102,11 @@ app
     // People using local commands can skip onboarding entirely. This
     // preference must work without a saved connection or an API key.
     await run('$("tabOptions").click()');
+    assert.equal(await run('$("shareControls").checked'), false);
+    assert.equal(
+      await run('sky.invoke("settings").then(p=>p.shareControls)'),
+      false,
+    );
     assert.equal(
       await run('$("pointerMode").value'),
       process.platform === "win32" ? "standard" : "sensitive",

@@ -230,6 +230,7 @@ p {
 textarea {
   resize: none;
 }
+#shareControls,
 #slow {
   width: 17px;
   height: 17px;

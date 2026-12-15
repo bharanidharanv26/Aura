@@ -327,6 +327,9 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       prefs.provider === id &&
       prefs.autoListen &&
       (id !== "chatgpt" || chatWhisper() === !!prefs.localVoice);
+  $("controlOptions").hidden = id === "minicpm" || prefs.hypr;
+  if (!refresh)
+    $("shareControls").checked = prefs.provider === id && !!prefs.shareControls;
   $("getKey").hidden = !cred || !!cred.env || id === "custom";
   if (!refresh) {
     remove = false;
@@ -714,6 +717,7 @@ async function save(listen) {
       remove,
       preferences: $("preferences").value,
       slow: $("slow").checked,
+      shareControls: !$("controlOptions").hidden && $("shareControls").checked,
       autoListen: canSpeak() && $("autoListen").checked && (!first || start),
     });
     applyLanguage(prefs);

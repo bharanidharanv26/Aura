@@ -109,6 +109,8 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> or choose **Show Opensky** from the tra
 
 Where global shortcuts work, press <kbd>Esc</kbd> during a task to stop. Press it again within a second to hide the bar. On Hyprland, use the [stop shortcut](packaging/omarchy/opensky.lua) or run `opensky --stop`.
 
+**Try “point to the Search button.”** The [source build](#build-from-source) checks the active window locally first. When it finds a matching control, it can point without sending a new screenshot to the model. For supported buttons, it can perform a requested click without moving your mouse. Review prompts let you inspect the proposed action and choose **Allow once** or **Cancel**. [How targeting and review work](docs/commands.md#how-opensky-checks-a-target)
+
 **Using a gamepad to move the mouse?** In Windows 0.6.3 or the [source build](#build-from-source), choose **Settings → Preferences → Pointer tolerance → Controller** if stick drift keeps pausing commands. It works without an account or API key. [How to test it](docs/commands.md#gamepads-and-pointer-drift)
 
 ### Use your language

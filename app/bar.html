@@ -277,6 +277,19 @@
               type="checkbox"
               id="automaticUpdates"
           /></label>
+          <div id="controlOptions">
+            <label class="row" for="shareControls"
+              >Share control names with the model<input
+                type="checkbox"
+                id="shareControls"
+                aria-describedby="controlHint"
+            /></label>
+            <p id="controlHint">
+              Opensky checks targets locally. This also sends active window
+              labels and positions with screen requests. Labels may include
+              private text you can’t see.
+            </p>
+          </div>
           <label for="preferences">Custom instructions</label>
           <textarea
             id="preferences"

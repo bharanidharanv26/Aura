@@ -50,6 +50,15 @@ const {
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone } = require("./permissions");
 const { Visibility } = require("./visibility");
+const { Guard, needsReview } = require("./controls/guard");
+const { platformAccess } = require("./controls/platform");
+const { pointTarget } = require("./controls/map");
+const {
+  approve,
+  patchMatches,
+  reviewing,
+  reviewCount,
+} = require("./controls/review");
 const {
   pointerMode,
   movedDuringAction,
@@ -130,6 +139,26 @@ const ui = (name, data) =>
 const status = (text) => ui("status", text);
 const primary = () => screen.getPrimaryDisplay();
 const apiKey = () => readKey(provider(), config, safeStorage);
+const guard = new Guard({
+  access: platformAccess(),
+  bounds: () => {
+    if (
+      driver.hypr ||
+      (mac && !systemPreferences.isTrustedAccessibilityClient(false))
+    )
+      return null;
+    const display = primary();
+    if (mac) return display.bounds;
+    if (linux && display.scaleFactor !== 1) return null;
+    return linux
+      ? display.bounds
+      : screen.dipToScreenRect(null, display.bounds);
+  },
+  showLabel: mark,
+  read: () => media("frame"),
+  approve: (proposal) => approve(proposal, tr),
+  patchMatches,
+});
 const permissionState = () =>
   permissions(process.platform, systemPreferences, driver.hypr);
 const updates = new Updates({
@@ -175,6 +204,7 @@ function settings() {
     languages: languageCatalog(),
     preferences: config.preferences || "",
     slow: !!config.slow,
+    shareControls: config.shareControls === true,
     pointerMode: pointerMode(config.pointerMode),
     speed: config.speed || "",
     shortcut,
@@ -285,6 +315,7 @@ function watchEscape() {
     });
 }
 function cancel() {
+  guard.reset();
   disarm();
   epoch++;
   ui("cancel");
@@ -312,6 +343,9 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message) {
+  if (guard.unverified)
+    message = tr("No visible change. Check the result before continuing.");
+  guard.reset();
   visibility?.restore();
   tray?.setToolTip(voice ? listeningTip() : "Opensky");
   disarm();
@@ -438,7 +472,19 @@ async function openProgram(name) {
     });
   else await shell.openExternal(target);
 }
+let executing;
 async function act(steps, localOnly = false) {
+  validate(steps);
+  if (executing === epoch || reviewing())
+    throw Error("Paused · Another action is pending.");
+  const token = (executing = epoch);
+  try {
+    return await execute(steps, localOnly);
+  } finally {
+    if (executing === token) executing = undefined;
+  }
+}
+async function execute(steps, localOnly) {
   disarm();
   if (!localOnly) shortcuts.reset();
   const token = epoch;
@@ -446,8 +492,9 @@ async function act(steps, localOnly = false) {
   const mode = pointerMode(config.pointerMode);
   let last = await cursor(),
     result = "";
-  const check = async () => {
+  const check = async (reviewed = false) => {
     const current = await cursor();
+    if (reviewed) last = current;
     if (token !== epoch) throw Error("Cancelled");
     if (
       movedDuringAction(mode, last, current) ||
@@ -457,7 +504,8 @@ async function act(steps, localOnly = false) {
       throw Error("Paused · You took control");
     return current;
   };
-  for (const s of validate(steps)) {
+  for (const [index, step] of steps.entries()) {
+    let s = step;
     const a = s.action;
     if (token !== epoch) throw Error("Cancelled");
     const pointerInput = a.includes("click") || a === "scroll";
@@ -465,6 +513,30 @@ async function act(steps, localOnly = false) {
     if (!["label", "line", "box", "open", "record"].includes(a))
       observed = await check();
     status(a.replaceAll("_", " ") + "…");
+    // Approval may move the pointer. Preserve the original destination for
+    // model clicks that omitted a position. Explicit built-in commands keep
+    // their existing behavior, including the local scroll shortcut.
+    if (!localOnly && a.includes("click") && s.x == null) {
+      const x = ((last.x - bounds.x) * 1000) / bounds.width,
+        y = ((last.y - bounds.y) * 1000) / bounds.height;
+      if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000))
+        throw Error("Pointer outside the primary display.");
+      s = { ...s, x, y };
+    }
+    const before = localOnly ? {} : await guard.before(s, check);
+    if (token !== epoch) throw Error("Cancelled");
+    const verify = async () => {
+      if (localOnly) return;
+      if (token !== epoch) throw Error("Cancelled");
+      const feedback = await guard.after(s, index < steps.length - 1);
+      if (feedback) result = [result, feedback].filter(Boolean).join(" ");
+    };
+    if (before.pressed) {
+      await delay(55);
+      await verify();
+      if (guard.unverified) break;
+      continue;
+    }
     if (["label", "box", "line"].includes(a)) {
       mark(s);
       continue;
@@ -492,12 +564,14 @@ async function act(steps, localOnly = false) {
         "Opensky-" + Date.now() + ".webm",
       );
       await fs.promises.writeFile(file, Buffer.from(data));
-      result = "Saved " + file;
+      result = "Saved " + (localOnly ? file : path.basename(file));
       continue;
     }
     if (a === "open") {
       await openProgram(s.text);
       if (!localOnly) await delay(220);
+      await verify();
+      if (guard.unverified) break;
       continue;
     }
     if (a === "wait") {
@@ -544,13 +618,22 @@ async function act(steps, localOnly = false) {
         alignWindowsPointer(last, observed, screen, driver.move, mode);
     }
     if (a.includes("click")) {
+      if (!localOnly) {
+        await guard.recheck(before, s);
+        const current = await check();
+        if (process.platform === "win32")
+          alignWindowsPointer(last, current, screen, driver.move, mode);
+      }
       await driver.click(
         last,
         a === "right_click" ? "right" : "left",
         a === "double_click" ? 2 : 1,
       );
     }
-    if (a === "scroll") await driver.scroll(s.dy);
+    if (a === "scroll") {
+      await check();
+      await driver.scroll(s.dy);
+    }
     if (a === "press") {
       // Otherwise our global stop shortcut intercepts Escape before it
       // reaches the active app (e.g. leaving a text box in Excalidraw).
@@ -572,6 +655,8 @@ async function act(steps, localOnly = false) {
       }
     }
     if (!localOnly) await delay(config.slow ? 250 : 55);
+    await verify();
+    if (guard.unverified) break;
   }
   return result;
 }
@@ -629,7 +714,11 @@ function connect() {
       .join("\n"),
     cancel,
     shortcuts,
-    act,
+    observe: (frame, share = true) =>
+      guard.observe(frame, share && config.shareControls === true),
+    point: (text) => guard.point(text),
+    act: (steps, localOnly) =>
+      act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
     done: finish,
     preview: () => visibility?.restore(),
     error: (message) => {
@@ -653,8 +742,13 @@ function connect() {
       // Keep the sharing indicator and Stop button visible between commands.
       if (background !== true) prepare();
       await settled;
-      if (token !== epoch) return "";
-      return media("frame");
+      if (token !== epoch || reviewing()) return "";
+      const count = reviewCount();
+      const frame =
+        (background !== true && guard.takeFrame()) || (await media("frame"));
+      return token === epoch && count === reviewCount() && !reviewing()
+        ? frame
+        : "";
     },
     arm,
   }));
@@ -706,7 +800,7 @@ ipcMain.on("hide", () => {
   bar.hide();
 });
 ipcMain.on("audio", (_, bytes) => {
-  if (voice) live?.audio(bytes);
+  if (voice && !reviewing()) live?.audio(bytes);
 });
 ipcMain.handle("voice", async (_, automatic = false) => {
   const requested = epoch;
@@ -792,7 +886,7 @@ ipcMain.on("warm", () => {
 ipcMain.on("command", async (_, input) => {
   if (!input.trim()) return;
   const step = shortcuts.match(input, config.language);
-  if (!step && !configured()) {
+  if (!step && !configured() && !pointTarget(input)) {
     ui("setup", input);
     return;
   }
@@ -817,6 +911,20 @@ ipcMain.on("command", async (_, input) => {
         finish(result || tr("Done"));
       }
     } else {
+      if (pointTarget(input)) {
+        arm();
+        status(tr("Looking…"));
+      }
+      if (await guard.point(input)) {
+        if (token === epoch) finish(tr("Marked"));
+        return;
+      }
+      if (token !== epoch) return;
+      if (!configured()) {
+        finish(tr("Couldn’t match a control in the active window."));
+        ui("setup", input);
+        return;
+      }
       const client = connect();
       await client.ask(input).catch((e) => client.fail(e.message));
     }
@@ -927,9 +1035,10 @@ else
         bar.hide();
       } else show();
     });
-    screen.on("display-metrics-changed", () =>
-      position(bar.getBounds().height),
-    );
+    screen.on("display-metrics-changed", () => {
+      if (busy || reviewing()) stop(tr("Display changed. Ask again."));
+      position(bar.getBounds().height);
+    });
     bar.once("ready-to-show", show);
     bar.on("closed", () => {
       disarm();
@@ -940,6 +1049,7 @@ else
     });
   });
 app.on("will-quit", () => {
+  guard.reset();
   live?.close();
   auth?.close();
   globalShortcut.unregisterAll();

@@ -98,6 +98,89 @@ test("cold request queues behind configuration and batches feedback on same sock
   await client.receive(done(1));
   assert.equal(events.at(-1), "Calendar opened");
 });
+test("Realtime sends a fresh hint with the initial and post-action images", async () => {
+  const frames = ["first", "second"];
+  const { client, ws } = setup({
+    frame: async () => frames.shift(),
+    observe: async (frame) => "controls for " + frame,
+  });
+  ws.open();
+  await client.ask("look");
+  await client.receive(done(1, [local("scroll down")]));
+  assert.deepEqual(
+    ws.sent
+      .filter((e) => e.item?.type === "message")
+      .map((e) => e.item.content),
+    [
+      [
+        { type: "input_image", image_url: "first" },
+        { type: "input_text", text: "controls for first" },
+        { type: "input_text", text: "look" },
+      ],
+      [
+        { type: "input_image", image_url: "second" },
+        { type: "input_text", text: "controls for second" },
+      ],
+    ],
+  );
+});
+
+test("Realtime never sends a superseded prompt after a delayed lookup", async () => {
+  const late = Promise.withResolvers();
+  let reads = 0;
+  const { client, ws } = setup({
+    observe: () => (++reads === 1 ? late.promise : ""),
+  });
+  ws.open();
+  const first = client.ask("old request");
+  await new Promise(setImmediate);
+  assert.equal(reads, 1);
+  await client.ask("replacement");
+  const count = ws.sent.length;
+  late.resolve("stale controls");
+  await first;
+  assert.equal(ws.sent.length, count);
+  assert.deepEqual(ws.sent.at(-2).item.content, [
+    { type: "input_image", image_url: frame },
+    { type: "input_text", text: "replacement" },
+  ]);
+  assert.equal(ws.sent.at(-1).response.metadata.turn, "2");
+});
+
+test("Realtime observes only the committed speech preview and drops an interrupted lookup", async () => {
+  for (const interrupt of [false, true]) {
+    const late = Promise.withResolvers();
+    const frames = ["initial", "latest"],
+      observed = [];
+    const { client, ws } = setup({
+      frame: async () => frames.shift(),
+      observe: (frame) => {
+        observed.push(frame);
+        return late.promise;
+      },
+    });
+    ws.open();
+    await client.receive({ type: "input_audio_buffer.speech_started" });
+    clearTimeout(client.refresh);
+    await client.prefetch(client.generation);
+    assert.deepEqual(observed, []);
+    const work = client.receive({ type: "input_audio_buffer.committed" });
+    assert.deepEqual(observed, ["latest"]);
+    assert.equal(ws.sent.at(-1).item.content[0].image_url, "latest");
+    const count = ws.sent.length;
+    if (interrupt) client.interrupt();
+    late.resolve("latest controls");
+    await work;
+    if (interrupt) assert.equal(ws.sent.length, count);
+    else {
+      assert.deepEqual(ws.sent.at(-2).item.content, [
+        { type: "input_text", text: "latest controls" },
+      ]);
+      assert.equal(ws.sent.at(-1).type, "response.create");
+    }
+  }
+});
+
 test("voice interruption cancels pending actions and drops stale results", async () => {
   const { client, ws, events } = setup();
   ws.open();
@@ -171,4 +254,18 @@ test("speech preview uploads only the first and latest distinct views", async ()
     ["1", "3"],
   );
   assert.equal(client.preview, null);
+});
+test("Realtime validates a whole completed group and rejects replayed tool IDs", async () => {
+  const { client, ws, events } = setup();
+  ws.open();
+  await client.ask("inspect");
+  const batch = done(1, [{ action: "scroll", dy: 100 }]);
+  batch.response.output.push({ ...batch.response.output[0] });
+  await assert.rejects(client.receive(batch), /Invalid Realtime/);
+  assert.equal(events.filter(Array.isArray).length, 0);
+  await client.ask("new request");
+  const single = done(2, [{ action: "scroll", dy: 100 }]);
+  await client.receive(single);
+  await assert.rejects(client.receive(single), /Duplicate/);
+  assert.equal(events.filter(Array.isArray).length, 1);
 });

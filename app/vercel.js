@@ -38,6 +38,7 @@ class WhisperGateway extends ChatCompletions {
   }
 }
 class Vercel extends WhisperGateway {
+  static stream = true;
   static label = "Vercel AI Gateway";
   static endpoint = base + "/chat/completions";
 }

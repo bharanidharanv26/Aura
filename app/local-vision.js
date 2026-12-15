@@ -126,6 +126,11 @@ class LocalVision {
           return;
         }
       }
+      if (audio && this.point && (await this.point(text))) {
+        if (!signal.aborted) this.done("Marked");
+        return;
+      }
+      if (signal.aborted) return;
       const target =
         /^(?:point (?:to|at)|highlight) (?:the )?(.{1,160}?)\s*[.?]?$/i.exec(
           text.trim(),
@@ -159,6 +164,8 @@ class LocalVision {
         if (signal.aborted) return;
         const frame = await this.frame();
         if (signal.aborted) return;
+        const hint = this.observe && (await this.observe(frame));
+        if (signal.aborted) return;
         const prompt = target
           ? "Point to the center of the " +
             target +
@@ -166,16 +173,21 @@ class LocalVision {
           : i
             ? "Here is the updated screen. Continue only if needed."
             : text;
+        const annotated = hint ? hint + "\n" + prompt : prompt;
         messages.push(
           studio
             ? {
                 role: "user",
                 content: [
                   { type: "image_url", image_url: { url: frame } },
-                  { type: "text", text: prompt },
+                  { type: "text", text: annotated },
                 ],
               }
-            : { role: "user", content: prompt, images: [frame.split(",")[1]] },
+            : {
+                role: "user",
+                content: annotated,
+                images: [frame.split(",")[1]],
+              },
         );
         this.status("Thinking locally…");
         const content = await this.complete(messages, !!target, signal);
