@@ -1,9 +1,31 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { median, rows, pointing, vision } = require("../scripts/results");
+const {
+  median,
+  rows,
+  pointing,
+  vision,
+  scroll,
+} = require("../scripts/results");
 const { controls, score } = require("../scripts/pointing");
 const fs = require("node:fs");
 const path = require("node:path");
+test("published scroll timings include both directions and exclude only the warm-up", () => {
+  for (const [name, ms, min, max] of [
+    ["chatgpt", 266, 265, 269],
+    ["local", 267, 262.3, 270.9],
+  ]) {
+    const data = rows("scroll-" + name);
+    const summary = scroll(data);
+    assert.equal(summary.runs, 10);
+    assert.equal(summary.under300, 10);
+    assert.equal(Math.round(summary.paintMs), ms);
+    assert.deepEqual([summary.minMs, summary.maxMs], [min, max]);
+    assert.throws(() => scroll(data.slice(0, -1)), /Incomplete/);
+    data.at(-1).afterY = 560;
+    assert.throws(() => scroll(data), /Invalid/);
+  }
+});
 test("the checkbox is scored at the image coordinates measured in Electron", () => {
   const png = fs.readFileSync(
     path.join(__dirname, "../docs/screenshots/preferences.png"),

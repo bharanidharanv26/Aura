@@ -34,7 +34,7 @@ const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
 const MiniCPM = require("./minicpm");
 const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
-const { ready, discover } = require("./local-services");
+const { ready, discover, localSetup } = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
 const {
@@ -661,6 +661,7 @@ function connect() {
 }
 ipcMain.handle("settings", settings);
 ipcMain.handle("localModels", (_, id) => discover(id));
+ipcMain.handle("localSetup", () => localSetup());
 ipcMain.handle("localGuide", () =>
   shell.openExternal(
     "https://github.com/saadkamal/opensky/blob/main/docs/local.md",

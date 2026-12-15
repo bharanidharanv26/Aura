@@ -18,6 +18,7 @@
     "test:chatgpt": "node scripts/start.js scripts/check-chatgpt.js",
     "test:gemini": "node scripts/check-gemini.js",
     "test:local": "node scripts/start.js scripts/check-local.js",
+    "test:scroll": "node scripts/start.js scripts/check-scroll.js",
     "results": "node scripts/results.js",
     "post": "node scripts/post.js",
     "verify:mac": "bash scripts/verify-mac.sh",

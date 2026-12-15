@@ -21,6 +21,37 @@ function median(numbers) {
     2
   );
 }
+function scroll(data) {
+  const [setup, ...trials] = data;
+  if (!setup?.rounds || trials.length !== setup.rounds + 1)
+    throw Error("Incomplete scroll log");
+  for (const [i, row] of trials.entries()) {
+    const down = i === 0 || i % 2 === 1;
+    if (
+      row.trial !== i ||
+      row.warmup !== (i === 0) ||
+      !row.ok ||
+      row.direction !== (down ? "down" : "up") ||
+      row.beforeY !== 560 ||
+      !(down ? row.afterY > row.beforeY : row.afterY < row.beforeY) ||
+      ![row.whisperMs, row.actionMs, row.paintMs].every(Number.isFinite) ||
+      row.whisperMs > row.actionMs ||
+      row.actionMs > row.paintMs
+    )
+      throw Error("Invalid scroll trial " + i);
+  }
+  const warm = trials.slice(1);
+  const paint = warm.map((row) => row.paintMs);
+  return {
+    connection: setup.connection,
+    runs: warm.length,
+    actionMs: median(warm.map((row) => row.actionMs)),
+    paintMs: median(paint),
+    minMs: Math.min(...paint),
+    maxMs: Math.max(...paint),
+    under300: paint.filter((t) => t < 300).length,
+  };
+}
 function pointing(name) {
   const [setup, ...runs] = rows(name);
   if (runs.length !== controls.length)
@@ -55,6 +86,9 @@ const vision = [
   ["qwen3-vl-8b", "Qwen3-VL 8B"],
 ];
 if (require.main === module) {
+  console.table(
+    ["scroll-chatgpt", "scroll-local"].map((file) => scroll(rows(file))),
+  );
   const data = fs
     .readdirSync(path.join(root, "benchmarks"))
     .filter((f) => /^(?:qwen|gemma|studio).*\.jsonl$/.test(f))
@@ -92,4 +126,4 @@ if (require.main === module) {
   }
   console.log("Local labels (ms)", median(rows("overlay")[0].labelMs));
 }
-module.exports = { rows, vision, pointing, median };
+module.exports = { rows, vision, pointing, median, scroll };

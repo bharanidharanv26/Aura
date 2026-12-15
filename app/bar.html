@@ -70,13 +70,55 @@
           </div>
           <button type="button" id="back" aria-label="Close settings">×</button>
         </header>
-        <nav>
+        <nav id="settingsTabs">
           <button type="button" id="tabConnection">Connection</button
           ><button type="button" id="tabPermissions">Permissions</button
           ><button type="button" id="tabOptions">Preferences</button>
         </nav>
+        <section id="guidePage" hidden aria-labelledby="guideTitle">
+          <button type="button" id="guideBack">‹ Back</button>
+          <h2 id="guideTitle" tabindex="-1">What would you like to use?</h2>
+          <div id="guideChoices">
+            <button type="button" data-route="live">
+              <strong>Live screen sharing</strong>
+              <span>Gemini Live with a Google or OpenRouter key</span>
+            </button>
+            <button type="button" data-route="chat">
+              <strong>Quick commands with my ChatGPT plan</strong>
+              <span>Local Whisper for speech, ChatGPT for visual tasks</span>
+            </button>
+            <button type="button" data-route="local">
+              <strong>Keep speech and screenshots on this computer</strong>
+              <span>Ollama or MonstarX Studio with local Whisper</span>
+            </button>
+            <p>You can review everything before saving.</p>
+          </div>
+          <div id="guideResult" hidden>
+            <label for="guideProvider">Connection</label>
+            <select id="guideProvider"></select>
+            <div id="guideSummary" role="status">
+              <strong id="guideModel"></strong>
+              <p id="guideStatus"></p>
+              <p id="guideInstall" hidden>
+                <code>ollama pull qwen3-vl:2b-instruct</code>
+              </p>
+            </div>
+            <p id="guidePrivacy"></p>
+            <p id="guideSpeed"></p>
+            <div class="row">
+              <button type="button" id="guideDocs">Local setup guide ↗</button>
+              <button type="button" id="guideRefresh">Refresh</button>
+            </div>
+            <button type="button" class="primary" id="useSetup">
+              Review setup
+            </button>
+          </div>
+        </section>
         <section id="connectionPage">
-          <label for="provider">Provider</label>
+          <div class="row providerHeading">
+            <label for="provider">Provider</label>
+            <button type="button" id="chooseSetup">Help me choose</button>
+          </div>
           <select id="provider">
             <option value="chatgpt">ChatGPT subscription · Codex</option>
             <option value="gemini">Gemini Live · Google AI Studio</option>
@@ -260,7 +302,7 @@
           </details>
         </section>
         <p role="alert" hidden id="setupError"></p>
-        <footer>
+        <footer id="settingsActions">
           <button type="button" id="secondary">Skip for now</button
           ><button class="primary" id="save">Continue</button>
         </footer>
@@ -270,5 +312,6 @@
     <script src="bar.js"></script>
     <script src="gateway-url.js"></script>
     <script src="setup.js"></script>
+    <script src="setup-guide.js"></script>
   </body>
 </html>

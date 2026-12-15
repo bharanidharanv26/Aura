@@ -13,6 +13,7 @@ You can speak or type a request to highlight a button, click, scroll or type in 
 - [Source and quick start](https://github.com/saadkamal/opensky)
 - [Setup, models and troubleshooting in 74 languages](https://github.com/saadkamal/opensky/blob/main/docs/languages/README.md)
 - [Built-in desktop commands](https://github.com/saadkamal/opensky/blob/main/docs/commands.md)
+- [Voice setup and scroll benchmark](https://github.com/saadkamal/opensky/blob/main/docs/fast-voice.md) — Gemini Live, local Whisper with a ChatGPT subscription, and offline vision. The 266 ms median measures a local scroll in an offscreen window. No cloud model handled that command.
 - [Desktop downloads](https://github.com/saadkamal/opensky/releases/latest)
 - [Where the milliseconds go in Opensky](https://saadkamal.github.io/opensky/inside-opensky/) — Architecture, local and hosted latency, live streaming and interactive pointing results.
 - [Local setup](https://github.com/saadkamal/opensky/blob/main/docs/local.md) — Ollama, MonstarX Studio, Whisper and MiniCPM Live.

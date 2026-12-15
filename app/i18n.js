@@ -1,4 +1,50 @@
 const korean = {
+  "‹ Back": "‹ 뒤로",
+  "Help me choose": "추천 설정 보기",
+  "What would you like to use?": "어떻게 사용하고 싶으세요?",
+  "Live screen sharing": "실시간 화면 공유",
+  "Gemini Live with a Google or OpenRouter key":
+    "Google 또는 OpenRouter 키로 Gemini Live 사용",
+  "Quick commands with my ChatGPT plan": "ChatGPT 구독으로 빠른 명령 실행",
+  "Local Whisper for speech, ChatGPT for visual tasks":
+    "음성은 로컬 Whisper로, 화면 분석은 ChatGPT로 처리",
+  "Keep speech and screenshots on this computer":
+    "이 컴퓨터에서만 음성과 화면 캡처 처리",
+  "Ollama or MonstarX Studio with local Whisper":
+    "Ollama 또는 MonstarX Studio와 로컬 Whisper 사용",
+  "You can review everything before saving.":
+    "저장하기 전에 모든 설정을 확인할 수 있습니다.",
+  "Suggested setup": "추천 설정",
+  "Review setup": "설정 검토",
+  "Checking your setup…": "설정 확인 중…",
+  "API key found": "API 키 확인됨",
+  "Add your {provider} API key on the next screen.":
+    "다음 화면에서 {provider} API 키를 추가하세요.",
+  "1.31 s to request a label in our changing-screen test.":
+    "화면이 바뀌는 테스트에서 레이블을 요청하기까지 1.31초 걸렸습니다.",
+  "1.16 s to request a label in our changing-screen test.":
+    "화면이 바뀌는 테스트에서 레이블을 요청하기까지 1.16초 걸렸습니다.",
+  "Sign in to ChatGPT on the next screen.":
+    "다음 화면에서 ChatGPT에 로그인하세요.",
+  "Whisper keeps audio here. ChatGPT receives text and screenshots for requests that need a model. Plan limits apply.":
+    "Whisper는 이 컴퓨터에서만 음성을 처리합니다. 모델이 필요한 요청은 ChatGPT로 텍스트와 화면 캡처를 보냅니다. 요금제의 사용 한도가 적용됩니다.",
+  "No verified vision model found. Try this in a terminal, then refresh.":
+    "확인된 비전 모델이 없습니다. 터미널에서 아래 명령을 실행한 후 새로고침하세요.",
+  "Load a vision model in Studio, enable its local API and refresh.":
+    "Studio에서 비전 모델을 불러오고 로컬 API를 켠 다음 새로고침하세요.",
+  "Speech and screenshots stay on this computer. Turn off Ollama cloud features for local use.":
+    "음성과 화면 캡처는 이 컴퓨터에서만 처리합니다. Ollama 사용 시 클라우드 기능을 끄세요.",
+  "Text only in this language. Change the language to use Whisper.":
+    "이 언어는 텍스트만 지원합니다. Whisper를 사용하려면 언어를 변경하세요.",
+  "Text only until you start local Whisper and refresh.":
+    "로컬 Whisper를 실행하고 새로고침하기 전까지는 텍스트로만 이용할 수 있습니다.",
+  "1.14 s to point at a control in our screenshot test. Built-in commands skip the vision model.":
+    "화면 캡처 테스트에서 버튼 위치를 찾는 데 1.14초 걸렸습니다. 내장 명령은 비전 모델을 거치지 않습니다.",
+  "With Whisper, a local scroll took 266 ms in our Mac test. Visual tasks take longer.":
+    "Mac에서 Whisper를 사용한 로컬 스크롤은 266밀리초 걸렸습니다. 화면 분석이 필요한 작업은 더 오래 걸립니다.",
+  "Couldn’t check this connection.": "연결을 확인할 수 없습니다.",
+  "Install a vision model, then refresh or enter its model ID.":
+    "비전 모델을 설치한 후 새로고침하거나 모델 ID를 입력하세요.",
   "Check for Updates…": "업데이트 확인…",
   "Check for Updates": "업데이트 확인",
   "Updates from GitHub": "GitHub 업데이트",

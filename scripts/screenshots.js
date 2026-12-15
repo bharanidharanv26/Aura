@@ -6,6 +6,7 @@ const path = require("node:path");
 const { setTimeout: wait } = require("node:timers/promises");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-gallery-"));
 app.setPath("userData", dir);
+app.getPreferredSystemLanguages = () => ["en-US"];
 for (const name of [
   "OPENAI_API_KEY",
   "AI_GATEWAY_API_KEY",
@@ -33,6 +34,11 @@ require("../app/codex").Server = class {
           serviceTiers: [{ id: "priority", name: "Fast" }],
           inputModalities: ["image", "audio"],
           isDefault: true,
+        },
+        {
+          model: "gpt-6.1-terra",
+          serviceTiers: [],
+          inputModalities: ["image"],
         },
       ],
     };
@@ -71,6 +77,9 @@ app
       console.log(name, png.getSize());
     }
     await shot("connect", '$("tabConnection").click()');
+    await shot("choose", '$("chooseSetup").click()');
+    await shot("suggestion", 'suggest("chat")');
+    await run('$("guideBack").click();$("guideBack").click()');
     await shot(
       "languages",
       '$("language").value="ar";$("language").onchange()',
