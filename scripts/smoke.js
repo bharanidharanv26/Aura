@@ -265,6 +265,13 @@ app
     await check(
       '$("setupError").textContent.includes("Vercel AI Gateway API key")',
     );
+    await run('$("provider").value="deepseek";loadProvider()');
+    await check('modelId()==="deepseek-flash" && !$("save").disabled');
+    assert.equal(await run('$("localPanel").hidden'), false);
+    assert.equal(await run('$("getKey").hidden'), false);
+    assert.equal(await run('$("setupError").textContent'), "");
+    await run('$("settings").requestSubmit()');
+    await check('$("setupError").textContent.includes("DeepSeek API key")');
     await run('$("provider").value="custom";loadProvider()');
     await check(
       '!$("customBase").hidden && $("modelList").hidden && !$("model").hidden && canSpeak()',
