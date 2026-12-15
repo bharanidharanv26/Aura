@@ -112,31 +112,33 @@ test("Windows realigns tolerated drift in physical coordinates and fails closed 
   );
 });
 
-test("Windows accepts controller drift after realigning and still fails beyond it", () => {
+test("Windows retries transient stick drift once and requires an exact final cursor position", () => {
   const target = point(-500, 300);
-  let readback = target;
-  const screen = {
-    dipToScreenPoint: ({ x, y }) => point(x, y),
-    getCursorScreenPoint: () => readback,
-  };
-  const move = () => {};
-  for (const offset of [1, 7, 16]) {
-    readback = point(target.x + offset, target.y);
-    assert.doesNotThrow(() =>
-      alignWindowsPointer(target, point(-494, 300), screen, move, "controller"),
-    );
+  for (const [mode, offset, finalOffset, attempts, ok] of [
+    ["controller", 1, 0, 2, true],
+    ["controller", 16, 0, 2, true],
+    ["controller", 16, 1, 2, false],
+    ["controller", 17, 0, 1, false],
+    ["standard", 10, 0, 2, true],
+    ["standard", 11, 0, 1, false],
+    ["sensitive", 6, 0, 1, false],
+  ]) {
+    const moves = [];
+    const screen = {
+      dipToScreenPoint: ({ x, y }) => point(2 * x, 2 * y),
+      getCursorScreenPoint: () =>
+        point(target.x + (moves.length === 1 ? offset : finalOffset), target.y),
+    };
+    const click = () =>
+      alignWindowsPointer(
+        target,
+        point(-499, 300),
+        screen,
+        (p) => moves.push(p),
+        mode,
+      );
+    if (ok) assert.doesNotThrow(click);
+    else assert.throws(click, /off target/);
+    assert.deepEqual(moves, Array(attempts).fill(point(-1000, 600)));
   }
-  readback = point(target.x + 17, target.y);
-  assert.throws(
-    () =>
-      alignWindowsPointer(target, point(-494, 300), screen, move, "controller"),
-    /off target/,
-  );
-  // Sensitive keeps the tighter limit it uses everywhere else.
-  readback = point(target.x + 6, target.y);
-  assert.throws(
-    () =>
-      alignWindowsPointer(target, point(-494, 300), screen, move, "sensitive"),
-    /off target/,
-  );
 });

@@ -42,16 +42,20 @@ function watchMovement(mode) {
   };
 }
 
-// Windows mouse_event acts at the cursor, even for a targeted click. Move to
-// the exact target when possible, but accept the same bounded drift as the
-// action guard: a stick that never rests must not fail every click. Beyond
-// that, fail closed instead of clicking a neighbouring control.
+// Windows sends a click wherever the cursor is. Use the user's tolerance to
+// decide whether to retry a drifting pointer, never to accept a nearby click.
 function alignWindowsPointer(target, current, screen, move, mode) {
-  const limit = mode ? limits[pointerMode(mode)] : 0;
-  if (current.x === target.x && current.y === target.y) return;
-  move(screen.dipToScreenPoint(target));
-  if (distance(screen.getCursorScreenPoint(), target) > limit)
-    throw Error("Paused · The pointer moved off target");
+  const atTarget = (p) => p.x === target.x && p.y === target.y;
+  if (atTarget(current)) return;
+  const physical = screen.dipToScreenPoint(target);
+  move(physical);
+  const observed = screen.getCursorScreenPoint();
+  if (atTarget(observed)) return;
+  if (mode && !movedDuringAction(mode, target, observed)) {
+    move(physical);
+    if (atTarget(screen.getCursorScreenPoint())) return;
+  }
+  throw Error("Paused · The pointer moved off target");
 }
 
 function windowsTyping(held) {
