@@ -405,14 +405,15 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     return;
   }
   if (id === "vercel" || id === "deepseek" || id === "custom") {
-    // A refresh keeps the model picked since the last save.
-    const picked = refresh ? modelId() : undefined;
     $("localState").textContent = tr("Checking local Whisper…");
-    if (id !== "custom" || !refresh) populate([]);
-    if (id !== "custom")
-      $("modelList").replaceChildren(
-        new Option(tr("Loading vision models…"), ""),
-      );
+    // A refresh keeps the menu, so an overlapping refresh still sees the pick.
+    if (!refresh) {
+      populate([]);
+      if (id !== "custom")
+        $("modelList").replaceChildren(
+          new Option(tr("Loading vision models…"), ""),
+        );
+    }
     const result = await sky.invoke("gatewayModels", id);
     if (ticket !== generation) return;
     localSpeech = result.speech;
@@ -434,6 +435,8 @@ async function loadProvider(login = false, detect = false, refresh = false) {
             ),
       );
     }
+    // Read the pick after loading so edits made during Refresh survive.
+    const picked = refresh && modelId();
     populate(
       result.models.length ? result.models : [{ id: prefs.models[id] }],
       true,

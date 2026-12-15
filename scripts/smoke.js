@@ -273,12 +273,21 @@ app
     assert.equal(await run('$("setupError").textContent'), "");
     await run('$("settings").requestSubmit()');
     await check('$("setupError").textContent.includes("DeepSeek API key")');
-    // Refreshing Whisper keeps a model picked since the last save.
-    await run(
-      '$("modelList").value="custom";$("modelList").onchange();$("model").value="deepseek-next"',
-    );
-    await run("loadProvider(false, false, true)");
-    await check('modelId()==="deepseek-next"');
+    // Overlapping refreshes keep the model picked since the last save,
+    // whether it's listed or a custom ID.
+    for (const id of ["deepseek", "vercel"]) {
+      await run(`$("provider").value="${id}";loadProvider()`);
+      await check('$("modelList").value!==""');
+      await run(
+        '$("modelList").value="openai/gpt-5.4-mini";$("modelList").onchange();Promise.all([$("rescan").onclick(),$("rescan").onclick()])',
+      );
+      assert.equal(await run("modelId()"), "openai/gpt-5.4-mini", id);
+      await run(
+        '$("modelList").value="custom";$("modelList").onchange();$("model").value="vendor/next";Promise.all([$("rescan").onclick(),$("rescan").onclick()])',
+      );
+      assert.equal(await run("modelId()"), "vendor/next", id);
+      assert.equal(await run('$("model").hidden'), false, id);
+    }
     await run('$("provider").value="custom";loadProvider()');
     await check(
       '!$("customBase").hidden && $("modelList").hidden && !$("model").hidden && canSpeak()',

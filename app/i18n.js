@@ -486,6 +486,8 @@ const simplifiedChinese = {
     "监听期间，即使你没有说话，OpenRouter 和 Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。使用你的 OpenRouter 密钥和额度。Realtime 仍处于 Alpha 测试阶段。",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "Gemini 4 Neon Fast 使用 Vercel 收费较高的 Fast 档位。提示词和截图会按需发送给 Vercel 和模型提供商。语音由本地 Whisper 处理。",
+  "DeepSeek receives prompts and screenshots on demand. Thinking is off for faster, steadier clicks. Voice uses local Whisper.":
+    "提示词和截图会按需发送给 DeepSeek。思考模式已关闭，点击更快、更稳。语音由本地 Whisper 处理。",
   "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.":
     "OpenRouter 会向你的 API 账户收取费用。提示词、屏幕画面和语音片段可能会发送给第三方模型提供商。",
   "Choose a local vision model. Turn off Ollama cloud features. Whisper runs on this computer for voice commands.":
@@ -531,6 +533,8 @@ const simplifiedChinese = {
     "仅限文字 · 启动 Whisper 以使用语音",
   "Couldn’t load the gateway catalog. Check the model ID or refresh.":
     "无法加载网关模型列表。请检查模型 ID 或刷新。",
+  "Couldn’t load DeepSeek models. Check your key or refresh.":
+    "无法加载 DeepSeek 模型列表。请检查密钥或刷新。",
   "Checking local services…": "正在检查本地服务…",
   "Looking for models…": "正在查找模型…",
   "Live server ready · On this computer": "实时服务已就绪 · 在本机上运行",
@@ -644,6 +648,8 @@ const simplifiedChinese = {
   "The environment key is active.": "正在使用环境变量中的密钥。",
   "Choose Vercel AI Gateway for this key.":
     "要使用此密钥，请选择 Vercel AI Gateway。",
+  "Choose OpenAI API · Realtime for this key.":
+    "要使用此密钥，请选择 OpenAI API · Realtime。",
   "Use a Vercel AI Gateway API key.": "请使用 Vercel AI Gateway 的 API 密钥。",
   "Choose OpenRouter for this key.": "要使用此密钥，请选择 OpenRouter。",
   "Use an OpenRouter key beginning with sk-or-.":
@@ -670,6 +676,8 @@ const simplifiedChinese = {
     "请先在设置中选择连接方式并保存，再共享屏幕。",
   "Add your Vercel AI Gateway API key in Settings.":
     "请在设置中添加 Vercel AI Gateway API 密钥。",
+  "Add your DeepSeek API key in Settings.":
+    "请在设置中添加 DeepSeek API 密钥。",
   "Add your OpenRouter API key in Settings.":
     "请在设置中添加 OpenRouter API 密钥。",
   "Add an OpenAI API key in Settings for voice and screen requests.":
@@ -864,6 +872,8 @@ const traditionalChinese = {
     "聆聽期間，即使你沒有說話，OpenRouter 和 Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。使用你的 OpenRouter 金鑰和額度。Realtime 仍處於 Alpha 測試階段。",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "Gemini 4 Neon Fast 使用 Vercel 費用較高的 Fast 方案。提示詞和螢幕截圖會視需要傳送給 Vercel 和模型供應商。語音由本機 Whisper 處理。",
+  "DeepSeek receives prompts and screenshots on demand. Thinking is off for faster, steadier clicks. Voice uses local Whisper.":
+    "提示詞和螢幕截圖會視需要傳送給 DeepSeek。思考模式已關閉，點擊更快、更穩。語音由本機 Whisper 處理。",
   "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.":
     "OpenRouter 會向你的 API 帳戶收費。提示詞、螢幕畫面和語音片段可能會傳送給第三方模型供應商。",
   "Choose a local vision model. Turn off Ollama cloud features. Whisper runs on this computer for voice commands.":
@@ -909,6 +919,8 @@ const traditionalChinese = {
     "僅限文字 · 啟動 Whisper 以使用語音",
   "Couldn’t load the gateway catalog. Check the model ID or refresh.":
     "無法載入閘道模型清單。請檢查模型 ID 或重新整理。",
+  "Couldn’t load DeepSeek models. Check your key or refresh.":
+    "無法載入 DeepSeek 模型清單。請檢查金鑰或重新整理。",
   "Checking local services…": "正在檢查本機服務…",
   "Looking for models…": "正在尋找模型…",
   "Live server ready · On this computer": "即時伺服器已就緒 · 在本機執行",
@@ -1022,6 +1034,8 @@ const traditionalChinese = {
   "The environment key is active.": "正在使用環境變數中的金鑰。",
   "Choose Vercel AI Gateway for this key.":
     "若要使用此金鑰，請選擇 Vercel AI Gateway。",
+  "Choose OpenAI API · Realtime for this key.":
+    "若要使用此金鑰，請選擇 OpenAI API · Realtime。",
   "Use a Vercel AI Gateway API key.": "請使用 Vercel AI Gateway 的 API 金鑰。",
   "Choose OpenRouter for this key.": "若要使用此金鑰，請選擇 OpenRouter。",
   "Use an OpenRouter key beginning with sk-or-.":
@@ -1048,6 +1062,8 @@ const traditionalChinese = {
     "請先在設定中選擇連線方式並儲存，再分享螢幕。",
   "Add your Vercel AI Gateway API key in Settings.":
     "請在設定中新增 Vercel AI Gateway API 金鑰。",
+  "Add your DeepSeek API key in Settings.":
+    "請在設定中新增 DeepSeek API 金鑰。",
   "Add your OpenRouter API key in Settings.":
     "請在設定中新增 OpenRouter API 金鑰。",
   "Add an OpenAI API key in Settings for voice and screen requests.":
