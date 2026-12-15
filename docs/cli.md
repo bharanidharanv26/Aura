@@ -13,13 +13,13 @@ Pass a request to run it once and exit. Without a request, the CLI reads one req
 printf 'scroll down\nwhat changed?\n' | node bin/opensky-cli.js
 ```
 
-| Option | Meaning |
-| --- | --- |
-| `--provider <id>` | `openrouter`, `vercel`, `custom`, `ollama` or `chatgpt`. |
-| `--model <id>` | Model ID. Defaults to the app’s default for the provider. |
-| `--json` | Print NDJSON events on stdout instead of plain text. |
-| `--slow` | Move the pointer slowly. |
-| `-h`, `--help` | Show usage. |
+| Option            | Meaning                                                   |
+| ----------------- | --------------------------------------------------------- |
+| `--provider <id>` | `openrouter`, `vercel`, `custom`, `ollama` or `chatgpt`.  |
+| `--model <id>`    | Model ID. Defaults to the app’s default for the provider. |
+| `--json`          | Print NDJSON events on stdout instead of plain text.      |
+| `--slow`          | Move the pointer slowly.                                  |
+| `-h`, `--help`    | Show usage.                                               |
 
 Text requests only. Voice is a follow-up.
 
@@ -27,15 +27,41 @@ Text requests only. Voice is a follow-up.
 
 The CLI reads keys from the environment only. It never reads the keys saved in the app, which stay in the system key store.
 
-| Provider | Environment | Default model |
-| --- | --- | --- |
-| `openrouter` | `OPENROUTER_API_KEY` | `google/gemini-4-neon` |
-| `vercel` | `AI_GATEWAY_API_KEY` | `google/gemini-4-neon-fast` |
-| `custom` | `OPENSKY_CUSTOM_BASE_URL` and, if the gateway needs one, `OPENSKY_CUSTOM_API_KEY` | none, pass `--model` |
-| `ollama` | none. Set `OPENSKY_OLLAMA_PORT` for a port other than 11434 | `qwen3-vl:2b-instruct` |
-| `chatgpt` | none. Run `codex login` first | picked from your Codex account |
+| Provider     | Environment                                                                       | Default model                  |
+| ------------ | --------------------------------------------------------------------------------- | ------------------------------ |
+| `openrouter` | `OPENROUTER_API_KEY`                                                              | `google/gemini-4-neon`         |
+| `vercel`     | `AI_GATEWAY_API_KEY`                                                              | `google/gemini-4-neon-fast`    |
+| `custom`     | `OPENSKY_CUSTOM_BASE_URL` and, if the gateway needs one, `OPENSKY_CUSTOM_API_KEY` | none, pass `--model`           |
+| `ollama`     | none. Set `OPENSKY_OLLAMA_PORT` for a port other than 11434                       | `qwen3-vl:2b-instruct`         |
+| `chatgpt`    | none. Run `codex login` first                                                     | picked from your Codex account |
 
 Without `--provider`, the CLI uses the first provider in the table whose variable is set. Ollama and ChatGPT run only when you choose them.
+
+## What leaves your computer
+
+Each model turn sends a screenshot to the provider you chose, along with your request:
+
+| Provider     | Receives the screenshots                              |
+| ------------ | ----------------------------------------------------- |
+| `openrouter` | OpenRouter and the model provider it routes to        |
+| `vercel`     | Vercel AI Gateway and the model provider it routes to |
+| `custom`     | The server at `OPENSKY_CUSTOM_BASE_URL`               |
+| `ollama`     | The Ollama server on this computer only               |
+| `chatgpt`    | OpenAI, through the Codex CLI                         |
+
+On X11, the CLI captures the whole root window. With several monitors, that is every display, not just the primary one, so anything open on any screen goes to the provider. Close or move what you don't want to share. On Hyprland, macOS and Windows, only the primary display is captured.
+
+Provider keys stay in the CLI process. They're removed from the environment before any screen helper, input helper or app starts.
+
+## Approve clicks and typing
+
+The app asks before a model-proposed click, typing, or a key that can change something, as described in [How Opensky checks a target](commands.md#how-opensky-checks-a-target). The CLI applies the same rule to each batch before any step runs. Built-in commands such as `scroll down` and marks such as labels don't ask.
+
+The CLI asks on its controlling terminal, `/dev/tty`, and never reads the answer from stdin. It lists every step in the batch, including any text to type, and shows a four-digit code. Type that code and press Enter to allow the batch. Any other answer cancels it and nothing is sent. A new code each time means keys typed earlier, by you or by the model, can't approve a later batch.
+
+Without a terminal, for example in CI, under a service manager or on Windows, a batch that needs approval is rejected and nothing is sent. Piping `yes` into the CLI doesn't approve anything. Screen questions, labels and other steps that need no approval still work.
+
+The app also checks that the target still looks the same after you approve. The CLI can't compare images yet, so look at the screen before you type the code.
 
 ## Output
 
@@ -50,6 +76,8 @@ With `--json`, every event is one JSON object per line on stdout:
 {"type":"done","text":"Saved the file."}
 ```
 
+Action events contain the steps exactly as the model proposed them, including any text it types. If the model fills in a password or a message, that text appears on stdout. Treat `--json` output, and logs made from it, as sensitive.
+
 Each request ends with exactly one `done` or `error` event (`{"type":"error","message":"…"}`). Startup errors, such as a missing key, are printed on stderr before any event.
 
 ## Stop a request
@@ -58,12 +86,12 @@ Ctrl+C cancels the current request. Opensky stops sending input after the step i
 
 Moving the pointer or typing while the model is working also pauses the request, as in the app.
 
-| Exit code | Meaning |
-| --- | --- |
-| 0 | Every request finished. |
-| 1 | A request failed or was paused. |
-| 2 | Invalid arguments or no provider configured. |
-| 130 | Stopped with Ctrl+C. |
+| Exit code | Meaning                                          |
+| --------- | ------------------------------------------------ |
+| 0         | Every request finished.                          |
+| 1         | A request failed, was paused or wasn't approved. |
+| 2         | Invalid arguments or no provider configured.     |
+| 130       | Stopped with Ctrl+C.                             |
 
 ## What isn’t supported yet
 
