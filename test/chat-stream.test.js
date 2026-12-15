@@ -43,6 +43,36 @@ test("non-streaming gateways keep complete JSON and headerless mocks", async () 
   assert.equal(await readMessage({ json: async () => ({}) }), undefined);
 });
 
+test("JSON tool replies respect the finish reason and preserve gateway metadata", async () => {
+  const message = {
+    role: "assistant",
+    ...calls({ ...tool(args), extra_content: { signature: "opaque" } }),
+  };
+  const choice = { index: 0, message, finish_reason: "tool_calls" };
+  for (const entry of [choice, { message }])
+    assert.deepEqual(
+      await readMessage(Response.json({ choices: [entry] })),
+      message,
+    );
+  for (const result of [
+    { choices: [choice, choice] },
+    { choices: [{ ...choice, index: 1 }] },
+    { error: { message: "private" }, choices: [choice] },
+    { type: "error", choices: [choice] },
+    { choices: [{ ...choice, error: "private" }] },
+    { choices: [{ ...choice, message: { ...message, error: "private" } }] },
+    { choices: [{ ...choice, message: { ...message, function_call: {} } }] },
+    { choices: [{ ...choice, message: { ...message, refusal: "private" } }] },
+    { choices: [{ ...choice, message: { ...message, role: "user" } }] },
+    ...["length", "content_filter", "stop", "error", null].map(
+      (finish_reason) => ({ choices: [{ ...choice, finish_reason }] }),
+    ),
+  ])
+    await assert.rejects(readMessage(Response.json(result)), {
+      message: "The model sent an invalid response.",
+    });
+});
+
 test("only the terminal choice releases a tool, without waiting for usage or EOF", async () => {
   const stream = streaming();
   const previews = [];
