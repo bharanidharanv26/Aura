@@ -279,14 +279,765 @@ const korean = {
   "Preparing OpenRouter…": "OpenRouter 연결 준비 중…",
   "Loading MiniCPM Live…": "MiniCPM Live 불러오는 중…",
 };
+
+const simplifiedChinese = {
+  "Couldn’t match a control in the active window.":
+    "在当前窗口中找不到匹配的控件。",
+  "No visible change. Check the result before continuing.":
+    "画面没有明显变化。请确认操作结果后再继续。",
+  "Display changed. Ask again.": "显示设置已更改。请重新发出指令。",
+  Marked: "已标记",
+  "Share control names with the model": "与模型共享控件名称",
+  "Opensky checks targets locally. This also sends active window labels and positions with screen requests. Labels may include private text you can’t see.":
+    "Opensky 会在本机核对操作目标。开启后，请求模型分析屏幕时还会发送当前窗口中的控件标签和位置。标签可能包含屏幕上看不到的私密文本。",
+  "Review this action": "确认此操作",
+  "Allow once": "仅允许一次",
+  "Check the active app before continuing. Esc cancels.":
+    "继续前请确认当前应用。按 Esc 取消。",
+  Click: "单击",
+  "Double-click": "双击",
+  "Right-click": "右键单击",
+  "Record screen": "录制屏幕",
+  "Copy screenshot": "复制截图",
+  "Press keys": "按键",
+  "Type text": "输入文本",
+  "Replace the clipboard with a screenshot": "用截图替换剪贴板内容",
+  "‹ Back": "‹ 返回",
+  "Help me choose": "帮我选择",
+  "What would you like to use?": "你想怎么使用 Opensky？",
+  "Live screen sharing": "实时共享屏幕",
+  "Gemini Live with a Google or OpenRouter key":
+    "用 Google 或 OpenRouter 密钥连接 Gemini Live",
+  "Quick commands with my ChatGPT plan": "用我的 ChatGPT 套餐执行快捷指令",
+  "Local Whisper for speech, ChatGPT for visual tasks":
+    "本地 Whisper 识别语音，ChatGPT 处理视觉任务",
+  "Keep speech and screenshots on this computer": "语音和截图都留在本机",
+  "Ollama or MonstarX Studio with local Whisper":
+    "将 Ollama 或 MonstarX Studio 与本地 Whisper 配合使用",
+  "You can review everything before saving.": "保存前可以检查所有设置。",
+  "Suggested setup": "推荐配置",
+  "Review setup": "查看配置",
+  "Checking your setup…": "正在检查配置…",
+  "API key found": "已找到 API 密钥",
+  "Add your {provider} API key on the next screen.":
+    "请在下一页添加 {provider} API 密钥。",
+  "1.31 s to request a label in our changing-screen test.":
+    "在画面不断变化的测试中，发出标记请求用时 1.31 秒。",
+  "1.16 s to request a label in our changing-screen test.":
+    "在画面不断变化的测试中，发出标记请求用时 1.16 秒。",
+  "Sign in to ChatGPT on the next screen.": "请在下一页登录 ChatGPT。",
+  "Whisper keeps audio here. ChatGPT receives text and screenshots for requests that need a model. Plan limits apply.":
+    "Whisper 在本机处理音频。需要模型处理时，文本和截图会发送给 ChatGPT，并占用套餐额度。",
+  "No verified vision model found. Try this in a terminal, then refresh.":
+    "未找到已验证的视觉模型。请在终端中运行以下命令，然后刷新。",
+  "Load a vision model in Studio, enable its local API and refresh.":
+    "请在 Studio 中加载视觉模型，启用本地 API，然后刷新。",
+  "Speech and screenshots stay on this computer. Turn off Ollama cloud features for local use.":
+    "语音和截图会留在本机。若要在本地使用，请关闭 Ollama 的云端功能。",
+  "Text only in this language. Change the language to use Whisper.":
+    "此语言仅支持文字输入。请切换语言以使用 Whisper。",
+  "Text only until you start local Whisper and refresh.":
+    "目前仅支持文字输入。启动本地 Whisper 后请刷新。",
+  "1.14 s to point at a control in our screenshot test. Built-in commands skip the vision model.":
+    "在截图测试中，指出控件用时 1.14 秒。内置指令无需调用视觉模型。",
+  "With Whisper, a local scroll took 266 ms in our Mac test. Visual tasks take longer.":
+    "在 Mac 测试中，使用 Whisper 在本地滚动页面用时 266 毫秒。视觉任务耗时更长。",
+  "Couldn’t check this connection.": "无法检查此连接。",
+  "Install a vision model, then refresh or enter its model ID.":
+    "请先安装视觉模型，然后刷新或输入模型 ID。",
+  "Check for Updates…": "检查更新…",
+  "Check for Updates": "检查更新",
+  "Updates from GitHub": "从 GitHub 获取更新",
+  "Check GitHub daily for updates": "每天在 GitHub 上检查更新",
+  Language: "语言",
+  "Pointer tolerance": "指针移动容差",
+  "Sensitive · 5 px": "灵敏 · 5 像素",
+  "Standard · 10 px": "标准 · 10 像素",
+  "Controller · 16 px": "手柄 · 16 像素",
+  "Choose Controller for stick drift. Larger movements still pause Opensky. Changes apply immediately.":
+    "摇杆有漂移时请选择“手柄”。移动幅度较大时，Opensky 仍会暂停。更改立即生效。",
+  "Settings ↗": "设置 ↗",
+  Restricted: "受限",
+  "Allow voice commands. Optional for typing.":
+    "允许使用语音指令。仅用键盘输入时无需此权限。",
+  "You can check access now. Choose a voice model or enable local speech to listen.":
+    "现在就可以检查权限。要使用语音，请选择语音模型或启用本地语音识别。",
+  "Use local Whisper for voice": "使用本地 Whisper 识别语音",
+  "Run simple commands like “scroll down” on this computer. Other requests send text and a screenshot to ChatGPT. Requires a local Whisper server.":
+    "“向下滚动”等简单指令在本机执行。其他请求会将文本和截图发送给 ChatGPT。需要在本机运行 Whisper 服务。",
+  "OpenAI-compatible API": "兼容 OpenAI 的 API",
+  "Base URL": "基础 URL",
+  "API key (optional)": "API 密钥（可选）",
+  "Use HTTPS or a local server. Opensky adds /chat/completions.":
+    "请使用 HTTPS 或本地服务器。Opensky 会自动添加 /chat/completions。",
+  "Saving a new URL clears the previous key and turns off automatic listening.":
+    "保存新地址会清除原来的密钥，并关闭自动监听。",
+  "Save the new API URL first. You can then turn on automatic listening here.":
+    "请先保存新的 API 地址，再在此开启自动监听。",
+  "Leave blank if no key is required": "无需密钥时留空",
+  "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.":
+    "请选择支持图像输入和工具调用的模型。提示词和截图会按需发送到你的服务器。Whisper 在本机处理麦克风音频。",
+  "Audio stays on this computer. If Whisper stops, you can still type. ChatGPT plan limits apply to model requests.":
+    "音频保留在本机。即使 Whisper 停止运行，你仍可输入文字。模型请求受 ChatGPT 套餐额度限制。",
+  "Use multilingual Whisper for speech. Older base.en installs only recognize English.":
+    "请使用多语言版 Whisper 识别语音。旧版 base.en 只能识别英语。",
+  "Applies to commands and replies. Voice support depends on the model.":
+    "适用于指令和回复。语音支持取决于模型。",
+  "MiniCPM handles spoken language itself. This setting applies to built-in text commands.":
+    "MiniCPM 会自行识别语音的语言。此设置适用于内置文字指令。",
+  "Text only. Whisper can’t transcribe {language}. To speak, choose a connection that supports it.":
+    "仅限文字输入。Whisper 不支持将 {language} 语音转为文字。要使用语音，请选择支持该语言的连接。",
+  "Try ": "试试",
+  " or ": "或",
+  "Allow Accessibility to click and type.":
+    "请授予“辅助功能”权限，以便点击和输入。",
+  "Standard apps only. Windows protects elevated windows.":
+    "Windows 会保护管理员窗口，仅可控制普通应用。",
+  "Use Hyprland or an X11 session.": "请使用 Hyprland 或 X11 会话。",
+  "Hyprland tools found. Use one display.":
+    "已找到 Hyprland 工具。请仅使用一台显示器。",
+  "X11 input via xdotool.": "通过 xdotool 在 X11 中输入。",
+  "Install grim to capture your display.": "请安装 grim 以截取屏幕画面。",
+  "Drag to move Opensky": "拖动以移动 Opensky",
+  "Ask Opensky…": "问问 Opensky…",
+  Command: "指令",
+  Settings: "设置",
+  Stop: "停止",
+  "Start voice": "启动语音",
+  Dismiss: "关闭",
+  "Welcome to Opensky": "欢迎使用 Opensky",
+  "Set up your desktop assistant": "设置你的桌面助手",
+  "Close settings": "关闭设置",
+  Connection: "连接",
+  Permissions: "权限",
+  Preferences: "偏好设置",
+  Provider: "服务商",
+  "ChatGPT subscription · Codex": "ChatGPT 订阅 · Codex",
+  "On this computer": "在本机上",
+  "MiniCPM Live · Experimental": "MiniCPM Live · 实验性",
+  Refresh: "刷新",
+  "Local setup guide ↗": "本地配置指南 ↗",
+  "Sign in ↗": "登录 ↗",
+  "OpenAI API key": "OpenAI API 密钥",
+  "Get a key ↗": "获取密钥 ↗",
+  Remove: "移除",
+  Model: "模型",
+  "Custom model ID": "自定义模型 ID",
+  "Processing speed": "处理速度",
+  "Faster tiers use more of your ChatGPT allowance. They also shorten the pause for direct voice input to ChatGPT.":
+    "速度越快，消耗的 ChatGPT 额度越多。直接向 ChatGPT 输入语音时，等待时间也会缩短。",
+  "Check access on this device. These tests keep the screen and microphone samples on your computer.":
+    "检查此设备的权限。测试采集的屏幕画面和麦克风音频只会留在本机。",
+  "Desktop control": "桌面控制",
+  "Screen capture": "屏幕捕获",
+  "Read the active screen to find controls.": "读取当前屏幕以定位控件。",
+  Microphone: "麦克风",
+  "Listen for spoken commands.": "接收语音指令。",
+  "Check all permissions": "检查所有权限",
+  "Listen automatically on launch": "启动时自动监听",
+  "Show Opensky": "显示 Opensky",
+  "Custom instructions": "自定义指令",
+  "How should Opensky work with you?": "希望 Opensky 如何配合你工作？",
+  "Slower mouse movement": "减慢鼠标移动速度",
+  "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
+    "执行任务时，Opensky 会移到系统托盘。按快捷键可再次显示，或在托盘中选择“停止”。",
+  "Local commands & shortcuts": "本地指令与快捷键",
+  "Try “open calculator”, “scroll down”, “press primary+a”, “type Hello”, “label Look here”, “screenshot” or “record 3”. Drag the logo to move the bar. Press Esc twice to stop and hide.":
+    "试试“open calculator”、“scroll down”、“press primary+a”、“type Hello”、“label Look here”、“screenshot”或“record 3”。拖动图标可移动指令栏。连按两次 Esc 可停止并隐藏指令栏。",
+  "Skip for now": "暂时跳过",
+  Continue: "继续",
+  "Local live": "本地实时模式",
+  "Uses your Codex sign-in and ChatGPT plan limits. Selected screen images and voice clips go to ChatGPT.":
+    "使用你的 Codex 登录信息，受 ChatGPT 套餐额度限制。选取的屏幕画面和语音片段会发送给 ChatGPT。",
+  "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
+    "OpenAI 对 Realtime 单独计费，费用不含在 ChatGPT 套餐内。监听期间，音频会实时传输给 OpenAI，同时发送选取的屏幕画面。",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products.":
+    "监听期间，即使你没有说话，Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。免费方案的数据可能用于改进 Google 产品。",
+  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.":
+    "监听期间，即使你没有说话，OpenRouter 和 Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。使用你的 OpenRouter 密钥和额度。Realtime 仍处于 Alpha 测试阶段。",
+  "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
+    "Gemini 4 Neon Fast 使用 Vercel 收费较高的 Fast 档位。提示词和截图会按需发送给 Vercel 和模型提供商。语音由本地 Whisper 处理。",
+  "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.":
+    "OpenRouter 会向你的 API 账户收取费用。提示词、屏幕画面和语音片段可能会发送给第三方模型提供商。",
+  "Choose a local vision model. Turn off Ollama cloud features. Whisper runs on this computer for voice commands.":
+    "请选择本地视觉模型，并关闭 Ollama 的云端功能。Whisper 在本机处理语音指令。",
+  "Load a vision model in MonstarX Studio, then refresh. Whisper handles spoken commands locally. No API key needed.":
+    "请在 MonstarX Studio 中加载视觉模型，然后刷新。Whisper 在本机处理语音指令。无需 API 密钥。",
+  "While listening, MiniCPM receives your mic and a screen image every second, even in silence. It writes temporary files on this computer. Replies are read-only. Type built-in commands to act.":
+    "监听期间，即使你没有说话，MiniCPM 也会接收麦克风音频和每秒一帧的屏幕画面，并在本机写入临时文件。回复仅供阅读。要执行操作，请输入内置指令。",
+  "Automatic model": "自动选择模型",
+  "Start listening": "开始监听",
+  "Save changes": "保存更改",
+  "Use text only": "仅使用文字",
+  Cancel: "取消",
+  "Use Codex settings": "使用 Codex 设置",
+  "Live audio + video": "实时音视频",
+  "Voice + screen": "语音 + 屏幕",
+  "Text + screen": "文字 + 屏幕",
+  "Starts streaming mic audio and screen images to the local MiniCPM server when Opensky opens.":
+    "打开 Opensky 时，麦克风音频和屏幕画面就会开始实时传输到本地 MiniCPM 服务器。",
+  "Starts the microphone on launch. Whisper transcribes speech locally. Your selected vision model gets text and screen images as needed.":
+    "启动时开启麦克风。Whisper 在本机将语音转为文字。文字和屏幕画面会按需发送给所选的视觉模型。",
+  "Opening Opensky will stream your mic and primary screen to {provider} until you stop. API charges may apply.":
+    "打开 Opensky 后，麦克风音频和主屏幕画面会实时传输给 {provider}，直到你停止监听。可能会产生 API 费用。",
+  "OpenRouter and Google": "OpenRouter 和 Google",
+  "Starts streaming microphone audio to OpenAI when Opensky opens.":
+    "打开 Opensky 时，麦克风音频就会开始实时传输给 OpenAI。",
+  "Starts the microphone when Opensky opens. Spoken commands and screen images go to {provider}.":
+    "打开 Opensky 时会开启麦克风。语音指令和屏幕画面会发送给 {provider}。",
+  " · Voice": " · 语音",
+  "Custom model…": "自定义模型…",
+  "Finish signing in in your browser…": "请在浏览器中完成登录…",
+  "Checking ChatGPT…": "正在检查 ChatGPT…",
+  "{provider} API key": "{provider} API 密钥",
+  "Using {variable}": "正在使用 {variable}",
+  "Saved in your key store": "已保存到系统密钥库",
+  "Paste your AI Gateway key": "粘贴 AI Gateway 密钥",
+  "Paste your Google AI Studio key": "粘贴 Google AI Studio 密钥",
+  "Checking local Whisper…": "正在检查本地 Whisper…",
+  "Loading vision models…": "正在加载视觉模型…",
+  "Whisper ready": "Whisper 已就绪",
+  "Whisper ready · Voice enabled": "Whisper 已就绪 · 已启用语音",
+  "Text only · Start Whisper to use voice":
+    "仅限文字 · 启动 Whisper 以使用语音",
+  "Couldn’t load the gateway catalog. Check the model ID or refresh.":
+    "无法加载网关模型列表。请检查模型 ID 或刷新。",
+  "Checking local services…": "正在检查本地服务…",
+  "Looking for models…": "正在查找模型…",
+  "Live server ready · On this computer": "实时服务已就绪 · 在本机上运行",
+  "No model connected": "未连接模型",
+  "Checking available models…": "正在检查可用模型…",
+  "No usable ChatGPT session detected. Enter a key above or select ChatGPT to sign in.":
+    "未找到可用的 ChatGPT 会话。请在上方输入密钥或选择 ChatGPT 登录。",
+  "Connected to ChatGPT": "已连接到 ChatGPT",
+  "Sign in to load your models.": "登录后即可加载模型。",
+  "No available models": "没有可用模型",
+  "Could not load the OpenRouter catalog. Showing the default model.":
+    "无法加载 OpenRouter 模型列表。已显示默认模型。",
+  "Key will be removed on save": "保存时将移除密钥",
+  Accessibility: "辅助功能",
+  "Read your screen to locate controls.": "读取屏幕画面以定位控件。",
+  "✓ Ready": "✓ 已就绪",
+  "Setup ↗": "配置 ↗",
+  "Allow ↗": "允许 ↗",
+  Test: "测试",
+  Screen: "屏幕",
+  "{permission} access failed. {error}": "无法访问{permission}。{error}",
+  " After granting access, quit and reopen Opensky.":
+    " 授权后，请退出并重新打开 Opensky。",
+  "Opensky settings": "Opensky 设置",
+  "Choose a connection, then check access.": "选择连接方式，然后检查权限。",
+  "Manage your connection and desktop access.": "管理连接和桌面访问权限。",
+  "Enter your {provider} API key or choose another connection.":
+    "请输入 {provider} API 密钥或选择其他连接方式。",
+  "Choose a model first.": "请先选择模型。",
+  "Run command": "执行指令",
+  "End voice": "结束语音",
+  "Sharing mic + screen": "正在共享麦克风和屏幕",
+  Listening: "正在监听",
+  Working: "正在处理",
+  "Tray only": "仅通过托盘打开",
+  "Quit Opensky": "退出 Opensky",
+  "Opensky · Sharing screen and microphone": "Opensky · 正在共享屏幕和麦克风",
+  "Opensky · Listening": "Opensky · 正在监听",
+  "Opensky · Working": "Opensky · 正在处理",
+  "Listening…": "正在监听…",
+  Done: "已完成",
+  "Screenshot copied": "已复制截图",
+  "Connecting to ChatGPT…": "正在连接 ChatGPT…",
+  "Connecting to Gemini Live…": "正在连接 Gemini Live…",
+  "Preparing OpenRouter…": "正在准备 OpenRouter…",
+  "Loading MiniCPM Live…": "正在加载 MiniCPM Live…",
+  "Automatic · Match my request": "自动 · 跟随指令语言",
+  "Enter the API base URL.": "请输入 API 基础 URL。",
+  "Enter a base URL like https://gateway.example.com/v1 without credentials, a query or a fragment.":
+    "请输入类似 https://gateway.example.com/v1 的基础 URL，不要包含凭据、查询参数或片段。",
+  "Use HTTPS for remote gateways. HTTP is only allowed on this computer.":
+    "远程网关必须使用 HTTPS。仅本机允许使用 HTTP。",
+  "Enter the base URL without repeated /chat/completions paths.":
+    "请输入基础 URL，避免重复添加 /chat/completions 路径。",
+  "Install a local vision model in Ollama.": "请在 Ollama 中安装本地视觉模型。",
+  "Start Ollama to list installed models.":
+    "请启动 Ollama 以查看已安装的模型。",
+  "This Studio model can’t see the screen. For Qwen4, choose 10 GB Memory Saver or turn it off.":
+    "此 Studio 模型无法查看屏幕。使用 Qwen4 时，请将 Memory Saver 设为 10 GB 或将其关闭。",
+  "Looking…": "正在查找…",
+  "Paused · Esc again to close": "已暂停 · 再按一次 Esc 关闭",
+  "Paused · You took control": "已暂停 · 你已接管操作",
+  "click…": "正在单击…",
+  "right click…": "正在右键单击…",
+  "double click…": "正在双击…",
+  "copy region…": "正在复制所选区域…",
+  "record…": "正在录屏…",
+  "open…": "正在打开…",
+  "wait…": "正在等待…",
+  "move…": "正在移动指针…",
+  "scroll…": "正在滚动…",
+  "press…": "正在按键…",
+  "type…": "正在输入…",
+  "label…": "正在添加标签…",
+  "line…": "正在画线…",
+  "box…": "正在画框…",
+  "Opensky updates": "Opensky 更新",
+  Later: "稍后",
+  OK: "确定",
+  "Checking for updates…": "正在检查更新…",
+  "Opensky is up to date": "Opensky 已是最新版本",
+  "You’re running {version}. No newer compatible download is available.":
+    "当前版本为 {version}，没有可用的兼容更新。",
+  "Opensky {version} is available": "Opensky {version} 已发布",
+  "Review the update or install it later from the tray.":
+    "查看此次更新，或稍后从系统托盘安装。",
+  "Current version {version}. Download the update now? You’ll choose when to restart.":
+    "当前版本为 {version}。现在下载更新吗？你可以自行选择重启时间。",
+  "Current version {version}. Open the release page to update this installation manually.":
+    "当前版本为 {version}。请打开发行页面手动更新。",
+  "Download update": "下载更新",
+  "View release": "查看版本",
+  "Update downloaded": "更新已下载",
+  "Stop the current session, then choose Check for Updates again to restart.":
+    "请先停止当前会话，再次选择“检查更新”即可重启。",
+  "Opensky {version} is ready": "Opensky {version} 已准备就绪",
+  "Restart to install the update. Your preferences will be preserved.":
+    "重启后将安装更新。你的偏好设置会保留。",
+  "Restart and install": "重启并安装",
+  "A session is active": "会话正在进行中",
+  "Stop the session before restarting.": "请先停止会话，再重启。",
+  "Couldn’t complete the update": "无法完成更新",
+  "Check your connection or download a release from GitHub.":
+    "请检查网络连接，或从 GitHub 下载发布版本。",
+  "View releases": "查看所有版本",
+  "Downloading update · {percent}%": "正在下载更新 · {percent}%",
+  "Downloading Opensky {version}…": "正在下载 Opensky {version}…",
+  "Unknown connection.": "未知的连接方式。",
+  "Use a locally installed model.": "请使用本机已安装的模型。",
+  "Select a supported Gemini Live model.": "请选择受支持的 Gemini Live 模型。",
+  "The environment key is active.": "正在使用环境变量中的密钥。",
+  "Choose Vercel AI Gateway for this key.":
+    "要使用此密钥，请选择 Vercel AI Gateway。",
+  "Use a Vercel AI Gateway API key.": "请使用 Vercel AI Gateway 的 API 密钥。",
+  "Choose OpenRouter for this key.": "要使用此密钥，请选择 OpenRouter。",
+  "Use an OpenRouter key beginning with sk-or-.":
+    "请使用以 sk-or- 开头的 OpenRouter 密钥。",
+  "Use a Gemini API key from Google AI Studio.":
+    "请使用在 Google AI Studio 获取的 Gemini API 密钥。",
+  "Choose Gemini Live · Google for this key.":
+    "要使用此密钥，请选择 Gemini Live · Google。",
+  "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY.":
+    "请解锁系统密钥库，或同时设置 OPENSKY_CUSTOM_BASE_URL 和 OPENSKY_CUSTOM_API_KEY。",
+  "Unexpected sign-in location.": "登录地址异常。",
+  "Sign-in timed out. Try again.": "登录超时，请重试。",
+  "Sign-in was cancelled.": "登录已取消。",
+  "Sign-in cancelled.": "登录已取消。",
+  "Microphone access is restricted by this Mac’s policy.":
+    "这台 Mac 的策略限制了麦克风访问。",
+  "Turn on Opensky in System Settings → Privacy & Security → Microphone. Then quit and reopen Opensky.":
+    "请在“系统设置 → 隐私与安全性 → 麦克风”中启用 Opensky，然后退出并重新打开 Opensky。",
+  "Whisper cannot transcribe this language. Use text or change your connection or language.":
+    "Whisper 无法转写这种语言。请输入文字，或更换连接方式或语言。",
+  "Add an OpenAI API key in Settings first.":
+    "请先在设置中添加 OpenAI API 密钥。",
+  "Choose a connection in Settings and save before sharing your screen.":
+    "请先在设置中选择连接方式并保存，再共享屏幕。",
+  "Add your Vercel AI Gateway API key in Settings.":
+    "请在设置中添加 Vercel AI Gateway API 密钥。",
+  "Add your OpenRouter API key in Settings.":
+    "请在设置中添加 OpenRouter API 密钥。",
+  "Add an OpenAI API key in Settings for voice and screen requests.":
+    "要使用语音和屏幕功能，请在设置中添加 OpenAI API 密钥。",
+  "Saved {file}": "已保存至 {file}",
+};
+
+const traditionalChinese = {
+  "Couldn’t match a control in the active window.":
+    "在目前的視窗中找不到相符的控制項。",
+  "No visible change. Check the result before continuing.":
+    "畫面沒有明顯變化。請確認操作結果後再繼續。",
+  "Display changed. Ask again.": "顯示設定已變更。請重新下達指令。",
+  Marked: "已標記",
+  "Share control names with the model": "與模型分享控制項名稱",
+  "Opensky checks targets locally. This also sends active window labels and positions with screen requests. Labels may include private text you can’t see.":
+    "Opensky 會在本機核對操作目標。開啟後，要求模型分析螢幕時也會傳送目前視窗中的控制項標籤和位置。標籤可能包含螢幕上看不到的私人文字。",
+  "Review this action": "確認此操作",
+  "Allow once": "僅允許一次",
+  "Check the active app before continuing. Esc cancels.":
+    "繼續前請確認目前的應用程式。按 Esc 取消。",
+  Click: "按一下",
+  "Double-click": "按兩下",
+  "Right-click": "按一下滑鼠右鍵",
+  "Record screen": "錄製螢幕",
+  "Copy screenshot": "複製螢幕截圖",
+  "Press keys": "按鍵",
+  "Type text": "輸入文字",
+  "Replace the clipboard with a screenshot": "以螢幕截圖取代剪貼簿內容",
+  "‹ Back": "‹ 返回",
+  "Help me choose": "幫我選擇",
+  "What would you like to use?": "你想如何使用 Opensky？",
+  "Live screen sharing": "即時分享螢幕",
+  "Gemini Live with a Google or OpenRouter key":
+    "使用 Google 或 OpenRouter 金鑰連線至 Gemini Live",
+  "Quick commands with my ChatGPT plan": "使用我的 ChatGPT 方案執行快速指令",
+  "Local Whisper for speech, ChatGPT for visual tasks":
+    "本機 Whisper 辨識語音，ChatGPT 處理視覺任務",
+  "Keep speech and screenshots on this computer": "語音和螢幕截圖都留在本機",
+  "Ollama or MonstarX Studio with local Whisper":
+    "搭配本機 Whisper 使用 Ollama 或 MonstarX Studio",
+  "You can review everything before saving.": "儲存前可以檢查所有設定。",
+  "Suggested setup": "建議設定",
+  "Review setup": "檢視設定",
+  "Checking your setup…": "正在檢查設定…",
+  "API key found": "已找到 API 金鑰",
+  "Add your {provider} API key on the next screen.":
+    "請在下一頁新增 {provider} API 金鑰。",
+  "1.31 s to request a label in our changing-screen test.":
+    "在畫面持續變動的測試中，送出標記要求耗時 1.31 秒。",
+  "1.16 s to request a label in our changing-screen test.":
+    "在畫面持續變動的測試中，送出標記要求耗時 1.16 秒。",
+  "Sign in to ChatGPT on the next screen.": "請在下一頁登入 ChatGPT。",
+  "Whisper keeps audio here. ChatGPT receives text and screenshots for requests that need a model. Plan limits apply.":
+    "Whisper 在本機處理音訊。需要模型處理時，文字和螢幕截圖會傳送給 ChatGPT，並計入方案用量。",
+  "No verified vision model found. Try this in a terminal, then refresh.":
+    "找不到已驗證的視覺模型。請在終端機執行以下指令，然後重新整理。",
+  "Load a vision model in Studio, enable its local API and refresh.":
+    "請在 Studio 載入視覺模型，啟用本機 API，然後重新整理。",
+  "Speech and screenshots stay on this computer. Turn off Ollama cloud features for local use.":
+    "語音和螢幕截圖會留在本機。若要在本機使用，請關閉 Ollama 的雲端功能。",
+  "Text only in this language. Change the language to use Whisper.":
+    "此語言僅支援文字輸入。請切換語言以使用 Whisper。",
+  "Text only until you start local Whisper and refresh.":
+    "目前僅支援文字輸入。啟動本機 Whisper 後請重新整理。",
+  "1.14 s to point at a control in our screenshot test. Built-in commands skip the vision model.":
+    "在螢幕截圖測試中，指出控制項耗時 1.14 秒。內建指令無須呼叫視覺模型。",
+  "With Whisper, a local scroll took 266 ms in our Mac test. Visual tasks take longer.":
+    "在 Mac 測試中，使用 Whisper 在本機捲動頁面耗時 266 毫秒。視覺任務需要更多時間。",
+  "Couldn’t check this connection.": "無法檢查此連線。",
+  "Install a vision model, then refresh or enter its model ID.":
+    "請先安裝視覺模型，然後重新整理或輸入模型 ID。",
+  "Check for Updates…": "檢查更新…",
+  "Check for Updates": "檢查更新",
+  "Updates from GitHub": "從 GitHub 取得更新",
+  "Check GitHub daily for updates": "每天在 GitHub 上檢查更新",
+  Language: "語言",
+  "Pointer tolerance": "指標移動容許值",
+  "Sensitive · 5 px": "靈敏 · 5 像素",
+  "Standard · 10 px": "標準 · 10 像素",
+  "Controller · 16 px": "控制器 · 16 像素",
+  "Choose Controller for stick drift. Larger movements still pause Opensky. Changes apply immediately.":
+    "搖桿有飄移時請選擇「控制器」。移動幅度較大時，Opensky 仍會暫停。變更立即生效。",
+  "Settings ↗": "設定 ↗",
+  Restricted: "受限制",
+  "Allow voice commands. Optional for typing.":
+    "允許使用語音指令。只用鍵盤輸入時無須此權限。",
+  "You can check access now. Choose a voice model or enable local speech to listen.":
+    "現在就可以檢查權限。若要使用語音，請選擇語音模型或啟用本機語音辨識。",
+  "Use local Whisper for voice": "使用本機 Whisper 辨識語音",
+  "Run simple commands like “scroll down” on this computer. Other requests send text and a screenshot to ChatGPT. Requires a local Whisper server.":
+    "「向下捲動」等簡單指令會在本機執行。其他要求會將文字和螢幕截圖傳送給 ChatGPT。必須在本機執行 Whisper 伺服器。",
+  "OpenAI-compatible API": "相容於 OpenAI 的 API",
+  "Base URL": "基底網址",
+  "API key (optional)": "API 金鑰（選填）",
+  "Use HTTPS or a local server. Opensky adds /chat/completions.":
+    "請使用 HTTPS 或本機伺服器。Opensky 會自動加上 /chat/completions。",
+  "Saving a new URL clears the previous key and turns off automatic listening.":
+    "儲存新網址會清除原本的金鑰，並關閉自動聆聽。",
+  "Save the new API URL first. You can then turn on automatic listening here.":
+    "請先儲存新的 API 網址，再於此處開啟自動聆聽。",
+  "Leave blank if no key is required": "不需要金鑰時請留空",
+  "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.":
+    "請選擇支援影像輸入和工具呼叫的模型。提示詞和螢幕截圖會視需要傳送至你的伺服器。Whisper 在本機處理麥克風音訊。",
+  "Audio stays on this computer. If Whisper stops, you can still type. ChatGPT plan limits apply to model requests.":
+    "音訊會留在本機。即使 Whisper 停止執行，你仍可輸入文字。模型要求受 ChatGPT 方案用量限制。",
+  "Use multilingual Whisper for speech. Older base.en installs only recognize English.":
+    "請使用多語言版 Whisper 辨識語音。舊版 base.en 只能辨識英語。",
+  "Applies to commands and replies. Voice support depends on the model.":
+    "適用於指令和回覆。語音支援取決於模型。",
+  "MiniCPM handles spoken language itself. This setting applies to built-in text commands.":
+    "MiniCPM 會自行辨識語音的語言。此設定適用於內建文字指令。",
+  "Text only. Whisper can’t transcribe {language}. To speak, choose a connection that supports it.":
+    "僅限文字輸入。Whisper 不支援將 {language} 語音轉成文字。若要使用語音，請選擇支援該語言的連線。",
+  "Try ": "試試",
+  " or ": "或",
+  "Allow Accessibility to click and type.":
+    "請授予「輔助使用」權限，以便點按和輸入。",
+  "Standard apps only. Windows protects elevated windows.":
+    "Windows 會保護系統管理員視窗，只能控制一般應用程式。",
+  "Use Hyprland or an X11 session.": "請使用 Hyprland 或 X11 工作階段。",
+  "Hyprland tools found. Use one display.":
+    "已找到 Hyprland 工具。請只使用一台顯示器。",
+  "X11 input via xdotool.": "透過 xdotool 在 X11 中輸入。",
+  "Install grim to capture your display.": "請安裝 grim 以擷取螢幕畫面。",
+  "Drag to move Opensky": "拖曳以移動 Opensky",
+  "Ask Opensky…": "問問 Opensky…",
+  Command: "指令",
+  Settings: "設定",
+  Stop: "停止",
+  "Start voice": "啟動語音",
+  Dismiss: "關閉",
+  "Welcome to Opensky": "歡迎使用 Opensky",
+  "Set up your desktop assistant": "設定你的桌面助理",
+  "Close settings": "關閉設定",
+  Connection: "連線",
+  Permissions: "權限",
+  Preferences: "偏好設定",
+  Provider: "服務供應商",
+  "ChatGPT subscription · Codex": "ChatGPT 訂閱 · Codex",
+  "On this computer": "在本機上",
+  "MiniCPM Live · Experimental": "MiniCPM Live · 實驗性",
+  Refresh: "重新整理",
+  "Local setup guide ↗": "本機設定指南 ↗",
+  "Sign in ↗": "登入 ↗",
+  "OpenAI API key": "OpenAI API 金鑰",
+  "Get a key ↗": "取得金鑰 ↗",
+  Remove: "移除",
+  Model: "模型",
+  "Custom model ID": "自訂模型 ID",
+  "Processing speed": "處理速度",
+  "Faster tiers use more of your ChatGPT allowance. They also shorten the pause for direct voice input to ChatGPT.":
+    "速度越快，消耗的 ChatGPT 額度越多。直接向 ChatGPT 輸入語音時，等待時間也會縮短。",
+  "Check access on this device. These tests keep the screen and microphone samples on your computer.":
+    "檢查此裝置的權限。測試擷取的螢幕畫面和麥克風音訊只會留在本機。",
+  "Desktop control": "桌面控制",
+  "Screen capture": "螢幕擷取",
+  "Read the active screen to find controls.":
+    "讀取目前的螢幕畫面以找出控制項。",
+  Microphone: "麥克風",
+  "Listen for spoken commands.": "接收語音指令。",
+  "Check all permissions": "檢查所有權限",
+  "Listen automatically on launch": "啟動時自動聆聽",
+  "Show Opensky": "顯示 Opensky",
+  "Custom instructions": "自訂指令",
+  "How should Opensky work with you?": "希望 Opensky 如何配合你工作？",
+  "Slower mouse movement": "降低滑鼠移動速度",
+  "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
+    "執行任務時，Opensky 會移至系統匣。按快速鍵可再次顯示，或在系統匣選擇「停止」。",
+  "Local commands & shortcuts": "本機指令與快速鍵",
+  "Try “open calculator”, “scroll down”, “press primary+a”, “type Hello”, “label Look here”, “screenshot” or “record 3”. Drag the logo to move the bar. Press Esc twice to stop and hide.":
+    "試試「open calculator」、「scroll down」、「press primary+a」、「type Hello」、「label Look here」、「screenshot」或「record 3」。拖曳圖示可移動指令列。連按兩次 Esc 可停止並隱藏指令列。",
+  "Skip for now": "暫時略過",
+  Continue: "繼續",
+  "Local live": "本機即時模式",
+  "Uses your Codex sign-in and ChatGPT plan limits. Selected screen images and voice clips go to ChatGPT.":
+    "使用你的 Codex 登入資訊，受 ChatGPT 方案用量限制。選取的螢幕畫面和語音片段會傳送給 ChatGPT。",
+  "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
+    "OpenAI 會對 Realtime 另行計費，費用未包含在 ChatGPT 方案內。聆聽期間，音訊會即時傳送給 OpenAI，並一併傳送選取的螢幕畫面。",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products.":
+    "聆聽期間，即使你沒有說話，Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。免費方案的資料可能用於改善 Google 產品。",
+  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.":
+    "聆聽期間，即使你沒有說話，OpenRouter 和 Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。使用你的 OpenRouter 金鑰和額度。Realtime 仍處於 Alpha 測試階段。",
+  "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
+    "Gemini 4 Neon Fast 使用 Vercel 費用較高的 Fast 方案。提示詞和螢幕截圖會視需要傳送給 Vercel 和模型供應商。語音由本機 Whisper 處理。",
+  "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.":
+    "OpenRouter 會向你的 API 帳戶收費。提示詞、螢幕畫面和語音片段可能會傳送給第三方模型供應商。",
+  "Choose a local vision model. Turn off Ollama cloud features. Whisper runs on this computer for voice commands.":
+    "請選擇本機視覺模型，並關閉 Ollama 的雲端功能。Whisper 在本機處理語音指令。",
+  "Load a vision model in MonstarX Studio, then refresh. Whisper handles spoken commands locally. No API key needed.":
+    "請在 MonstarX Studio 載入視覺模型，然後重新整理。Whisper 在本機處理語音指令。無須 API 金鑰。",
+  "While listening, MiniCPM receives your mic and a screen image every second, even in silence. It writes temporary files on this computer. Replies are read-only. Type built-in commands to act.":
+    "聆聽期間，即使你沒有說話，MiniCPM 也會收到麥克風音訊和每秒一張的螢幕畫面，並在本機寫入暫存檔。回覆僅供閱讀。若要執行操作，請輸入內建指令。",
+  "Automatic model": "自動選擇模型",
+  "Start listening": "開始聆聽",
+  "Save changes": "儲存變更",
+  "Use text only": "僅使用文字",
+  Cancel: "取消",
+  "Use Codex settings": "使用 Codex 設定",
+  "Live audio + video": "即時影音",
+  "Voice + screen": "語音 + 螢幕",
+  "Text + screen": "文字 + 螢幕",
+  "Starts streaming mic audio and screen images to the local MiniCPM server when Opensky opens.":
+    "開啟 Opensky 時，麥克風音訊和螢幕畫面就會開始即時傳送至本機 MiniCPM 伺服器。",
+  "Starts the microphone on launch. Whisper transcribes speech locally. Your selected vision model gets text and screen images as needed.":
+    "啟動時開啟麥克風。Whisper 在本機將語音轉成文字。文字和螢幕畫面會視需要傳送給所選的視覺模型。",
+  "Opening Opensky will stream your mic and primary screen to {provider} until you stop. API charges may apply.":
+    "開啟 Opensky 後，麥克風音訊和主螢幕畫面會即時傳送給 {provider}，直到你停止聆聽。可能會產生 API 費用。",
+  "OpenRouter and Google": "OpenRouter 和 Google",
+  "Starts streaming microphone audio to OpenAI when Opensky opens.":
+    "開啟 Opensky 時，麥克風音訊就會開始即時傳送給 OpenAI。",
+  "Starts the microphone when Opensky opens. Spoken commands and screen images go to {provider}.":
+    "開啟 Opensky 時會開啟麥克風。語音指令和螢幕畫面會傳送給 {provider}。",
+  " · Voice": " · 語音",
+  "Custom model…": "自訂模型…",
+  "Finish signing in in your browser…": "請在瀏覽器中完成登入…",
+  "Checking ChatGPT…": "正在檢查 ChatGPT…",
+  "{provider} API key": "{provider} API 金鑰",
+  "Using {variable}": "正在使用 {variable}",
+  "Saved in your key store": "已儲存至系統金鑰庫",
+  "Paste your AI Gateway key": "貼上 AI Gateway 金鑰",
+  "Paste your Google AI Studio key": "貼上 Google AI Studio 金鑰",
+  "Checking local Whisper…": "正在檢查本機 Whisper…",
+  "Loading vision models…": "正在載入視覺模型…",
+  "Whisper ready": "Whisper 已就緒",
+  "Whisper ready · Voice enabled": "Whisper 已就緒 · 已啟用語音",
+  "Text only · Start Whisper to use voice":
+    "僅限文字 · 啟動 Whisper 以使用語音",
+  "Couldn’t load the gateway catalog. Check the model ID or refresh.":
+    "無法載入閘道模型清單。請檢查模型 ID 或重新整理。",
+  "Checking local services…": "正在檢查本機服務…",
+  "Looking for models…": "正在尋找模型…",
+  "Live server ready · On this computer": "即時伺服器已就緒 · 在本機執行",
+  "No model connected": "未連線至模型",
+  "Checking available models…": "正在檢查可用模型…",
+  "No usable ChatGPT session detected. Enter a key above or select ChatGPT to sign in.":
+    "找不到可用的 ChatGPT 工作階段。請在上方輸入金鑰或選擇 ChatGPT 登入。",
+  "Connected to ChatGPT": "已連線至 ChatGPT",
+  "Sign in to load your models.": "登入後即可載入模型。",
+  "No available models": "沒有可用模型",
+  "Could not load the OpenRouter catalog. Showing the default model.":
+    "無法載入 OpenRouter 模型清單。目前顯示預設模型。",
+  "Key will be removed on save": "儲存時將移除金鑰",
+  Accessibility: "輔助使用",
+  "Read your screen to locate controls.": "讀取螢幕畫面以找出控制項。",
+  "✓ Ready": "✓ 已就緒",
+  "Setup ↗": "設定指南 ↗",
+  "Allow ↗": "允許 ↗",
+  Test: "測試",
+  Screen: "螢幕",
+  "{permission} access failed. {error}": "無法存取{permission}。{error}",
+  " After granting access, quit and reopen Opensky.":
+    " 授予權限後，請結束並重新開啟 Opensky。",
+  "Opensky settings": "Opensky 設定",
+  "Choose a connection, then check access.": "選擇連線方式，然後檢查權限。",
+  "Manage your connection and desktop access.": "管理連線和桌面存取權限。",
+  "Enter your {provider} API key or choose another connection.":
+    "請輸入 {provider} API 金鑰或選擇其他連線方式。",
+  "Choose a model first.": "請先選擇模型。",
+  "Run command": "執行指令",
+  "End voice": "結束語音",
+  "Sharing mic + screen": "正在分享麥克風與螢幕",
+  Listening: "正在聆聽",
+  Working: "正在處理",
+  "Tray only": "僅從系統匣開啟",
+  "Quit Opensky": "結束 Opensky",
+  "Opensky · Sharing screen and microphone": "Opensky · 正在分享螢幕與麥克風",
+  "Opensky · Listening": "Opensky · 正在聆聽",
+  "Opensky · Working": "Opensky · 正在處理",
+  "Listening…": "正在聆聽…",
+  Done: "已完成",
+  "Screenshot copied": "已複製螢幕截圖",
+  "Connecting to ChatGPT…": "正在連線至 ChatGPT…",
+  "Connecting to Gemini Live…": "正在連線至 Gemini Live…",
+  "Preparing OpenRouter…": "正在準備 OpenRouter…",
+  "Loading MiniCPM Live…": "正在載入 MiniCPM Live…",
+  "Automatic · Match my request": "自動 · 跟隨指令語言",
+  "Enter the API base URL.": "請輸入 API 基底網址。",
+  "Enter a base URL like https://gateway.example.com/v1 without credentials, a query or a fragment.":
+    "請輸入類似 https://gateway.example.com/v1 的基底網址，請勿包含認證資訊、查詢參數或片段。",
+  "Use HTTPS for remote gateways. HTTP is only allowed on this computer.":
+    "遠端閘道必須使用 HTTPS。僅本機允許使用 HTTP。",
+  "Enter the base URL without repeated /chat/completions paths.":
+    "請輸入基底網址，避免重複加入 /chat/completions 路徑。",
+  "Install a local vision model in Ollama.": "請在 Ollama 安裝本機視覺模型。",
+  "Start Ollama to list installed models.":
+    "請啟動 Ollama 以查看已安裝的模型。",
+  "This Studio model can’t see the screen. For Qwen4, choose 10 GB Memory Saver or turn it off.":
+    "此 Studio 模型無法檢視螢幕。使用 Qwen4 時，請將 Memory Saver 設為 10 GB 或將其關閉。",
+  "Looking…": "正在尋找…",
+  "Paused · Esc again to close": "已暫停 · 再按一次 Esc 關閉",
+  "Paused · You took control": "已暫停 · 你已接手操作",
+  "click…": "正在點按…",
+  "right click…": "正在按滑鼠右鍵…",
+  "double click…": "正在連按兩下…",
+  "copy region…": "正在複製所選區域…",
+  "record…": "正在錄製螢幕…",
+  "open…": "正在開啟…",
+  "wait…": "正在等待…",
+  "move…": "正在移動指標…",
+  "scroll…": "正在捲動…",
+  "press…": "正在按鍵…",
+  "type…": "正在輸入…",
+  "label…": "正在新增標籤…",
+  "line…": "正在畫線…",
+  "box…": "正在畫框…",
+  "Opensky updates": "Opensky 更新",
+  Later: "稍後",
+  OK: "確定",
+  "Checking for updates…": "正在檢查更新…",
+  "Opensky is up to date": "Opensky 已是最新版本",
+  "You’re running {version}. No newer compatible download is available.":
+    "目前版本為 {version}，沒有可用的相容更新。",
+  "Opensky {version} is available": "Opensky {version} 已推出",
+  "Review the update or install it later from the tray.":
+    "查看這次更新，或稍後從系統匣安裝。",
+  "Current version {version}. Download the update now? You’ll choose when to restart.":
+    "目前版本為 {version}。要立即下載更新嗎？你可以自行選擇重新啟動的時間。",
+  "Current version {version}. Open the release page to update this installation manually.":
+    "目前版本為 {version}。請開啟版本發布頁面手動更新。",
+  "Download update": "下載更新",
+  "View release": "檢視版本",
+  "Update downloaded": "更新已下載",
+  "Stop the current session, then choose Check for Updates again to restart.":
+    "請先停止目前的工作階段，再次選擇「檢查更新」即可重新啟動。",
+  "Opensky {version} is ready": "Opensky {version} 已準備就緒",
+  "Restart to install the update. Your preferences will be preserved.":
+    "重新啟動後將安裝更新。你的偏好設定會保留。",
+  "Restart and install": "重新啟動並安裝",
+  "A session is active": "工作階段正在進行中",
+  "Stop the session before restarting.": "請先停止工作階段，再重新啟動。",
+  "Couldn’t complete the update": "無法完成更新",
+  "Check your connection or download a release from GitHub.":
+    "請檢查網路連線，或從 GitHub 下載發行版本。",
+  "View releases": "檢視所有版本",
+  "Downloading update · {percent}%": "正在下載更新 · {percent}%",
+  "Downloading Opensky {version}…": "正在下載 Opensky {version}…",
+  "Unknown connection.": "未知的連線方式。",
+  "Use a locally installed model.": "請使用本機已安裝的模型。",
+  "Select a supported Gemini Live model.": "請選擇支援的 Gemini Live 模型。",
+  "The environment key is active.": "正在使用環境變數中的金鑰。",
+  "Choose Vercel AI Gateway for this key.":
+    "若要使用此金鑰，請選擇 Vercel AI Gateway。",
+  "Use a Vercel AI Gateway API key.": "請使用 Vercel AI Gateway 的 API 金鑰。",
+  "Choose OpenRouter for this key.": "若要使用此金鑰，請選擇 OpenRouter。",
+  "Use an OpenRouter key beginning with sk-or-.":
+    "請使用以 sk-or- 開頭的 OpenRouter 金鑰。",
+  "Use a Gemini API key from Google AI Studio.":
+    "請使用從 Google AI Studio 取得的 Gemini API 金鑰。",
+  "Choose Gemini Live · Google for this key.":
+    "若要使用此金鑰，請選擇 Gemini Live · Google。",
+  "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY.":
+    "請解鎖系統金鑰庫，或同時設定 OPENSKY_CUSTOM_BASE_URL 和 OPENSKY_CUSTOM_API_KEY。",
+  "Unexpected sign-in location.": "登入網址異常。",
+  "Sign-in timed out. Try again.": "登入逾時，請再試一次。",
+  "Sign-in was cancelled.": "已取消登入。",
+  "Sign-in cancelled.": "已取消登入。",
+  "Microphone access is restricted by this Mac’s policy.":
+    "這部 Mac 的政策限制了麥克風存取權限。",
+  "Turn on Opensky in System Settings → Privacy & Security → Microphone. Then quit and reopen Opensky.":
+    "請在「系統設定 → 隱私權與安全性 → 麥克風」中開啟 Opensky，然後結束並重新開啟 Opensky。",
+  "Whisper cannot transcribe this language. Use text or change your connection or language.":
+    "Whisper 無法將此語言轉成文字。請輸入文字，或改用其他連線方式或語言。",
+  "Add an OpenAI API key in Settings first.":
+    "請先在設定中新增 OpenAI API 金鑰。",
+  "Choose a connection in Settings and save before sharing your screen.":
+    "請先在設定中選擇連線方式並儲存，再分享螢幕。",
+  "Add your Vercel AI Gateway API key in Settings.":
+    "請在設定中新增 Vercel AI Gateway API 金鑰。",
+  "Add your OpenRouter API key in Settings.":
+    "請在設定中新增 OpenRouter API 金鑰。",
+  "Add an OpenAI API key in Settings for voice and screen requests.":
+    "若要使用語音和螢幕功能，請在設定中新增 OpenAI API 金鑰。",
+  "Saved {file}": "已儲存至 {file}",
+};
+
+const translations = {
+  __proto__: null,
+  ko: korean,
+  "zh-Hans": simplifiedChinese,
+  "zh-Hant": traditionalChinese,
+};
+
 function language(locale) {
-  return /^ko(?:[-_]|$)/i.test(locale || "") ? "ko" : "en";
+  if (/^ko(?:[-_]|$)/i.test(locale)) return "ko";
+  if (!/^zh(?:[-_]|$)/i.test(locale)) return "en";
+  // A script subtag takes precedence over the region (e.g. zh-Hans-HK).
+  return /^zh[-_](?:Hant|TW|HK|MO)(?:[-_]|$)/i.test(locale)
+    ? "zh-Hant"
+    : "zh-Hans";
 }
 
 function translate(locale, text, values = {}) {
   if (typeof text !== "string") return text;
+  const messages = translations[locale];
   const message =
-    locale === "ko" && Object.hasOwn(korean, text) ? korean[text] : text;
+    messages && Object.hasOwn(messages, text) ? messages[text] : text;
   return message.replace(/\{([a-z]+)\}/g, (token, key) =>
     Object.hasOwn(values, key) ? String(values[key]) : token,
   );
@@ -296,7 +1047,7 @@ function translate(locale, text, values = {}) {
 // Text nodes are replaced without touching HTML, controls, or command values.
 function translateDocument(doc, locale) {
   doc.documentElement.lang = locale;
-  if (locale !== "ko") return;
+  if (!Object.hasOwn(translations, locale)) return;
   const nodes = doc.createTreeWalker(doc.body, 4);
   for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
     if (node.parentElement?.closest("script, style")) continue;

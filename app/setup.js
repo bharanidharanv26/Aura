@@ -5,7 +5,7 @@ const names = {
   routerlive: "OpenRouter",
   openrouter: "OpenRouter",
   vercel: "Vercel AI Gateway",
-  custom: tr("OpenAI-compatible API"),
+  custom: "OpenAI-compatible API",
   ollama: "Ollama",
   studio: "MonstarX Studio",
   minicpm: "Local live",
@@ -20,9 +20,8 @@ const descriptions = {
     "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.",
   vercel:
     "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.",
-  custom: tr(
+  custom:
     "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.",
-  ),
   openrouter:
     "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.",
   ollama:
@@ -60,11 +59,16 @@ const canSpeak = () =>
       selected() === "api" ||
       (["ollama", "vercel", "custom"].includes(selected()) && localSpeech));
 
+let languageNames;
 function loadLanguages() {
+  languageNames = uiLanguage.startsWith("zh-")
+    ? new Intl.DisplayNames(uiLanguage, { type: "language", fallback: "none" })
+    : null;
   $("language").replaceChildren(
-    new Option("Automatic · Match my request", "auto"),
+    new Option(tr("Automatic · Match my request"), "auto"),
     ...prefs.languages.map(({ id, label, native }) => {
-      const text = !native || label === native ? label : label + " · " + native;
+      const name = languageNames?.of(id) || label;
+      const text = !native || name === native ? name : name + " · " + native;
       return new Option(text, id);
     }),
   );
@@ -82,7 +86,7 @@ function updateLanguage() {
       : speechBlocked()
         ? tr(
             "Text only. Whisper can’t transcribe {language}. To speak, choose a connection that supports it.",
-            { language: entry.label },
+            { language: languageNames?.of(entry.id) || entry.label },
           )
         : usesWhisper()
           ? tr(
@@ -178,7 +182,7 @@ function updateCustomRoot() {
   try {
     root = normalizeBaseUrl($("baseUrl").value);
   } catch (error) {
-    if ($("baseUrl").value.trim()) hint = error.message;
+    if ($("baseUrl").value.trim()) hint = tr(error.message);
   }
   // Never carry a freshly typed key across a change of destination either.
   if (customRoot !== root) $("key").value = "";
@@ -193,7 +197,7 @@ function updateCustomRoot() {
   $("baseHint").textContent = hint;
   $("key").disabled = !root || fromEnv;
   $("key").placeholder = fromEnv
-    ? "Using OPENSKY_CUSTOM_API_KEY"
+    ? tr("Using {variable}", { variable: "OPENSKY_CUSTOM_API_KEY" })
     : saved
       ? tr("Saved in your key store")
       : remove
@@ -427,7 +431,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     const models =
       mini && !result.error ? [prefs.models.minicpm] : result.models;
     $("localState").textContent =
-      result.error ||
+      tr(result.error) ||
       (mini
         ? tr("Live server ready · On this computer")
         : result.speech
@@ -452,7 +456,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
         ? await sky.invoke("account", login)
         : await sky.invoke("routerModels");
   } catch (e) {
-    reason = message(e);
+    reason = tr(message(e));
   }
   if (ticket !== generation) return;
   if (id === "chatgpt") {
@@ -588,16 +592,18 @@ async function checkAccess(names) {
       if (isReady(name, prefs.permissions[name])) continue;
       if (prefs.permissions[name] === "help" && names.length > 1) {
         errors.push(
-          name === "input"
-            ? prefs.permissions.detail
-            : prefs.permissions.screenDetail,
+          tr(
+            name === "input"
+              ? prefs.permissions.detail
+              : prefs.permissions.screenDetail,
+          ),
         );
         continue;
       }
       try {
         await checkPermission(name);
       } catch (e) {
-        errors.push(message(e));
+        errors.push(tr(message(e)));
       }
     }
   } finally {
@@ -686,7 +692,7 @@ async function save(listen) {
       warning(
         $("baseUrl").value.trim()
           ? $("baseHint").textContent
-          : "Enter the API base URL.",
+          : tr("Enter the API base URL."),
       );
       return;
     }
@@ -728,7 +734,7 @@ async function save(listen) {
     else if (id === "chatgpt") sky.send("warm");
   } catch (e) {
     tabs("Connection");
-    warning(message(e));
+    warning(tr(message(e)));
   } finally {
     buttons();
   }
