@@ -35,6 +35,23 @@ test("null or non-JSON gateway responses report clean provider errors", async ()
   assert.equal(errors[1], "Invalid response from Custom gateway.");
 });
 
+test("truncated JSON text never reaches the final answer or history", async () => {
+  const errors = [],
+    answers = [];
+  const client = makeClient(
+    async () =>
+      Response.json({
+        choices: [{ finish_reason: "length", message: { content: "Cut off" } }],
+      }),
+    errors,
+  );
+  client.done = (text) => answers.push(text);
+  await client.ask("Summarize this page");
+  assert.deepEqual(answers, []);
+  assert.deepEqual(client.history, []);
+  assert.deepEqual(errors, ["The model sent an invalid response."]);
+});
+
 function toolResponse(args, finish_reason) {
   return Response.json({
     choices: [
