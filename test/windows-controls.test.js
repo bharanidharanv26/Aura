@@ -55,6 +55,10 @@ test("Windows returns only visible control metadata and filters sensitive labels
   assert.equal(options.shell, false);
   assert.ok(args.includes("-NoProfile"));
   assert.ok(args.includes("-NonInteractive"));
+  assert.ok(!args.at(-1).includes("Add-Type -AssemblyName"));
+  assert.match(options.env.PSModulePath, /WindowsPowerShell\\v1\.0\\Modules$/i);
+  assert.equal(options.env.OPENAI_API_KEY, undefined);
+  assert.equal(options.env.OPENSKY_CUSTOM_API_KEY, undefined);
   assert.ok(!args.join(" ").includes(control.name));
   assert.deepEqual(child.lines, [JSON.stringify({ self: process.pid })]);
   child.send({
@@ -221,8 +225,12 @@ test(
     assert.ok(source.includes(firstDesktopCall));
     const probe = source
       .replace(
-        "Add-Type -AssemblyName",
-        "[Console]::Error.WriteLine('loading assemblies')\nAdd-Type -AssemblyName",
+        "$wpf =",
+        "[Console]::Error.WriteLine('loading assemblies')\n$wpf =",
+      )
+      .replace(
+        "Import-Module -Name",
+        "[Console]::Error.WriteLine('loading utility module')\nImport-Module -Name",
       )
       .replace(
         "Add-Type -ReferencedAssemblies",

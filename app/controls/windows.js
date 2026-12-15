@@ -10,12 +10,15 @@ const script = String.raw`
 $ErrorActionPreference = 'Stop'
 $writer = [IO.StreamWriter]::new([Console]::OpenStandardOutput(), [Text.UTF8Encoding]::new($false))
 $writer.AutoFlush = $true
-Add-Type -AssemblyName WindowsBase, UIAutomationTypes, UIAutomationClient
-$references = @(
-  [System.Windows.Point].Assembly.Location
-  [System.Windows.Automation.ControlType].Assembly.Location
-  [System.Windows.Automation.AutomationElement].Assembly.Location
-)
+# Use the installed .NET Framework's WPF assemblies directly. A name-only
+# Add-Type can spend the entire input deadline searching for a module.
+$wpf = [IO.Path]::Combine([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory(), 'WPF')
+$references = foreach ($lib in 'WindowsBase', 'UIAutomationTypes', 'UIAutomationClient') {
+  $file = [IO.Path]::Combine($wpf, $lib + '.dll')
+  [void][Reflection.Assembly]::LoadFrom($file)
+  $file
+}
+Import-Module -Name ([IO.Path]::Combine($PSHOME, 'Modules', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Utility.psd1'))
 Add-Type -ReferencedAssemblies $references -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -288,6 +291,15 @@ function openHelper(start) {
         WINDIR: SystemRoot,
         TEMP,
         TMP,
+        // PowerShell and the .NET compiler need their normal per-user cache
+        // directories. Keep provider keys and third-party module paths out.
+        USERPROFILE: process.env.USERPROFILE,
+        APPDATA: process.env.APPDATA,
+        LOCALAPPDATA: process.env.LOCALAPPDATA,
+        ProgramData: process.env.ProgramData,
+        ProgramFiles: process.env.ProgramFiles,
+        ComSpec: path.join(SystemRoot, "System32", "cmd.exe"),
+        PATH: [path.join(SystemRoot, "System32"), SystemRoot, dir].join(";"),
         PSModulePath: path.join(dir, "Modules"),
       },
     },
