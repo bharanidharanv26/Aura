@@ -12,19 +12,17 @@ Opensky ialah aplikasi sumber terbuka eksperimen untuk mengawal meja kerja macOS
 
 ## Muat turun
 
-macOS · Linux · [Opensky 0.6.2](https://github.com/saadkamal/opensky/releases/tag/v0.6.2) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.6.2/SHA256SUMS)
+[Opensky 0.7.0](https://github.com/saadkamal/opensky/releases/tag/v0.7.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.7.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
-Windows · [Opensky 0.6.3](https://github.com/saadkamal/opensky/releases/tag/v0.6.3) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.6.3/SHA256SUMS) · [Linux / Omarchy](../linux.md)
-
-**Windows 0.6.3** · [Settings → Preferences → Pointer tolerance → Controller](../commands.md#gamepads-and-pointer-drift)
+**Windows 0.7.0** · [Settings → Preferences → Pointer tolerance → Controller](../commands.md#gamepads-and-pointer-drift)
 
 Semak melalui **Settings → Preferences → Check for Updates** atau dulang sistem. Jika mahu, hidupkan **Check GitHub daily for updates**. Pasang kemas kini dalam aplikasi pada Mac dan Linux AppImage. Kemas kini `tar.gz` secara manual.
 
 | OS | Muat turun | Pemasangan |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.6.2 | [DMG](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-mac-arm64.zip) | Buka DMG dan seret Opensky ke folder **Applications**. |
-| Windows · x64 · 0.6.3 | [Setup EXE](https://github.com/saadkamal/opensky/releases/download/v0.6.3/Opensky-0.6.3-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.6.3/Opensky-0.6.3-win-x64.zip) | Jalankan pemasang. Jika menggunakan ZIP, ekstrak seluruh folder lalu buka `Opensky.exe`. |
-| Linux · x64 · 0.6.2 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-linux-x64.tar.gz) | Untuk AppImage `chmod +x Opensky-0.6.2-linux-x64.AppImage && ./Opensky-0.6.2-linux-x64.AppImage`. **tar.gz** · Pasang [alatan meja kerja](../linux.md), ekstrak arkib dan jalankan `./opensky`. |
+| macOS · Apple Silicon · 0.7.0 | [DMG](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-mac-arm64.zip) | Buka DMG dan seret Opensky ke folder **Applications**. |
+| Windows · x64 · 0.7.0 | [Setup EXE](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-win-x64.zip) | Jalankan pemasang. Jika menggunakan ZIP, ekstrak seluruh folder lalu buka `Opensky.exe`. |
+| Linux · x64 · 0.7.0 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.tar.gz) | Untuk AppImage `chmod +x Opensky-0.7.0-linux-x64.AppImage && ./Opensky-0.7.0-linux-x64.AppImage`. **tar.gz** · Pasang [alatan meja kerja](../linux.md), ekstrak arkib dan jalankan `./opensky`. |
 
 Pakej Mac dan Windows telah ditandatangani. Apple juga mengesahkan aplikasi dan imej cakera Mac melalui proses notari. Sokongan Omarchy / Hyprland masih dalam percubaan dan memerlukan satu paparan aktif. X11 menggunakan `xdotool`.
 

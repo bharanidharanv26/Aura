@@ -50,13 +50,13 @@ I built Opensky with **[GPT-6.3 Astra](https://developers.openai.com/api/docs/mo
 
 ## Download
 
-[Mac and Linux 0.6.2](https://github.com/saadkamal/opensky/releases/tag/v0.6.2) · [Mac and Linux SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.6.2/SHA256SUMS) · [Windows 0.6.3](https://github.com/saadkamal/opensky/releases/tag/v0.6.3) · [Windows SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.6.3/SHA256SUMS) · [Build from source](#build-from-source)
+[Opensky 0.7.0](https://github.com/saadkamal/opensky/releases/tag/v0.7.0) · [SHA-256 checksums](https://github.com/saadkamal/opensky/releases/download/v0.7.0/SHA256SUMS) · [Build from source](#build-from-source)
 
 | Desktop | Download | First launch |
 | --- | --- | --- |
-| macOS · Apple Silicon | [**Mac installer (.dmg)**](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-mac-arm64.zip) | Open the DMG and drag Opensky to Applications. |
-| Windows · x64 | [**Windows installer (.exe)**](https://github.com/saadkamal/opensky/releases/download/v0.6.3/Opensky-0.6.3-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.6.3/Opensky-0.6.3-win-x64.zip) | Run Setup. For the ZIP, extract the whole folder and open `Opensky.exe`. |
-| Linux · x64 | [**AppImage**](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.6.2/Opensky-0.6.2-linux-x64.tar.gz) | Install the [desktop tools](docs/linux.md) and make the AppImage executable. For tar.gz, extract it and run `./opensky`. |
+| macOS · Apple Silicon | [**Mac installer (.dmg)**](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-mac-arm64.zip) | Open the DMG and drag Opensky to Applications. |
+| Windows · x64 | [**Windows installer (.exe)**](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-win-x64.zip) | Run Setup. For the ZIP, extract the whole folder and open `Opensky.exe`. |
+| Linux · x64 | [**AppImage**](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.tar.gz) | Install the [desktop tools](docs/linux.md) and make the AppImage executable. For tar.gz, extract it and run `./opensky`. |
 
 We signed the Mac and Windows downloads. Apple notarized the Mac app and disk image.
 
@@ -66,7 +66,7 @@ We signed the Mac and Windows downloads. Apple notarized the Mac app and disk im
 
 ### Updates
 
-If you’re on Windows 0.6.0, quit Opensky from the tray and run the 0.6.3 installer once. On Windows, Mac and Linux AppImage, choose **Check for Updates** from the tray or **Settings → Preferences**. Opensky asks before downloading and again before restarting. To hear about new releases automatically, turn on **Check GitHub daily for updates**.
+If you’re on Windows 0.6.0, quit Opensky from the tray and run the latest installer once. On Windows, Mac and Linux AppImage, choose **Check for Updates** from the tray or **Settings → Preferences**. Opensky asks before downloading and again before restarting. To hear about new releases automatically, turn on **Check GitHub daily for updates**.
 
 Keep the AppImage in a folder you can write to. The Linux archive and source builds open the release page for manual updates.
 
@@ -111,7 +111,7 @@ Where global shortcuts work, press <kbd>Esc</kbd> during a task to stop. Press i
 
 **Try “point to the Search button.”** Opensky 0.7.0 checks the active window locally first. When it finds a matching control, it can point without sending a new screenshot to the model. For supported buttons, it can perform a requested click without moving your mouse. Review prompts let you inspect the proposed action and choose **Allow once** or **Cancel**. [How targeting and review work](docs/commands.md#how-opensky-checks-a-target)
 
-**Using a gamepad to move the mouse?** In 0.7.0 or Windows 0.6.3, choose **Settings → Preferences → Pointer tolerance → Controller** if stick drift keeps pausing commands. It works without an account or API key. [How to test it](docs/commands.md#gamepads-and-pointer-drift)
+**Using a gamepad to move the mouse?** Choose **Settings → Preferences → Pointer tolerance → Controller** if stick drift keeps pausing commands. It works without an account or API key. [How to test it](docs/commands.md#gamepads-and-pointer-drift)
 
 ### Use your language
 

@@ -13,7 +13,7 @@ reset zoom
 open downloads
 ```
 
-For all the English commands below, use [Windows 0.6.3, Mac or Linux 0.6.2](../README.md#download) or a [source build](../README.md#build-from-source).
+For all the English commands below, use [Opensky 0.7.0](../README.md#download) or a [source build](../README.md#build-from-source).
 
 ## What runs locally?
 
@@ -70,7 +70,7 @@ Focus a scratch document before testing. Commands use the active application's k
 
 ## Gamepads and pointer drift
 
-If Opensky says “Paused · You took control” while your hands are off the stick, open **Settings → Preferences → Pointer tolerance**. Changes apply immediately, even if you skipped connection setup. This setting is available in [Opensky 0.7.0](../README.md#download) and Windows 0.6.3.
+If Opensky says “Paused · You took control” while your hands are off the stick, open **Settings → Preferences → Pointer tolerance**. Changes apply immediately, even if you skipped connection setup. This setting is available in [Opensky 0.7.0](../README.md#download) on all three desktops.
 
 | Setting | When to use it |
 | --- | --- |
