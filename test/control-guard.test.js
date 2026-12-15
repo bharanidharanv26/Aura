@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { validate } = require("../app/commands");
 const { Guard, needsReview } = require("../app/controls/guard");
 const { controlMap, hints, hit, cleanName } = require("../app/controls/map");
 const { Access } = require("../app/controls/platform");
@@ -201,15 +202,16 @@ test("Chinese pointing leaves ambiguous, stale and compound requests alone", asy
   assert.equal(await guard.point("指出静音按钮", "fr"), false);
   assert.equal(reads, 0);
 });
-test("only centered, checked navigation buttons skip review", async () => {
+test("centered navigation buttons require approval before native activation", async () => {
   const { guard, events } = setup({ screen: ["before", "after"] });
   await guard.observe("before");
   assert.deepEqual(await guard.before(click, noop), { pressed: true });
-  assert.deepEqual(events, ["press"]);
+  assert.deepEqual(events, ["ask", "press"]);
   assert.match(await guard.after(click, false), /screen changed/);
   assert.equal(guard.takeFrame(), "after");
   assert.equal(guard.takeFrame(), null);
   for (const step of [
+    click,
     { ...click, x: 509 },
     { ...click, action: "double_click" },
   ]) {
@@ -290,7 +292,7 @@ test("no progress stops a dependent batch and blocks even a slightly shifted rep
     guard.before({ ...click, x: 501 }, noop),
     /no visible effect/,
   );
-  assert.deepEqual(events, ["press"]);
+  assert.deepEqual(events, ["ask", "press"]);
   guard.reset();
   assert.equal(guard.unverified, false);
 });
@@ -303,7 +305,7 @@ test("a late screen update is sampled once without sending more input", async ()
   assert.match(await guard.after(click, false), /screen changed/);
   await guard.before(click, noop);
   assert.match(await guard.after(click, false), /screen changed/);
-  assert.deepEqual(events, ["press", "press"]);
+  assert.deepEqual(events, ["ask", "press", "ask", "press"]);
 });
 test("cancellation discards pending approval and verification", async () => {
   const { guard, events } = setup({
@@ -335,4 +337,11 @@ test("timeouts cancel a slow native request and discard its late result", async 
     10,
   );
   assert.equal(await access.run("snapshot"), null);
+});
+
+test("open aliases resolve to listed programs and still run without review", () => {
+  for (const text of ["Safari", "Google Chrome", "Finder", "System Settings"]) {
+    const [step] = validate([{ action: "open", text }]);
+    assert.equal(needsReview(step), false, text);
+  }
 });

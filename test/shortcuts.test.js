@@ -200,3 +200,38 @@ for (const Client of [LocalVision, Vercel])
       ]);
     },
   );
+
+test("open accepts listed programs in any case and common aliases", () => {
+  for (const [text, name] of [
+    ["Chrome", "chrome"],
+    [" Google Chrome.app ", "chrome"],
+    ["Safari", "browser"],
+    ["Web Browser", "browser"],
+    ["Finder", "files"],
+    ["System Settings", "settings"],
+    ["Downloads", "downloads"],
+  ]) {
+    const [step] = validate([{ action: "open", text }]);
+    assert.equal(step.text, name, text);
+  }
+});
+
+test("open still rejects web addresses and anything unlisted", () => {
+  for (const text of [
+    "YouTube",
+    "youtube.com",
+    "https://www.youtube.com/",
+    "chrome.exe",
+    "/tmp",
+    "__proto__",
+    "file:///etc/passwd",
+    "javascript:alert(1)",
+    "ms-settings:",
+    "Constructor",
+  ])
+    assert.throws(
+      () => validate([{ action: "open", text }]),
+      /Unsupported app/,
+      text,
+    );
+});

@@ -102,7 +102,7 @@ With **Language** set to Automatic or Chinese, try **指出静音按钮** for a 
 - **Windows** uses the built-in Windows PowerShell and UI Automation. Restricted systems, elevated windows and slow applications can prevent a match.
 - **Linux** uses AT-SPI on X11 at normal display scaling. It needs system Python 3 with the D-Bus and Xlib modules. On Debian or Ubuntu the packages are `python3-dbus` and `python3-xlib`. Hyprland keeps the existing screenshot and pointer path.
 
-When the model clicks the center of a supported button in the active window, Opensky can invoke the button directly. The pointer stays where you left it. Changing windows or moving a control can cancel the action. This does not let Opensky drive an unrelated app in the background.
+When the model clicks the center of a supported button in the active window, Opensky asks for approval and can then invoke the button directly. The pointer stays where you left it. Changing windows or moving a control can cancel the action. This does not let Opensky drive an unrelated app in the background.
 
 ### Reviewing an action
 

@@ -1,4 +1,5 @@
 const { spawn } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const { createInterface } = require("node:readline");
 const { homedir, tmpdir } = require("node:os");
 const { join, dirname, delimiter } = require("node:path");
@@ -165,6 +166,18 @@ function navigation(step) {
   );
 }
 
+// Remember only the last inline screenshot sent in this turn. A remote URL
+// could return different pixels on every request.
+function frameHash(url) {
+  if (
+    typeof url !== "string" ||
+    !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(url) ||
+    (url.length - url.indexOf(",") - 1) % 4
+  )
+    return;
+  return createHash("sha256").update(url).digest("hex");
+}
+
 class Subscription {
   constructor(_, callbacks, Transport = Server) {
     Object.assign(this, callbacks);
@@ -311,7 +324,12 @@ class Subscription {
       this.abort(turn.id);
       return;
     }
-    this.current = { id: turn.id, reply: "", rounds: 0 };
+    this.current = {
+      id: turn.id,
+      reply: "",
+      rounds: 0,
+      lastFrame: frameHash(url),
+    };
   }
   async receive({ id, method, params: p }) {
     const active = this.current;
@@ -367,20 +385,25 @@ class Subscription {
       if (this.current !== active) return;
       const hint = this.observe && (await this.observe(imageUrl));
       if (this.current !== active) return;
-      active.pending = false;
-      this.server.send({
-        id,
-        result: {
-          success: true,
-          contentItems: [
-            {
-              type: "inputText",
-              text: [result || "Executed", hint].filter(Boolean).join("\n"),
-            },
-            { type: "inputImage", imageUrl },
-          ],
+      const hash = frameHash(imageUrl);
+      const unchanged = hash && hash === active.lastFrame;
+      const contentItems = [
+        {
+          type: "inputText",
+          text: [
+            result || "Executed",
+            unchanged &&
+              "Fresh screenshot is unchanged. Refer to the last image in this turn.",
+            hint,
+          ]
+            .filter(Boolean)
+            .join("\n"),
         },
-      });
+      ];
+      if (!unchanged) contentItems.push({ type: "inputImage", imageUrl });
+      active.pending = false;
+      this.server.send({ id, result: { success: true, contentItems } });
+      active.lastFrame = hash;
       this.status("Checking…");
     }
     if (method === "item/agentMessage/delta" && typeof p.delta === "string")

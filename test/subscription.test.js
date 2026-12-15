@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
 const { Subscription } = require("../app/codex");
 const { Speech } = require("../app/speech");
 const { endpoint } = require("../app/local-services");
@@ -55,6 +57,10 @@ const tool = {
     arguments: { steps: [{ action: "label", x: 123, y: 456, text: "Hi" }] },
   },
 };
+const screenshot = (name) =>
+  "data:image/jpeg;base64," +
+  readFileSync(join(__dirname, "fixtures", name + ".jpg"), "base64");
+
 test("no account means no screen capture or API fallback", async () => {
   const { bot, events } = client(
     class extends Mock {
@@ -106,11 +112,74 @@ test("ChatGPT pairs each hint with its own image and preserves the tool result",
   await assert.rejects(bot.receive(tool), /Duplicate/);
 });
 
+test("ChatGPT omits only consecutive identical images within one turn", async () => {
+  const blue = screenshot("blue");
+  const red = screenshot("red");
+  const frames = [blue, blue, red, red, blue, blue];
+  const observed = [];
+  const { bot } = client(Mock, {
+    frame: async () => frames.shift(),
+    observe: async (url) => "hint " + observed.push(url),
+    act: async () => "Marked",
+  });
+  await bot.ask("mark the circle");
+  assert.equal(bot.server.messages.at(-1).p.input[0].url, blue);
+  for (const [id, image] of [
+    [1, null],
+    [2, red],
+    [3, null],
+    [4, blue],
+  ]) {
+    await bot.receive({ ...tool, id });
+    const { success, contentItems } = bot.server.messages.at(-1).result;
+    assert.equal(success, true);
+    assert.match(contentItems[0].text, /^Marked\n/);
+    assert.ok(contentItems[0].text.endsWith("hint " + (id + 1)));
+    if (image) {
+      assert.deepEqual(contentItems[1], {
+        type: "inputImage",
+        imageUrl: image,
+      });
+      assert.doesNotMatch(contentItems[0].text, /unchanged/);
+    } else {
+      assert.equal(contentItems.length, 1);
+      assert.match(contentItems[0].text, /Fresh screenshot is unchanged/);
+    }
+  }
+  await bot.receive({
+    method: "turn/completed",
+    params: { threadId: "test", turn: { id: "turn", status: "completed" } },
+  });
+  await bot.ask("check again");
+  assert.equal(bot.server.messages.at(-1).p.input[0].url, blue);
+  assert.deepEqual(observed, [blue, blue, red, red, blue, blue]);
+  bot.close();
+});
+
+test("ChatGPT never deduplicates remote URLs or malformed data URLs", async () => {
+  for (const url of [
+    "https://example.invalid/frame.jpg",
+    "data:image/jpeg;base64,",
+    "data:image/jpeg;base64,AA=",
+    "data:image/png;base64,!!!!",
+  ]) {
+    const { bot } = client(Mock, { frame: async () => url });
+    await bot.ask("mark it");
+    await bot.receive(tool);
+    assert.equal(
+      bot.server.messages.at(-1).result.contentItems[1].imageUrl,
+      url,
+    );
+    bot.close();
+  }
+});
+
 test("ChatGPT drops interrupted control lookups and blocks overlapping tool calls", async () => {
   for (const postAction of [false, true]) {
     const late = Promise.withResolvers();
     let observations = 0;
     const { bot, events } = client(Mock, {
+      frame: async () => screenshot("blue"),
       observe: () =>
         ++observations === (postAction ? 2 : 1) ? late.promise : "",
     });
@@ -129,6 +198,9 @@ test("ChatGPT drops interrupted control lookups and blocks overlapping tool call
     late.resolve("late hint");
     await work;
     assert.equal(bot.server.messages.length, sent);
+    await bot.ask("try again");
+    assert.equal(bot.server.messages.at(-1).p.input[0].url, screenshot("blue"));
+    bot.close();
   }
 });
 

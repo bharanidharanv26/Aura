@@ -157,6 +157,8 @@ class LocalVision {
             },
             ...this.history,
           ];
+      let rejected = false,
+        retry;
       for (let i = 0; i < 20; i++) {
         this.arm();
         this.status("Looking…");
@@ -181,9 +183,9 @@ class LocalVision {
           ? "Point to the center of the " +
             target +
             " in this screenshot. Return only one [x,y] pair, normalized from 0 to 1000 with origin at the top left. No explanation or markdown."
-          : i
-            ? "Here is the updated screen. Continue only if needed."
-            : text;
+          : retry ||
+            (i ? "Here is the updated screen. Continue only if needed." : text);
+        retry = undefined;
         const annotated = hint ? hint + "\n" + prompt : prompt;
         messages.push(
           studio
@@ -230,7 +232,21 @@ class LocalVision {
         }
         messages[messages.length - 1] = { role: "user", content: prompt };
         messages.push({ role: "assistant", content });
-        const result = await this.act(validate(steps));
+        let checked;
+        try {
+          checked = validate(steps);
+        } catch (e) {
+          // Small local models often misname an app or a key. Nothing ran yet,
+          // so say why once and let the model correct the batch.
+          if (rejected) throw e;
+          rejected = true;
+          retry =
+            "Opensky rejected those steps before running them: " +
+            e.message +
+            ". Nothing changed on screen. Reply again for the same request and follow the schema exactly.";
+          continue;
+        }
+        const result = await this.act(checked);
         if (signal.aborted) return;
         if (result) messages.push({ role: "user", content: result });
       }

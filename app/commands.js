@@ -18,6 +18,28 @@ const programs = {
   notepad: ["TextEdit", "notepad.exe"],
 };
 const appNames = [...Object.keys(programs), ...folders];
+// Names models often use for the same programs.
+const aliases = {
+  safari: "browser",
+  "web browser": "browser",
+  "default browser": "browser",
+  "google chrome": "chrome",
+  finder: "files",
+  "file explorer": "files",
+  "system settings": "settings",
+  "system preferences": "settings",
+  "photo booth": "camera",
+  "apple music": "music",
+};
+// "Chrome", "Google Chrome.app" and "Safari" mean listed programs.
+function appName(text) {
+  const name = text
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/\.app$/, "");
+  return Object.hasOwn(aliases, name) ? aliases[name] : name;
+}
 // Every desktop driver accepts these chords.
 const chordPattern =
   "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
@@ -158,8 +180,11 @@ function validate(steps) {
       (typeof s.text !== "string" || !s.text || s.text.length > 5000)
     )
       throw Error("Invalid text");
-    if (a === "open" && !appNames.includes(s.text))
-      throw Error("Unsupported app");
+    if (a === "open") {
+      const name = appName(s.text);
+      if (!appNames.includes(name)) throw Error("Unsupported app");
+      s.text = name;
+    }
     if (a === "press" && !chordOnly.test(s.text.trim()))
       throw Error("Unsupported shortcut");
     if (a === "scroll" && (!Number.isInteger(s.dy) || Math.abs(s.dy) > 3000))

@@ -5,8 +5,6 @@ const uncertain =
   "No visible change. Inspect the next image. Do not repeat this input or assume it worked.";
 const changed =
   "The screen changed. Check the result in the new image before continuing.";
-const navigation =
-  /^(?:back|forward|previous page|next page|zoom in|zoom out|scroll up|scroll down|show more|show less|search|find|play|pause|mute|unmute)$/i;
 const safeKey =
   /^(?:tab|shift\+tab|escape|left|right|up|down|home|end|pageup|pagedown|primary\+[lfta=\-1-9]|ctrl\+(?:shift\+)?tab)$/i;
 
@@ -20,9 +18,9 @@ function centerButton(step, item) {
     Math.abs(step.y - item.y) <= 1
   );
 }
-function needsReview(step, item) {
-  if (step.action.includes("click"))
-    return !(centerButton(step, item) && navigation.test(item.name));
+function needsReview(step) {
+  // A control's name comes from the active app and cannot establish intent.
+  if (step.action.includes("click")) return true;
   if (step.action === "press") return !safeKey.test(step.text);
   return ["record", "copy_region", "type"].includes(step.action);
 }
