@@ -8,6 +8,8 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
   const original = {
     scroll: driver.scroll,
     move: driver.move,
+    focus: driver.focus,
+    isFocused: bar.isFocused,
     map: Guard.prototype.map,
     send: bar.webContents.send,
     cursor: screen.getCursorScreenPoint,
@@ -30,6 +32,22 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
       assert.equal(data.kind, "frame");
       ipcMain.emit("result", {}, data.id, "synthetic frame " + ++frame);
     };
+    // With no other foreground window, Windows can leave the bar focused.
+    // Labels still display, but a mixed workflow must stop before any input.
+    driver.focus = () => {};
+    bar.isFocused = () => true;
+    await send('save workflow visual ["label Ready"]');
+    await check('$("answer").textContent==="Saved visual"');
+    await send("run workflow visual");
+    await check('$("answer").textContent==="Workflow complete"');
+    await send('save workflow mixed ["label Ready","scroll down"]');
+    await check('$("answer").textContent==="Saved mixed"');
+    await send("run workflow mixed");
+    await check('$("answer").textContent==="Paused · You took control"');
+    assert.equal(frame, 0);
+    assert.deepEqual(scrolls, []);
+    bar.isFocused = original.isFocused;
+    console.log("Retained focus allows labels and blocks mixed workflows");
     await send('save workflow twice ["scroll down","scroll down"]');
     await check('$("answer").textContent==="Saved twice"');
     await send("run workflow twice");
@@ -40,6 +58,8 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
   } finally {
     driver.scroll = original.scroll;
     driver.move = original.move;
+    driver.focus = original.focus;
+    bar.isFocused = original.isFocused;
     Guard.prototype.map = original.map;
     screen.getCursorScreenPoint = original.cursor;
     bar.webContents.send = original.send;

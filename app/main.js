@@ -1153,7 +1153,13 @@ function runWorkflow(input, voice) {
     directory: app.getPath("userData"),
     voice,
     guard,
-    run: (steps, resolveStep) => runBatch(steps, false, resolveStep),
+    run: (steps, resolveStep) => {
+      // The bar can retain focus on Windows when no other window is open.
+      // Pure labels use the same validated path as a direct overlay command.
+      // Even one non-label step requires takeover checks from the start.
+      if (steps.every((step) => step.action === "label")) return act(steps);
+      return runBatch(steps, false, resolveStep);
+    },
   }).catch((error) => error.message);
 }
 // Only direct bar submissions can run these commands. Never fall through
