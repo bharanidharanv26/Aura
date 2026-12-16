@@ -158,6 +158,16 @@ app
     );
     // Exercise the native height limit with a Preferences page that must scroll.
     await run('$("tabOptions").click()');
+    assert.equal(await run('$("reviewMode").value'), "all");
+    assert(
+      await run(`(() => {
+        const select = $("reviewMode");
+        const hint = document.getElementById(select.getAttribute("aria-describedby"));
+        return select.offsetWidth > 0 && hint.offsetHeight > 0 &&
+          select.closest("label").getBoundingClientRect().right <= innerWidth &&
+          hint.textContent.includes("clipboard");
+      })()`),
+    );
     const { screen } = require("electron");
     const matchDisplay = screen.getDisplayMatching;
     const display = screen.getDisplayMatching(bar.getBounds());
