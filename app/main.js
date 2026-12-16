@@ -72,6 +72,7 @@ const { Guard, needsReview } = require("./controls/guard");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
+const { closeLabelWorker } = require("./pointing");
 const { isWorkflow, workflow } = require("./workflows");
 const {
   approve,
@@ -524,6 +525,8 @@ function stop(message = "") {
   live = null;
   // Ends GNOME's screen sharing. Only a new command or voice session opens it.
   driver.close?.();
+  // Release the OCR pool with the session; a new one is built on demand.
+  closeLabelWorker();
   voice = busy = false;
   visibility?.restore();
   tray?.setToolTip("Opensky");
@@ -1357,6 +1360,7 @@ function cleanup() {
   clearTimeout(clearMarks);
   updates.schedule(false);
   driver.close?.();
+  closeLabelWorker();
   live?.close();
   live = null;
   auth?.close();
