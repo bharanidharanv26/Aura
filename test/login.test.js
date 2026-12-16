@@ -113,7 +113,10 @@ test("an entry Opensky did not create is preserved and never claimed", () => {
   assert.equal(login.enabled(), false);
 });
 
-test("a symlinked autostart entry is left alone", () => {
+test("a symlinked autostart entry is left alone", (t) => {
+  // Windows only lets an elevated process create a symlink, so the Linux
+  // behavior is covered on the macOS and Linux runners instead.
+  if (process.platform === "win32") return t.skip("needs symlink rights");
   const xdg = temp();
   const file = desktop(xdg);
   const target = path.join(xdg, "real.desktop");
