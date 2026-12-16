@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { isGnomeWayland } = require("../app/gnome");
+const { language, translate } = require("../app/i18n");
 
 const fail = (error) => {
   console.error(error);
@@ -69,6 +70,18 @@ app.whenReady().then(async () => {
   const answer = () => run('document.getElementById("answer").textContent');
   const label = () => run('sky.send("command", "label Hello")');
   const stop = () => run('sky.send("stop")');
+
+  // Numbering needs a local control map, which Wayland doesn't provide.
+  const locale = language(
+    app.getPreferredSystemLanguages()[0] || app.getLocale(),
+  );
+  const unavailable = translate(
+    locale,
+    "No supported controls found in the active window.",
+  );
+  await run('sky.send("command", "show numbers")');
+  await until(async () => (await answer()) === unavailable, "a local response");
+  assert(!sharing(), "Numbering started a screen-sharing session");
 
   console.log("Choose a display, allow remote interaction and click Share.");
   await run('sky.invoke("permissions", "input")');

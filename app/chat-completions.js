@@ -40,6 +40,12 @@ class ChatCompletions {
         if (turn.signal.aborted) return;
         if (!text) return this.done("Listening…");
         const step = this.shortcuts.match(text, this.language);
+        const numbered = this.numbers?.(text);
+        if (numbered) {
+          const result = await numbered;
+          if (!turn.signal.aborted) this.done(result);
+          return;
+        }
         if (step) {
           const result = await this.act(validate([step]), true);
           if (turn.signal.aborted) return;

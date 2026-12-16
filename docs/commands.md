@@ -13,7 +13,7 @@ reset zoom
 open downloads
 ```
 
-For all the English commands below, use [Opensky 0.7.0](../README.md#download) or a [source build](../README.md#build-from-source).
+[Opensky 0.7.0](../README.md#download) supports the original English commands. For [numbered navigation](#choose-a-control-by-number), including ChatGPT with local Whisper, use a [source build](../README.md#build-from-source).
 
 ## What runs locally?
 
@@ -92,6 +92,16 @@ Try `scroll down` on a long page with the stick at rest. Then try a voice comman
 If input goes to the wrong window, use **Stop**, refocus the app and try a single shortcut. Check **Settings → Permissions** for screen capture and desktop control. On Windows, keep the target at normal privileges. On Linux, check [desktop tools and Hyprland bindings](linux.md).
 
 [All supported phrases](../app/shortcuts.js) · [Matching and limits](../app/commands.js) · [Tests](../test/shortcuts.test.js)
+
+## Choose a control by number
+
+In a source build, try this in a window with several buttons on your primary display. Type the commands in English or say them with [local Whisper](local.md#add-voice-with-whisper) on a supported connection. Stop other live voice sessions first. Typed commands work without a model.
+
+1. Enter `show numbers`. Opensky numbers up to 48 named controls in the active window for 20 seconds. It skips ambiguous targets and badges that would overlap.
+2. Enter `click 2` or say “click number two”. Check the number, name and picture in the review panel. Choose **Allow once** or use the keyboard shortcut shown there. **Cancel** dismisses the request.
+3. Use `hide numbers` to dismiss the badges without selecting anything. A selection uses up the list. If the window changes or a number expires, use `show numbers` again.
+
+Numbering uses the [same desktop support as local pointing](#how-opensky-checks-a-target). On Linux it requires X11 at normal display scaling. GNOME Wayland and Hyprland do not support numbering. The review needs screen capture access. Recognized number commands stay local, including a selection that cannot be verified. Whisper can mishear a number, so always check the preview.
 
 ## How Opensky checks a target
 

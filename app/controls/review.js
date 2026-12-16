@@ -68,7 +68,8 @@ function approve(
   if (signal.aborted || pending) return Promise.resolve(false);
   const click = step.action.includes("click");
   const details = click
-    ? (item ? item.name + " · " : "") +
+    ? (item?.number ? "#" + item.number + " · " : "") +
+      (item ? item.name + " · " : "") +
       Math.round(step.x / 10) +
       "%, " +
       Math.round(step.y / 10) +

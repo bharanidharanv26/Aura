@@ -6,6 +6,15 @@ const korean = {
   "Display changed. Ask again.":
     "디스플레이가 변경되었습니다. 다시 요청해 주세요.",
   Marked: "표시됨",
+  "Say or type “click 1” or “hide numbers”.":
+    "“click 1” 또는 “hide numbers”라고 말하거나 입력하세요.",
+  "Numbers hidden.": "번호를 숨겼습니다.",
+  "No matching number. Try “show numbers”.":
+    "일치하는 번호가 없습니다. “show numbers”를 사용하세요.",
+  "No supported controls found in the active window.":
+    "활성 창에서 지원되는 컨트롤을 찾지 못했습니다.",
+  "Stop live sharing before showing numbers.":
+    "번호를 표시하려면 먼저 실시간 공유를 중지하세요.",
   "Share control names with the model": "모델에 컨트롤 이름 공유",
   "Opensky checks targets locally. This also sends active window labels and positions with screen requests. Labels may include private text you can’t see.":
     "Opensky는 기기에서 대상을 확인합니다. 이 옵션을 켜면 화면 요청과 함께 활성 창의 컨트롤 이름과 위치도 보냅니다. 화면에 보이지 않는 개인 정보가 포함될 수 있습니다.",
@@ -294,6 +303,14 @@ const simplifiedChinese = {
     "画面没有明显变化。请确认操作结果后再继续。",
   "Display changed. Ask again.": "显示设置已更改。请重新发出指令。",
   Marked: "已标记",
+  "Say or type “click 1” or “hide numbers”.":
+    "请说出或输入“click 1”或“hide numbers”。",
+  "Numbers hidden.": "已隐藏编号。",
+  "No matching number. Try “show numbers”.":
+    "找不到匹配的编号。请尝试“show numbers”。",
+  "No supported controls found in the active window.":
+    "当前窗口中没有找到支持的控件。",
+  "Stop live sharing before showing numbers.": "请先停止实时共享，再显示编号。",
   "Share control names with the model": "与模型共享控件名称",
   "Opensky checks targets locally. This also sends active window labels and positions with screen requests. Labels may include private text you can’t see.":
     "Opensky 会在本机核对操作目标。开启后，请求模型分析屏幕时还会发送当前窗口中的控件标签和位置。标签可能包含屏幕上看不到的私密文本。",
@@ -663,6 +680,14 @@ const traditionalChinese = {
     "畫面沒有明顯變化。請確認操作結果後再繼續。",
   "Display changed. Ask again.": "顯示設定已變更。請重新下達指令。",
   Marked: "已標記",
+  "Say or type “click 1” or “hide numbers”.":
+    "請說出或輸入「click 1」或「hide numbers」。",
+  "Numbers hidden.": "已隱藏編號。",
+  "No matching number. Try “show numbers”.":
+    "找不到相符的編號。請試試「show numbers」。",
+  "No supported controls found in the active window.":
+    "目前的視窗中找不到支援的控制項。",
+  "Stop live sharing before showing numbers.": "請先停止即時分享，再顯示編號。",
   "Share control names with the model": "與模型分享控制項名稱",
   "Opensky checks targets locally. This also sends active window labels and positions with screen requests. Labels may include private text you can’t see.":
     "Opensky 會在本機核對操作目標。開啟後，要求模型分析螢幕時也會傳送目前視窗中的控制項標籤和位置。標籤可能包含螢幕上看不到的私人文字。",

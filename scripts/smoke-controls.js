@@ -21,7 +21,7 @@ module.exports = async function checkControls(bar) {
   assert.equal(patchMatches(frame, frame, step), true);
   assert.equal(patchMatches(frame, image(0), step), false);
   assert.equal(patchMatches("", "", step), false);
-  const request = { frame, step, item: { name: "Test button" } };
+  const request = { frame, step, item: { name: "Test button", number: 2 } };
   // Put the fake secondary work area inside the real one so window managers
   // don't move the panel back on screen during this test.
   const primary = screen.getPrimaryDisplay();
@@ -84,7 +84,7 @@ module.exports = async function checkControls(bar) {
       }
       assert.equal(
         await panel.webContents.executeJavaScript(
-          '!!(document.getElementById("preview").naturalWidth && document.getElementById("details").textContent.includes("Test button") && !window.sky)',
+          '!!(document.getElementById("preview").naturalWidth && document.getElementById("details").textContent.includes("#2 · Test button") && !window.sky)',
         ),
         true,
       );

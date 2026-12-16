@@ -404,3 +404,11 @@ test("Fast requires an advertised tier and explicit selection", async () => {
     assert.equal(bot.speech.pauseBlocks, expected ? 13 : 18);
   }
 });
+
+test("ChatGPT routes numbered Whisper commands locally", async () => {
+  const { bot, events } = withWhisper(() => "Show numbers.");
+  bot.numbers = async (text) => "Local: " + text;
+  await bot.ask(null, "data:audio/wav;base64,AA==");
+  assert.deepEqual(events, ["Local: Show numbers"]);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+});

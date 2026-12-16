@@ -53,6 +53,7 @@ const { permissions, requestMicrophone } = require("./permissions");
 const { compact, BarBounds } = require("./bar-bounds");
 const { Visibility, watchActiveWindow } = require("./visibility");
 const { Guard, needsReview } = require("./controls/guard");
+const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
 const {
@@ -192,6 +193,30 @@ const guard = new Guard({
   },
   patchMatches,
 });
+const numbers = new Numbers({
+  guard,
+  size: () => primary().bounds,
+  show: (points) => mark({ action: "numbers", points }),
+  hide: clearOverlay,
+  click: (step) => act([step]),
+  expire: () => {
+    if (!busy && !voice) globalShortcut.unregister("Escape");
+    if (!busy) status(tr("Numbers hidden."));
+  },
+});
+let numberedEpoch;
+async function navigate(command) {
+  shortcuts.reset();
+  if (command === "show" && voice && !live?.speech?.recognize)
+    return tr("Stop live sharing before showing numbers.");
+  const token = (numberedEpoch = epoch);
+  try {
+    if (command === "show" || Number.isInteger(command)) visibility.park();
+    return tr(await numbers.run(command));
+  } finally {
+    if (numberedEpoch === token) numberedEpoch = undefined;
+  }
+}
 const permissionState = () =>
   permissions(
     process.platform,
@@ -382,24 +407,31 @@ function watchEscape() {
         watchEscape();
         clearTimeout(escapeTimer);
         escapeTimer = setTimeout(() => {
-          if (!busy && !voice) globalShortcut.unregister("Escape");
+          if (!busy && !voice && !numbers.active)
+            globalShortcut.unregister("Escape");
         }, 1050);
         status(tr("Paused · Esc again to close"));
       }
       escapeTime = now;
     });
 }
-function cancel() {
-  guard.reset();
-  disarm();
-  epoch++;
-  ui("cancel");
+function clearOverlay() {
+  clearTimeout(clearMarks);
   if (overlay && !overlay.isDestroyed()) {
     overlay.hide();
     overlay.webContents.send("clear");
   }
 }
+function cancel() {
+  // Whisper interrupts at speech onset, before we know the next command.
+  guard.reset(numbers.active);
+  disarm();
+  epoch++;
+  ui("cancel");
+  if (!numbers.active) clearOverlay();
+}
 function stop(message = "") {
+  numbers.clear();
   shortcuts.reset();
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
@@ -423,7 +455,7 @@ function listeningTip() {
 function finish(message) {
   if (guard.unverified)
     message = tr("No visible change. Check the result before continuing.");
-  guard.reset();
+  guard.reset(numbers.active);
   visibility?.restore();
   tray?.setToolTip(voice ? listeningTip() : "Opensky");
   disarm();
@@ -431,7 +463,7 @@ function finish(message) {
   status(message);
   ui("busy", false);
   if (!voice) {
-    globalShortcut.unregister("Escape");
+    if (!numbers.active) globalShortcut.unregister("Escape");
     ui("release");
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
@@ -532,12 +564,7 @@ function mark(s) {
   overlay.showInactive();
   overlay.webContents.send("mark", s);
   clearTimeout(clearMarks);
-  clearMarks = setTimeout(() => {
-    if (!overlay.isDestroyed()) {
-      overlay.hide();
-      overlay.webContents.send("clear");
-    }
-  }, 7000);
+  if (s.action !== "numbers") clearMarks = setTimeout(clearOverlay, 7000);
 }
 async function openProgram(name) {
   if (folders.includes(name)) {
@@ -830,6 +857,11 @@ function connect() {
     observe: (frame, share = true) =>
       guard.observe(frame, share && config.shareControls === true),
     point: (text) => guard.point(text, config.language),
+    numbers: (text) => {
+      const command = numberCommand(text, numbers.active);
+      if (command !== undefined) return navigate(command);
+      numbers.clear();
+    },
     act: (steps, localOnly) =>
       act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
     done: finish,
@@ -944,6 +976,7 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     throw e;
   }
   if (requested !== epoch) return;
+  if (!client.speech?.recognize) numbers.clear();
   if (client.voiceReady) {
     watchEscape();
     ui("busy", true);
@@ -1006,7 +1039,12 @@ ipcMain.on("warm", () => {
 });
 ipcMain.on("command", async (_, input) => {
   if (!input.trim()) return;
-  const step = shortcuts.match(input, config.language);
+  const command = numberCommand(input, numbers.active);
+  if (command === undefined) numbers.clear();
+  const step =
+    command === undefined
+      ? shortcuts.match(input, config.language)
+      : { action: "numbers", command };
   const target = !step && pointTarget(input, config.language);
   if (!step && !configured() && !target) {
     ui("setup", input);
@@ -1020,13 +1058,18 @@ ipcMain.on("command", async (_, input) => {
   busy = true;
   ui("busy", true);
   try {
-    await release();
+    // Wayland has no local control map. Don't open GNOME's screen-sharing
+    // dialog just to report that a number command has no matching control.
+    if (command === undefined || !compositor) await release();
     if (token !== epoch) return;
 
     if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
-      const result = await act([step], true);
+      const result =
+        step.action === "numbers"
+          ? await navigate(step.command)
+          : await act([step], true);
       if (token === epoch) {
         shortcuts.completed(step);
         finish(result || tr("Done"));
@@ -1083,6 +1126,7 @@ function windowFor(file, options) {
   return win;
 }
 function cleanup() {
+  numbers.clear();
   guard.reset();
   epoch++;
   disarm();
@@ -1223,7 +1267,8 @@ else
     });
     function displayChanged() {
       if (bar.isDestroyed()) return;
-      if (busy || reviewing()) stop(tr("Display changed. Ask again."));
+      if (busy || reviewing() || numbers.active || numberedEpoch === epoch)
+        stop(tr("Display changed. Ask again."));
       position();
     }
     screen.on("display-metrics-changed", displayChanged);
