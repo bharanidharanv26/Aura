@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { CustomGateway } = require("../app/vercel");
+const { translate } = require("../app/i18n");
 
 function makeClient(request, errors) {
   return new CustomGateway(
@@ -107,5 +108,63 @@ test("closed ChatCompletions client ignores late ask() and duplicate fail()", as
   client.fail("late error");
   await client.ask("Hello");
   assert.equal(requests, 0);
+  assert.deepEqual(errors, []);
+});
+
+const steps = '{"steps":[{"action":"click","x":125,"y":250}]}';
+
+test("a desktop call written as text gets a local hint and never acts", async () => {
+  for (const content of [
+    steps,
+    steps + "}\n</tool_call>",
+    "<tool_call>" + steps + "</tool_call>",
+  ]) {
+    const errors = [],
+      answers = [];
+    let actions = 0,
+      frames = 0;
+    const client = makeClient(
+      async () => Response.json({ choices: [{ message: { content } }] }),
+      errors,
+    );
+    client.frame = async () => "image-" + ++frames;
+    client.act = () => actions++;
+    client.done = (answer) => answers.push(answer);
+    await client.ask("Click the sample button");
+    assert.equal(actions, 0);
+    assert.equal(frames, 1);
+    assert.deepEqual(errors, []);
+    assert.equal(answers.length, 1);
+    assert.ok(answers[0].startsWith(content + "\n\n"));
+    assert.match(answers[0], /native tool calls/);
+    assert.equal(client.history.at(-1).content, content);
+  }
+});
+
+test("only a standalone desktop plan on a tool-enabled turn gets the hint", async () => {
+  const errors = [],
+    answers = [];
+  let content;
+  const client = makeClient(
+    async () => Response.json({ choices: [{ message: { content } }] }),
+    errors,
+  );
+  client.done = (answer) => answers.push(answer);
+  client.tr = (text) => translate("zh-Hans", text);
+  for (content of [
+    "For example, " + steps,
+    "```json\n" + steps + "\n```",
+    '{"steps":[{"action":"mix"}]}',
+    '{"steps":[{"action":"click"}],"description":"example"}',
+    '{"steps":[',
+  ]) {
+    await client.ask("Explain this snippet");
+    assert.equal(answers.at(-1), content);
+  }
+  content = steps;
+  await client.ask("What did I just ask?");
+  assert.equal(answers.at(-1), content);
+  await client.ask("Click the sample button");
+  assert.match(answers.at(-1), /工具调用/);
   assert.deepEqual(errors, []);
 });

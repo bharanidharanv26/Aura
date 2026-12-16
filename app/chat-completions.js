@@ -4,6 +4,23 @@ const { readMessage } = require("./chat-stream");
 const { instructions } = require("./realtime");
 const { tool, validate, LocalCommands } = require("./commands");
 
+// This check only adds a hint to the displayed answer. Some gateways leave
+// a closing tool tag and an extra brace after the JSON. Never dispatch it.
+function desktopAsText(content) {
+  const text = content.trim();
+  if (!text.startsWith("{") && !text.startsWith("<tool_call>")) return false;
+  try {
+    const plan = JSON.parse(
+      text.replace(/^<tool_call>/, "").replace(/}}?\s*<\/tool_call>$/, "}"),
+    );
+    if (Object.keys(plan).length !== 1) return false;
+    validate(plan.steps);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 class ChatCompletions {
   constructor(key, callbacks, request = fetch) {
     Object.assign(this, callbacks);
@@ -157,7 +174,13 @@ class ChatCompletions {
             { role: "user", content: text || "Previous spoken request" },
             { role: "assistant", content: message.content },
           ].slice(-8);
-          this.done(message.content);
+          let answer = message.content;
+          if (!dialogue && desktopAsText(answer)) {
+            const hint =
+              "These steps came back as text and didn’t run. Choose a model that supports native tool calls.";
+            answer += "\n\n" + (this.tr?.(hint) ?? hint);
+          }
+          this.done(answer);
           return;
         }
         if (
