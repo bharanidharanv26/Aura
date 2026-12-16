@@ -499,6 +499,24 @@ test("a DNS failure does not suggest changing the API key", async (t) => {
       "Could not resolve the Gemini Live server. Check your network and DNS.",
   });
 });
+test("Gemini Live reports handshake timeouts without exposing the URL", async (t) => {
+  for (const provider of ["gemini", "routerlive"]) {
+    for (const code of [undefined, "ETIMEDOUT"]) {
+      const { bot } = setup(t, provider);
+      const pending = bot.voiceReady();
+      const socket = bot.ws;
+      const error = code
+        ? Object.assign(Error(socket.url), { code })
+        : Error("Opening handshake has timed out");
+      socket.emit("error", error);
+      await assert.rejects(pending, {
+        message: "Gemini Live connection timed out.",
+      });
+      assert.equal(socket.readyState, 3);
+      assert.deepEqual(socket.sent, []);
+    }
+  }
+});
 test("connection errors never echo upstream data or API keys", async (t) => {
   const { bot } = setup(t);
   const p = bot.voiceReady();
