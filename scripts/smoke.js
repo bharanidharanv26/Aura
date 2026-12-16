@@ -622,7 +622,6 @@ app
         '!$("localPanel").hidden && $("api").hidden && !$("save").disabled',
       );
       assert.equal(await run("canSpeak()"), id !== "ollama");
-      assert.equal(await run('$("localWhisper").hidden'), id !== "studio");
       if (id === "ollama") {
         await run(
           '$("modelList").value="custom";$("modelList").onchange();$("model").value="local";const scan=$("rescan").onclick();$("model").value="local:vision";scan',
@@ -736,7 +735,7 @@ app
           requests.push(url);
           if (requests.length === 1) throw new TypeError("offline");
           return Response.json({
-            status: [3, 4].includes(requests.length) ? "ok" : "loading",
+            status: requests.length === 3 ? "ok" : "loading",
           });
         };
         await run("beginVoice()");
@@ -748,47 +747,49 @@ app
           guide,
           "https://github.com/saadkamal/opensky/blob/main/docs/local.md#add-voice-with-whisper",
         );
+        guide = null;
         await run('$("whisperCheck").click()');
         await check('$("answer").textContent.includes("did not report ready")');
         await run('$("whisperCheck").click()');
         await check(
-          '$("whisperOpen").offsetWidth > 0 && $("answer").textContent.includes("Whisper ready")',
+          '$("whisperHelp").hidden && $("answer").textContent.includes("Whisper ready")',
         );
-        const { endpoint } = require("../app/local-services");
-        const url = endpoint("whisper") + "/";
-        assert.equal(await run('$("whisperOpen").textContent'), url + " ↗");
-        assert(guide.endsWith("#add-voice-with-whisper"));
-        await run('$("whisperOpen").onclick()');
-        assert.equal(guide, url);
-        guide = null;
-        await run('$("whisperOpen").onclick()');
-        assert.equal(
-          guide,
-          null,
-          "Do not open a server that stopped responding",
-        );
-        await check('$("whisperOpen").hidden && !$("whisperCheck").hidden');
         assert(await run("!voice && !stream && !busy && !display"));
-        assert.deepEqual(requests, Array(5).fill(url + "health"));
+        assert.equal(guide, null, "Refresh must not open a browser");
+        const { endpoint } = require("../app/local-services");
+        assert.deepEqual(
+          requests,
+          Array(3).fill(endpoint("whisper") + "/health"),
+        );
         if (process.platform === "win32") {
           const target = new BrowserWindow({ width: 240, height: 120 });
+          const dialog = new BrowserWindow({ show: false });
           const active = driver.active;
+          const press = driver.press;
           const blur = bar.blur;
           const focus = driver.focus;
           const typing = driver.typing;
           const cursor = screen.getCursorScreenPoint;
           const transcript = Promise.withResolvers();
+          const keys = [];
+          const speak = () => {
+            for (let i = 0; i < 17; i++)
+              ipcMain.emit("audio", {}, Buffer.alloc(640, i < 4 ? 8 : 0));
+          };
           try {
-            global.fetch = async (url) =>
+            driver.press = (key) => keys.push(key);
+            const ready = async (url) =>
               url.endsWith("/health")
                 ? Response.json({ status: "ok" })
                 : transcript.promise;
+            global.fetch = ready;
             target.focus();
             assert(target.isFocused());
-            // Windows can deny foreground activation to a background test
-            // process. Restrict the native adapter to our two real windows.
+            // Restrict the foreground adapter to our test windows.
             const handle = target.getNativeWindowHandle().readBigUInt64LE();
-            driver.active = () => (target.isFocused() ? handle : null);
+            const other = dialog.getNativeWindowHandle().readBigUInt64LE();
+            driver.active = () =>
+              target.isFocused() ? handle : dialog.isFocused() ? other : null;
             driver.focus = (win) => {
               assert.equal(win, handle);
               target.focus();
@@ -799,19 +800,49 @@ app
             assert(target.isFocused(), "Voice did not return to the target");
             await run('sky.send("stop")');
 
-            // Simulate only the failed first handoff. Observe real bar focus.
-            secondLaunch([], false);
-            assert(bar.isFocused());
+            // Simulate a failed first handoff and different OS fallback targets.
             bar.blur = () => {};
             driver.focus = () => 0;
+            let transcriptions = 0;
+            global.fetch = async (url) => {
+              if (url.endsWith("/health"))
+                return Response.json({ status: "ok" });
+              transcriptions++;
+              return Response.json({ text: "Press down" });
+            };
+            for (const next of [dialog, null]) {
+              target.focus();
+              secondLaunch([], false);
+              assert(bar.isFocused());
+              bar.once("hide", () => {
+                if (next) next.show();
+                else driver.active = () => null;
+              });
+              const session = await run('sky.invoke("voice")');
+              assert.equal(driver.active(), next ? other : null);
+              speak();
+              assert.equal(session, undefined);
+              await check(
+                '$("answer").textContent.startsWith("Paused · Focus") && !busy',
+              );
+              assert.equal(transcriptions, 0);
+              assert.deepEqual(keys, []);
+              if (next) dialog.hide();
+            }
+
+            global.fetch = ready;
+            driver.active = () => (target.isFocused() ? handle : null);
+            target.focus();
+            secondLaunch([], false);
+            bar.once("hide", () => target.focus());
             assert(await run('sky.invoke("voice")'));
             assert(bar.isVisible() && !bar.isFocused());
+            assert(target.isFocused());
 
             // Hold transcription open while the user returns to the bar.
             driver.typing = () => false;
             screen.getCursorScreenPoint = () => ({ x: 1, y: 1 });
-            for (let i = 0; i < 17; i++)
-              ipcMain.emit("audio", {}, Buffer.alloc(640, i < 4 ? 8 : 0));
+            speak();
             await check('$("answer").textContent==="Transcribing locally…"');
             secondLaunch([], false);
             assert(bar.isFocused());
@@ -820,12 +851,14 @@ app
             );
           } finally {
             bar.blur = blur;
+            driver.press = press;
             driver.active = active;
             driver.focus = focus;
             driver.typing = typing;
             screen.getCursorScreenPoint = cursor;
             await run('sky.send("stop")');
             transcript.resolve(Response.json({ text: "" }));
+            dialog.destroy();
             target.destroy();
           }
         }

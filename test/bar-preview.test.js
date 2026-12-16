@@ -140,7 +140,7 @@ test("a late Whisper refresh cannot reopen a dismissed message or overwrite a ne
     const pending = elements.get("whisperCheck").onclick();
     if (dismiss) elements.get("dismiss").onclick();
     else await ui("status", "New reply");
-    check.resolve({ url: "http://127.0.0.1:8178/" });
+    check.resolve("Still offline");
     await pending;
     assert.equal(
       elements.get("answer").textContent,

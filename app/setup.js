@@ -227,7 +227,6 @@ $("baseUrl").oninput = () => {
 };
 function refreshVoice() {
   updateLanguage();
-  $("localWhisper").hidden = !localSpeech || selected() === "minicpm";
   const live = prefs.liveModels[selected()] || selected() === "minicpm";
   $("capability").textContent = live
     ? tr("Live audio + video")
@@ -368,7 +367,6 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   $("chatVoice").hidden = id !== "chatgpt";
   $("localPanel").hidden = !localProviders.includes(id) && !usesWhisper();
   localSpeech = false;
-  $("localWhisper").hidden = true;
   $("notice").textContent = tr(descriptions[id]);
   $("fallback").hidden = true;
   $("login").hidden = true;
@@ -534,15 +532,6 @@ $("rescan").onclick = () =>
   chatWhisper() ? checkChatSpeech() : loadProvider(false, false, true);
 $("localGuide").onclick = () =>
   sky.invoke("localGuide").catch((e) => warning(message(e)));
-$("localWhisper").onclick = async () => {
-  const ticket = generation;
-  try {
-    const problem = await sky.invoke("openWhisper");
-    if (problem && ticket === generation) warning(problem);
-  } catch (error) {
-    if (ticket === generation) warning(message(error));
-  }
-};
 $("login").onclick = () => loadProvider(true);
 $("getKey").onclick = () =>
   sky.invoke("getKey", selected()).catch((e) => warning(message(e)));

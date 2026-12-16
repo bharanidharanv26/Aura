@@ -82,12 +82,10 @@ function refresh() {
   syncResponse();
 }
 let whisperAttempt = 0;
-function status(text, whisper = "") {
+function status(text, whisperHelp = false) {
   whisperAttempt++;
-  $("whisperHelp").hidden = !whisper;
+  $("whisperHelp").hidden = !whisperHelp;
   $("whisperCheck").disabled = false;
-  $("whisperGuide").hidden = $("whisperCheck").hidden = whisper !== "offline";
-  $("whisperOpen").hidden = whisper !== "ready";
   const answer = $("answer");
   const { scrollTop, scrollHeight, clientHeight, textContent } = answer;
   const atBottom = scrollHeight - clientHeight - scrollTop <= 1;
@@ -125,24 +123,14 @@ $("whisperGuide").onclick = async () => {
   }
 };
 $("whisperCheck").onclick = async () => {
-  status(tr("Checking local Whisper…"), "offline");
+  status(tr("Checking local Whisper…"), true);
   $("whisperCheck").disabled = true;
   const attempt = whisperAttempt;
   try {
-    const { problem, url } = await sky.invoke("checkWhisper");
+    const problem = await sky.invoke("checkWhisper");
     if (attempt !== whisperAttempt) return;
-    if (problem) return status(problem, "offline");
-    $("whisperOpen").textContent = url + " ↗";
-    status(tr("Whisper ready. Press the microphone to start."), "ready");
-  } catch (error) {
-    if (attempt === whisperAttempt) fail(error);
-  }
-};
-$("whisperOpen").onclick = async () => {
-  const attempt = whisperAttempt;
-  try {
-    const problem = await sky.invoke("openWhisper");
-    if (problem && attempt === whisperAttempt) status(problem, "offline");
+    if (problem) status(problem, true);
+    else status(tr("Whisper ready. Press the microphone to start."));
   } catch (error) {
     if (attempt === whisperAttempt) fail(error);
   }
@@ -344,7 +332,7 @@ sky.on("ui", async (name, data) => {
       status(data);
       break;
     case "whisperUnavailable":
-      status(data, "offline");
+      status(data, true);
       break;
     case "partial":
       preview(data);

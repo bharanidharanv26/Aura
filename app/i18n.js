@@ -14,6 +14,8 @@ const korean = {
   "Wayland · Local commands only": "Wayland · 로컬 명령만 사용",
   "Focus a window before opening Opensky.":
     "Opensky를 열기 전에 대상 창을 선택하세요.",
+  "Paused · Focus the intended window and try voice again.":
+    "일시 정지됨 · 대상 창을 선택하고 음성 입력을 다시 시도하세요.",
   "Use one active display on niri or Sway.":
     "niri 또는 Sway에서는 디스플레이 하나만 활성화하세요.",
   "Check your niri or Sway session.": "niri 또는 Sway 세션을 확인하세요.",
@@ -184,7 +186,6 @@ const korean = {
   "MiniCPM Live · Experimental": "MiniCPM Live · 실험 기능",
   Refresh: "새로고침",
   "Local setup guide ↗": "로컬 설정 안내 ↗",
-  "Open Whisper ↗": "Whisper 열기 ↗",
   "Sign in ↗": "로그인 ↗",
   "OpenAI API key": "OpenAI API 키",
   "Get a key ↗": "API 키 발급 ↗",
@@ -400,6 +401,8 @@ const simplifiedChinese = {
   "Wayland · Local commands only": "Wayland · 仅限本地命令",
   "Focus a window before opening Opensky.":
     "打开 Opensky 前，请先选中目标窗口。",
+  "Paused · Focus the intended window and try voice again.":
+    "已暂停 · 请选中目标窗口，再次尝试语音输入。",
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，请只启用一台显示器。",
   "Check your niri or Sway session.": "请检查 niri 或 Sway 会话。",
@@ -557,7 +560,6 @@ const simplifiedChinese = {
   "MiniCPM Live · Experimental": "MiniCPM Live · 实验性",
   Refresh: "刷新",
   "Local setup guide ↗": "本地配置指南 ↗",
-  "Open Whisper ↗": "打开 Whisper ↗",
   "Sign in ↗": "登录 ↗",
   "OpenAI API key": "OpenAI API 密钥",
   "Get a key ↗": "获取密钥 ↗",
@@ -867,6 +869,8 @@ const traditionalChinese = {
   "Wayland · Local commands only": "Wayland · 僅限本機指令",
   "Focus a window before opening Opensky.":
     "開啟 Opensky 前，請先選取目標視窗。",
+  "Paused · Focus the intended window and try voice again.":
+    "已暫停 · 請選取目標視窗，再次嘗試語音輸入。",
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，請只啟用一台顯示器。",
   "Check your niri or Sway session.": "請檢查 niri 或 Sway 工作階段。",
@@ -1024,7 +1028,6 @@ const traditionalChinese = {
   "MiniCPM Live · Experimental": "MiniCPM Live · 實驗性",
   Refresh: "重新整理",
   "Local setup guide ↗": "本機設定指南 ↗",
-  "Open Whisper ↗": "開啟 Whisper ↗",
   "Sign in ↗": "登入 ↗",
   "OpenAI API key": "OpenAI API 金鑰",
   "Get a key ↗": "取得金鑰 ↗",

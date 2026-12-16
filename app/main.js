@@ -1030,20 +1030,9 @@ function whisperMessage(error) {
   if (!(error instanceof WhisperUnavailable)) throw error;
   return tr(error.text, { url: endpoint("whisper") });
 }
-async function checkWhisper() {
-  try {
-    await ready("whisper");
-    return { url: endpoint("whisper") + "/" };
-  } catch (error) {
-    return { problem: whisperMessage(error) };
-  }
-}
-setupHandler("checkWhisper", checkWhisper);
-setupHandler("openWhisper", async () => {
-  const { url, problem } = await checkWhisper();
-  if (problem) return problem;
-  await shell.openExternal(url);
-});
+setupHandler("checkWhisper", () =>
+  ready("whisper").then(() => null, whisperMessage),
+);
 setupHandler("localGuide", (_, section) =>
   shell.openExternal(
     "https://github.com/saadkamal/opensky/blob/main/docs/local.md" +
@@ -1161,6 +1150,7 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     }
   }
   if (requested !== epoch) return;
+  const target = previous;
   try {
     await release();
   } catch (e) {
@@ -1177,7 +1167,12 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     bar.isFocused()
   ) {
     bar.hide();
+    if (requested !== epoch || bar.isDestroyed()) return;
     bar.showInactive();
+    if (!target || bar.isFocused() || driver.active() !== target) {
+      stop(tr("Paused · Focus the intended window and try voice again."));
+      return;
+    }
   }
   voice = true;
   ui("busy", false);
