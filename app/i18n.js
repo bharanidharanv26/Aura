@@ -212,7 +212,7 @@ const korean = {
   "How should Opensky work with you?": "Opensky가 어떻게 작업하면 좋을까요?",
   "Slower mouse movement": "마우스를 천천히 움직이기",
   "Action approval": "작업 승인",
-  "Ask for every action": "모든 작업 전에 확인",
+  "Ask for sensitive actions": "민감한 작업 전에 확인",
   "Ask for clicks only": "클릭만 확인",
   "Never ask": "묻지 않음",
   "“Ask for clicks only” and “Never ask” let the model type, use keyboard shortcuts, record your screen and replace your clipboard without asking. “Never ask” also allows clicks. Numbered selections always require approval.":
@@ -587,7 +587,7 @@ const simplifiedChinese = {
   "How should Opensky work with you?": "希望 Opensky 如何配合你工作？",
   "Slower mouse movement": "减慢鼠标移动速度",
   "Action approval": "操作审批",
-  "Ask for every action": "每次操作前询问",
+  "Ask for sensitive actions": "敏感操作前询问",
   "Ask for clicks only": "仅点击前询问",
   "Never ask": "从不询问",
   "“Ask for clicks only” and “Never ask” let the model type, use keyboard shortcuts, record your screen and replace your clipboard without asking. “Never ask” also allows clicks. Numbered selections always require approval.":
@@ -1058,7 +1058,7 @@ const traditionalChinese = {
   "How should Opensky work with you?": "希望 Opensky 如何配合你工作？",
   "Slower mouse movement": "降低滑鼠移動速度",
   "Action approval": "操作核准",
-  "Ask for every action": "每次操作前詢問",
+  "Ask for sensitive actions": "敏感操作前詢問",
   "Ask for clicks only": "僅點擊前詢問",
   "Never ask": "從不詢問",
   "“Ask for clicks only” and “Never ask” let the model type, use keyboard shortcuts, record your screen and replace your clipboard without asking. “Never ask” also allows clicks. Numbered selections always require approval.":
