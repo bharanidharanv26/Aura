@@ -31,6 +31,7 @@ delete process.env.DEEPSEEK_API_KEY;
 process.env.OPENSKY_CUSTOM_API_KEY = "synthetic-gateway-key";
 process.env.OPENSKY_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
 delete process.env.OPENROUTER_API_KEY;
+delete process.env.TRUSTEDROUTER_API_KEY;
 delete process.env.GEMINI_API_KEY;
 delete process.env.HYPRLAND_INSTANCE_SIGNATURE;
 // The screen is simulated here. Don’t ask GNOME to share the real one.
@@ -95,8 +96,11 @@ ipcMain.handle("gatewayModels", (_, id) => ({
     { id: "google/vision" },
     { id: "google/gemini-4-neon-fast" },
     { id: "openai/gpt-5.4-mini" },
+    ...(id === "trustedrouter" ? [{ id: "anthropic/claude-haiku-5.5" }] : []),
   ],
-  speech: id === "custom" || (id === "chatgpt" && whisperReady),
+  speech:
+    id === "custom" ||
+    (["chatgpt", "trustedrouter"].includes(id) && whisperReady),
 }));
 ipcMain.removeHandler("localModels");
 ipcMain.removeHandler("localSetup");
@@ -390,9 +394,22 @@ app
     assert.equal(await run('$("setupError").textContent'), "");
     await run('$("settings").requestSubmit()');
     await check('$("setupError").textContent.includes("DeepSeek API key")');
+    whisperReady = true;
+    await run('$("provider").value="trustedrouter";loadProvider()');
+    await check('selected()==="trustedrouter" && canSpeak()');
+    assert.equal(await run("modelId()"), "anthropic/claude-haiku-5.5");
+    assert.equal(await run('$("autoListen").checked'), false);
+    assert.equal(await run('$("getKey").hidden'), false);
+    whisperReady = false;
+    await run('$("rescan").onclick()');
+    assert.equal(await run("canSpeak()"), false);
+    await run('$("settings").requestSubmit()');
+    await check(
+      '$("setupError").textContent.includes("TrustedRouter API key")',
+    );
     // Overlapping refreshes keep the model picked since the last save,
     // whether it's listed or a custom ID.
-    for (const id of ["deepseek", "vercel"]) {
+    for (const id of ["deepseek", "vercel", "trustedrouter"]) {
       await run(`$("provider").value="${id}";loadProvider()`);
       await check('$("modelList").value!==""');
       await run(

@@ -4,6 +4,7 @@ const names = {
   gemini: "Google Gemini",
   routerlive: "OpenRouter",
   openrouter: "OpenRouter",
+  trustedrouter: "TrustedRouter",
   vercel: "Vercel AI Gateway",
   deepseek: "DeepSeek",
   custom: "OpenAI-compatible API",
@@ -27,6 +28,8 @@ const descriptions = {
     "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.",
   openrouter:
     "OpenRouter bills your API account. Your prompts, screen images and voice clips may go to third-party model providers.",
+  trustedrouter:
+    "TrustedRouter and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.",
   ollama:
     "Choose a local vision model. Turn off Ollama cloud features. Whisper runs on this computer for voice commands.",
   studio:
@@ -48,9 +51,10 @@ const selected = () => $("provider").value;
 const modelId = () =>
   $("model").hidden ? $("modelList").value : $("model").value.trim();
 const chatWhisper = () => selected() === "chatgpt" && $("localVoice").checked;
+const gatewayProviders = ["trustedrouter", "vercel", "deepseek", "custom"];
 const usesWhisper = () =>
   chatWhisper() ||
-  ["studio", "ollama", "vercel", "deepseek", "custom"].includes(selected());
+  ["studio", "ollama", ...gatewayProviders].includes(selected());
 const languageEntry = () =>
   prefs.languages.find(({ id }) => id === $("language").value);
 const speechBlocked = () => usesWhisper() && languageEntry()?.whisper === false;
@@ -60,8 +64,7 @@ const canSpeak = () =>
     ? localSpeech && choices.some((m) => m.id === modelId())
     : choices.some((m) => m.id === modelId() && m.audio) ||
       selected() === "api" ||
-      (["ollama", "vercel", "deepseek", "custom"].includes(selected()) &&
-        localSpeech));
+      (["ollama", ...gatewayProviders].includes(selected()) && localSpeech));
 
 let languageNames;
 function loadLanguages() {
@@ -143,6 +146,7 @@ function buttons() {
       [
         "chatgpt",
         "openrouter",
+        "trustedrouter",
         "vercel",
         "deepseek",
         "studio",
@@ -386,7 +390,9 @@ async function loadProvider(login = false, detect = false, refresh = false) {
             ? tr("Paste your Google AI Studio key")
             : id === "openrouter" || id === "routerlive"
               ? "sk-or-…"
-              : "sk-…";
+              : id === "trustedrouter"
+                ? "sk-tr-v1-…"
+                : "sk-…";
     $("remove").hidden = !cred.saved || !!cred.env;
   }
   if (prefs.liveModels[id]) {
@@ -404,7 +410,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     );
     return;
   }
-  if (id === "vercel" || id === "deepseek" || id === "custom") {
+  if (gatewayProviders.includes(id)) {
     $("localState").textContent = tr("Checking local Whisper…");
     // A refresh keeps the menu, so an overlapping refresh still sees the pick.
     if (!refresh) {
@@ -430,9 +436,13 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       warning(
         id === "deepseek"
           ? tr("Couldn’t load DeepSeek models. Check your key or refresh.")
-          : tr(
-              "Couldn’t load the gateway catalog. Check the model ID or refresh.",
-            ),
+          : id === "trustedrouter"
+            ? tr(
+                "Couldn’t load the TrustedRouter catalog. Check the model ID or refresh.",
+              )
+            : tr(
+                "Couldn’t load the gateway catalog. Check the model ID or refresh.",
+              ),
       );
     }
     // Read the pick after loading so edits made during Refresh survive.

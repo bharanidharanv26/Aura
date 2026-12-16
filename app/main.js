@@ -52,6 +52,7 @@ const { DeepSeek, deepseekModels } = require("./deepseek");
 const { ready, discover, localSetup } = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
+const { TrustedRouter, trustedRouterModels } = require("./trustedrouter");
 const {
   takeProviderEnvironment,
   availableKey,
@@ -353,6 +354,7 @@ function settings() {
 }
 setupHandler("gatewayModels", async (_, id) => {
   const list = {
+    trustedrouter: trustedRouterModels,
     vercel: gatewayModels,
     deepseek: async () =>
       deepseekModels(readKey("deepseek", config, safeStorage, providerEnv)),
@@ -922,6 +924,8 @@ function connect() {
     throw Error(tr("Add your DeepSeek API key in Settings."));
   if (mode === "openrouter" && !key)
     throw Error(tr("Add your OpenRouter API key in Settings."));
+  if (mode === "trustedrouter" && !key)
+    throw Error(tr("Add your TrustedRouter API key in Settings."));
   if (mode === "api" && !key)
     throw Error(
       tr("Add an OpenAI API key in Settings for voice and screen requests."),
@@ -935,6 +939,7 @@ function connect() {
     studio: LocalVision,
     minicpm: MiniCPM,
     openrouter: OpenRouter,
+    trustedrouter: TrustedRouter,
     vercel: Vercel,
     deepseek: DeepSeek,
     custom: CustomGateway,
@@ -1028,6 +1033,8 @@ setupHandler("getKey", (_, id) => {
     return shell.openExternal("https://aistudio.google.com/apikey");
   if (id === "routerlive" || id === "openrouter")
     return shell.openExternal("https://openrouter.ai/settings/keys");
+  if (id === "trustedrouter")
+    return shell.openExternal("https://trustedrouter.com/console/api-keys");
   if (id === "api")
     return shell.openExternal("https://platform.openai.com/api-keys");
 });
@@ -1070,9 +1077,14 @@ ipcMain.handle("voice", async (_, automatic = false) => {
   if (waylandOnly) throw Error(tr(localOnlyMessage));
   const requested = epoch;
   if (
-    (["studio", "ollama", "vercel", "deepseek", "custom"].includes(
-      provider(),
-    ) ||
+    ([
+      "studio",
+      "ollama",
+      "trustedrouter",
+      "vercel",
+      "deepseek",
+      "custom",
+    ].includes(provider()) ||
       (provider() === "chatgpt" && config.localVoice)) &&
     !whisperLanguage(config.language)
   )

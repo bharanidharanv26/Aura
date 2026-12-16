@@ -8,6 +8,7 @@ const names = {
   deepseek: "DeepSeek",
   custom: "OpenAI-compatible API",
   openrouter: "OpenRouter",
+  trustedrouter: "TrustedRouter",
   routerlive: "OpenRouter",
   gemini: "Google Gemini",
 };
@@ -17,6 +18,7 @@ const slots = {
   deepseek: "deepseekSecret",
   custom: "customSecret",
   openrouter: "routerSecret",
+  trustedrouter: "trustedRouterSecret",
   routerlive: "routerSecret",
   gemini: "geminiSecret",
 };
@@ -26,6 +28,7 @@ const variables = {
   deepseek: "DEEPSEEK_API_KEY",
   custom: "OPENSKY_CUSTOM_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
+  trustedrouter: "TRUSTEDROUTER_API_KEY",
   routerlive: "OPENROUTER_API_KEY",
   gemini: "GEMINI_API_KEY",
 };
@@ -54,6 +57,7 @@ const defaults = {
   deepseek: "deepseek-flash",
   custom: "",
   openrouter: "google/gemini-4-neon",
+  trustedrouter: "anthropic/claude-haiku-5.5",
   gemini: liveModels.gemini[0],
   routerlive: liveModels.routerlive[0],
   ollama: "qwen3-vl:2b-instruct",
@@ -62,11 +66,16 @@ const defaults = {
   chatgpt: "",
 };
 
-// Keep an explicit choice, including a subscription or local model, across launches.
+// Keep existing fallback priority so adding another key does not reroute requests.
 function availableKey(config, env = process.env) {
-  return ["gemini", "api", "openrouter", "vercel", "deepseek"].find(
-    (id) => env[variables[id]] || config[slots[id]],
-  );
+  return [
+    "gemini",
+    "api",
+    "openrouter",
+    "vercel",
+    "deepseek",
+    "trustedrouter",
+  ].find((id) => env[variables[id]] || config[slots[id]]);
 }
 function modelSettings(config, env = process.env) {
   return {
@@ -184,19 +193,34 @@ function saveConfig(config, prefs, storage, env = process.env) {
     if (key) {
       if (activeVariable(id, next, env))
         throw Error("The environment key is active.");
+      if (
+        id !== "trustedrouter" &&
+        id !== "custom" &&
+        key.startsWith("sk-tr-v1-")
+      )
+        throw Error("Choose TrustedRouter for this key.");
       if (id !== "vercel" && id !== "custom" && /^vck[_-]/.test(key))
         throw Error("Choose Vercel AI Gateway for this key.");
       if (id === "vercel" && /^(sk-|AIza|AQ\.|vcp_)/.test(key))
         throw Error("Use a Vercel AI Gateway API key.");
-      if ((id === "api" || id === "deepseek") && key.startsWith("sk-or-"))
+      if (
+        ["api", "deepseek", "trustedrouter"].includes(id) &&
+        key.startsWith("sk-or-")
+      )
         throw Error("Choose OpenRouter for this key.");
-      if (id === "deepseek" && key.startsWith("sk-proj-"))
+      if (
+        ["deepseek", "trustedrouter"].includes(id) &&
+        key.startsWith("sk-proj-")
+      )
         throw Error("Choose OpenAI API · Realtime for this key.");
       if (slot === "routerSecret" && !key.startsWith("sk-or-"))
         throw Error("Use an OpenRouter key beginning with sk-or-.");
       if (id === "gemini" && key.startsWith("sk-"))
         throw Error("Use a Gemini API key from Google AI Studio.");
-      if ((id === "api" || id === "deepseek") && /^(AIza|AQ\.)/.test(key))
+      if (
+        ["api", "deepseek", "trustedrouter"].includes(id) &&
+        /^(AIza|AQ\.)/.test(key)
+      )
         throw Error("Choose Gemini Live · Google for this key.");
       if (
         !storage.isEncryptionAvailable() ||
