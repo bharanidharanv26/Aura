@@ -1049,7 +1049,9 @@ ipcMain.on("command", async (_, input) => {
   busy = true;
   ui("busy", true);
   try {
-    await release();
+    // Wayland has no local control map. Don't open GNOME's screen-sharing
+    // dialog just to report that a number command has no matching control.
+    if (command === undefined || !compositor) await release();
     if (token !== epoch) return;
 
     if (step) {
@@ -1211,12 +1213,6 @@ else
       ...primary().bounds,
     });
     overlay.setIgnoreMouseEvents(true);
-    const dismissNumbers = () => {
-      if (numbers.active || numberedEpoch === epoch)
-        stop(tr("Display changed. Ask again."));
-    };
-    screen.on("display-metrics-changed", dismissNumbers);
-    screen.on("display-removed", dismissNumbers);
     bar = windowFor("bar", {
       ...compact,
       ...(mac ? { type: "panel" } : type),
@@ -1268,7 +1264,8 @@ else
     });
     function displayChanged() {
       if (bar.isDestroyed()) return;
-      if (busy || reviewing()) stop(tr("Display changed. Ask again."));
+      if (busy || reviewing() || numbers.active || numberedEpoch === epoch)
+        stop(tr("Display changed. Ask again."));
       position();
     }
     screen.on("display-metrics-changed", displayChanged);
