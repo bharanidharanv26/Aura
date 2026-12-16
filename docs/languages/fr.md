@@ -131,6 +131,7 @@ Essayez aussi ces commandes en anglais. [`open downloads` · `next tab` · `zoom
 | OpenAI API · Realtime | [OpenAI](https://platform.openai.com/api-keys) · `gpt-realtime-2.1` | Audio en continu et captures pendant la parole. Facturation distincte de ChatGPT. |
 | Vercel AI Gateway | [Vercel](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) · `google/gemini-4-neon-fast` | Whisper traite l’audio localement. Si le modèle est sollicité, il reçoit la transcription et la capture. Le modèle par défaut coûte plus cher. |
 | OpenRouter API | [OpenRouter](https://openrouter.ai/settings/keys) · `google/gemini-4-neon` | Choisissez un modèle acceptant images et outils. Cherchez **Voice** pour le son. |
+| [TrustedRouter API](../../README.md#build-from-source) | [TrustedRouter](https://trustedrouter.com/console/api-keys) · `anthropic/claude-haiku-5.5` | [Whisper](../local.md#add-voice-with-whisper) |
 | [Ollama](https://ollama.com/download) | `127.0.0.1:11434` | Modèle visuel local, Whisper en option. |
 | [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) | `127.0.0.1:8080` | Utilise le modèle visuel chargé dans Studio. |
 | [MiniCPM Live](../local.md#minicpm-live) | `127.0.0.1:9060` | Audio local et une image par seconde. Réponses écrites uniquement. |

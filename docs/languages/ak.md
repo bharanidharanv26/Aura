@@ -124,6 +124,7 @@ Wɔ video no mu no, Opensky huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi.
 | OpenAI API · Realtime | Fa OpenAI API safoa foforo a ɛwɔ Realtime kwan. `gpt-realtime-2.1` na ɛdi kan. Sɔ mini hwɛ wɔ ahyɛde tiaa ho. Ɛmena mfonini bere a wufi ase kasa ne bere a skrin no sesa ansa na woagyae kasa. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Kyerɛw gateway safoa, na paw `google/gemini-4-neon-fast`, AI a egye mfonini ne nnwinnade, anaa `provider/model` ID. Fast bo yɛ den. Whisper dan nne nkyerɛwee wɔ wo kɔmputa no so. Vercel ne AI dwumadi no gye nkyerɛwee ne mfonini a ehia. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` na ɛdi kan sɛ ɛwɔ hɔ a. Paw AI a egye mfonini ne nnwinnade. **Voice** gye nne tiaa bi. OpenRouter ne nea ɔde AI no ma gye abisade. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

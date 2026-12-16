@@ -124,6 +124,7 @@ Na video Opensky ezwaki Instax Mini 13 ya langi ya roze na JB Hi-Fi, efungolaki 
 | OpenAI API · Realtime | Salelá fungola mosusu ya OpenAI API oyo endimi Realtime. `gpt-realtime-2.1` nde ya liboso. Meká mini mpo na mitindo ya mokuse. Elilingi ekendaka ntango obandi koloba mpe lisusu soki ekran ebongwani. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Tyá fungola ya gateway. Poná `google/gemini-4-neon-fast`, modelɛ oyo ezwaka bililingi mpe bisaleli, to ID `provider/model`. Fast ezali na ntalo mingi. Whisper ekomaka mongongo na ordinatɛrɛ. Vercel mpe mopesi ya modelɛ bazwaka makomi mpe bililingi oyo esengami. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` nde ya liboso soki ezali. Poná modelɛ oyo ezwaka bililingi mpe bisaleli. **Voice** ezwaka clip ya mongongo. OpenRouter mpe mopesi ya modelɛ bazwaka lisɛngi. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

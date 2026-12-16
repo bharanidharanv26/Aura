@@ -1,4 +1,13 @@
 const korean = {
+  "Send screenshots on demand": "필요할 때 화면 캡처 보내기",
+  "OpenRouter or TrustedRouter with an API key":
+    "API 키로 OpenRouter 또는 TrustedRouter 사용",
+  "TrustedRouter and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
+    "요청 시 TrustedRouter와 모델 제공업체에 프롬프트와 화면 캡처가 전송됩니다. 음성은 로컬 Whisper에서 처리합니다.",
+  "Couldn’t load the TrustedRouter catalog. Check the model ID or refresh.":
+    "TrustedRouter 모델 목록을 불러오지 못했습니다. 모델 ID를 확인하거나 새로고침하세요.",
+  "Add your TrustedRouter API key in Settings.":
+    "설정에서 TrustedRouter API 키를 추가하세요.",
   "Try scroll, screenshot, open or label.":
     "scroll, screenshot, open 또는 label을 사용하세요.",
   "Paused · The target changed. Ask again.":
@@ -318,6 +327,15 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Send screenshots on demand": "按需发送截图",
+  "OpenRouter or TrustedRouter with an API key":
+    "使用 API 密钥连接 OpenRouter 或 TrustedRouter",
+  "TrustedRouter and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
+    "提示词和截图会按需发送给 TrustedRouter 和模型提供商。语音由本地 Whisper 处理。",
+  "Couldn’t load the TrustedRouter catalog. Check the model ID or refresh.":
+    "无法加载 TrustedRouter 模型列表。请检查模型 ID 或刷新。",
+  "Add your TrustedRouter API key in Settings.":
+    "请在设置中添加 TrustedRouter API 密钥。",
   "Try scroll, screenshot, open or label.":
     "请使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
@@ -720,6 +738,15 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Send screenshots on demand": "按需傳送螢幕截圖",
+  "OpenRouter or TrustedRouter with an API key":
+    "使用 API 金鑰連線至 OpenRouter 或 TrustedRouter",
+  "TrustedRouter and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
+    "提示詞和螢幕截圖會按需傳送給 TrustedRouter 和模型供應商。語音由本機 Whisper 處理。",
+  "Couldn’t load the TrustedRouter catalog. Check the model ID or refresh.":
+    "無法載入 TrustedRouter 模型清單。請檢查模型 ID 或重新整理。",
+  "Add your TrustedRouter API key in Settings.":
+    "請在設定中新增 TrustedRouter API 金鑰。",
   "Try scroll, screenshot, open or label.":
     "請使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":

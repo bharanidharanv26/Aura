@@ -112,6 +112,7 @@ Mac жүйесінде **Settings → Permissions → Microphone → Allow** т�
 | OpenAI API · Realtime | Әдепкі модель — `gpt-realtime-2.1`. Қысқа пәрмендерге mini нұсқасын көріңіз. Сөйлей бастағанда экран кескіні жіберіледі, кідіргенде экран өзгерген болса, жаңа кескін жіберіледі. ChatGPT-тен бөлек есептеледі. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | Қажет кезде мәтін мен экран кескінін жібереді. Әдепкі `google/gemini-4-neon-fast` тарифі жоғарырақ. Кескін мен құралдарды қолдайтын модельді таңдаңыз немесе `provider/model` енгізіңіз. Whisper дыбысты осы компьютерде мәтінге айналдырады, Vercel мен модель қызметі мәтін мен кескінді алады. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Қолжетімді болса `google/gemini-4-neon` таңдалады. Модель кескін мен құралдарды қолдауы қажет. Дауыс үшін **Voice** белгісін қараңыз. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |

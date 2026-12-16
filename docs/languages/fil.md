@@ -112,6 +112,7 @@ Galing sa macOS ang mga screenshot at halimbawa lang ang data. Iba-iba ang pagsu
 | OpenAI API · Realtime | Default ang `gpt-realtime-2.1`. Para sa maiikling utos, subukan ang mini. May screenshot sa pagsisimula ng pagsasalita at panibago kung nagbago ang screen nang huminto ka. Hiwalay ang singil sa ChatGPT. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | Nagpapadala ng text at screenshot kung kailangan. Mas mataas ang presyo ng default na `google/gemini-4-neon-fast`. Pumili ng modelong tumatanggap ng larawan at tool calls o maglagay ng `provider/model`. Lokal ang transcription ng Whisper. Natatanggap ng Vercel at model provider ang text at screenshot. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Default ang `google/gemini-4-neon` kung available. Pumili ng modelong sumusuporta sa larawan at tool calls. Hanapin ang **Voice** para sa audio. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |

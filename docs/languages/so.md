@@ -124,6 +124,7 @@ Bandhiggu wuxuu tusayaa Opensky oo JB Hi-Fi ka helaya Instax Mini 13 casaan khaf
 | OpenAI API · Realtime | Isticmaal fure OpenAI API oo Realtime loo fasaxay. Moodeelka caadiga ahi waa `gpt-realtime-2.1`. Amar gaaban u tijaabi nooca mini. Codka ayuu gudbiyaa, sawirna wuxuu diraa markaad hadalka bilowdo iyo haddii shaashaddu is beddesho inta aad hadlaysay. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Geli furaha gateway oo dooro `google/gemini-4-neon-fast` ama moodeel sawir iyo qalab taageera. Waxaad gelin kartaa aqoonsi `provider/model`. Qiimaha Fast wuu ka sarreeyaa. Whisper ayaa codka gudaha ku qora, Vercel iyo bixiyaha moodeelkuna waxay helaan qoraalka iyo sawirrada loo baahan yahay. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` ayaa bilow ah marka la heli karo. Dooro moodeel sawir iyo qalab taageera, ama **Voice** si cod gaaban loo diro. OpenRouter iyo bixiyaha moodeelku waxay helaan codsiga. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

@@ -124,6 +124,7 @@ Nínú fídíò Opensky rí Instax Mini 13 aláwọ̀ pínkì ní JB Hi-Fi, ó �
 | OpenAI API · Realtime | Lo kọ́kọ́rọ́ OpenAI API ọ̀tọ̀ tó ní Realtime. Àkọ́kọ́ ni `gpt-realtime-2.1`. Dán mini wò fún àṣẹ kúkúrú. Ó ń rán àwòrán nígbà tí o bẹ̀rẹ̀ sí í sọ̀rọ̀ àti àwòrán míì bí ìbojú bá yí padà. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Fi kọ́kọ́rọ́ gateway sí i, yan `google/gemini-4-neon-fast`, àwòṣe àwòrán tó ń pe irinṣẹ́, tàbí ID `provider/model`. Iye Fast ga. Whisper ń yí ohùn padà sí ọ̀rọ̀ kíkọ nínú kọ̀ǹpútà rẹ. Vercel àti olùpèsè àwòṣe gba ọ̀rọ̀ àti àwòrán tó yẹ. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` ni àkọ́kọ́ bí ó bá wà. Yan àwòṣe tó gba àwòrán àti ìpè irinṣẹ́. **Voice** lè gba ohùn díẹ̀. OpenRouter àti olùpèsè àwòṣe gba ìbéèrè náà. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

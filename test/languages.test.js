@@ -253,6 +253,7 @@ test("translated READMEs keep installation, provider and support details current
     api: "OpenAI API",
     vercel: "Vercel AI Gateway",
     openrouter: "OpenRouter API",
+    trustedrouter: "TrustedRouter API",
   };
   for (const file of guides) {
     const page = readFileSync(join(root, file), "utf8");

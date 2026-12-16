@@ -112,6 +112,7 @@
 | OpenAI API · Realtime | По умолчанию `gpt-realtime-2.1`, для коротких команд можно попробовать mini. Снимок передаётся в начале речи и повторно, если экран изменился к концу фразы. Оплачивается отдельно от ChatGPT. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | Отправляет текст и снимок по запросу. По умолчанию `google/gemini-4-neon-fast` стоит дороже. Выберите модель с поддержкой изображений и вызова инструментов или укажите `provider/model`. Whisper расшифровывает звук локально, Vercel и поставщик модели получают текст и снимки. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | По умолчанию `google/gemini-4-neon`, если модель доступна. Выберите поддержку изображений и инструментов. Для аудио нужна отметка **Voice**. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |

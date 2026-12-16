@@ -124,6 +124,7 @@ Nümayişdə Opensky JB Hi-Fi-də çəhrayı Instax Mini 13 tapır, rəyləri a�
 | OpenAI API · Realtime | Realtime girişli ayrıca OpenAI API açarı istifadə edin. İlkin model `gpt-realtime-2.1`-dir. Qısa əmrlər üçün mini model var. Danışığın əvvəlində, ekran dəyişibsə isə fasilədə yenidən şəkil göndərilir. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Açarı daxil edin, `google/gemini-4-neon-fast` və ya şəkil və alət çağırışları qəbul edən başqa model seçin. Xüsusi `provider/model` ID-si də mümkündür. Fast tarifi bahadır. Səsi Whisper yerli olaraq mətnə çevirir. Mətn və lazım olan şəkillər Vercel-ə və seçilən model təchizatçısına gedir. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Mümkün olduqda `google/gemini-4-neon` seçilir. Görüntü və alətləri dəstəkləyən model tələb olunur. **Voice** modelinə qısa səs parçası da gedir. OpenRouter ilə model təchizatçısı sorğunu alır. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

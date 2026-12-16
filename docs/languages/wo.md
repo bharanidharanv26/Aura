@@ -124,6 +124,7 @@ Ci wideo bi Opensky gis na Instax Mini 13 bu roos ci JB Hi-Fi, ubbi xalaati jëf
 | OpenAI API · Realtime | Jëfandikool caabi OpenAI API bu am Realtime. `gpt-realtime-2.1` moo jiitu. Jéemal mini ngir ndigeel yu gàtt. Nataal dina dem boo tàmbalee wax, te dina dem beneen bu seetu bi soppeekoo. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Dugal caabi gateway, tànnal `google/gemini-4-neon-fast`, model buy nangu nataal ak jumtukaay, walla ID `provider/model`. Fast dafa gën a seer. Whisper dafay bind baat bi ci sa ordinatër. Vercel ak joxekatu model bi dañuy jot mbind mi ak nataal yi ñu soxla. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` moo jiitu bu amee. Tànnal model buy nangu nataal ak jumtukaay. **Voice** dina nangu dogu baat. OpenRouter ak joxekat bi dinañu jot laaj bi. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

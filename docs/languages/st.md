@@ -124,6 +124,7 @@ Pontšong Opensky e fumane Instax Mini 13 e pinki ho JB Hi-Fi, ea bula maikutlo 
 | OpenAI API · Realtime | Sebelisa senotlolo se seng sa OpenAI API se nang le Realtime. Mohlala oa pele ke `gpt-realtime-2.1`. Leka mini bakeng sa litaelo tse khutšoanyane. Setšoantšo se romeloa qalong ea ho bua le hape haeba skrine se fetoha. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Kenya senotlolo sa gateway. Khetha `google/gemini-4-neon-fast` kapa mohlala oa litšoantšo le lisebelisoa, kapa ID ea `provider/model`. Fast e theko e phahameng. Whisper e fetola lentsoe hore e be mongolo k’homphieutheng. Vercel le mofani ba fumana mongolo le litšoantšo ha li hlokahala. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Khetho ea pele ke `google/gemini-4-neon` ha e le teng. Khetha mohlala o amohelang litšoantšo le lisebelisoa. **Voice** e amohela karolo ea molumo. OpenRouter le mofani ba fumana kopo. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

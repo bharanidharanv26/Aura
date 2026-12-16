@@ -30,12 +30,15 @@ async function suggest(route, choice) {
   guideRoute = route;
   const live = route === "live";
   const chat = route === "chat";
+  const gateway = route === "gateway";
   const list = $("guideProvider");
   const providers = live
     ? ["gemini", "routerlive"]
     : chat
       ? ["chatgpt"]
-      : ["ollama", "studio"];
+      : gateway
+        ? ["openrouter", "trustedrouter"]
+        : ["ollama", "studio"];
   recommendation = null;
   $("guideChoices").hidden = true;
   $("guideResult").hidden = false;
@@ -44,7 +47,8 @@ async function suggest(route, choice) {
   list.hidden = $("guideResult").querySelector("label").hidden = chat;
   list.value = choice || providers[0];
   list.disabled = $("useSetup").disabled = true;
-  $("guideDocs").hidden = $("guideRefresh").hidden = live;
+  $("guideDocs").hidden = live || gateway;
+  $("guideRefresh").hidden = live || gateway;
   $("guideModel").textContent = tr("Checking your setup…");
   $("guideInstall").hidden = true;
   $("guideStatus").textContent =
@@ -71,6 +75,17 @@ async function suggest(route, choice) {
         id === "gemini"
           ? tr("1.31 s to request a label in our changing-screen test.")
           : tr("1.16 s to request a label in our changing-screen test.");
+    } else if (gateway) {
+      id = choice || providers.find(keyAvailable) || providers[0];
+      model = prefs.models[id];
+      notes.push(
+        keyAvailable(id)
+          ? tr("API key found")
+          : tr("Add your {provider} API key on the next screen.", {
+              provider: names[id],
+            }),
+      );
+      privacy = tr(descriptions[id]);
     } else {
       if (chat) {
         id = "chatgpt";
@@ -136,7 +151,7 @@ async function suggest(route, choice) {
     $("guideStatus").textContent = notes.join(" ");
     $("guideInstall").hidden = !!model || id !== "ollama";
     $("guidePrivacy").textContent = privacy;
-    $("guideSpeed").textContent = speed;
+    $("guideSpeed").textContent = speed || "";
     $("useSetup").disabled = false;
   } catch (e) {
     if (ticket === guideTicket && page === "Guide") {
@@ -155,7 +170,7 @@ $("guideProvider").onchange = $("guideRefresh").onclick = () =>
 $("useSetup").onclick = async () => {
   if (!recommendation || page !== "Guide") return;
   const { id, model } = recommendation;
-  const keepKey = id === selected() && !!prefs.liveModels[id];
+  const keepKey = id === selected() && !!prefs.credentials[id];
   $("provider").value = id;
   $("localVoice").checked = id === "chatgpt";
   tabs("Connection");
@@ -178,7 +193,7 @@ $("useSetup").onclick = async () => {
       );
       return;
     }
-    if (prefs.liveModels[id] && !keyAvailable(id)) $("key").focus();
+    if (prefs.credentials[id] && !keyAvailable(id)) $("key").focus();
     else if (id === "chatgpt" && !choices.length) $("login").focus();
     else $("provider").focus();
   } catch (e) {

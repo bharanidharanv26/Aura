@@ -119,7 +119,7 @@ Both apps let you control your desktop by voice or text. With Opensky, you choos
 | Desktop | [macOS, Windows and Linux downloads](#download) | ChatGPT desktop app for macOS 26 or later |
 | Access | Free under the [MIT license](LICENSE). Built-in commands need no account. Hosted models can cost extra. | Eligible ChatGPT Pro plans and Business Premium seats |
 | Voice and screen | [Local speech and vision](docs/local.md), screenshots on demand or live sharing with Gemini Live | Live screen video and microphone audio in voice mode |
-| Models | [ChatGPT, Gemini, OpenAI Realtime, OpenRouter, local models and compatible APIs](#choose-a-connection) | OpenAI models in ChatGPT |
+| Models | [ChatGPT, Gemini, OpenAI Realtime, OpenRouter, TrustedRouter, local models and compatible APIs](#choose-a-connection) | OpenAI models in ChatGPT |
 
 Skydive availability varies by region. See [OpenAI’s access guide](https://learn.chatgpt.com/docs/features/skydive) and [launch announcement](https://openai.com/index/meet-skydive/) for the December 2026 details.
 
@@ -224,7 +224,7 @@ For “scroll down” I took a shortcut. Whisper starts transcribing while Opens
 
 ## Choose a connection
 
-In Opensky 0.7.0, open **Settings → Connection → Help me choose** for a recommendation. [Compare the three setups](docs/fast-voice.md) or pick a provider below.
+Open **Settings → Connection → Help me choose** for a recommendation. [Compare voice setups](docs/fast-voice.md) or pick a provider below.
 
 | In Settings → Connection | How it works | What you need |
 | --- | --- | --- |
@@ -236,6 +236,7 @@ In Opensky 0.7.0, open **Settings → Connection → Help me choose** for a reco
 | DeepSeek API · [source build](#build-from-source) | Sends text and a screenshot on demand. Defaults to `deepseek-flash` with thinking off. | [DeepSeek API key](https://platform.deepseek.com/api_keys) and optional [local Whisper](docs/local.md#add-voice-with-whisper) for voice. |
 | Vercel AI Gateway | Sends text and a screenshot on demand. Defaults to `google/gemini-4-neon-fast`. | [AI Gateway key](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) and optional [local Whisper](docs/local.md#add-voice-with-whisper) for voice. |
 | OpenRouter API | Sends a prompt or voice clip with a screenshot. Defaults to `google/gemini-4-neon` when available. | [OpenRouter key](https://openrouter.ai/settings/keys) and a [model](https://openrouter.ai/models) that supports images and tools. Look for **Voice** for audio. |
+| TrustedRouter API · [source build](#build-from-source) | Sends prompts and screenshots on demand through TrustedRouter. Defaults to `anthropic/claude-haiku-5.5`. | [TrustedRouter key](https://trustedrouter.com/console/api-keys) and optional [local Whisper](docs/local.md#add-voice-with-whisper) for voice. |
 | Ollama | Local commands and screen questions. Add Whisper for speech. | [Ollama](https://ollama.com/) with `qwen3-vl:2b-instruct` or another installed vision model. |
 | [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) | Uses the vision model you’ve loaded in Studio. Add Whisper for speech. | The [local API](docs/local.md#monstarx-studio) on this computer. |
 | MiniCPM Live | Processes audio and a screen image every second on your computer. Replies in text and cannot click or type. | [Studio’s MiniCPM server](docs/local.md#minicpm-live). No second model or API key. |
@@ -249,7 +250,8 @@ In Opensky 0.7.0, open **Settings → Connection → Help me choose** for a reco
 - **OpenAI-compatible API.** Open [Settings → Connection](docs/screenshots/custom.png) and enter the model ID your gateway uses. With `https://gateway.example.com/v1` as the base URL, Opensky sends requests to `/v1/chat/completions`. For a server on this computer, you can use an address like `http://127.0.0.1:8080/v1`. Leave the key blank for a server that accepts anonymous requests. For voice, start [local Whisper](docs/local.md#add-voice-with-whisper) and click **Refresh**. [What the server receives and how to set an environment key](SECURITY.md#custom-gateways).
 - **Vercel AI Gateway.** In **Settings → Connection**, choose **Vercel AI Gateway**, paste your gateway key and [pick a model](docs/screenshots/vercel.png). The default is [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast). It uses a higher-priced tier. For continuous voice and video, use **Gemini Live · Google AI Studio** with a Google key. The list shows models that advertise image input and tool calls. You can also enter a custom `provider/model` ID. For voice, start [Whisper](docs/local.md#add-voice-with-whisper) and click **Refresh**. Audio stays on your computer. Vercel and the model provider receive the transcript and screen images when you need the model.
 - **DeepSeek.** Choose **DeepSeek API** and paste your key. The list shows DeepSeek models that accept images. The default is `deepseek-flash`. Opensky turns thinking off so actions start sooner. For voice, start [Whisper](docs/local.md#add-voice-with-whisper) and click **Refresh**. Audio stays on your computer. DeepSeek receives the transcript and screen images when you need the model.
-- **API keys.** Paste your key in Settings or set `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` before launch. Both OpenRouter options share one key. Switching providers turns off automatic listening until you enable it again.
+- **TrustedRouter.** Choose **TrustedRouter API** and paste your key. The catalog shows models that advertise image input and tool calls. You can also enter a custom model ID. For voice, start local Whisper and click **Refresh**. [What the provider receives](SECURITY.md#what-leaves-your-computer).
+- **API keys.** Paste your key in Settings or set `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` before launch. Both OpenRouter options share one key. Switching providers turns off automatic listening until you enable it again.
 - **Ollama.** Start Ollama, run `ollama pull qwen3-vl:2b-instruct` and select the model in Settings. Opensky connects to `127.0.0.1:11434`. Disable Ollama’s cloud features for offline use.
 
 </details>
@@ -276,7 +278,7 @@ Both Gemini Live estimates cover the same 30 commands. The difference is how lon
 
 Type one command at a time to skip the model. If you’re already sharing your screen or mic, press **Stop** first to end that stream.
 
-Try `open downloads`, `next tab`, `zoom in`, `double click` and `bold the selection`. For a follow-up, enter `scroll down a bit`, then `a little more` within 15 seconds. With local Whisper, the same shortcuts work by voice with Ollama, MonstarX Studio, Vercel AI Gateway, DeepSeek and OpenAI-compatible APIs.
+Try `open downloads`, `next tab`, `zoom in`, `double click` and `bold the selection`. For a follow-up, enter `scroll down a bit`, then `a little more` within 15 seconds. With local Whisper, the same shortcuts work by voice with Ollama, MonstarX Studio, Vercel AI Gateway, DeepSeek, TrustedRouter and OpenAI-compatible APIs.
 
 [Browse the local commands and see what stays on your computer →](docs/commands.md)
 

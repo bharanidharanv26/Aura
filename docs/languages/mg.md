@@ -124,6 +124,7 @@ Tao amin’ny lahatsary, nahita Instax Mini 13 mavokely tao amin’ny JB Hi-Fi i
 | OpenAI API · Realtime | Ampiasao lakile OpenAI API manokana manana fidirana Realtime. `gpt-realtime-2.1` no safidy voalohany. Andramo mini amin’ny baiko fohy. Mandefa sary rehefa manomboka miteny ianao, ary sary vaovao raha miova ny seho alohan’ny fiatoana. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Ampidiro ny lakilen’ny gateway ary fidio `google/gemini-4-neon-fast`, modely mandray sary sy antso fitaovana, na ID `provider/model`. Ambony kokoa ny sarany Fast. Mamoaka soratra eo amin’ny solosaina i Whisper. Vercel sy ny mpamatsy modely no mandray ny soratra sy ny sary ilaina. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` no modely voalohany raha misy. Fidio izay mandray sary sy fitaovana. Ny **Voice** mandray ampahan-peo. OpenRouter sy ny mpamatsy no mahazo ny fangatahana. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

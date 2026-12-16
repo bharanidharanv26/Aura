@@ -124,6 +124,7 @@ Na vidiyo Opensky chọtara Instax Mini 13 pink na JB Hi-Fi, mepee nyocha ndị 
 | OpenAI API · Realtime | Jiri igodo OpenAI API dị iche nwere ikike Realtime. Nhọrọ mbụ bụ `gpt-realtime-2.1`. Nwalee mini maka iwu mkpirikpi. Ọ na-eziga onyonyo mgbe okwu bidoro na onyonyo ọhụrụ ma ọ bụrụ na ihuenyo gbanwere. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Tinye igodo gateway, họrọ `google/gemini-4-neon-fast`, ụdị na-anabata onyonyo na ngwaọrụ, ma ọ bụ ID `provider/model`. Fast dị ọnụ karịa. Whisper na-ede olu n’ime kọmputa. Vercel na onye nwe ụdị AI na-enweta ederede na onyonyo achọrọ. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` bụ nhọrọ mbụ mgbe ọ dị. Họrọ ụdị na-anabata onyonyo na ngwaọrụ. **Voice** na-anabata obere olu. OpenRouter na onye nwe ụdị ahụ na-enweta arịrịọ. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

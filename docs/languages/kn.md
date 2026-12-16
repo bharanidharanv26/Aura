@@ -112,6 +112,7 @@ Mac ನಲ್ಲಿ **Settings → Permissions → Microphone → Allow** ಆರ
 | OpenAI API · Realtime | ಪೂರ್ವನಿಯೋಜಿತ `gpt-realtime-2.1`, ಚಿಕ್ಕ ಆದೇಶಗಳಿಗೆ mini ಪ್ರಯತ್ನಿಸಿ. ಮಾತು ಆರಂಭಿಸಿದಾಗ ಚಿತ್ರ ಕಳಿಸುತ್ತದೆ, ನಿಂತಾಗ ತೆರೆ ಬದಲಾಗಿದ್ದರೆ ಮತ್ತೆ ಕಳಿಸುತ್ತದೆ. ChatGPT ಯಿಂದ ಪ್ರತ್ಯೇಕ ಬಿಲ್. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | ಪಠ್ಯ ಮತ್ತು ಅಗತ್ಯದ ತೆರೆಚಿತ್ರ ಕಳಿಸುತ್ತದೆ. ಪೂರ್ವನಿಯೋಜಿತ `google/gemini-4-neon-fast` ಹೆಚ್ಚಿನ ದರದ್ದು. ಚಿತ್ರ ಹಾಗೂ ಟೂಲ್ ಕರೆ ಬೆಂಬಲಿಸುವ ಮಾದರಿ ಅಥವಾ `provider/model` ಆರಿಸಿ. Whisper ಧ್ವನಿಯನ್ನು ಸ್ಥಳೀಯವಾಗಿ ಬರಹಕ್ಕೆ ಪರಿವರ್ತಿಸುತ್ತದೆ. Vercel ಮತ್ತು ಮಾದರಿ ಒದಗಿಸುವವರಿಗೆ ಬರಹ, ತೆರೆಚಿತ್ರ ಹೋಗುತ್ತದೆ. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | ಲಭ್ಯವಿದ್ದರೆ ಪೂರ್ವನಿಯೋಜಿತ `google/gemini-4-neon`. ಚಿತ್ರ, ಟೂಲ್ ಕರೆಗಳನ್ನು ಬೆಂಬಲಿಸುವ ಮಾದರಿ ಆರಿಸಿ. ಧ್ವನಿಗೆ **Voice** ನೋಡಿ. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |

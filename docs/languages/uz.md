@@ -112,6 +112,7 @@ Rasmlarda macOS va namunaviy ma’lumotlar bor. Ruxsat tekshiruvi operatsion tiz
 | OpenAI API · Realtime | Standart model `gpt-realtime-2.1`, qisqa buyruq uchun mini variantini sinang. Gap boshlanganda va gap oxirida ekran o‘zgargan bo‘lsa, ekran tasviri yuboriladi. To‘lov ChatGPT’dan alohida. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | Matn va kerakli ekran tasvirini yuboradi. Standart `google/gemini-4-neon-fast` qimmatroq. Tasvir va vositalarni qo‘llaydigan modelni tanlang yoki `provider/model` kiriting. Whisper ovozni shu kompyuterda yozuvga aylantiradi, Vercel va model provayderi matn va tasvirni oladi. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Mavjud bo‘lsa, standart model `google/gemini-4-neon`. Tasvir va vositalarni qo‘llovchi modelni tanlang. Ovoz uchun **Voice** belgisini qidiring. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |

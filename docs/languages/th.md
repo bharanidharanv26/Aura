@@ -112,6 +112,7 @@
 | OpenAI API · Realtime | ค่าเริ่มต้น `gpt-realtime-2.1` ลองรุ่น mini สำหรับคำสั่งสั้น ส่งภาพเมื่อเริ่มพูด และส่งใหม่เมื่อหยุดถ้าภาพเปลี่ยน คิดค่าบริการแยกจาก ChatGPT | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | ส่งข้อความและภาพหน้าจอตามต้องการ โมเดลเริ่มต้น `google/gemini-4-neon-fast` มีราคาสูงกว่า เลือกโมเดลที่รองรับรูปและการเรียกเครื่องมือ หรือกรอก `provider/model` Whisper ถอดเสียงบนเครื่อง ส่วน Vercel และผู้ให้บริการโมเดลจะได้รับข้อความและภาพ | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | ค่าเริ่มต้น `google/gemini-4-neon` หากมีให้ใช้ เลือกโมเดลที่รองรับภาพและเครื่องมือ มองหา **Voice** หากใช้เสียง | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |

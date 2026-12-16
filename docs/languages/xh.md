@@ -124,6 +124,7 @@ Kumboniso iOpensky yafumana i-Instax Mini 13 epinki kwi-JB Hi-Fi, yavula uphonon
 | OpenAI API · Realtime | Sebenzisa isitshixo esahlukileyo se-OpenAI API esinofikelelo lwe-Realtime. Ukhetho lokuqala yi-`gpt-realtime-2.1`. Zama i-mini kwimiyalelo emifutshane. Ithumela umfanekiso xa uqala ukuthetha nowutsha xa isikrini sitshintshile. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Faka isitshixo se-gateway uze ukhethe `google/gemini-4-neon-fast`, imodeli yemifanekiso nezixhobo okanye i-ID `provider/model`. I-Fast inexabiso eliphezulu. I-Whisper ibhala ilizwi kwikhompyutha yakho. IVercel nomboneleli wemodeli bafumana umbhalo nemifanekiso efunekayo. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Ikhetha `google/gemini-4-neon` xa ikhona. Khetha imodeli eyamkela imifanekiso nezixhobo. **Voice** iyakwazi ukwamkela isiqwengana selizwi. I-OpenRouter nomboneleli bafumana isicelo. |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
 `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 

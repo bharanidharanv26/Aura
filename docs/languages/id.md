@@ -112,6 +112,7 @@ Gambar menggunakan data contoh di macOS. Pemeriksaan izin berbeda menurut sistem
 | OpenAI API · Realtime | Model awal `gpt-realtime-2.1`, dengan mini untuk perintah pendek. Tangkapan layar dikirim saat mulai bicara dan dikirim ulang jika berubah setelah jeda. Tagihan terpisah dari ChatGPT. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | Mengirim teks dan gambar sesuai kebutuhan, dengan `google/gemini-4-neon-fast` sebagai model awal bertarif lebih tinggi. Pilih dukungan gambar dan alat atau masukkan `provider/model`. Whisper memproses suara secara lokal, Vercel dan penyedia model menerima transkrip dan tangkapan layar. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Model awal `google/gemini-4-neon` jika tersedia. Pilih model yang mendukung gambar dan alat. Cari **Voice** untuk audio. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |

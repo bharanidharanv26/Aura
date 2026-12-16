@@ -131,6 +131,7 @@
 | OpenAI API · Realtime | Струми аудио и шаље скриншот када се говор почиње, плус свежа слика на крају ако се екран промени. Користите OpenAI API кључ са приступам у реалном времену. Ово се рачуна одвојено од ChatGPT-а. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | По потреби шаље текст и снимак екрана. За гласовне команде користи локални Whisper. Подразумевани модел има вишу цену. `google/gemini-4-neon-fast` · [Кључ API портала](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Пошаље текстово захтев или гласни клип са снимком екрана. Изаберите модел који подржава слике и инструменталне позиве, и проверите да ли подржава глас пре употребе говора. `google/gemini-4-neon` · [Каталог модела](https://openrouter.ai/models) |
+| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Користи инсталиран локални модел видјења. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Користи модел визије нагруђен у студиј апликацији на овом рачунару. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | Локално обрађује звук са микрофона и слику екрана. Одговара текстом без додатног модела или API кључа. [MiniCPM Live](../local.md#minicpm-live) |
