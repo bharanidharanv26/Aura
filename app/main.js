@@ -523,6 +523,8 @@ function stop(message = "") {
   live = null;
   // Ends GNOME's screen sharing. Only a new command or voice session opens it.
   driver.close?.();
+  // Release the OCR pool with the session; a new one is built on demand.
+  closeLabelWorker();
   voice = busy = false;
   visibility?.restore();
   tray?.setToolTip("Opensky");

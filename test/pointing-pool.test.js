@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { LabelPool } = require("../app/pointing");
+const { run, getEngine, resetEngine } = require("../app/label-worker");
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -51,24 +52,29 @@ test("reuses one worker across sequential pointing requests", async () => {
   const first = pool.read("frame-one");
   const second = pool.read("frame-two");
   assert.equal(created, 1);
+  // Only one bitmap is in flight; the rest wait in the pool's queue.
   assert.deepEqual(
     worker.jobs.map((job) => job.id),
-    [1, 2],
+    [1],
   );
-  worker.emit("message", { id: 2, words: [{ text: "Second" }] });
   worker.emit("message", { id: 1, words: [{ text: "First" }] });
   assert.deepEqual(await first, {
     words: [{ text: "First" }],
     width: 100,
     height: 100,
   });
+  assert.deepEqual(
+    worker.jobs.map((job) => job.id),
+    [1, 2],
+  );
+  worker.emit("message", { id: 2, words: [{ text: "Second" }] });
   assert.deepEqual(await second, {
     words: [{ text: "Second" }],
     width: 100,
     height: 100,
   });
   assert.equal(created, 1);
-  assert(worker.unrefs >= 2);
+  assert(worker.unrefs >= 1);
   assert(worker.refs >= 2);
   pool.close();
 });
@@ -182,4 +188,175 @@ test("rejects frames larger than 4 megapixels without creating a worker", async 
   assert.equal(await pool.read("large-frame"), null);
   assert.equal(created, 0);
   pool.close();
+});
+
+test("serves the next live read on a new worker after one stalls, without unblocking the old worker", async () => {
+  for (const how of ["timeout", "abort"]) {
+    const workers = [];
+    const pool = new LabelPool({
+      decode,
+      timeout: 30,
+      idleMs: 10000,
+      createWorker: () => {
+        const worker = new FakeWorker();
+        workers.push(worker);
+        return worker;
+      },
+    });
+    const controller = new AbortController();
+    const stalled = pool.read(
+      "frame-one",
+      how === "abort" ? controller.signal : undefined,
+    );
+    assert.equal(workers.length, 1);
+    assert.deepEqual(
+      workers[0].jobs.map((job) => job.id),
+      [1],
+    );
+    if (how === "abort") controller.abort();
+    else await wait(60);
+    assert.equal(await stalled, null);
+    assert.equal(workers[0].terminated, true);
+    // The next live read starts a fresh worker; the stalled one is never
+    // unblocked and never sees another job.
+    const next = pool.read("frame-two");
+    assert.equal(workers.length, 2);
+    assert.equal(workers[0].jobs.length, 1);
+    assert.deepEqual(
+      workers[1].jobs.map((job) => job.id),
+      [2],
+    );
+    workers[1].emit("message", { id: 2, words: [{ text: "Fresh" }] });
+    assert.deepEqual(await next, {
+      words: [{ text: "Fresh" }],
+      width: 100,
+      height: 100,
+    });
+    pool.close();
+  }
+});
+
+test("drops queued requests on abort or timeout without ever posting them", async () => {
+  const worker = new FakeWorker();
+  const pool = poolWith(worker, { timeout: 50, idleMs: 10000 });
+  const controller = new AbortController();
+  const active = pool.read("frame-one");
+  const aborted = pool.read("frame-two", controller.signal);
+  const queued = pool.read("frame-three");
+  // Only the first read reaches the worker; the others wait in the queue.
+  assert.deepEqual(
+    worker.jobs.map((job) => job.id),
+    [1],
+  );
+  controller.abort();
+  assert.equal(await aborted, null);
+  worker.emit("message", { id: 1, words: [] });
+  assert.deepEqual(await active, { words: [], width: 100, height: 100 });
+  // The aborted request was dropped from the queue and never posted.
+  assert.deepEqual(
+    worker.jobs.map((job) => job.id),
+    [1, 3],
+  );
+  // The last request times out while running; the worker is replaced.
+  await wait(80);
+  assert.equal(await queued, null);
+  assert.equal(worker.terminated, true);
+  const next = pool.read("frame-four");
+  assert.deepEqual(
+    worker.jobs.map((job) => job.id),
+    [1, 3, 4],
+  );
+  worker.emit("message", { id: 4, words: [{ text: "Fourth" }] });
+  assert.deepEqual(await next, {
+    words: [{ text: "Fourth" }],
+    width: 100,
+    height: 100,
+  });
+  pool.close();
+});
+
+test("terminates a worker whose postMessage throws and leaves no live worker", async () => {
+  const workers = [];
+  const pool = new LabelPool({
+    decode,
+    createWorker: () => {
+      const worker = new FakeWorker();
+      if (!workers.length)
+        worker.postMessage = () => {
+          throw new Error("postMessage failed");
+        };
+      workers.push(worker);
+      return worker;
+    },
+  });
+  assert.equal(await pool.read("frame-one"), null);
+  assert.equal(workers.length, 1);
+  assert.equal(workers[0].terminated, true);
+  const next = pool.read("frame-two");
+  assert.equal(workers.length, 2);
+  assert.deepEqual(
+    workers[1].jobs.map((job) => job.id),
+    [2],
+  );
+  workers[1].emit("message", { id: 2, words: [{ text: "Second" }] });
+  assert.deepEqual(await next, {
+    words: [{ text: "Second" }],
+    width: 100,
+    height: 100,
+  });
+  pool.close();
+});
+
+test("clears each image after a read while one model serves every request", async () => {
+  const job = () => ({ id: 1, width: 4, height: 4, data: new Uint8Array(64) });
+  const modelLoads = [];
+  const engines = [];
+  const engineFor = async () => {
+    if (engines.length) return engines[0];
+    const engine = {
+      loadModel(bytes) {
+        modelLoads.push(bytes);
+      },
+      loadImage(image) {
+        this.image = image;
+      },
+      getTextBoxes() {
+        return [{ text: "Open" }];
+      },
+      clearImage() {
+        this.image = null;
+        this.cleared = (this.cleared ?? 0) + 1;
+      },
+    };
+    // Loading the model is part of building the engine, like createEngine.
+    engine.loadModel("eng.traineddata");
+    engines.push(engine);
+    return engine;
+  };
+  assert.deepEqual(await run(job(), engineFor), [{ text: "Open" }]);
+  assert.equal(modelLoads.length, 1);
+  assert.equal(engines[0].cleared, 1);
+  assert.equal(engines[0].image, null);
+  assert.deepEqual(await run(job(), engineFor), [{ text: "Open" }]);
+  // The model stays loaded and the image is released between reads.
+  assert.equal(modelLoads.length, 1);
+  assert.equal(engines[0].cleared, 2);
+  assert.equal(engines[0].image, null);
+  // The shared engine itself also loads the model exactly once.
+  resetEngine();
+  let created = 0;
+  const create = async () => {
+    created++;
+    return {
+      loadImage() {},
+      getTextBoxes: () => [],
+      clearImage() {},
+    };
+  };
+  const shared = () => getEngine(create);
+  assert.deepEqual(await run(job(), shared), []);
+  assert.deepEqual(await run(job(), shared), []);
+  assert.equal(created, 1);
+  resetEngine();
+  assert.equal(created, 1);
 });

@@ -58,6 +58,11 @@ function decodeFrame(frame) {
 
 // Keep one OCR worker and its engine alive across requests. Requests carry an
 // id so a timed-out or aborted response can never resolve a later request.
+// Only one read runs in the worker at a time: concurrent reads wait in this
+// pool's queue instead of piling bitmaps onto the worker's own queue. A queued
+// read that is cancelled or times out is dropped before it ever reaches the
+// worker, and losing the active read terminates the worker so the next live
+// read starts a fresh one instead of waiting behind a job nobody will collect.
 class LabelPool {
   constructor(options = {}) {
     this.timeout = options.timeout ?? READ_TIMEOUT;
@@ -72,6 +77,8 @@ class LabelPool {
           env: {},
         }));
     this.worker = null;
+    this.active = null;
+    this.queue = [];
     this.pending = new Map();
     this.nextId = 0;
     this.idleTimer = null;
@@ -92,25 +99,80 @@ class LabelPool {
   receive(worker, message) {
     if (worker !== this.worker) return;
     const request = this.pending.get(message?.id);
-    if (!request) return;
-    this.settle(message.id, {
+    if (!request || request !== this.active) return;
+    this.finish(request.id, {
       words: message.words,
       width: request.width,
       height: request.height,
     });
   }
 
-  settle(id, value) {
+  finish(id, value) {
     const request = this.pending.get(id);
     if (!request) return;
     this.pending.delete(id);
     clearTimeout(request.timer);
     request.signal?.removeEventListener("abort", request.abort);
+    if (this.active === request) this.active = null;
     request.resolve(value);
     this.afterSettle();
   }
 
+  // Abort or timeout. A queued request is simply dropped from the queue; an
+  // active one takes its busy worker with it so nothing stays queued behind a
+  // job nobody will ever collect.
+  cancel(id) {
+    const request = this.pending.get(id);
+    if (!request) return;
+    if (request === this.active) this.dropWorker(true);
+    else {
+      const index = this.queue.indexOf(request);
+      if (index !== -1) this.queue.splice(index, 1);
+    }
+    this.finish(id, null);
+  }
+
+  // Terminate the current worker and drop every reference to it, leaving no
+  // live worker behind. The next live read builds a fresh one.
+  dropWorker(terminate) {
+    clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    const worker = this.worker;
+    this.worker = null;
+    this.active = null;
+    if (worker && terminate) worker.terminate();
+  }
+
+  // Hand at most one queued request to the worker.
+  pump() {
+    while (!this.active && this.queue.length) {
+      const request = this.queue.shift();
+      if (this.pending.get(request.id) !== request) continue;
+      let worker;
+      try {
+        worker = this.ensureWorker();
+      } catch {
+        this.finish(request.id, null);
+        continue;
+      }
+      this.active = request;
+      worker.ref?.();
+      try {
+        worker.postMessage({
+          id: request.id,
+          width: request.width,
+          height: request.height,
+          data: request.data,
+        });
+      } catch {
+        this.dropWorker(true);
+        this.finish(request.id, null);
+      }
+    }
+  }
+
   afterSettle() {
+    this.pump();
     if (this.pending.size) return;
     this.worker?.unref?.();
     if (!this.worker) return;
@@ -119,6 +181,7 @@ class LabelPool {
       if (!this.worker || this.pending.size) return;
       const worker = this.worker;
       this.worker = null;
+      this.active = null;
       this.idleTimer = null;
       worker.terminate();
     }, this.idleMs);
@@ -127,10 +190,9 @@ class LabelPool {
 
   fail(worker) {
     if (worker !== this.worker) return;
-    this.worker = null;
-    clearTimeout(this.idleTimer);
-    this.idleTimer = null;
-    for (const id of [...this.pending.keys()]) this.settle(id, null);
+    this.dropWorker(true);
+    this.queue = [];
+    for (const id of [...this.pending.keys()]) this.finish(id, null);
   }
 
   read(frame, signal) {
@@ -145,34 +207,26 @@ class LabelPool {
     const { width, height, data } = image;
     if (!width || !height || width * height > MAX_PIXELS)
       return Promise.resolve(null);
-    let worker;
-    try {
-      worker = this.ensureWorker();
-    } catch {
-      return Promise.resolve(null);
-    }
     return new Promise((resolve) => {
       const id = ++this.nextId;
-      const request = { resolve, width, height, signal };
-      request.abort = () => this.settle(id, null);
-      request.timer = setTimeout(() => this.settle(id, null), this.timeout);
+      const request = { id, resolve, width, height, data, signal };
+      request.abort = () => this.cancel(id);
+      request.timer = setTimeout(() => this.cancel(id), this.timeout);
       this.pending.set(id, request);
-      worker.ref?.();
+      this.queue.push(request);
       signal?.addEventListener("abort", request.abort, { once: true });
-      try {
-        worker.postMessage({ id, width, height, data });
-      } catch {
-        this.fail(worker);
-      }
+      this.pump();
     });
   }
 
   close() {
     clearTimeout(this.idleTimer);
     this.idleTimer = null;
+    this.queue = [];
     const worker = this.worker;
     this.worker = null;
-    for (const id of [...this.pending.keys()]) this.settle(id, null);
+    this.active = null;
+    for (const id of [...this.pending.keys()]) this.finish(id, null);
     worker?.terminate();
   }
 }

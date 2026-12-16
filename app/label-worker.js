@@ -69,10 +69,10 @@ async function createEngine() {
   }
 }
 
-function getEngine() {
+function getEngine(create = createEngine) {
   if (engine) return Promise.resolve(engine);
   if (!loading) {
-    loading = createEngine().then(
+    loading = create().then(
       (instance) => {
         engine = instance;
         loading = null;
@@ -95,29 +95,44 @@ function resetEngine() {
   } catch {}
 }
 
-async function locate({ data, width, height }) {
-  const instance = await getEngine();
+// Run one OCR job against a reused engine. The loaded model survives across
+// jobs; the image and its OCR results are released as soon as the boxes have
+// been read. The engine getter is injectable so tests can use a fake engine.
+async function run(job, get = getEngine) {
+  let instance;
   try {
-    mask({ data, width, height });
-    instance.loadImage({ data, width, height });
-    return instance.getTextBoxes("word");
-  } catch (error) {
-    resetEngine();
-    throw error;
+    instance = await get();
+  } catch {
+    return [];
   }
+  let words = [];
+  try {
+    mask(job);
+    instance.loadImage({
+      data: job.data,
+      width: job.width,
+      height: job.height,
+    });
+    words = instance.getTextBoxes("word");
+  } catch {
+    resetEngine();
+    words = [];
+  } finally {
+    try {
+      instance.clearImage?.();
+    } catch {}
+  }
+  return words;
 }
 
 async function handle(job) {
-  let words = [];
-  try {
-    words = await locate(job);
-  } catch {
-    words = [];
-  }
+  const words = await run(job).catch(() => []);
   parentPort.postMessage({ id: job.id, words });
 }
 
 let queue = Promise.resolve();
-parentPort.on("message", (job) => {
+parentPort?.on("message", (job) => {
   queue = queue.then(() => handle(job)).catch(() => {});
 });
+
+module.exports = { run, handle, getEngine, resetEngine };
