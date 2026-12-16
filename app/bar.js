@@ -25,13 +25,22 @@ video.muted = true;
 const panel = document.querySelector("main");
 function resizeBar() {
   const style = getComputedStyle(panel);
-  const height =
+  const settings = $("settings");
+  let height =
     panel.offsetHeight +
     parseFloat(style.marginTop) +
     parseFloat(style.marginBottom);
-  sky.send("resize", height, !$("settings").hidden);
+  if (!settings.hidden) {
+    // Ask for the full page even when it is squeezed into the compact window.
+    const limit = parseFloat(getComputedStyle(settings).maxHeight);
+    height += Math.min(settings.scrollHeight, limit) - settings.offsetHeight;
+  }
+  sky.send("resize", height, !settings.hidden);
 }
-new ResizeObserver(resizeBar).observe(panel);
+const barObserver = new ResizeObserver(resizeBar);
+barObserver.observe(panel);
+// Switching tabs can change the content height without resizing the panel.
+for (const child of $("settings").children) barObserver.observe(child);
 
 // The live state already has a dedicated line. Avoid opening an answer
 // panel for a second copy of "Listening" on every quiet turn.

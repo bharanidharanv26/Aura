@@ -102,9 +102,34 @@ app
     await check(
       '$("language").value==="auto" && $("language").options.length>150',
     );
+    // Exercise the native height limit with a Preferences page that must scroll.
+    await run('$("tabOptions").click()');
+    const { screen } = require("electron");
+    const matchDisplay = screen.getDisplayMatching;
+    const display = screen.getDisplayMatching(bar.getBounds());
+    try {
+      screen.getDisplayMatching = () => ({
+        ...display,
+        workArea: { ...display.workArea, height: 514 },
+      });
+      await run(
+        'document.querySelector("#optionsPage details").open = true; resizeBar()',
+      );
+      await check("innerWidth === 480 && Math.abs(innerHeight - 514) <= 1");
+      await run('$("settings").scrollTop = $("settings").scrollHeight');
+      assert(
+        await run(
+          '$("settings").scrollTop > 0 && $("save").getBoundingClientRect().bottom <= innerHeight',
+        ),
+      );
+    } finally {
+      screen.getDisplayMatching = matchDisplay;
+      await run(
+        'document.querySelector("#optionsPage details").open = false; resizeBar()',
+      );
+    }
     // People using local commands can skip onboarding entirely. This
     // preference must work without a saved connection or an API key.
-    await run('$("tabOptions").click()');
     assert.equal(await run('$("shareControls").checked'), false);
     assert.equal(
       await run('sky.invoke("settings").then(p=>p.shareControls)'),
@@ -529,7 +554,6 @@ app
     // the user's clipboard. Verify the PNG carried by Electron's ClipboardItem.
     // This test records a canvas. Keep actual pointer and keyboard activity
     // on the developer's desktop out of this isolated media check.
-    const { screen } = require("electron");
     const originalCursor = screen.getCursorScreenPoint;
     const driver =
       process.platform === "linux" ? null : require("../app/native");
