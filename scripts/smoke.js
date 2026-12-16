@@ -964,6 +964,27 @@ app
     );
     console.log("Korean settings and microphone recovery passed");
     console.log("Synthetic capture, crop and recording passed");
+    await run("openSettings()");
+    assert.equal(await run('$("quit").textContent'), "Opensky 종료");
+    assert.equal(
+      await run(`(() => {
+        const header = $("settings").querySelector("header");
+        const quit = $("quit").getBoundingClientRect();
+        const back = $("back").getBoundingClientRect();
+        return quit.width > 0 && quit.right <= back.left &&
+          header.scrollWidth <= header.clientWidth;
+      })()`),
+      true,
+    );
+    const quitting = new Promise((resolve) =>
+      app.once("before-quit", (event) => {
+        event.preventDefault();
+        resolve();
+      }),
+    );
+    await run('$("quit").click()');
+    await quitting;
+    console.log("Settings Quit Opensky reaches app shutdown");
     app.exit(process.exitCode || 0);
   })
   .catch((e) => {

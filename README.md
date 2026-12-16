@@ -68,7 +68,7 @@ For voice control or questions about your screen, open **Settings → Connection
 
 Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> or choose **Show Opensky** from the tray. In 0.7.0 the compact bar keeps the model under your command. Drag the logo to move it. Settings opens at full width, then the bar returns to the spot you chose. Check **Preferences** for your shortcut if another app already uses it.
 
-To skip launching Opensky by hand after signing in, turn on **Settings → Preferences → Start Opensky at login**. Opensky starts quietly in the tray, and <kbd>Ctrl</kbd> + <kbd>Space</kbd> works straight away. Starting at login doesn’t turn on the microphone or screen sharing, even if **Listen automatically on launch** is on; voice starts when you open the bar and ask. Choose **Quit Opensky** from the tray to close it completely. It won’t come back until the next login or until you launch it yourself.
+To skip launching Opensky by hand after signing in, turn on **Settings → Preferences → Start Opensky at login**. Opensky starts quietly in the tray, and <kbd>Ctrl</kbd> + <kbd>Space</kbd> works straight away. Starting at login doesn’t turn on the microphone or screen sharing, even if **Listen automatically on launch** is on; voice starts when you open the bar and ask. Choose **Quit Opensky** in Settings or from the tray to close it completely. It won’t come back until the next login or until you launch it yourself.
 
 To open Opensky from a fully closed state, use an OS launcher shortcut. On Windows and Mac, the Start menu or Applications folder already has Opensky; pin it or make a desktop shortcut if you want one. On Linux, see [launcher shortcuts](docs/linux.md#4-open-opensky-from-a-launcher). The Omarchy binding below runs `opensky` too.
 

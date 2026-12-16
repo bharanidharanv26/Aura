@@ -680,6 +680,7 @@ async function openSettings(saved, reconnect = false) {
     : tr("Manage your connection and desktop access.");
   $("command").hidden = $("identity").hidden = true;
   $("settings").hidden = false;
+  $("quit").textContent = tr("Quit Opensky");
   $("shortcut").textContent = prefs.shortcut;
   $("startAtLogin").checked = !!prefs.startAtLogin;
   $("startAtLogin").disabled =
@@ -703,6 +704,7 @@ async function openSettings(saved, reconnect = false) {
   await loadProvider(false, first || reconnect);
 }
 $("back").onclick = closeSettings;
+$("quit").onclick = () => sky.send("quit");
 $("gear").onclick = () => openSettings();
 async function save(listen) {
   if (page === "Guide" || checking || $("save").disabled) return;

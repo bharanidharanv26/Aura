@@ -348,6 +348,10 @@ header small {
   font-size: 20px;
   line-height: 1;
 }
+#quit {
+  white-space: nowrap;
+  color: var(--ink);
+}
 nav {
   display: flex;
   padding: 3px;
