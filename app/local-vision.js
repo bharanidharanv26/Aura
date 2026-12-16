@@ -137,6 +137,12 @@ class LocalVision {
         if (signal.aborted) return;
         if (text) this.partial?.(text);
         if (!text) return this.done("Listening…");
+        const workflow = this.workflow?.(text);
+        if (workflow) {
+          const result = await workflow;
+          if (!signal.aborted) this.done(result);
+          return;
+        }
         const step = this.shortcuts.match(text, this.language);
         const numbered = this.numbers?.(text);
         if (numbered) {

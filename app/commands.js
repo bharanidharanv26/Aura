@@ -45,17 +45,21 @@ const chordPattern =
   "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
 const chordOnly = new RegExp("^" + chordPattern + "$", "i");
 
-function spoken(input) {
+// Workflows also accept these prefixes but their values are case-sensitive.
+function withoutCommandPrefix(input) {
   return input
+    .replace(/^(?:hey,?\s+)?open\s*sky,?\s+/i, "")
+    .replace(/^(?:can|could)\s+you\s+/i, "")
+    .replace(/^please,?\s+/i, "");
+}
+function spoken(input) {
+  const text = input
     .trim()
     .toLowerCase()
     .replace(/[.!?]+$/, "")
     .trim()
-    .replace(/\s+/g, " ")
-    .replace(/^(?:hey,? )?open ?sky,? /, "")
-    .replace(/^(?:can you |could you )/, "")
-    .replace(/^please,? /, "")
-    .replace(/,? please$/, "");
+    .replace(/\s+/g, " ");
+  return withoutCommandPrefix(text).replace(/,? please$/, "");
 }
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
@@ -225,6 +229,7 @@ function validate(steps) {
 }
 module.exports = {
   spoken,
+  withoutCommandPrefix,
   local,
   LocalCommands,
   programs,

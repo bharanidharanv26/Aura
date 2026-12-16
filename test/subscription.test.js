@@ -239,6 +239,17 @@ function withWhisper(recognize, Transport = VisionOnly) {
   };
   return { bot, events, signals, push };
 }
+test("a locally transcribed workflow bypasses the model turn", async () => {
+  const { bot, events } = withWhisper(() => "List workflows.");
+  bot.workflow = async (text) => {
+    assert.equal(text, "List workflows");
+    return "No saved workflows";
+  };
+  await bot.ask(null, "data:audio/wav;base64,AA==");
+  assert.deepEqual(events, ["No saved workflows"]);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+});
+
 test("ChatGPT can mark a locally transcribed target without a frame or model turn", async () => {
   const { bot, events } = withWhisper(() => "Point to the Play button.");
   bot.point = async (text) => text === "Point to the Play button";

@@ -139,7 +139,7 @@ class Guard {
     this.cached = null;
     return cached && performance.now() - cached.at < 180 ? cached.frame : null;
   }
-  async before(step, check) {
+  async before(step, check, { requireReview = false } = {}) {
     const { signal, observation } = this;
     this.cached = null;
     signal.throwIfAborted();
@@ -163,7 +163,9 @@ class Guard {
     if (!observation) this.observation = { frame, map: null };
     signal.throwIfAborted();
     if (!frame) stale();
-    if (review && this.asks(step, item)) {
+    // A saved sequence can outlive the connection for which someone
+    // reduced model prompts. Always review its sensitive steps.
+    if (review && (requireReview || this.asks(step, item))) {
       if (!(await this.approve({ step, item, frame, signal })))
         throw Error("Action cancelled");
       signal.throwIfAborted();

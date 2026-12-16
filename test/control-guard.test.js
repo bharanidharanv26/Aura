@@ -340,6 +340,28 @@ test("action approval levels ask for the selected subset of actions", async () =
     assert(events.includes("ask"));
   }
 });
+test("reducing model prompts never waives sensitive workflow approvals", async () => {
+  for (const step of [
+    click,
+    { action: "press", text: "enter" },
+    { action: "type", text: "test" },
+    { action: "record", seconds: 1 },
+    { action: "copy_region" },
+  ]) {
+    const { guard, events } = setup({
+      reviewMode: () => "never",
+      allow: false,
+    });
+    await guard.observe("before");
+    await assert.rejects(
+      guard.before(step, noop, { requireReview: true }),
+      /cancelled/,
+    );
+    assert(events.includes("ask"));
+    assert(!events.includes("press"));
+  }
+});
+
 test("if an approved target changes, or a native press fails, never retry with the pointer", async () => {
   for (const options of [
     { screen: ["changed"] },
