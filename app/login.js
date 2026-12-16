@@ -20,7 +20,9 @@ function quote(value) {
 // AppImage runs from its temporary mount, so prefer the file the user keeps.
 function command(execPath, defaultApp, argv, env) {
   const parts = [env.APPIMAGE || execPath];
-  if (defaultApp && argv[1]) parts.push(path.resolve(argv[1]));
+  // The entry is always a POSIX path. path.resolve would prepend a drive
+  // letter when the tests run on Windows.
+  if (defaultApp && argv[1]) parts.push(path.posix.resolve(argv[1]));
   return parts.map(quote).join(" ") + " " + LOGIN_FLAG;
 }
 
