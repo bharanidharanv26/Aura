@@ -12,6 +12,7 @@ const {
   clipboard,
   ipcMain,
   nativeImage,
+  safeStorage,
   screen,
   session,
   shell,
@@ -55,6 +56,20 @@ if (process.platform === "darwin") {
 // The screen is simulated here. Don’t ask GNOME to share the real one.
 delete process.env.WAYLAND_DISPLAY;
 delete process.env.OPENSKY_WAYLAND_LOCAL;
+// Linux test machines have no system key store. Simulate one that starts locked
+// so setup can show that no key is saved until it opens.
+const store = { locked: process.platform === "linux" };
+if (process.platform === "linux")
+  Object.assign(safeStorage, {
+    isEncryptionAvailable: () => !store.locked,
+    getSelectedStorageBackend: () =>
+      store.locked ? "basic_text" : "gnome_libsecret",
+    encryptString: (text) => Buffer.from(text).map((byte) => byte ^ 0x5a),
+    decryptString: (data) =>
+      Buffer.from(data)
+        .map((byte) => byte ^ 0x5a)
+        .toString(),
+  });
 // Speech servers are simulated here. npm run test:whisper runs the real one.
 process.env.OPENSKY_WHISPER_PORT = "8178";
 if (process.platform === "linux") {
@@ -149,7 +164,7 @@ app
     };
     // The environment names a server, so nothing is missing at first. Setup
     // has to be tested like a first launch, without any connection.
-    await require("./smoke-setup")({ bar, access, until, keys });
+    await require("./smoke-setup")({ bar, access, until, keys, store });
     logTiming("Setup finished after", Math.round(performance.now() - start));
 
     // A login launch or a request for a different mode must leave this

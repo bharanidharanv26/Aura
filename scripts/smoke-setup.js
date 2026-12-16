@@ -3,7 +3,13 @@
 const assert = require("node:assert/strict");
 const { BrowserWindow, app, ipcMain, shell } = require("electron");
 
-module.exports = async function checkSetup({ bar, access, until, keys }) {
+module.exports = async function checkSetup({
+  bar,
+  access,
+  until,
+  keys,
+  store,
+}) {
   const mac = process.platform === "darwin";
   const find = (name) =>
     BrowserWindow.getAllWindows().find(
@@ -89,6 +95,15 @@ module.exports = async function checkSetup({ bar, access, until, keys }) {
   assert(
     await run('view.textContent.includes("Only ever sent to OpenRouter")'),
   );
+  if (store.locked) {
+    await next();
+    await sees(
+      'view.querySelector("[role=alert]")?.textContent.includes("Unlock the system key store")',
+    );
+    assert.equal(await run("prefs.configured"), false);
+    assert.equal(keys.seen.length, 0, "A key that can't be kept isn't sent");
+    store.locked = false;
+  }
   keys.refuse = "OpenRouter didn’t accept this key.";
   await next();
   await sees('view.querySelector("[role=alert]")?.textContent.length > 0');
