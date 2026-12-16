@@ -34,15 +34,16 @@ test("Hyprland dispatch accepts integer coordinates only and keeps text on stdin
     calls.push(args);
     return "ok";
   });
+  const { signal } = new AbortController();
   await driver.move({ x: -42, y: 55 });
-  await driver.type("--help $(id)");
+  await driver.type("--help $(id)", signal);
   await driver.press("primary+shift+v");
   await driver.click({}, "left", 2);
   await driver.scroll(-600);
   await assert.rejects(driver.move({ x: "0);", y: 20 }));
   assert.deepEqual(calls, [
     ["hyprctl", ["dispatch", "hl.dsp.cursor.move({ x = -42, y = 55 })"]],
-    ["wtype", ["-"], "--help $(id)"],
+    ["wtype", ["-"], "--help $(id)", signal],
     [
       "wtype",
       ["-M", "ctrl", "-M", "shift", "-k", "v", "-m", "shift", "-m", "ctrl"],
@@ -56,15 +57,16 @@ test("X11 uses xdotool, other Wayland compositors never fall through to X11 inpu
   const calls = [];
   const exec = async (...args) => calls.push(args);
   const driver = linux({}, exec);
+  const { signal } = new AbortController();
   await driver.press("alt+tab");
-  await driver.type("hello");
+  await driver.type("hello", signal);
   await assert.rejects(
     linux({ WAYLAND_DISPLAY: "wayland-0" }, exec).type("no"),
     /Hyprland/,
   );
   assert.deepEqual(calls, [
     ["xdotool", ["key", "--clearmodifiers", "alt+Tab"]],
-    ["xdotool", ["type", "--delay", "0", "--file", "-"], "hello"],
+    ["xdotool", ["type", "--delay", "0", "--file", "-"], "hello", signal],
   ]);
   for (const name of ["ctrl+--help", "__proto__", "a+b", "alt+"])
     assert.throws(() => chord(name));
