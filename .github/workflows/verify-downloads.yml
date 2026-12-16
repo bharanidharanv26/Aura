@@ -183,6 +183,10 @@ jobs:
         if: inputs.draft_id != ''
         with:
           name: release-candidate
+      - name: Install the X11 desktop dependency
+        run: |
+          sudo -n apt-get update -qq
+          sudo -n apt-get install -y --no-install-recommends xdotool
       - name: Check both Linux archives and launch each on a clean X11 display
         env:
           DRAFT_ID: ${{ inputs.draft_id }}
@@ -214,7 +218,7 @@ jobs:
               for attempt in {1..20}; do
                 sleep 1
                 kill -0 "$pid"
-                if xwininfo -root -tree | grep -F '"Opensky"'; then
+                if xdotool search --all --onlyvisible --pid "$pid" --name '^Opensky$'; then
                   sleep 2
                   kill -0 "$pid"
                   echo "Opensky window opened from $1"
