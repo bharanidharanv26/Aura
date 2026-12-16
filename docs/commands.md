@@ -152,7 +152,7 @@ When the model targets the center of a supported button in the active window, Op
 
 If a review appears, check the proposed input and the active app. **Allow once** applies to that action alone. The keyboard shortcut on the panel works only while it is visible. **Cancel**, **Stop** or waiting for the panel to close cancels the proposed action. On desktops that support global shortcuts, **Esc** cancels too. After an uncertain native button press, Opensky stops to avoid clicking twice.
 
-In **Settings → Preferences → Action approval**, the default is **Ask for every action**. With **Ask for clicks only**, the model can type, use shortcuts, record the screen and replace clipboard contents without asking. **Never ask** also lets it click. [Read the risks](../SECURITY.md) before reducing approval.
+In **Settings → Preferences → Action approval**, the default is **Ask for sensitive actions**: clicks, typing, recording, copying a screen region and most shortcuts require approval. Opening apps, moving the pointer, scrolling and safe navigation keys do not. With **Ask for clicks only**, the model can type, use shortcuts, record the screen and replace clipboard contents without asking. **Never ask** also lets it click. [Read the risks](../SECURITY.md) before reducing approval.
 
 Numbered selections always require approval. Switching providers or changing the custom API root restores the default. Opensky still checks the target and pauses if you take control or an action has no visible effect.
 
