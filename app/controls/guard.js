@@ -3,6 +3,8 @@ const { controlMap, hints, hit, pointTarget, findLabel } = require("./map");
 
 const uncertain =
   "No visible change. Inspect the next image. Do not repeat this input or assume it worked.";
+const uncertainClick =
+  "No visible change near the click. Inspect the new image for effects elsewhere. Do not repeat the click or assume it worked.";
 const changed =
   "The screen changed. Check the result in the new image before continuing.";
 const safeKey =
@@ -87,6 +89,7 @@ class Guard {
     if (!keepAccess) this.access.close();
     this.observation = this.retry = this.cached = this.attempt = null;
     this.unverified = false;
+    this.unverifiedClick = false;
   }
   get signal() {
     return this.controller.signal;
@@ -239,20 +242,30 @@ class Guard {
       if (!frame) throw Error("No current screen. Paused.");
       return frame;
     };
+    const local =
+      step.action.includes("click") &&
+      Number.isFinite(step.x) &&
+      Number.isFinite(step.y);
+    const unchanged = (frame) =>
+      frame === observation.frame ||
+      (local && this.patchMatches(observation.frame, frame, step));
     let frame = await next();
-    // Pay for another sample only if the first frame looks unchanged.
-    if (frame === observation.frame) {
+    let same = unchanged(frame);
+    if (same) {
       await this.delay(120);
       frame = await next();
+      same = unchanged(frame);
     }
-    this.unverified = frame === observation.frame;
+    this.unverified = same;
+    this.unverifiedClick = same && local;
     this.retry = this.unverified ? this.attempt : null;
     this.cached = { frame, at: performance.now() };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
     this.observation = { frame, map: null };
     return this.unverified
-      ? uncertain + (more ? " Remaining actions were skipped." : "")
+      ? (local ? uncertainClick : uncertain) +
+          (more ? " Remaining actions were skipped." : "")
       : changed;
   }
 }

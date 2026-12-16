@@ -987,6 +987,35 @@ app
       bar.showInactive();
     }
     console.log("Screenshot clipboard item passed");
+    const { patchMatches } = require("../app/controls/review");
+    const image = (left) => {
+      const width = 640,
+        height = 360;
+      const pixels = Buffer.alloc(width * height * 4, 255);
+      for (let row = 160; row < 200; row++) {
+        for (let column = left; column < left + 40; column++)
+          pixels.writeUInt32LE(0xff000000, 4 * (row * width + column));
+      }
+      return nativeImage
+        .createFromBitmap(pixels, { width, height })
+        .toDataURL();
+    };
+    const samples = [image(40), image(80), image(300)];
+    const feedback = new Guard({
+      access: { close() {} },
+      bounds: () => null,
+      read: () => samples.shift(),
+      delay: async () => {},
+      patchMatches,
+    });
+    const centerClick = { action: "click", x: 500, y: 500 };
+    await feedback.observe(image(0));
+    assert.match(
+      await feedback.after(centerClick, true),
+      /Remaining actions were skipped/,
+    );
+    assert.match(await feedback.after(centerClick, false), /screen changed/);
+    console.log("Local click feedback ignores motion elsewhere");
     // Test launch and teardown with a synthetic microphone and no external provider.
     ipcMain.removeHandler("voice");
     let rate = 24000;

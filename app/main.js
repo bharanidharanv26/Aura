@@ -546,7 +546,11 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message) {
-  if (guard.unverified)
+  if (guard.unverifiedClick)
+    message = tr(
+      "No visible change near the click. Check the result before continuing.",
+    );
+  else if (guard.unverified)
     message = tr("No visible change. Check the result before continuing.");
   guard.reset(numbers.active);
   visibility?.restore();
