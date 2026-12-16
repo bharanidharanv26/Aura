@@ -131,14 +131,13 @@ Izmēģiniet arī šīs komandas angļu valodā. [`open downloads` · `next tab`
 | OpenAI API · Realtime | [OpenAI](https://platform.openai.com/api-keys) · `gpt-realtime-2.1` | Runas laikā pārraida skaņu un ekrānuzņēmumus. Maksa ir atsevišķa no ChatGPT. |
 | Vercel AI Gateway | [Vercel](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) · `google/gemini-4-neon-fast` | Whisper apstrādā skaņu lokāli. Ja vajadzīgs modelis, nosūta atšifrējumu un ekrānuzņēmumu. Noklusējuma modelis ir dārgāks. |
 | OpenRouter API | [OpenRouter](https://openrouter.ai/settings/keys) · `google/gemini-4-neon` | Izvēlieties modeli ar attēlu un rīku atbalstu. Skaņai meklējiet **Voice**. |
-| [TrustedRouter API](../../README.md#build-from-source) | [TrustedRouter](https://trustedrouter.com/console/api-keys) · `anthropic/claude-haiku-5.5` | [Whisper](../local.md#add-voice-with-whisper) |
 | [Ollama](https://ollama.com/download) | `127.0.0.1:11434` | Lokāls attēlu modelis, pēc izvēles ar Whisper. |
 | [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) | `127.0.0.1:8080` | Izmanto Studio ielādēto attēlu modeli. |
 | [MiniCPM Live](../local.md#minicpm-live) | `127.0.0.1:9060` | Lokāla skaņa un viens kadrs sekundē. Atbild tikai rakstiski. |
 
 **ChatGPT**. GPT-6.3 Astra režīmos **Fast** un **Ultrafast** pauze komandas beigās samazinās no 360 līdz 260 ms. Tas var patērēt vairāk abonementa resursu. Ja runājat ar pauzēm, izvēlieties **Use Codex settings**.
 
-Ievadiet atslēgu sadaļā **Settings** vai pirms palaišanas iestatiet vides mainīgo. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Ievadiet atslēgu sadaļā **Settings** vai pirms palaišanas iestatiet vides mainīgo. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

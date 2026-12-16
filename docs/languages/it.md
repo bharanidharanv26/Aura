@@ -131,7 +131,6 @@ Questi screenshot mostrano esempi di dati su macOS. I controlli delle autorizzaz
 | OpenAI API · Realtime | Trasmette l’audio in tempo reale e invia una schermata quando inizi a parlare. Se lo schermo cambia, ne invia un’altra alla fine. Serve una chiave API OpenAI con accesso a Realtime. I costi sono separati dall’abbonamento a ChatGPT. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | Invia testo e una schermata quando servono. Per i comandi vocali usa Whisper in locale. Il modello predefinito ha una tariffa più alta. `google/gemini-4-neon-fast` · [Tasto API Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Invia una richiesta di testo o un clip vocale con uno screenshot. Scegli un modello che supporta le immagini e le chiamate degli strumenti, e controlla il supporto vocale prima di utilizzare il linguaggio. `google/gemini-4-neon` · [Catalogo modello](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Utilizza un modello di visione locale installato. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Utilizza il modello di visione caricato nell'app Studio su questo computer. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | Elabora sul computer l’audio del microfono e le immagini dello schermo. Risponde per iscritto senza un secondo modello o una chiave API. [MiniCPM Live](../local.md#minicpm-live) |
@@ -140,7 +139,7 @@ Questi screenshot mostrano esempi di dati su macOS. I controlli delle autorizzaz
 - **Gemini Live** — Inizia a condividere con il controllo del microfono. Fermo termina entrambe le correnti. La modalità di testo invia immagini su richiesta e le risposte appaiono nella barra.
 - **OpenAI Realtime** — Scegliere o inserire un modello di identificazione. Il modello salvato ha la priorità rispetto alla variabile ambientale. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — In **Settings → Connection**, incolla la chiave API e scegli un modello che accetta immagini e chiamate a strumenti. Per parlare, avvia Whisper e premi **Refresh**. L’audio rimane sul computer. Se serve il modello, Vercel e il fornitore scelto ricevono la trascrizione e le schermate. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Incolla la chiave API in **Settings** o imposta la variabile d’ambiente prima dell’avvio. Le due connessioni OpenRouter condividono la stessa chiave. Cambiando fornitore si disattiva l’ascolto automatico. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Incolla la chiave API in **Settings** o imposta la variabile d’ambiente prima dell’avvio. Le due connessioni OpenRouter condividono la stessa chiave. Cambiando fornitore si disattiva l’ascolto automatico. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

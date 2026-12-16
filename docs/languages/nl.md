@@ -131,7 +131,6 @@ Deze screenshots tonen voorbeeldgegevens op macOS. Toestemmingscontroles variër
 | OpenAI API · Realtime | Stuurt live geluid en bij het begin van je zin een schermafbeelding. Als het scherm verandert, volgt aan het eind een tweede afbeelding. Je hebt een OpenAI API-sleutel met Realtime-toegang nodig. De kosten staan los van je ChatGPT-abonnement. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | Verstuurt zo nodig tekst en een schermafbeelding. Gebruik lokale Whisper voor spraakopdrachten. Het standaardmodel valt in een hogere prijsklasse. `google/gemini-4-neon-fast` · [Gateway API-sleutel](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Stuurt een tekstverzoek of een spraakclip met een screenshot. Kies een model dat beelden en tool calls ondersteunt, en controleer voor spraakondersteuning voordat je spraak gebruikt. `google/gemini-4-neon` · [Modelcatalogus](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Gebruik een geïnstalleerd lokaal visiemodel. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Gebruikt het visiemodel geladen in de Studio-app op deze computer. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | Verwerkt microfoongeluid en schermbeelden lokaal. Antwoordt in tekst zonder tweede model of API-sleutel. [MiniCPM Live](../local.md#minicpm-live) |
@@ -140,7 +139,7 @@ Deze screenshots tonen voorbeeldgegevens op macOS. Toestemmingscontroles variër
 - **Gemini Live** — Begin met delen met de microfoon. Stop eindigt beide stromen. De tekstmodus stuurt op aanvraag afbeeldingen en de antwoorden verschijnen in de balk.
 - **OpenAI Realtime** — Kies of invoer een ID-model. Het opgeslagen model heeft voorrang boven de omgevingsvariabele. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — Plak de API-sleutel in **Settings → Connection** en kies een model met beeldinvoer en ondersteuning voor toolaanroepen. Start Whisper en kies **Refresh** voor spraak. Audio blijft op je computer. Vercel en de modelaanbieder ontvangen het transcript en schermafbeeldingen wanneer het model nodig is. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Plak de API-sleutel in **Settings** of stel de omgevingsvariabele in vóór het starten. Beide OpenRouter-opties gebruiken dezelfde sleutel. Wisselen van aanbieder schakelt automatisch luisteren uit. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Plak de API-sleutel in **Settings** of stel de omgevingsvariabele in vóór het starten. Beide OpenRouter-opties gebruiken dezelfde sleutel. Wisselen van aanbieder schakelt automatisch luisteren uit. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

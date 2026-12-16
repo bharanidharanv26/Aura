@@ -124,9 +124,8 @@ Muvhidhiyo Opensky yakatsvaga Instax Mini 13 yepingi paJB Hi-Fi, ikavhura ongoro
 | OpenAI API · Realtime | Shandisa kiyi yakasiyana yeOpenAI API ine Realtime. Sarudzo yokutanga i `gpt-realtime-2.1`. Edza mini pamirayiro mipfupi. Mufananidzo unotumirwa kana wotanga kutaura uye zvakare kana chidzitiro chachinja. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Isa kiyi yegateway, sarudza `google/gemini-4-neon-fast`, modhi ine mifananidzo nematurusi, kana ID ye `provider/model`. Fast inodhura. Whisper inonyora inzwi mukombiyuta. Vercel nemupi wemodhi vanogamuchira mashoko nemifananidzo inodiwa. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Kana iripo inotanga ne `google/gemini-4-neon`. Sarudza modhi inogamuchira mifananidzo nematurusi. **Voice** inogamuchira chidimbu chezwi. OpenRouter nemupi vanogamuchira chikumbiro. |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Isa makiyi mu **Settings → Connection** kana muenvironment usati watanga. Sarudzo mbiri dzeOpenRouter dzine kiyi imwe. Kuchinja mupi kunodzima kuteerera otomatiki. Dzima sevhisi yegore ye [Ollama](https://ollama.com/download), mhanyisa `ollama pull qwen3-vl:2b-instruct`, sarudza modhi pa `127.0.0.1:11434`. Pa [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) muMac kana Windows, isa modhi yemifananidzo yakaita seQwen4, dzima kugovera padandemutande, shandisa API pa `127.0.0.1:8080` wodzvanya **Refresh**.
 

@@ -1,9 +1,6 @@
 const korean = {
   "Choose TrustedRouter for this key.":
     "이 키를 사용하려면 TrustedRouter를 선택하세요.",
-  "Send screenshots on demand": "필요할 때 화면 캡처 보내기",
-  "OpenRouter or TrustedRouter with an API key":
-    "API 키로 OpenRouter 또는 TrustedRouter 사용",
   "TrustedRouter and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "요청 시 TrustedRouter와 모델 제공업체에 프롬프트와 화면 캡처가 전송됩니다. 음성은 로컬 Whisper에서 처리합니다.",
   "Couldn’t load the TrustedRouter catalog. Check the model ID or refresh.":
@@ -330,9 +327,6 @@ const korean = {
 
 const simplifiedChinese = {
   "Choose TrustedRouter for this key.": "要使用此密钥，请选择 TrustedRouter。",
-  "Send screenshots on demand": "按需发送截图",
-  "OpenRouter or TrustedRouter with an API key":
-    "使用 API 密钥连接 OpenRouter 或 TrustedRouter",
   "TrustedRouter and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "提示词和截图会按需发送给 TrustedRouter 和模型提供商。语音由本地 Whisper 处理。",
   "Couldn’t load the TrustedRouter catalog. Check the model ID or refresh.":
@@ -742,9 +736,6 @@ const simplifiedChinese = {
 
 const traditionalChinese = {
   "Choose TrustedRouter for this key.": "要使用此金鑰，請選擇 TrustedRouter。",
-  "Send screenshots on demand": "按需傳送螢幕截圖",
-  "OpenRouter or TrustedRouter with an API key":
-    "使用 API 金鑰連線至 OpenRouter 或 TrustedRouter",
   "TrustedRouter and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "提示詞和螢幕截圖會按需傳送給 TrustedRouter 和模型供應商。語音由本機 Whisper 處理。",
   "Couldn’t load the TrustedRouter catalog. Check the model ID or refresh.":

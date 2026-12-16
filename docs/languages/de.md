@@ -131,14 +131,13 @@ Du kannst auch diese englischen Kurzbefehle nutzen. [`open downloads` · `next t
 | OpenAI API · Realtime | [OpenAI](https://platform.openai.com/api-keys) · `gpt-realtime-2.1` | Audio und Screenshots beim Sprechen. Separate Abrechnung neben ChatGPT. |
 | Vercel AI Gateway | [Vercel](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) · `google/gemini-4-neon-fast` | Whisper verarbeitet Audio lokal. Nur bei Modellanfragen werden Transkript und Screenshot gesendet. Das Standardmodell ist teurer. |
 | OpenRouter API | [OpenRouter](https://openrouter.ai/settings/keys) · `google/gemini-4-neon` | Wähle ein Modell mit Bild- und Werkzeugunterstützung. Für Ton achte auf **Voice**. |
-| [TrustedRouter API](../../README.md#build-from-source) | [TrustedRouter](https://trustedrouter.com/console/api-keys) · `anthropic/claude-haiku-5.5` | [Whisper](../local.md#add-voice-with-whisper) |
 | [Ollama](https://ollama.com/download) | `127.0.0.1:11434` | Lokales Bildmodell, optional mit Whisper. |
 | [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) | `127.0.0.1:8080` | Verwendet das in Studio geladene Bildmodell. |
 | [MiniCPM Live](../local.md#minicpm-live) | `127.0.0.1:9060` | Lokaler Ton und ein Bild pro Sekunde. Antwortet nur in Textform. |
 
 **ChatGPT**. Bei GPT-6.3 Astra verkürzen **Fast** und **Ultrafast** die Wartezeit am Satzende von 360 auf 260 ms. Das kann mehr Kontingent kosten. Wenn du beim Sprechen Pausen machst, wähle **Use Codex settings**.
 
-Trage den Schlüssel in **Settings** ein oder setze vor dem Start eine Umgebungsvariable. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Trage den Schlüssel in **Settings** ein oder setze vor dem Start eine Umgebungsvariable. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

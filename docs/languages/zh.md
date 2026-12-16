@@ -114,12 +114,11 @@ Mac 和 Windows 下载文件均已签名，Apple 已对 Mac 应用和磁盘映�
 | OpenAI API · Realtime | 持续发送音频，默认 `gpt-realtime-2.1`，简短指令可试 mini。开始说话时发送截图，到暂停时画面如有变化再补传。费用与 ChatGPT 分开。 | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | 发送文本和按需截取的画面。默认是价格较高的 `google/gemini-4-neon-fast`。可选择支持图片和工具调用的模型或输入 `provider/model`。Whisper 在本机转写语音，Vercel 和模型提供商会收到转写文本与截图。 | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | 默认在可用时使用 `google/gemini-4-neon`。选择支持图片和工具调用的模型，语音需有 **Voice** 标记。 | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-用 **Sign in** 或 `codex login` 登录。Opensky 会保持 Codex 就绪。支持的模型可用 **Fast** 或 **Ultrafast**，将判定发言结束的停顿从 360 ms 缩至 260 ms，也可能更快消耗额度。说话常在句中停顿可用 **Use Codex settings**。请求失败时不会切换至 API 计费。在设置中粘贴密钥，或在启动前设 `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`TRUSTEDROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY`。两种 OpenRouter 连接共用密钥，切换服务商会关闭自动监听。
+用 **Sign in** 或 `codex login` 登录。Opensky 会保持 Codex 就绪。支持的模型可用 **Fast** 或 **Ultrafast**，将判定发言结束的停顿从 360 ms 缩至 260 ms，也可能更快消耗额度。说话常在句中停顿可用 **Use Codex settings**。请求失败时不会切换至 API 计费。在设置中粘贴密钥，或在启动前设 `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY`。两种 OpenRouter 连接共用密钥，切换服务商会关闭自动监听。
 
 <a id="local"></a>
 

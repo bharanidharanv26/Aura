@@ -112,12 +112,11 @@ Mac-এ **Settings → Permissions → Microphone → Allow** চাপুন।
 | OpenAI API · Realtime | ডিফল্ট `gpt-realtime-2.1`। ছোট নির্দেশে mini চেষ্টা করুন। কথা শুরু হলে ছবি পাঠায়, থামার সময় পর্দা বদলালে আবার পাঠায়। ChatGPT-এর থেকে আলাদা বিল। | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | দরকারমতো লেখা ও পর্দার ছবি পাঠায়। ডিফল্ট `google/gemini-4-neon-fast`-এর দাম বেশি। ছবি ও টুল-কল সমর্থিত মডেল বাছুন বা `provider/model` লিখুন। Whisper এই কম্পিউটারে অডিও লিখে নেয়, Vercel ও মডেল পরিষেবা লেখা ও ছবি পায়। | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | পাওয়া গেলে ডিফল্ট `google/gemini-4-neon`। ছবি ও টুল সমর্থিত মডেল নিন, কণ্ঠের জন্য **Voice** খুঁজুন। | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-**Sign in** বা `codex login` ব্যবহার করুন। Opensky Codex প্রস্তুত রাখে। উপযুক্ত মডেলে **Fast** বা **Ultrafast** নির্দেশ শেষ শনাক্ত করার বিরতি 360 থেকে 260 ms করে, বরাদ্দ বেশি খরচ হতে পারে। বাক্যের মধ্যে বিরতি নিলে **Use Codex settings** রাখুন। অনুরোধ ব্যর্থ হলে আলাদা API বিলে যায় না। সেটিংসে কী দিন অথবা অ্যাপ খোলার আগে `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` বা `OPENAI_API_KEY` সেট করুন। দুই OpenRouter সংযোগের কী একই। পরিষেবা বদলালে স্বয়ংক্রিয় শোনা বন্ধ হয়।
+**Sign in** বা `codex login` ব্যবহার করুন। Opensky Codex প্রস্তুত রাখে। উপযুক্ত মডেলে **Fast** বা **Ultrafast** নির্দেশ শেষ শনাক্ত করার বিরতি 360 থেকে 260 ms করে, বরাদ্দ বেশি খরচ হতে পারে। বাক্যের মধ্যে বিরতি নিলে **Use Codex settings** রাখুন। অনুরোধ ব্যর্থ হলে আলাদা API বিলে যায় না। সেটিংসে কী দিন অথবা অ্যাপ খোলার আগে `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` বা `OPENAI_API_KEY` সেট করুন। দুই OpenRouter সংযোগের কী একই। পরিষেবা বদলালে স্বয়ংক্রিয় শোনা বন্ধ হয়।
 
 <a id="local"></a>
 

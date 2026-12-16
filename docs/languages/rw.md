@@ -124,9 +124,8 @@ Muri videwo Opensky yabonye Instax Mini 13 y’iroza kuri JB Hi-Fi, ifungura ibi
 | OpenAI API · Realtime | Koresha urufunguzo rwihariye rwa OpenAI API rufite Realtime. Ibanza ni `gpt-realtime-2.1`. Gerageza mini ku mabwiriza magufi. Ifoto yoherezwa utangiye kuvuga, n’indi iyo ekara yahindutse. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Shyiramo urufunguzo rwa gateway, uhitemo `google/gemini-4-neon-fast` cyangwa moderi yakira amashusho n’ibikoresho, cyangwa ID ya `provider/model`. Fast irahenze. Whisper yandika ijwi kuri mudasobwa. Vercel n’utanga moderi bahabwa inyandiko n’amashusho akenewe. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` ibanza iyo ihari. Hitamo moderi yakira amashusho n’ibikoresho. **Voice** yakira n’agace k’ijwi. OpenRouter n’utanga moderi bahabwa ubusabe. |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Shyira imfunguzo muri **Settings → Connection** cyangwa uzishyire mu mpinduragaciro mbere yo gutangira. Amahuriro abiri ya OpenRouter asangira urufunguzo. Guhindura utanga serivisi bizimya kumva byikora. Zimya serivisi y’igicu muri [Ollama](https://ollama.com/download), koresha `ollama pull qwen3-vl:2b-instruct`, uhitemo moderi kuri `127.0.0.1:11434`. Muri [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) kuri Mac cyangwa Windows, shyiramo moderi y’amashusho nka Qwen4, uzimye gusangira ku muyoboro, ugumishe API kuri `127.0.0.1:8080` maze ukande **Refresh**.
 

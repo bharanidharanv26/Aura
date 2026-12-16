@@ -112,12 +112,11 @@ macOS படங்களில் மாதிரித் தரவு உள�
 | OpenAI API · Realtime | இயல்புநிலை `gpt-realtime-2.1`. சிறிய கட்டளைகளுக்கு mini முயற்சிக்கவும். பேசத் தொடங்கும்போது படமும், நின்றதும் திரை மாறியிருந்தால் புதுப் படமும் அனுப்பும். கட்டணம் ChatGPT இலிருந்து தனி. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | உரை மற்றும் தேவைப்படும் திரைப் படத்தை அனுப்பும். இயல்புநிலை `google/gemini-4-neon-fast` அதிகக் கட்டணமுடையது. படத்தையும் கருவி அழைப்புகளையும் ஏற்கும் மாதிரி அல்லது `provider/model` பயன்படுத்தவும். Whisper கணினியிலேயே குரலை எழுத்தாக்கும்; அந்த உரையும் படமும் Vercel, மாதிரி வழங்குநருக்குச் செல்லும். | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | கிடைத்தால் இயல்புநிலை `google/gemini-4-neon`. படம் மற்றும் கருவி அழைப்புகளை ஆதரிக்கும் மாதிரியைத் தேர்வு செய்யவும். குரலுக்கு **Voice** பார்க்கவும். | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT க்கு **Sign in** அல்லது `codex login` பயன்படுத்தவும். Opensky Codex ஐத் தயாராக வைக்கும். ஆதரிக்கும் மாதிரிகளில் **Fast**, **Ultrafast** கட்டளை முடியும் இடைவெளியை 360 இலிருந்து 260 ms ஆகக் குறைக்கும், அதிக ஒதுக்கீடு தேவைப்படலாம். வாக்கியத்தின் நடுவில் நிறுத்தினால் **Use Codex settings** வைக்கவும். தோல்வியான கோரிக்கை API கட்டணத்திற்கு மாறாது. அமைப்பில் விசையை இடவும் அல்லது திறக்குமுன் `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` அமைக்கவும். OpenRouter இரண்டு இணைப்புகளுக்கும் ஒரே விசை. சேவையை மாற்றும்போது தானாகக் கேட்பது நிற்கும்.
+ChatGPT க்கு **Sign in** அல்லது `codex login` பயன்படுத்தவும். Opensky Codex ஐத் தயாராக வைக்கும். ஆதரிக்கும் மாதிரிகளில் **Fast**, **Ultrafast** கட்டளை முடியும் இடைவெளியை 360 இலிருந்து 260 ms ஆகக் குறைக்கும், அதிக ஒதுக்கீடு தேவைப்படலாம். வாக்கியத்தின் நடுவில் நிறுத்தினால் **Use Codex settings** வைக்கவும். தோல்வியான கோரிக்கை API கட்டணத்திற்கு மாறாது. அமைப்பில் விசையை இடவும் அல்லது திறக்குமுன் `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` அமைக்கவும். OpenRouter இரண்டு இணைப்புகளுக்கும் ஒரே விசை. சேவையை மாற்றும்போது தானாகக் கேட்பது நிற்கும்.
 
 <a id="local"></a>
 

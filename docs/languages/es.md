@@ -131,14 +131,13 @@ Prueba estos atajos en inglés. [`open downloads` · `next tab` · `zoom in` · 
 | OpenAI API · Realtime | [OpenAI](https://platform.openai.com/api-keys) · `gpt-realtime-2.1` | Audio en directo y capturas al hablar. Se factura aparte de ChatGPT. |
 | Vercel AI Gateway | [Vercel](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) · `google/gemini-4-neon-fast` | El audio se procesa con Whisper. Si hace falta el modelo, salen la transcripción y la captura. La tarifa del modelo predeterminado es más alta. |
 | OpenRouter API | [OpenRouter](https://openrouter.ai/settings/keys) · `google/gemini-4-neon` | Elige un modelo compatible con imágenes y herramientas. Para audio busca **Voice**. |
-| [TrustedRouter API](../../README.md#build-from-source) | [TrustedRouter](https://trustedrouter.com/console/api-keys) · `anthropic/claude-haiku-5.5` | [Whisper](../local.md#add-voice-with-whisper) |
 | [Ollama](https://ollama.com/download) | `127.0.0.1:11434` | Modelo visual local y Whisper opcional. |
 | [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) | `127.0.0.1:8080` | Usa el modelo visual cargado en Studio. |
 | [MiniCPM Live](../local.md#minicpm-live) | `127.0.0.1:9060` | Audio local y una imagen por segundo. Solo responde por escrito. |
 
 **ChatGPT**. En GPT-6.3 Astra, **Fast** y **Ultrafast** acortan la pausa final de 360 a 260 ms y pueden consumir más cuota. Si haces pausas al hablar, prueba **Use Codex settings**.
 
-Guarda la clave en **Settings** o usa una variable de entorno antes de iniciar la aplicación. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Guarda la clave en **Settings** o usa una variable de entorno antes de iniciar la aplicación. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

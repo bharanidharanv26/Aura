@@ -112,12 +112,11 @@ Macలో **Settings → Permissions → Microphone → Allow** ఎంచుక�
 | OpenAI API · Realtime | డిఫాల్ట్ `gpt-realtime-2.1`; చిన్న ఆదేశాలకు mini ప్రయత్నించండి. మాట మొదలయ్యాక, ఆగేటప్పటికి తెర మారితే మళ్లీ చిత్రం పంపుతుంది. ChatGPTకి వేరుగా బిల్లు వస్తుంది. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | టెక్స్ట్, అవసరమైన తెర చిత్రాన్ని పంపుతుంది. డిఫాల్ట్ `google/gemini-4-neon-fast` ధర ఎక్కువ. చిత్రాలు, టూల్ కాల్స్ తీసుకునే మోడల్ లేదా `provider/model` ఎంచుకోండి. Whisper మాటను ఈ కంప్యూటర్‌లోనే టెక్స్ట్ చేస్తుంది, Vercel, మోడల్ ప్రదాతకు టెక్స్ట్, చిత్రాలు అందుతాయి. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | అందుబాటులో ఉంటే డిఫాల్ట్ `google/gemini-4-neon`. చిత్రాలు, టూల్ కాల్స్ తీసుకునే మోడల్ ఎంచుకోండి. ఆడియో కోసం **Voice** చూడండి. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT కోసం **Sign in** లేదా `codex login` చేయండి. Opensky Codexని సిద్ధంగా ఉంచుతుంది. మద్దతున్న మోడళ్లలో **Fast**, **Ultrafast** ఆదేశం ముగింపు విరామాన్ని 360 నుంచి 260 msకు తగ్గిస్తాయి, ఎక్కువ కోటా వాడవచ్చు. వాక్యం మధ్య ఆగితే **Use Codex settings** ఉంచండి. అభ్యర్థన విఫలమైతే API బిల్లింగ్‌కు మారదు. కీని సెట్టింగుల్లో ఇవ్వండి లేదా తెరవకముందు `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` అమర్చండి. OpenRouter కనెక్షన్లు ఒకే కీ వాడతాయి. ప్రదాతను మార్చితే ఆటోమేటిక్ లిజనింగ్ ఆగుతుంది.
+ChatGPT కోసం **Sign in** లేదా `codex login` చేయండి. Opensky Codexని సిద్ధంగా ఉంచుతుంది. మద్దతున్న మోడళ్లలో **Fast**, **Ultrafast** ఆదేశం ముగింపు విరామాన్ని 360 నుంచి 260 msకు తగ్గిస్తాయి, ఎక్కువ కోటా వాడవచ్చు. వాక్యం మధ్య ఆగితే **Use Codex settings** ఉంచండి. అభ్యర్థన విఫలమైతే API బిల్లింగ్‌కు మారదు. కీని సెట్టింగుల్లో ఇవ్వండి లేదా తెరవకముందు `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` అమర్చండి. OpenRouter కనెక్షన్లు ఒకే కీ వాడతాయి. ప్రదాతను మార్చితే ఆటోమేటిక్ లిజనింగ్ ఆగుతుంది.
 
 <a id="local"></a>
 

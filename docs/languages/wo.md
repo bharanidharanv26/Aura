@@ -124,9 +124,8 @@ Ci wideo bi Opensky gis na Instax Mini 13 bu roos ci JB Hi-Fi, ubbi xalaati jëf
 | OpenAI API · Realtime | Jëfandikool caabi OpenAI API bu am Realtime. `gpt-realtime-2.1` moo jiitu. Jéemal mini ngir ndigeel yu gàtt. Nataal dina dem boo tàmbalee wax, te dina dem beneen bu seetu bi soppeekoo. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Dugal caabi gateway, tànnal `google/gemini-4-neon-fast`, model buy nangu nataal ak jumtukaay, walla ID `provider/model`. Fast dafa gën a seer. Whisper dafay bind baat bi ci sa ordinatër. Vercel ak joxekatu model bi dañuy jot mbind mi ak nataal yi ñu soxla. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` moo jiitu bu amee. Tànnal model buy nangu nataal ak jumtukaay. **Voice** dina nangu dogu baat. OpenRouter ak joxekat bi dinañu jot laaj bi. |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Dugal caabi yi ci **Settings → Connection** walla ci variable yi laata ngay tàmbali. Ñaari jokkooy OpenRouter dañuy bokk benn caabi. Soppiku joxekat dina tax déglu gu otomatik taxaw. Tëjal cloud bi ci [Ollama](https://ollama.com/download), tambali `ollama pull qwen3-vl:2b-instruct`, tànnal model bi ci `127.0.0.1:11434`. Ci [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) ci Mac walla Windows, yebal model bu xam nataal ni Qwen4. Tëjal séddoo ci reso bi, bàyyil API ci `127.0.0.1:8080` te bës **Refresh**.
 

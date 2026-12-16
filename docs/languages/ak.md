@@ -124,9 +124,8 @@ Wɔ video no mu no, Opensky huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi.
 | OpenAI API · Realtime | Fa OpenAI API safoa foforo a ɛwɔ Realtime kwan. `gpt-realtime-2.1` na ɛdi kan. Sɔ mini hwɛ wɔ ahyɛde tiaa ho. Ɛmena mfonini bere a wufi ase kasa ne bere a skrin no sesa ansa na woagyae kasa. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Kyerɛw gateway safoa, na paw `google/gemini-4-neon-fast`, AI a egye mfonini ne nnwinnade, anaa `provider/model` ID. Fast bo yɛ den. Whisper dan nne nkyerɛwee wɔ wo kɔmputa no so. Vercel ne AI dwumadi no gye nkyerɛwee ne mfonini a ehia. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` na ɛdi kan sɛ ɛwɔ hɔ a. Paw AI a egye mfonini ne nnwinnade. **Voice** gye nne tiaa bi. OpenRouter ne nea ɔde AI no ma gye abisade. |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Fa nsafoa no hyɛ **Settings → Connection** anaa hyɛ nsakrae a ɛsɛ ansa na woafi ase. OpenRouter akwan abien no de safoa baako di dwuma. Sɛ wosakra nea ɔde dwumadi no ma a, egyae tie a ɛyɛ ankasa. Dum cloud wɔ [Ollama](https://ollama.com/download), fa `ollama pull qwen3-vl:2b-instruct`, na paw AI wɔ `127.0.0.1:11434`. Wɔ [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) wɔ Mac anaa Windows so, bue AI a ɛte mfonini ase te sɛ Qwen4. Dum nkitahodi a wɔkyɛ, ma API no ntena `127.0.0.1:8080`, na mia **Refresh**.
 

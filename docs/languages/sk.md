@@ -131,7 +131,6 @@ Tieto snímky zobrazujú príkladové údaje na macOS. Kontroly povolenia sa lí
 | OpenAI API · Realtime | Strémuje zvuk a posiela snímek obrazovky, keď začne reč, plus nový obrázok na konci, ak sa obrazovka zmení. Použite kľúč OpenAI API s prístupom v reálnom čase. Toto je účtované oddelene od ChatGPT. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | V prípade potreby odošle text a snímku obrazovky. Na hlasové príkazy použite lokálny Whisper. Predvolený model má vyššiu cenu. `google/gemini-4-neon-fast` · [Kľúč API portálu](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Posiela textovú žiadosť alebo hlasový klip s snímkou obrazovky. Vyberte si model, ktorý podporuje obrázky a nástrojové hovory a pred použitím reči skontrolujte podporu hlasu. `google/gemini-4-neon` · [Katalog vzorov](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Používa nainštalovaný model miestneho videnia. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Používa model videnia naložený v aplikácii Studio na tomto počítači. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | Zvuk z mikrofónu a obraz z obrazovky spracúva lokálne. Odpovedá textom bez ďalšieho modelu či kľúča API. [MiniCPM Live](../local.md#minicpm-live) |
@@ -140,7 +139,7 @@ Tieto snímky zobrazujú príkladové údaje na macOS. Kontroly povolenia sa lí
 - **Gemini Live** — Začnite zdieľať pomocou ovládania mikrofónu. Stop končí obe potoky. Textový režim posiela obrázky na požiadanie a odpovede sa zobrazujú v priečku.
 - **OpenAI Realtime** — Vyberte alebo zadajte identifikáciu modelu. Zachránený model má prednosť pred environmentálnou premennou. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — V **Settings → Connection** vložte kľúč API a vyberte model, ktorý prijíma obrázky a podporuje volanie nástrojov. Pre hlas spustite Whisper a stlačte **Refresh**. Zvuk zostáva v počítači. Ak je potrebný model, Vercel a vybraný poskytovateľ dostanú prepis a snímky obrazovky. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Kľúč API vložte v **Settings** alebo pred spustením nastavte premennú prostredia. Obe možnosti OpenRouter používajú jeden kľúč. Zmena poskytovateľa vypne automatické počúvanie. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Kľúč API vložte v **Settings** alebo pred spustením nastavte premennú prostredia. Obe možnosti OpenRouter používajú jeden kľúč. Zmena poskytovateľa vypne automatické počúvanie. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

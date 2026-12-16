@@ -124,9 +124,8 @@ A bidiyon Opensky ya samo kyamarar Instax Mini 13 mai ruwan hoda a JB Hi-Fi, ya 
 | OpenAI API · Realtime | Sai da maɓallin OpenAI API na daban mai izinin Realtime. `gpt-realtime-2.1` shi ne zaɓin farko. Gwada mini ga gajerun umarni. Yana aika sauti da hoto lokacin da ka fara magana, da wani hoto idan allo ya canza kafin ka dakata. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | Saka maɓallin gateway sannan zaɓi `google/gemini-4-neon-fast`, samfurin da ke karɓar hoto da kiran kayan aiki, ko ID na `provider/model`. Fast ya fi tsada. Whisper yana canza murya zuwa rubutu a kwamfutarka. Vercel da mai samar da samfurin suna karɓar rubutu da hotunan da ake bukata. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` shi ne zaɓin farko idan akwai. Zaɓi samfurin da ke karɓar hotuna da kayan aiki. Samfurin da ke da **Voice** yana karɓar gajeren sauti. OpenRouter da mai samar da samfurin suna karɓar buƙatar. |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Saka maɓalli a **Settings → Connection** ko sa canjin muhalli da ya dace kafin ka fara. Haɗin OpenRouter biyu suna amfani da maɓalli ɗaya. Canza mai samarwa yana kashe sauraro ta atomatik. Shigar da [Ollama](https://ollama.com/download), kashe aikin gajimare, gudanar da `ollama pull qwen3-vl:2b-instruct` sannan zaɓi samfurin a `127.0.0.1:11434`. A [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) a Mac ko Windows, loda samfurin gani kamar Qwen4, kashe raba na hanyar sadarwa, bar API a `127.0.0.1:8080` kuma danna **Refresh**.
 

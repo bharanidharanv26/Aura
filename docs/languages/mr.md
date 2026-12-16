@@ -112,12 +112,11 @@ macOS वरील स्क्रीनशॉट नमुना डेटा �
 | OpenAI API · Realtime | सुरुवातीला `gpt-realtime-2.1`, लहान आज्ञेसाठी mini वापरून पाहा. बोलायला सुरुवात केल्यावर चित्र जाते, थांबल्यावर स्क्रीन बदलली असल्यास पुन्हा जाते. ChatGPT पेक्षा स्वतंत्र बिल आहे. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | मजकूर आणि गरजेनुसार स्क्रीनशॉट पाठवते. सुरुवातीचे `google/gemini-4-neon-fast` जास्त दराचे आहे. चित्र व टूल कॉल घेणारे मॉडेल किंवा `provider/model` निवडा. Whisper आवाजाचा मजकूर याच संगणकावर बनवते, Vercel आणि मॉडेल सेवा मजकूर आणि चित्र घेतात. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | उपलब्ध असल्यास `google/gemini-4-neon` वापरते. चित्र व टूल कॉल घेणारे मॉडेल निवडा. आवाजासाठी **Voice** पहा. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT साठी **Sign in** किंवा `codex login` वापरा. Codex तयार राहतो. समर्थित मॉडेलवर **Fast** आणि **Ultrafast** आज्ञा संपण्यासाठीची शांतता 360 ms वरून 260 ms करतात आणि जास्त कोटा लागू शकतो. वाक्यात थांबत असाल तर **Use Codex settings** वापरा. विनंती अयशस्वी झाल्यावर API बिलिंग लागू होत नाही. सेटिंगमध्ये किल्ली द्या किंवा `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` किंवा `OPENAI_API_KEY` सेट करा. दोन्ही OpenRouter जोडण्या एक किल्ली वापरतात. सेवा बदलल्यावर स्वयंचलित ऐकणे बंद होते.
+ChatGPT साठी **Sign in** किंवा `codex login` वापरा. Codex तयार राहतो. समर्थित मॉडेलवर **Fast** आणि **Ultrafast** आज्ञा संपण्यासाठीची शांतता 360 ms वरून 260 ms करतात आणि जास्त कोटा लागू शकतो. वाक्यात थांबत असाल तर **Use Codex settings** वापरा. विनंती अयशस्वी झाल्यावर API बिलिंग लागू होत नाही. सेटिंगमध्ये किल्ली द्या किंवा `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` किंवा `OPENAI_API_KEY` सेट करा. दोन्ही OpenRouter जोडण्या एक किल्ली वापरतात. सेवा बदलल्यावर स्वयंचलित ऐकणे बंद होते.
 
 <a id="local"></a>
 

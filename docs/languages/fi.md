@@ -131,7 +131,6 @@ Näissä näytönkuvissa näkyvät macOS:n esimerkit. Luvatarkastukset vaihtelev
 | OpenAI API · Realtime | Se lähettää äänen ja näytön, kun puhelu alkaa, sekä uuden kuvan lopussa, jos näytö muuttuu. Käytä OpenAI-API-avainta, jolla on reaaliaikainen pääsy. Tämä laskutetaan erikseen ChatGPT:stä. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | Lähettää tekstiä ja kuvakaappauksen tarvittaessa. Käytä puhekomentoihin paikallista Whisperiä. Oletusmalli käyttää kalliimpaa hintatasoa. `google/gemini-4-neon-fast` · [Portti API: n avain](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Lähetä tekstipyyntö tai äänioikeus, jossa on näytönkuva. Valitse malli, joka tukee kuvia ja työkaluja, ja tarkista äänen tuki ennen puhetta. `google/gemini-4-neon` · [Mallikataloogi](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Käyttää asennettavaa paikallista näkömallia. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Käyttää tämän tietokoneen Studio -sovelluksessa ladattua näkyvyysmallia. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | Käsittelee mikrofonin ääntä ja näyttökuvaa paikallisesti. Vastaa tekstillä ilman toista mallia tai API-avainta. [MiniCPM Live](../local.md#minicpm-live) |
@@ -140,7 +139,7 @@ Näissä näytönkuvissa näkyvät macOS:n esimerkit. Luvatarkastukset vaihtelev
 - **Gemini Live** — Aloita jakaminen mikrofonin ohjauksella. Pysähdys päättyy molemmille virroksille. Tekstimuodi lähettää kuvia pyynnöstä ja vastaukset näkyvät paikoissa.
 - **OpenAI Realtime** — Valitse tai kirjoita mallin tunnus. Säilytetty malli on ensisijainen ympäristömuuttuja. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — Lisää API-avain kohdassa **Settings → Connection** ja valitse malli, joka tukee kuvia ja työkalukutsuja. Käynnistä puhetta varten Whisper ja valitse **Refresh**. Ääni pysyy tietokoneellasi. Vercel ja valittu palveluntarjoaja saavat litteroinnin ja kuvakaappaukset, kun mallia tarvitaan. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Liitä API-avain kohdassa **Settings** tai aseta ympäristömuuttuja ennen käynnistystä. Molemmat OpenRouter-yhteydet käyttävät samaa avainta. Palveluntarjoajan vaihto poistaa automaattisen kuuntelun käytöstä. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Liitä API-avain kohdassa **Settings** tai aseta ympäristömuuttuja ennen käynnistystä. Molemmat OpenRouter-yhteydet käyttävät samaa avainta. Palveluntarjoajan vaihto poistaa automaattisen kuuntelun käytöstä. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

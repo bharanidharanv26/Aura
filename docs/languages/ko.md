@@ -112,12 +112,11 @@ macOS에서 예시 데이터로 촬영한 화면입니다. 권한 검사는 운�
 | OpenAI API · Realtime | 기본 모델은 `gpt-realtime-2.1`입니다. 짧은 요청에는 mini도 사용할 수 있습니다. 사용자가 말할 때 화면을 찍고, 발화가 끝날 때 화면이 바뀌었다면 다시 전송합니다. ChatGPT 구독과 별도로 청구됩니다. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | 텍스트와 필요한 화면 이미지를 전송합니다. 기본값은 더 비싼 요금제의 `google/gemini-4-neon-fast`입니다. 이미지와 도구 호출을 지원하는 모델이나 원하는 `provider/model` ID를 선택합니다. Whisper가 음성을 기기에서 받아쓰고 Vercel과 모델 제공업체에 텍스트와 화면 이미지를 전송합니다. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | 사용 가능하면 `google/gemini-4-neon`이 기본값입니다. 이미지와 도구를 지원하는 모델을 선택합니다. 음성을 쓰려면 **Voice** 표시를 확인하세요. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-**Sign in** 또는 `codex login`으로 로그인하세요. Opensky는 Codex를 준비 상태로 유지합니다. 지원 모델의 **Fast**와 **Ultrafast**는 발화 종료를 판단하는 무음 구간을 360 ms에서 260 ms로 줄이며 사용량 한도를 더 빨리 소진할 수 있습니다. 말하다가 쉬는 편이라면 **Use Codex settings**를 선택하세요. 요청이 실패해도 유료 API로 전환되지 않습니다. 설정에 키를 넣거나 실행 전에 `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`를 지정하세요. OpenRouter 연결 두 가지는 키를 공유합니다. 서비스를 바꾸면 자동 듣기가 꺼집니다.
+**Sign in** 또는 `codex login`으로 로그인하세요. Opensky는 Codex를 준비 상태로 유지합니다. 지원 모델의 **Fast**와 **Ultrafast**는 발화 종료를 판단하는 무음 구간을 360 ms에서 260 ms로 줄이며 사용량 한도를 더 빨리 소진할 수 있습니다. 말하다가 쉬는 편이라면 **Use Codex settings**를 선택하세요. 요청이 실패해도 유료 API로 전환되지 않습니다. 설정에 키를 넣거나 실행 전에 `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`를 지정하세요. OpenRouter 연결 두 가지는 키를 공유합니다. 서비스를 바꾸면 자동 듣기가 꺼집니다.
 
 <a id="local"></a>
 

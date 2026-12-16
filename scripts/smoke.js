@@ -83,17 +83,14 @@ app.whenReady().then(() => {
 require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
 let whisperReady = true;
-let trustedRouterCatalogReady = true;
 ipcMain.removeHandler("gatewayModels");
 ipcMain.handle("gatewayModels", (_, id) => ({
-  models:
-    id === "trustedrouter" && !trustedRouterCatalogReady
-      ? []
-      : [
-          { id: "google/vision" },
-          { id: "google/gemini-4-neon-fast" },
-          { id: "openai/gpt-5.4-mini" },
-        ],
+  models: [
+    { id: "google/vision" },
+    { id: "google/gemini-4-neon-fast" },
+    { id: "openai/gpt-5.4-mini" },
+    ...(id === "trustedrouter" ? [{ id: "anthropic/claude-haiku-5.5" }] : []),
+  ],
   speech:
     id === "custom" ||
     (["chatgpt", "trustedrouter"].includes(id) && whisperReady),
@@ -390,18 +387,8 @@ app
     assert.equal(await run('$("setupError").textContent'), "");
     await run('$("settings").requestSubmit()');
     await check('$("setupError").textContent.includes("DeepSeek API key")');
-    await run('$("chooseSetup").click(); suggest("gateway", "trustedrouter")');
-    await check(
-      '$("guideProvider").value==="trustedrouter" && !$("useSetup").disabled',
-    );
-    assert.deepEqual(
-      await run(
-        'Array.from($("guideProvider").options, option => option.value)',
-      ),
-      ["openrouter", "trustedrouter"],
-    );
     whisperReady = true;
-    await run('$("useSetup").onclick()');
+    await run('$("provider").value="trustedrouter";loadProvider()');
     await check('selected()==="trustedrouter" && canSpeak()');
     assert.equal(await run("modelId()"), "anthropic/claude-haiku-5.5");
     assert.equal(await run('$("autoListen").checked'), false);
@@ -413,13 +400,6 @@ app
     await check(
       '$("setupError").textContent.includes("TrustedRouter API key")',
     );
-    trustedRouterCatalogReady = false;
-    await run('$("rescan").onclick()');
-    await check(
-      '$("setupError").textContent.includes("TrustedRouter catalog")',
-    );
-    assert.equal(await run("modelId()"), "anthropic/claude-haiku-5.5");
-    trustedRouterCatalogReady = true;
     // Overlapping refreshes keep the model picked since the last save,
     // whether it's listed or a custom ID.
     for (const id of ["deepseek", "vercel", "trustedrouter"]) {

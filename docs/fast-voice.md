@@ -51,8 +51,6 @@ npm run opensky -- whisper
 
 Setup builds whisper.cpp and downloads the multilingual `base` weights (148 MB). The default address is `127.0.0.1:8178`. If your server uses another port, set `OPENSKY_WHISPER_PORT` for Opensky too. If you see **Text only**, check the server and your language, then click **Refresh**. [More local setup help](local.md#add-voice-with-whisper)
 
-For screenshots on demand, choose **Send screenshots on demand** in the setup guide. **OpenRouter API** supports voice on models marked **Voice**. **TrustedRouter API** uses [local Whisper](local.md#add-voice-with-whisper) for speech.
-
 ## What happens during the pause?
 
 ![Two routes through Opensky. Local speech recognition starts during the pause and either runs a built-in action or asks a model. Gemini Live streams audio and samples the screen while acting.](voice-paths.svg)

@@ -112,12 +112,11 @@ Mac પર **Settings → Permissions → Microphone → Allow** પસંદ �
 | OpenAI API · Realtime | ડિફૉલ્ટ `gpt-realtime-2.1` છે, નાના આદેશ માટે mini અજમાવો. બોલવાનું શરૂ થાય ત્યારે અને અટકતાં સ્ક્રીન બદલાઈ હોય તો નવી છબી જાય છે. ChatGPT થી અલગ બિલ છે. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | જરૂર પ્રમાણે ટેક્સ્ટ અને છબી મોકલે છે. `google/gemini-4-neon-fast` ડિફૉલ્ટ છે અને વધુ ખર્ચાળ છે. છબી અને ટૂલ કૉલ લેતું મોડેલ અથવા `provider/model` પસંદ કરો. Whisper અવાજ સ્થાનિક રીતે લખાણમાં ફેરવે છે; Vercel અને મોડેલ સેવા લખાણ અને છબી મેળવે છે. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | ઉપલબ્ધ હોય તો `google/gemini-4-neon` ડિફૉલ્ટ છે. છબી અને ટૂલ કૉલ્સવાળું મોડેલ લો. અવાજ માટે **Voice** જુઓ. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT માટે **Sign in** અથવા `codex login` કરો. Opensky Codex ને તૈયાર રાખે છે. યોગ્ય મોડેલમાં **Fast** અને **Ultrafast** આદેશ પૂરો થયો ગણવાનો વિરામ 360 થી 260 ms કરે છે, વધુ ક્વોટા લાગી શકે છે. વાક્ય વચ્ચે વિરામ માટે **Use Codex settings** રાખો. નિષ્ફળ વિનંતી પર API બિલિંગ ચાલુ થતું નથી. સેટિંગ્સમાં કી મૂકો અથવા ચાલુ કરતાં પહેલાં `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` કે `OPENAI_API_KEY` સેટ કરો. બંને OpenRouter કનેક્શન એક કી વાપરે છે. સેવા બદલતાં સ્વયં સાંભળવું બંધ થાય છે.
+ChatGPT માટે **Sign in** અથવા `codex login` કરો. Opensky Codex ને તૈયાર રાખે છે. યોગ્ય મોડેલમાં **Fast** અને **Ultrafast** આદેશ પૂરો થયો ગણવાનો વિરામ 360 થી 260 ms કરે છે, વધુ ક્વોટા લાગી શકે છે. વાક્ય વચ્ચે વિરામ માટે **Use Codex settings** રાખો. નિષ્ફળ વિનંતી પર API બિલિંગ ચાલુ થતું નથી. સેટિંગ્સમાં કી મૂકો અથવા ચાલુ કરતાં પહેલાં `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` કે `OPENAI_API_KEY` સેટ કરો. બંને OpenRouter કનેક્શન એક કી વાપરે છે. સેવા બદલતાં સ્વયં સાંભળવું બંધ થાય છે.
 
 <a id="local"></a>
 

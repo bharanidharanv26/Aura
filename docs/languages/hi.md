@@ -112,12 +112,11 @@ Mac पर **Settings → Permissions → Microphone → Allow** चुनें
 | OpenAI API · Realtime | डिफ़ॉल्ट `gpt-realtime-2.1` है। छोटे कमांड के लिए mini आज़माएँ। बोलने की शुरुआत में स्क्रीनशॉट जाता है और रुकने पर स्क्रीन बदली हो तो नया जाता है। बिल ChatGPT से अलग है। | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | ज़रूरत पर टेक्स्ट और स्क्रीनशॉट भेजता है। डिफ़ॉल्ट `google/gemini-4-neon-fast` की दर अधिक है। तस्वीर और टूल कॉल वाला मॉडल चुनें या `provider/model` दें। Whisper आवाज़ को इसी कंप्यूटर पर टेक्स्ट बनाता है। Vercel और मॉडल प्रदाता को टेक्स्ट व तस्वीरें मिलती हैं। | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | उपलब्ध होने पर डिफ़ॉल्ट `google/gemini-4-neon` है। तस्वीर और टूल कॉल वाला मॉडल चुनें। आवाज़ के लिए **Voice** देखें। | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT के लिए **Sign in** या `codex login` इस्तेमाल करें। Opensky Codex को तैयार रखता है। समर्थित मॉडल में **Fast** और **Ultrafast** बोलना खत्म मानने की अवधि 360 से 260 ms करते हैं और ज़्यादा कोटा ले सकते हैं। बीच में रुककर बोलने पर **Use Codex settings** चुनें। अनुरोध विफल होने पर API बिलिंग नहीं लगती। सेटिंग में कुंजी डालें या शुरू करने से पहले `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, या `OPENAI_API_KEY` सेट करें। दोनों OpenRouter विकल्प एक कुंजी लेते हैं। प्रदाता बदलने पर अपने-आप सुनना बंद होता है।
+ChatGPT के लिए **Sign in** या `codex login` इस्तेमाल करें। Opensky Codex को तैयार रखता है। समर्थित मॉडल में **Fast** और **Ultrafast** बोलना खत्म मानने की अवधि 360 से 260 ms करते हैं और ज़्यादा कोटा ले सकते हैं। बीच में रुककर बोलने पर **Use Codex settings** चुनें। अनुरोध विफल होने पर API बिलिंग नहीं लगती। सेटिंग में कुंजी डालें या शुरू करने से पहले `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, या `OPENAI_API_KEY` सेट करें। दोनों OpenRouter विकल्प एक कुंजी लेते हैं। प्रदाता बदलने पर अपने-आप सुनना बंद होता है।
 
 <a id="local"></a>
 

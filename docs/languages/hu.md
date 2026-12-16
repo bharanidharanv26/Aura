@@ -131,7 +131,6 @@ Ezek a képernyőfelvételek bemutatják a macOS példákat. Az engedélyezési 
 | OpenAI API · Realtime | A hangát sugározza és egy képernyőképet küld, amikor a beszéd kezdődik, plusz egy friss képet a végén, ha a képernyő megváltozik. Használjon egy OpenAI API kulcsot valós idejű hozzáféréssel. Ezt külön számlázzák a ChatGPT-től. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | Szükség esetén szöveget és képernyőképet küld. A hangparancsokhoz használj helyi Whispert. Az alapértelmezett modell drágább ársávba tartozik. `google/gemini-4-neon-fast` · [Gateway API kulcsa](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Küld egy szöveges kérelemet vagy hangfelvételt egy képernyőképezéssel. Válasszon egy olyan modellt, amely támogatja a képeket és az eszközhívásokat, és ellenőrizze, hogy van-e hangtámogatás, mielőtt a beszédet használná. `google/gemini-4-neon` · [A modellkatalógus](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Beépített helyi látási modellt használ. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Használja a látásmodellt, amit a stúdió alkalmazásban töltenek be a számítógépen. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | A mikrofon hangját és a képernyő képét helyben dolgozza fel. Második modell és API-kulcs nélkül, szövegben válaszol. [MiniCPM Live](../local.md#minicpm-live) |
@@ -140,7 +139,7 @@ Ezek a képernyőfelvételek bemutatják a macOS példákat. Az engedélyezési 
 - **Gemini Live** — Kezdje meg megosztani a mikrofon vezérlésével. A stop mindkét patak végét jelenti. A szöveges mód képet küld igényre, és a válaszok a sávban jelennek meg.
 - **OpenAI Realtime** — Válassza ki vagy adja be a modell azonosítóját. A mentett modell elsőbbséget kap a környezeti változatnál. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — A **Settings → Connection** menüben add meg az API-kulcsot, és válassz olyan modellt, amely támogatja a képeket és az eszközhívásokat. Beszédhez indítsd el a Whispert, majd nyomd meg a **Refresh** gombot. A hang a gépeden marad. Ha a modellre szükség van, a Vercel és a választott szolgáltató megkapja az átiratot és a képernyőképeket. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Illeszd be az API-kulcsot a **Settings** menüben, vagy állítsd be a környezeti változót az indítás előtt. A két OpenRouter-lehetőség közös kulcsot használ. A szolgáltatóváltás kikapcsolja az automatikus figyelést. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Illeszd be az API-kulcsot a **Settings** menüben, vagy állítsd be a környezeti változót az indítás előtt. A két OpenRouter-lehetőség közös kulcsot használ. A szolgáltatóváltás kikapcsolja az automatikus figyelést. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

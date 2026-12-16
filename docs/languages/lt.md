@@ -131,7 +131,6 @@ Ilgesni prašymai priklauso nuo modelio. Naudokite daugiakalbį "Whisper", kai j
 | OpenAI API · Realtime | Ištraukia garso ir siunčia ekraną, kai prasideda kalbėtis, kartu su nauju paveikslu, jei ekranas pasikeičia. Naudokite OpenAI API raktą su realiu laiku prieiga. Ši sąskaita apmokestinama atskirai nuo ChatGPT. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | Prireikus siunčia tekstą ir ekrano kopiją. Balso komandoms naudokite vietinį „Whisper“. Numatytajam modeliui taikomas aukštesnis tarifas. `google/gemini-4-neon-fast` · [Paslaugų API raktas](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Siųsta tekstinį prašymą arba balso klipą su ekrano nuotrauka. Pasirinkite modelį, kuris palaiko vaizdus ir prietaisų skambučius, ir prieš naudodami kalbą patikrinkite, ar palaiko balsą. `google/gemini-4-neon` · [Modelo katalogas](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Naudojamas įrengtas vietinis regėjimo modelis. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Naudojasi šio kompiuterio "Studio" programoje įkrovtu matymo modeliu. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | Mikrofono garsą ir ekrano vaizdą apdoroja kompiuteryje. Atsako tekstu be antro modelio ar API rakto. [MiniCPM Live](../local.md#minicpm-live) |
@@ -140,7 +139,7 @@ Ilgesni prašymai priklauso nuo modelio. Naudokite daugiakalbį "Whisper", kai j
 - **Gemini Live** — Pradėk dalintis su mikrofono valdikliu. Sustojimas baigia abu srautus. Teksto režimas siunčia nuotraukas, o atsakymai rodomi lentelėje.
 - **OpenAI Realtime** — Pasirinkite arba įveskite modelio ID. Išsaugotas modelis turi pirmenybę už aplinkos kintamąjį. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — Skiltyje **Settings → Connection** įklijuokite API raktą ir pasirinkite modelį, palaikantį vaizdus ir įrankių iškvietimą. Kalbai paleiskite „Whisper“ ir spustelėkite **Refresh**. Garsas lieka kompiuteryje. Kai prireikia modelio, „Vercel“ ir pasirinktas teikėjas gauna išrašą ir ekrano kopijas. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Įklijuokite API raktą skiltyje **Settings** arba prieš paleisdami nustatykite aplinkos kintamąjį. Abiem „OpenRouter“ parinktims naudojamas vienas raktas. Pakeitus teikėją automatinis klausymas išjungiamas. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Įklijuokite API raktą skiltyje **Settings** arba prieš paleisdami nustatykite aplinkos kintamąjį. Abiem „OpenRouter“ parinktims naudojamas vienas raktas. Pakeitus teikėją automatinis klausymas išjungiamas. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

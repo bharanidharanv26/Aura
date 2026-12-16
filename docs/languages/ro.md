@@ -131,7 +131,6 @@ Aceste ecranuri arată date de exemplu pe macOS. Verificările de autorizare var
 | OpenAI API · Realtime | Transmite sunetul în timp real și trimite o captură de ecran când începi să vorbești. Dacă ecranul se schimbă, trimite o nouă captură la final. Ai nevoie de o cheie API OpenAI cu acces la Realtime. Costurile sunt separate de abonamentul ChatGPT. `gpt-realtime-2.1` · [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) |
 | Vercel AI Gateway | Trimite text și o captură de ecran la nevoie. Pentru comenzi vocale, folosește Whisper local. Modelul implicit are un tarif mai mare. `google/gemini-4-neon-fast` · [Cheia API Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | Trimite o cerere de text sau clip vocal cu o captura de ecran. Alege un model care să susțină imagini și apeluri cu instrumente și verifică dacă există suport vocal înainte de a utiliza vorbă. `google/gemini-4-neon` · [Catalogul modelului](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 | Ollama | Utilizează un model de viziune local instalat. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Utilizează modelul de viziune încărcat în aplicația Studio pe acest calculator. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
 | MiniCPM Live | Procesează local sunetul și imaginile de pe ecran. Răspunde în scris fără un al doilea model sau o cheie API. [MiniCPM Live](../local.md#minicpm-live) |
@@ -140,7 +139,7 @@ Aceste ecranuri arată date de exemplu pe macOS. Verificările de autorizare var
 - **Gemini Live** — Începe să împărtăşeşti cu controlul microfonului. Stop încheie ambele curse. Modul de text trimite imagini la cerere și răspunsurile apar în bară.
 - **OpenAI Realtime** — Alegeți sau introduceți un model de identificare. Modelul salvat are prioritate față de variabila mediului. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — În **Settings → Connection**, lipește cheia API și alege un model care acceptă imagini și apeluri de instrumente. Pentru vorbire, pornește Whisper și apasă **Refresh**. Sunetul rămâne pe calculator. Când e nevoie de model, Vercel și furnizorul ales primesc transcrierea și capturile de ecran. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Lipește cheia API în **Settings** sau setează variabila de mediu înainte de pornire. Cele două opțiuni OpenRouter folosesc aceeași cheie. Schimbarea furnizorului dezactivează ascultarea automată. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Lipește cheia API în **Settings** sau setează variabila de mediu înainte de pornire. Cele două opțiuni OpenRouter folosesc aceeași cheie. Schimbarea furnizorului dezactivează ascultarea automată. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

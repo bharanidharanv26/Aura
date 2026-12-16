@@ -112,12 +112,11 @@ Mac-ൽ **Settings → Permissions → Microphone → Allow** തിരഞ്ഞ
 | OpenAI API · Realtime | ഡിഫോൾട്ട് `gpt-realtime-2.1`; ചെറിയ നിർദേശങ്ങൾക്ക് mini പരീക്ഷിക്കുക. സംസാരിച്ചു തുടങ്ങിയപ്പോൾ സ്ക്രീൻഷോട്ട് അയക്കും. നിർത്തുമ്പോഴേക്കും സ്ക്രീൻ മാറിയാൽ പുതിയത് അയക്കും. ChatGPT-യിൽനിന്ന് വേറെ ബിൽ. | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | വാചകവും ആവശ്യമായ സ്ക്രീൻഷോട്ടും അയക്കും. ഡിഫോൾട്ട് `google/gemini-4-neon-fast`-ന് ഉയർന്ന നിരക്കാണ്. ചിത്രവും ടൂൾ കോളുകളും സ്വീകരിക്കുന്ന മോഡൽ അല്ലെങ്കിൽ `provider/model` തിരഞ്ഞെടുക്കുക. Whisper ശബ്ദം ഈ കമ്പ്യൂട്ടറിൽ എഴുത്താക്കും. വാചകവും ചിത്രങ്ങളും Vercel-നും മോഡൽ ദാതാവിനും ലഭിക്കും. | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | ലഭ്യമെങ്കിൽ ഡിഫോൾട്ട് `google/gemini-4-neon`. ചിത്രങ്ങളും ടൂൾ കോളുകളും സ്വീകരിക്കുന്ന മോഡൽ തിരഞ്ഞെടുക്കുക. ശബ്ദത്തിന് **Voice** നോക്കുക. | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT-യ്ക്ക് **Sign in** അല്ലെങ്കിൽ `codex login` ഉപയോഗിക്കുക. Opensky Codex-നെ തയ്യാറാക്കി നിർത്തുന്നു. പിന്തുണയുള്ള മോഡലുകളിൽ **Fast**, **Ultrafast** എന്നിവ കമാൻഡ് അവസാനിപ്പിക്കുന്ന ഇടവേള 360 ms-ൽനിന്ന് 260 ms ആക്കും, കൂടുതൽ ക്വോട്ട ഉപയോഗിച്ചേക്കാം. വാക്യത്തിനിടയിൽ നിർത്തുന്നെങ്കിൽ **Use Codex settings** വെക്കുക. അഭ്യർഥന പരാജയപ്പെട്ടാൽ പണമുള്ള API-യിലേക്ക് മാറില്ല. കീ സെറ്റിങ്ങിൽ നൽകുക അല്ലെങ്കിൽ തുറക്കുംമുമ്പ് `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` സജ്ജമാക്കുക. രണ്ടു OpenRouter കണക്ഷനും ഒരേ കീ. സേവനം മാറ്റിയാൽ തനിയെ കേൾക്കൽ ഓഫാകും.
+ChatGPT-യ്ക്ക് **Sign in** അല്ലെങ്കിൽ `codex login` ഉപയോഗിക്കുക. Opensky Codex-നെ തയ്യാറാക്കി നിർത്തുന്നു. പിന്തുണയുള്ള മോഡലുകളിൽ **Fast**, **Ultrafast** എന്നിവ കമാൻഡ് അവസാനിപ്പിക്കുന്ന ഇടവേള 360 ms-ൽനിന്ന് 260 ms ആക്കും, കൂടുതൽ ക്വോട്ട ഉപയോഗിച്ചേക്കാം. വാക്യത്തിനിടയിൽ നിർത്തുന്നെങ്കിൽ **Use Codex settings** വെക്കുക. അഭ്യർഥന പരാജയപ്പെട്ടാൽ പണമുള്ള API-യിലേക്ക് മാറില്ല. കീ സെറ്റിങ്ങിൽ നൽകുക അല്ലെങ്കിൽ തുറക്കുംമുമ്പ് `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` സജ്ജമാക്കുക. രണ്ടു OpenRouter കണക്ഷനും ഒരേ കീ. സേവനം മാറ്റിയാൽ തനിയെ കേൾക്കൽ ഓഫാകും.
 
 <a id="local"></a>
 

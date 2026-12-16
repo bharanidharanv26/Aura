@@ -124,9 +124,8 @@
 | OpenAI API · Realtime | የተለየ የOpenAI API ቁልፍ ከRealtime መዳረሻ ጋር ይጠቀሙ። ነባሪው `gpt-realtime-2.1` ነው። ለአጭር ትዕዛዞች mini ይሞክሩ። ሲጀምሩ እና ማያው ከተለወጠ የማያ ገጽ ምስል ከድምፅ ጋር ይላካል። |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | የgateway ቁልፍ ያስገቡ። `google/gemini-4-neon-fast` ወይም ምስልና የመሣሪያ ጥሪ የሚደግፍ ሞዴል ይምረጡ። `provider/model` መለያ ማስገባት ይቻላል። Fast ከፍ ያለ ዋጋ አለው። Whisper ድምፅን በኮምፒውተሩ ይጽፋል። ጽሑፍና ምስል ወደ Vercel እና ሞዴል አቅራቢው ይላካሉ። |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | ከተገኘ `google/gemini-4-neon` ነባሪ ነው። ምስልና መሣሪያ የሚደግፍ ሞዴል ይምረጡ። **Voice** ያለው የድምፅ ቅንጣት ይቀበላል። ጥያቄውን OpenRouter እና የሞዴል አቅራቢው ይቀበላሉ። |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 ቁልፎችን በ**Settings → Connection** ወይም ከመነሳቱ በፊት በአካባቢ ተለዋዋጮች ያስገቡ። ሁለቱ OpenRouter አንድ ቁልፍ ይጋራሉ። አቅራቢ ሲለወጥ ራስሰር ማዳመጥ ይጠፋል። [Ollama](https://ollama.com/download) ጫኑ፣ የደመና ባህሪያቱን ያጥፉ፣ `ollama pull qwen3-vl:2b-instruct` ያስኪዱና **Ollama** ላይ `127.0.0.1:11434` ሞዴሉን ይምረጡ። Mac ወይም Windows ላይ [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) ውስጥ Qwen4 የመሰለ ሞዴል ይጫኑ፣ የኔትወርክ መጋራት ያጥፉና `127.0.0.1:8080` በሚገኝበት API **Refresh** ይጫኑ።
 

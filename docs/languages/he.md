@@ -124,9 +124,8 @@
 | OpenAI API · Realtime | נדרש מפתח OpenAI API נפרד עם גישת Realtime. ברירת המחדל היא `gpt-realtime-2.1`. אפשר לבחור mini לפקודות קצרות. צילום נשלח בתחילת הדיבור ושוב אם המסך השתנה עד ההפסקה. |
 | [Vercel AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) | הזינו מפתח gateway ובחרו `google/gemini-4-neon-fast`, מודל תמונות וכלים אחר או מזהה `provider/model` מותאם. תעריף Fast גבוה יותר. Whisper מתמלל מקומית. Vercel וספק המודל מקבלים תמלול ותמונות לפי הצורך. |
 | [OpenRouter API](https://openrouter.ai/settings/keys) | ברירת המחדל היא `google/gemini-4-neon` כשהוא זמין. בחרו מודל שתומך בתמונות וכלים. **Voice** מאפשר גם שליחת קטעי שמע. OpenRouter וספק המודל מקבלים את נתוני הבקשה. |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 הדביקו מפתחות ב־**Settings → Connection** או הגדירו משתני סביבה לפני ההפעלה. שני חיבורי OpenRouter חולקים מפתח. החלפת ספק מכבה האזנה אוטומטית. התקינו [Ollama](https://ollama.com/download), כבו תכונות ענן והריצו `ollama pull qwen3-vl:2b-instruct`. בחרו את המודל בחיבור **Ollama** ב־`127.0.0.1:11434`. ב־[MonstarX Studio](https://github.com/saadkamal/monstarx-studio) ב־Mac או ב־Windows טענו מודל ראייה כגון Qwen4. השאירו שיתוף רשת כבוי ו־API מקומי ב־`127.0.0.1:8080`, ואז לחצו **Refresh**.
 

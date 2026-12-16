@@ -112,12 +112,11 @@ Mac ਉੱਤੇ **Settings → Permissions → Microphone → Allow** ਚੁਣ
 | OpenAI API · Realtime | ਡਿਫਾਲਟ `gpt-realtime-2.1` ਹੈ। ਛੋਟੀਆਂ ਕਮਾਂਡਾਂ ਲਈ mini ਅਜ਼ਮਾਓ। ਬੋਲਣਾ ਸ਼ੁਰੂ ਕਰਨ ਵੇਲੇ ਅਤੇ ਰੁਕਣ ਤੱਕ ਸਕ੍ਰੀਨ ਬਦਲੀ ਹੋਵੇ ਤਾਂ ਫੇਰ ਤਸਵੀਰ ਭੇਜਦਾ ਹੈ। ChatGPT ਤੋਂ ਵੱਖਰਾ ਬਿੱਲ ਹੈ। | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | ਲਿਖਤੀ ਬੇਨਤੀ ਤੇ ਲੋੜੀਂਦਾ ਸਕ੍ਰੀਨਸ਼ਾਟ ਭੇਜਦਾ ਹੈ। ਡਿਫਾਲਟ `google/gemini-4-neon-fast` ਦੀ ਦਰ ਵੱਧ ਹੈ। ਤਸਵੀਰ ਅਤੇ ਟੂਲ ਕਾਲ ਵਾਲਾ ਮਾਡਲ ਚੁਣੋ ਜਾਂ `provider/model` ਦਿਓ। Whisper ਆਵਾਜ਼ ਦੀ ਲਿਖਤ ਕੰਪਿਊਟਰ ਉੱਤੇ ਬਣਾਉਂਦਾ ਹੈ। Vercel ਅਤੇ ਮਾਡਲ ਪ੍ਰਦਾਤੇ ਨੂੰ ਲਿਖਤ ਅਤੇ ਤਸਵੀਰ ਮਿਲਦੀਆਂ ਹਨ। | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | ਮਿਲੇ ਤਾਂ ਡਿਫਾਲਟ `google/gemini-4-neon` ਹੈ। ਤਸਵੀਰ ਅਤੇ ਟੂਲ ਵਾਲਾ ਮਾਡਲ ਚੁਣੋ। ਆਵਾਜ਼ ਲਈ **Voice** ਵੇਖੋ। | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT ਲਈ **Sign in** ਜਾਂ `codex login` ਕਰੋ। Opensky Codex ਨੂੰ ਤਿਆਰ ਰੱਖਦੀ ਹੈ। ਸਮਰਥਿਤ ਮਾਡਲਾਂ ਵਿੱਚ **Fast** ਅਤੇ **Ultrafast** ਕਮਾਂਡ ਮੁੱਕਣ ਦੀ ਚੁੱਪ 360 ਤੋਂ 260 ms ਕਰ ਦਿੰਦੇ ਹਨ ਅਤੇ ਵੱਧ ਕੋਟਾ ਲੱਗ ਸਕਦਾ ਹੈ। ਵਾਕ ਵਿੱਚ ਰੁਕਦੇ ਹੋ ਤਾਂ **Use Codex settings** ਚੁਣੋ। ਬੇਨਤੀ ਫੇਲ ਹੋਵੇ ਤਾਂ API ਬਿੱਲ ਨਹੀਂ ਲੱਗਦਾ। ਸੈਟਿੰਗ ਵਿੱਚ ਕੁੰਜੀ ਪਾਓ ਜਾਂ ਖੋਲ੍ਹਣ ਤੋਂ ਪਹਿਲਾਂ `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` ਜਾਂ `OPENAI_API_KEY` ਲਗਾਓ। OpenRouter ਦੇ ਦੋਵੇਂ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਇੱਕ ਕੁੰਜੀ ਹੈ। ਪ੍ਰਦਾਤਾ ਬਦਲਣ ਨਾਲ ਆਪਣੇ ਆਪ ਸੁਣਨਾ ਬੰਦ ਹੁੰਦਾ ਹੈ।
+ChatGPT ਲਈ **Sign in** ਜਾਂ `codex login` ਕਰੋ। Opensky Codex ਨੂੰ ਤਿਆਰ ਰੱਖਦੀ ਹੈ। ਸਮਰਥਿਤ ਮਾਡਲਾਂ ਵਿੱਚ **Fast** ਅਤੇ **Ultrafast** ਕਮਾਂਡ ਮੁੱਕਣ ਦੀ ਚੁੱਪ 360 ਤੋਂ 260 ms ਕਰ ਦਿੰਦੇ ਹਨ ਅਤੇ ਵੱਧ ਕੋਟਾ ਲੱਗ ਸਕਦਾ ਹੈ। ਵਾਕ ਵਿੱਚ ਰੁਕਦੇ ਹੋ ਤਾਂ **Use Codex settings** ਚੁਣੋ। ਬੇਨਤੀ ਫੇਲ ਹੋਵੇ ਤਾਂ API ਬਿੱਲ ਨਹੀਂ ਲੱਗਦਾ। ਸੈਟਿੰਗ ਵਿੱਚ ਕੁੰਜੀ ਪਾਓ ਜਾਂ ਖੋਲ੍ਹਣ ਤੋਂ ਪਹਿਲਾਂ `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` ਜਾਂ `OPENAI_API_KEY` ਲਗਾਓ। OpenRouter ਦੇ ਦੋਵੇਂ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਇੱਕ ਕੁੰਜੀ ਹੈ। ਪ੍ਰਦਾਤਾ ਬਦਲਣ ਨਾਲ ਆਪਣੇ ਆਪ ਸੁਣਨਾ ਬੰਦ ਹੁੰਦਾ ਹੈ।
 
 <a id="local"></a>
 

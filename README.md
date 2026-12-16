@@ -224,7 +224,7 @@ For “scroll down” I took a shortcut. Whisper starts transcribing while Opens
 
 ## Choose a connection
 
-Open **Settings → Connection → Help me choose** for a recommendation. [Compare voice setups](docs/fast-voice.md) or pick a provider below.
+In Opensky 0.7.0, open **Settings → Connection → Help me choose** for a recommendation. [Compare the three setups](docs/fast-voice.md) or pick a provider below.
 
 | In Settings → Connection | How it works | What you need |
 | --- | --- | --- |

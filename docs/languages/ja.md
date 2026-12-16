@@ -112,12 +112,11 @@ macOS でサンプルデータを表示しています。権限チェックは O
 | OpenAI API · Realtime | `gpt-realtime-2.1` が既定です。短い指示には mini も選べます。発話開始時と、発話後に画面が変わっていればその時点の画像を送ります。ChatGPT とは別課金です。 | [OpenAI API](https://platform.openai.com/api-keys) |
 | Vercel AI Gateway | テキストと必要に応じた画像を送信します。既定は上位料金の `google/gemini-4-neon-fast` です。画像とツール呼び出しに対応するモデルか独自の `provider/model` を選べます。音声は Whisper で文字起こしし、テキストと画像が Vercel とモデル提供元に渡ります。 | [AI Gateway](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | OpenRouter API | 既定は利用可能なら `google/gemini-4-neon` です。画像とツール呼び出しに対応するモデルを選びます。音声には **Voice** を確認してください。 | [OpenRouter](https://openrouter.ai/settings/keys) · [Models](https://openrouter.ai/models) |
-| [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [Whisper](../local.md#add-voice-with-whisper) | [TrustedRouter](https://trustedrouter.com/console/api-keys) |
 | Ollama | `qwen3-vl:2b-instruct` · Whisper | [Ollama](../local.md#ollama) |
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT は **Sign in** または `codex login` で接続します。Codex を常駐させ、対応するモデルの **Fast** / **Ultrafast** では発話終了までの無音が 360 ms から 260 ms になります。利用枠の消費が増える場合があります。文の途中で間を取るなら **Use Codex settings** が適しています。失敗時に API 課金へ切り替わることはありません。キーは設定に貼るか、起動前に `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`TRUSTEDROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY` を指定します。OpenRouter の二つの接続は同じキーです。接続先を変えると自動リスニングが解除されます。
+ChatGPT は **Sign in** または `codex login` で接続します。Codex を常駐させ、対応するモデルの **Fast** / **Ultrafast** では発話終了までの無音が 360 ms から 260 ms になります。利用枠の消費が増える場合があります。文の途中で間を取るなら **Use Codex settings** が適しています。失敗時に API 課金へ切り替わることはありません。キーは設定に貼るか、起動前に `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY` を指定します。OpenRouter の二つの接続は同じキーです。接続先を変えると自動リスニングが解除されます。
 
 <a id="local"></a>
 
