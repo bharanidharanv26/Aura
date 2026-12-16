@@ -17,7 +17,7 @@ const save = {
   height: 30,
 };
 const other = { ...save, id: "b", x: 400 };
-function setup(t, controls = [other, save]) {
+function setup(t, controls = [other, save], reviewMode) {
   const events = [];
   const state = { valid: true, allow: true };
   const guard = new Guard({
@@ -40,6 +40,7 @@ function setup(t, controls = [other, save]) {
       return state.allow;
     },
     delay: async () => {},
+    reviewMode: () => reviewMode || "all",
   });
   const numbers = new Numbers({
     guard,
@@ -155,6 +156,32 @@ test("changed or declined targets never activate or fall back to coordinates", a
   await numbers.run("show");
   await assert.rejects(numbers.run(1), /cancelled/);
   assert(!events.some((e) => e[0] === "press"));
+});
+
+test("numbered selections always show review, and declining prevents activation", async (t) => {
+  for (const mode of ["all", "clicks", "never"]) {
+    const declined = setup(t, undefined, mode);
+    await declined.numbers.run("show");
+    declined.state.allow = false;
+    await assert.rejects(declined.numbers.run(2), /cancelled/);
+    assert(
+      declined.events.some((e) => e[0] === "review" && e[2] === 2),
+      mode,
+    );
+    assert(!declined.events.some((e) => e[0] === "press"), mode);
+
+    const allowed = setup(t, undefined, mode);
+    await allowed.numbers.run("show");
+    await allowed.numbers.run(2);
+    assert(
+      allowed.events.some((e) => e[0] === "review" && e[2] === 2),
+      mode,
+    );
+    assert(
+      allowed.events.some((e) => e[0] === "press"),
+      mode,
+    );
+  }
 });
 
 test("a cancelled snapshot cannot show late badges", async (t) => {

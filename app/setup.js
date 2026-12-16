@@ -769,6 +769,7 @@ async function save(listen) {
       autoListen: canSpeak() && $("autoListen").checked && (!first || start),
     });
     applyLanguage(prefs);
+    $("reviewMode").value = prefs.reviewMode;
     closeSettings();
     displayModel(id, prefs.models[id]);
     if (start) await beginVoice();

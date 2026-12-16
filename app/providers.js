@@ -136,6 +136,13 @@ function saveConfig(config, prefs, storage, env = process.env) {
     throw Error("Use a locally installed model.");
   if (liveModels[id] && !liveModels[id].includes(model))
     throw Error("Select a supported Gemini Live model.");
+  // Settings resubmits the previous approval level on every save. A new
+  // connection or custom API root must not inherit it silently.
+  const connectionChanged =
+    !!config.provider &&
+    (id !== config.provider ||
+      (id === "custom" &&
+        normalizeBaseUrl(prefs.baseUrl) !== config.customBaseUrl));
   const next = {
     ...config,
     provider: id,
@@ -162,6 +169,7 @@ function saveConfig(config, prefs, storage, env = process.env) {
     onboarded: true,
     autoListen: !!prefs.autoListen,
   };
+  if (connectionChanged) next.reviewMode = "all";
   if (id === "custom") {
     next.customBaseUrl = normalizeBaseUrl(prefs.baseUrl);
     if (config.customBaseUrl !== next.customBaseUrl) {

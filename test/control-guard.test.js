@@ -262,6 +262,54 @@ test("action approval level is saved and defaults to every action", () => {
       "clicks",
     );
 });
+test("a new connection or custom API root resets action approval", () => {
+  const storage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (text) => Buffer.from(text),
+    decryptString: (secret) => secret.toString(),
+  };
+  const chatgpt = {
+    provider: "chatgpt",
+    model: "mock",
+    preferences: "",
+    reviewMode: "never",
+  };
+  let saved = saveConfig({}, chatgpt, storage, {});
+  assert.equal(saved.reviewMode, "never");
+  assert.equal(
+    saveConfig(saved, { ...chatgpt, slow: true }, storage, {}).reviewMode,
+    "never",
+  );
+  const custom = {
+    provider: "custom",
+    baseUrl: "https://gateway.example.com/v1/",
+    key: "key",
+    model: "vision/model",
+    preferences: "",
+    reviewMode: "never",
+  };
+  saved = saveConfig(saved, custom, storage, {});
+  assert.equal(saved.reviewMode, "all");
+  saved = saveConfig(saved, { ...custom, reviewMode: "never" }, storage, {});
+  assert.equal(saved.reviewMode, "never");
+  assert.equal(
+    saveConfig(saved, { ...custom, slow: true }, storage, {}).reviewMode,
+    "never",
+  );
+  saved = saveConfig(
+    saved,
+    { ...custom, baseUrl: "https://gateway.example.com/team/v1/" },
+    storage,
+    {},
+  );
+  assert.equal(saved.reviewMode, "all");
+  saved = saveConfig(saved, { ...chatgpt, reviewMode: "never" }, storage, {});
+  assert.equal(saved.reviewMode, "all");
+  saved = saveConfig(saved, { ...chatgpt, reviewMode: "never" }, storage, {});
+  assert.equal(saved.reviewMode, "never");
+  saved = saveConfig(saved, custom, storage, {});
+  assert.equal(saved.reviewMode, "all");
+});
 test("action approval levels ask for the selected subset of actions", async () => {
   const others = [
     { action: "press", text: "enter" },
