@@ -316,6 +316,12 @@ Yes. Type [built-in commands](docs/commands.md) with no account, [run a model lo
 
 Yes. Download a local vision model and Whisper first. Keep the servers on your computer and disable cloud features in Ollama. With that setup, you can disconnect from the internet and ask Opensky to scroll, find a button or explain a screenshot. [Set up offline voice control](docs/local.md).
 
+### Why do I need Whisper if my custom model accepts audio?
+
+With **OpenAI-compatible API**, you can type without Whisper. For voice, Opensky uses [local Whisper](docs/local.md#add-voice-with-whisper) to transcribe speech even when your model accepts audio. The recording stays on your computer.
+
+If the transcript matches a built-in command like `scroll down`, Opensky runs it locally. For requests that need the model, Opensky sends the transcript and any required screenshots to your gateway. [What leaves your computer?](SECURITY.md#what-leaves-your-computer)
+
 ### Why does my custom gateway show JSON instead of taking an action?
 
 If the bar shows `{"steps": ...}` or `</tool_call>`, the model may have written an action as plain text. Opensky displays text in `message.content` and only considers actions sent through `message.tool_calls`. In **Settings → Connection**, choose a model that supports both images and native tool calls. If you run the gateway, check that it forwards tool calls in the Chat Completions response.
