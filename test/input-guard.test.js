@@ -7,6 +7,7 @@ const {
   alignWindowsPointer,
   windowsTyping,
   waitForApprovalRelease,
+  waitForEnterRelease,
 } = require("../app/input-guard");
 
 const point = (x, y = 0) => ({ x, y });
@@ -76,6 +77,51 @@ test("Windows fails closed on a stuck approval shortcut or Stop", async () => {
   assert.equal(stuck.elapsed(), 600);
   const stopped = approvalKeys([[13], []], { stopAt: 1 });
   await assert.rejects(stopped.run(), { name: "AbortError" });
+});
+
+function enterKeys(samples, { interruptAt, stopAt } = {}) {
+  const controller = new AbortController();
+  let index = 0,
+    elapsed = 0;
+  const held = (key) =>
+    samples[Math.min(index, samples.length - 1)].includes(key) ? -32768 : 0;
+  return {
+    held,
+    elapsed: () => elapsed,
+    run: () =>
+      waitForEnterRelease(held, {
+        signal: controller.signal,
+        interrupted: () => index === interruptAt,
+        now: () => elapsed,
+        delay: async (ms) => {
+          elapsed += ms;
+          if (++index === stopAt) controller.abort();
+        },
+      }),
+  };
+}
+
+test("Windows waits for the submitting Enter to lift alone", async () => {
+  const keys = enterKeys([[13], [13], [13], []]);
+  await keys.run();
+  assert(keys.elapsed() > 0);
+  const released = enterKeys([[]]);
+  await released.run();
+  assert.equal(released.elapsed(), 0);
+});
+
+test("Windows pauses typed commands on another key, focus change, pointer input, Stop or a stuck Enter", async () => {
+  for (const key of [1, 2, 4, 5, 6, 16, 17, 18, 27, 65]) {
+    const keys = enterKeys([[13], [13, key], []]);
+    await assert.rejects(keys.run(), /You took control/);
+  }
+  const focus = enterKeys([[13], [13], []], { interruptAt: 2 });
+  await assert.rejects(focus.run(), /You took control/);
+  const stopped = enterKeys([[13], [13], []], { stopAt: 1 });
+  await assert.rejects(stopped.run(), { name: "AbortError" });
+  const stuck = enterKeys([[13]]);
+  await assert.rejects(stuck.run(), /You took control/);
+  assert.equal(stuck.elapsed(), 600);
 });
 
 test("pointer modes have bounded defaults even with malformed preferences", () => {

@@ -71,3 +71,66 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   await third;
   assert.deepEqual(errors, ["current", "current after restart"]);
 });
+
+test("a focus change during the Enter wait stops the typed command", async (t) => {
+  const ipcMain = new EventEmitter();
+  ipcMain.handle = () => {};
+  const attempts = [];
+  let active = "first-window";
+  let wait;
+  class Client {
+    constructor(_, callbacks) {
+      this.interrupt = callbacks.cancel;
+    }
+    ask() {
+      const attempt = Promise.withResolvers();
+      attempts.push(attempt);
+      return attempt.promise;
+    }
+    fail() {}
+  }
+  function stub(name, exports) {
+    const id = require.resolve(name);
+    const original = require.cache[id];
+    require.cache[id] = { loaded: true, exports };
+    t.after(() => {
+      if (original) require.cache[id] = original;
+      else delete require.cache[id];
+    });
+  }
+  const driver = {
+    active: () => active,
+    typing: () => false,
+    waitForEnterRelease: async (options) => {
+      wait = options;
+      assert.equal(options.interrupted(), false);
+      active = "replacement-window";
+      assert.equal(options.interrupted(), true);
+      throw Error("Paused · You took control");
+    },
+  };
+  stub("electron", {
+    ipcMain,
+    screen: { getCursorScreenPoint: () => ({ x: 0, y: 0 }) },
+    app: { requestSingleInstanceLock: () => false, quit() {}, on() {} },
+    globalShortcut: { isRegistered: () => true, unregister() {} },
+  });
+  stub("../app/updates", { Updates: class {} });
+  stub("../app/native", driver);
+  stub("../app/linux", { linux: () => ({}) });
+  stub("../app/controls/platform", { platformAccess: () => ({ close() {} }) });
+  stub("../app/providers", {
+    takeProviderEnvironment: () => ({}),
+    availableKey: () => "chatgpt",
+    readKey: () => "",
+    modelSettings: () => ({}),
+  });
+  stub("../app/codex", { Subscription: Client });
+  delete require.cache[require.resolve("../app/main")];
+  t.after(() => delete require.cache[require.resolve("../app/main")]);
+  require("../app/main");
+  const [command] = ipcMain.listeners("command");
+  await command(null, "Describe this picture");
+  assert(wait);
+  assert.equal(attempts.length, 0);
+});

@@ -1160,6 +1160,25 @@ async function waylandCommand(event, input) {
     if (token === epoch) stop(tr(e.message));
   }
 }
+async function waitInputRelease(token) {
+  if (!driver.waitForEnterRelease) return;
+  const origin = screen.getCursorScreenPoint();
+  const window = driver.active?.();
+  await driver.waitForEnterRelease({
+    signal: guard.signal,
+    interrupted: () =>
+      token !== epoch ||
+      bar?.isDestroyed() ||
+      bar?.isFocused() ||
+      !window ||
+      driver.active?.() !== window ||
+      movedDuringAction(
+        config.pointerMode,
+        origin,
+        screen.getCursorScreenPoint(),
+      ),
+  });
+}
 ipcMain.on("command", async (event, input) => {
   if (!input.trim()) return;
   if (waylandOnly) return waylandCommand(event, input);
@@ -1185,6 +1204,8 @@ ipcMain.on("command", async (event, input) => {
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
     if (command === undefined || !compositor) await release();
+    if (token !== epoch) return;
+    await waitInputRelease(token);
     if (token !== epoch) return;
 
     if (step) {
