@@ -4,7 +4,7 @@ const { validate } = require("../app/commands");
 const { Guard, needsReview } = require("../app/controls/guard");
 const { controlMap, hints, hit, cleanName } = require("../app/controls/map");
 const { Access } = require("../app/controls/platform");
-const { saveConfig } = require("../app/providers");
+const { saveConfig, reviewModes } = require("../app/providers");
 const bounds = { x: 0, y: 0, width: 1200, height: 800 };
 const click = { action: "click", x: 500, y: 500 };
 const button = {
@@ -24,6 +24,7 @@ function setup({
   allow = true,
   press = () => true,
   matches = () => true,
+  reviewMode,
 } = {}) {
   const events = [];
   const guard = new Guard({
@@ -50,6 +51,7 @@ function setup({
     },
     showLabel: (s) => events.push(s),
     delay: noop,
+    reviewMode,
   });
   return { guard, events };
 }
@@ -244,6 +246,51 @@ test("an approval applies once to the original target and cannot come from model
   ])
     assert(needsReview(step));
   assert(!needsReview({ action: "scroll", dy: 100 }));
+});
+test("action approval level is saved and defaults to every action", () => {
+  const prefs = { provider: "chatgpt", model: "vision", preferences: "" };
+  assert.equal(saveConfig({}, prefs, {}, {}).reviewMode, "all");
+  for (const mode of reviewModes)
+    assert.equal(
+      saveConfig({}, { ...prefs, reviewMode: mode }, {}, {}).reviewMode,
+      mode,
+    );
+  const clicks = saveConfig({}, { ...prefs, reviewMode: "clicks" }, {}, {});
+  for (const value of [undefined, "bogus", 1, null])
+    assert.equal(
+      saveConfig(clicks, { ...prefs, reviewMode: value }, {}, {}).reviewMode,
+      "clicks",
+    );
+});
+test("action approval levels ask for the selected subset of actions", async () => {
+  const others = [
+    { action: "press", text: "enter" },
+    { action: "type", text: "text" },
+    { action: "copy_region" },
+    { action: "record" },
+  ];
+  for (const [mode, askClicks, askOthers] of [
+    ["all", true, true],
+    ["clicks", true, false],
+    ["never", false, false],
+  ]) {
+    const first = setup({ reviewMode: () => mode });
+    await first.guard.observe("before");
+    await first.guard.before(click, noop);
+    assert.equal(first.events.includes("ask"), askClicks, mode);
+    for (const step of others) {
+      const { guard, events } = setup({ reviewMode: () => mode });
+      await guard.observe("before");
+      await guard.before(step, noop);
+      assert.equal(events.includes("ask"), askOthers, mode);
+    }
+  }
+  for (const reviewMode of [undefined, () => "bogus"]) {
+    const { guard, events } = setup({ reviewMode });
+    await guard.observe("before");
+    await guard.before(click, noop);
+    assert(events.includes("ask"));
+  }
 });
 test("if an approved target changes, or a native press fails, never retry with the pointer", async () => {
   for (const options of [

@@ -1,6 +1,7 @@
 const { languageCode } = require("./languages");
 const { localModel, studioId } = require("./local-services");
 const { normalizeBaseUrl } = require("./gateway-url");
+const reviewModes = ["all", "clicks", "never"];
 const names = {
   api: "OpenAI",
   vercel: "Vercel AI Gateway",
@@ -140,6 +141,11 @@ function saveConfig(config, prefs, storage, env = process.env) {
     provider: id,
     models: { ...config.models, [id]: model },
     slow: !!prefs.slow,
+    reviewMode: reviewModes.includes(prefs.reviewMode)
+      ? prefs.reviewMode
+      : reviewModes.includes(config.reviewMode)
+        ? config.reviewMode
+        : "all",
     shareControls: id !== "minicpm" && prefs.shareControls === true,
     localVoice:
       id === "chatgpt" && typeof prefs.localVoice === "boolean"
@@ -247,4 +253,5 @@ module.exports = {
   routerModels,
   liveModels,
   defaults,
+  reviewModes,
 };

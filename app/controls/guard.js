@@ -51,6 +51,7 @@ class Guard {
     patchMatches,
     showLabel,
     delay = wait,
+    reviewMode = () => "all",
   }) {
     Object.assign(this, {
       access,
@@ -60,8 +61,15 @@ class Guard {
       patchMatches,
       showLabel,
       delay,
+      reviewMode,
     });
     this.reset();
+  }
+  asks(step) {
+    const mode = this.reviewMode();
+    if (mode === "never") return false;
+    if (mode === "clicks") return step.action.includes("click");
+    return true;
   }
   reset(keepAccess = false) {
     this.controller?.abort();
@@ -152,7 +160,7 @@ class Guard {
     if (!observation) this.observation = { frame, map: null };
     signal.throwIfAborted();
     if (!frame) stale();
-    if (review) {
+    if (review && this.asks(step)) {
       if (!(await this.approve({ step, item, frame, signal })))
         throw Error("Action cancelled");
       signal.throwIfAborted();
