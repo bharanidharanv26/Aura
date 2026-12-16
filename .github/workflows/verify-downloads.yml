@@ -49,7 +49,12 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - name: Verify the publisher, install, compare the portable build and uninstall
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/verify-windows.ps1
+          sparse-checkout-cone-mode: false
+      - name: Verify native signatures, install, compare the portable build and uninstall
         shell: pwsh
         env:
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
@@ -67,16 +72,8 @@ jobs:
             if ("$hash  $name" -notin $sums) { throw "SHA-256 mismatch for $name" }
             return $file
           }
-          function Assert-Publisher([string]$path) {
-            $sig = Get-AuthenticodeSignature -LiteralPath $path
-            if ($sig.Status -ne "Valid" -or !$sig.TimeStamperCertificate -or
-                $sig.SignerCertificate.GetNameInfo("SimpleName", $false) -ne "Monstar Lab Pte Ltd") {
-              throw "Unexpected signature on $path. $($sig.StatusMessage)"
-            }
-            Write-Host "Verified $path and timestamp from $($sig.TimeStamperCertificate.Subject)"
-          }
           function Invoke-Installer([string]$path) {
-            Assert-Publisher $path
+            & .\scripts\verify-windows.ps1 -Path $path
             $proc = Start-Process -FilePath $path -ArgumentList "/S" -Wait -PassThru
             if ($proc.ExitCode -ne 0) { throw "$path exited with $($proc.ExitCode)" }
           }
@@ -84,15 +81,15 @@ jobs:
           $zip = Get-VerifiedDownload "$prefix.zip"
           $portable = Join-Path $dest 'portable'
           Expand-Archive -LiteralPath $zip -DestinationPath $portable
-          Assert-Publisher "$portable\Opensky.exe"
+          & .\scripts\verify-windows.ps1 -Path $portable
           Invoke-Installer $setup
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Opensky.exe -File
           if (@($exe).Count -ne 1) { throw "Expected one per-user installation" }
           $root = $exe.DirectoryName
-          Assert-Publisher $exe.FullName
-          foreach ($file in Get-ChildItem $portable -Recurse -File) {
+          & .\scripts\verify-windows.ps1 -Path $root
+          foreach ($file in Get-ChildItem -LiteralPath $portable -Recurse -Force -File) {
             $relative = [IO.Path]::GetRelativePath($portable, $file.FullName)
-            if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash (Join-Path $root $relative)).Hash) {
+            if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $root $relative)).Hash) {
               throw "Installed file differs from ZIP at $relative"
             }
           }
