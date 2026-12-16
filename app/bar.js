@@ -100,6 +100,7 @@ let whisperAttempt = 0;
 function status(text, whisperHelp = false) {
   whisperAttempt++;
   $("whisperHelp").hidden = !whisperHelp;
+  $("whisperGuide").hidden = !!prefs?.packagedVoice;
   $("whisperCheck").disabled = false;
   const answer = $("answer");
   const { scrollTop, scrollHeight, clientHeight, textContent } = answer;
@@ -138,14 +139,14 @@ $("whisperGuide").onclick = async () => {
   }
 };
 $("whisperCheck").onclick = async () => {
-  status(tr("Checking local Whisper…"), true);
+  status(speech("checking"), true);
   $("whisperCheck").disabled = true;
   const attempt = whisperAttempt;
   try {
     const problem = await sky.invoke("checkWhisper");
     if (attempt !== whisperAttempt) return;
     if (problem) status(problem, true);
-    else status(tr("Whisper ready. Press the microphone to start."));
+    else status(speech("press"));
   } catch (error) {
     if (attempt === whisperAttempt) fail(error);
   }
