@@ -57,11 +57,19 @@ function spoken(input) {
     .replace(/^please,? /, "")
     .replace(/,? please$/, "");
 }
+const chineseCommands = (language = "auto") =>
+  ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
+const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
+
 function local(input, language, platform = process.platform) {
   const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
+  if (chineseCommands(language)) {
+    const arrow = /^按下?向([左右上下])[键鍵][。！.!]?$/.exec(input.trim());
+    if (arrow) return { action: "press", text: arrows[arrow[1]] };
+  }
   const text = spoken(input);
   const open = /^open (?:(?:my|the) )?([a-z]+)( folder)?$/.exec(text);
   if (
@@ -100,7 +108,7 @@ class LocalCommands {
       (/^(?:a little more|a bit more|scroll a little more)$/.test(
         spoken(input),
       ) ||
-        (["auto", "zh", "zh-Hans", "zh-Hant"].includes(language) &&
+        (chineseCommands(language) &&
           /^(?:再滚动一点|再滾動一點|再捲動一點)[。！？.!?]?$/.test(
             input.trim(),
           )))

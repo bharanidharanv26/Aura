@@ -45,6 +45,35 @@ test("allow only named folders and apps, including polite spoken requests", () =
   );
 });
 
+test("Chinese arrow commands send one key only for an exact request", () => {
+  for (const language of ["auto", "zh", "zh-Hans", "zh-Hant"]) {
+    for (const [direction, text] of [
+      ["左", "left"],
+      ["右", "right"],
+      ["上", "up"],
+      ["下", "down"],
+    ]) {
+      for (const input of [`按向${direction}键。`, `按下向${direction}鍵！ `]) {
+        const step = local(input, language);
+        assert.deepEqual(step, { action: "press", text }, input);
+        validate([step]);
+      }
+    }
+    for (const input of [
+      "向左",
+      "按左键",
+      "不要按向上键",
+      "按向右鍵兩次",
+      "按向下键然后回车",
+      "按 Shift 和向左键",
+      "按向上键？",
+    ])
+      assert.equal(local(input, language), undefined, input);
+  }
+  assert.equal(local("按向左键", "ja"), undefined);
+  assert.equal(local("按向右鍵", "yue"), undefined);
+});
+
 test("model shortcuts are checked before any step in the batch runs", () => {
   for (const text of ["f5", "shift", "alt+", "a+b", "ctrl+--help", "__proto__"])
     assert.throws(
@@ -223,6 +252,8 @@ for (const Client of [LocalVision, Vercel])
         "Next tab.",
         "向下捲動。",
         "再滚动一点。",
+        "按向左键。",
+        "按下向右鍵！",
       ];
       const steps = [];
       const client = new Client(
@@ -253,6 +284,8 @@ for (const Client of [LocalVision, Vercel])
         { action: "press", text: "ctrl+tab" },
         { action: "scroll", dy: 600 },
         { action: "scroll", dy: 200 },
+        { action: "press", text: "left" },
+        { action: "press", text: "right" },
       ]);
     },
   );

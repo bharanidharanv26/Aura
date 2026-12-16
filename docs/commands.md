@@ -42,6 +42,7 @@ Spoken English can include “Hey Opensky”, “Can you”, “Could you” and
 | `再滚动一点` · `再滾動一點` · `再捲動一點` | The same follow-up works with **Language** set to Automatic or Chinese. Try `向下滚动`, then `再滚动一点`. |
 | `scroll to the top` · `scroll to the bottom` | Jump to the beginning or end in the focused app. |
 | `page up` · `page down` · `press the left arrow key` | Send a page key or any of the four arrows. In source builds, ChatGPT with local Whisper can send a single arrow key without taking a screenshot. |
+| `按向左键` · `按下向右鍵` | In source builds, set **Language** to Automatic or Chinese to send one arrow key. Use 左, 右, 上 or 下 in either script. |
 | `click` · `double click` · `right click` | Click at the current pointer. Place the pointer first, then submit with Enter. |
 | `switch apps` | Send Command+Tab on Mac or Alt+Tab on Windows and Linux. |
 
