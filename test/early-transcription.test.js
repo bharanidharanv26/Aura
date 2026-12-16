@@ -6,7 +6,7 @@ const LocalVision = require("../app/local-vision");
 const { Vercel, CustomGateway } = require("../app/vercel");
 const { OpenRouter } = require("../app/openrouter");
 
-function setup(Client, recognize) {
+function setup(Client, recognize, partial) {
   const actions = [],
     signals = [],
     errors = [];
@@ -14,6 +14,7 @@ function setup(Client, recognize) {
     null,
     {
       baseUrl: "https://gateway.example.com/v1",
+      partial,
       arm() {},
       cancel() {},
       status() {},
@@ -45,29 +46,35 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
     Client.name +
       " explains an empty Whisper result and accepts the next command",
     async () => {
-      const { client, input, actions, signals, errors } = setup(Client, (n) =>
-        n === 1 ? "[BLANK_AUDIO]" : n === 2 ? "   " : "Scroll down.",
-      );
       const replies = [],
         previews = [];
+      const transcripts = ["open docs", "[BLANK_AUDIO]", "   ", "Scroll down."];
+      const { client, input, actions, signals, errors } = setup(
+        Client,
+        (n) => transcripts[n - 1],
+        (text) => previews.push(text),
+      );
       client.done = (text) => replies.push(text);
-      client.partial = (text) => previews.push(text);
+      // Speak long enough to show a preview before the pause.
+      input(12, true);
+      await tick();
+      assert.deepEqual(previews, ["open docs"]);
       input(12);
       await tick();
       assert.deepEqual(replies, []);
       input(1);
       await tick();
-      assert.equal(signals.length, 2);
+      assert.equal(signals.length, 3);
       assert.deepEqual(actions, []);
+      assert.deepEqual(previews, ["open docs", ""]);
       assert.deepEqual(replies, [
         "Whisper didn’t recognize a command. Try again or type it.",
       ]);
-      assert.deepEqual(previews, [""]);
 
       input(10, true);
       input(13);
       await tick();
-      assert.deepEqual(previews, ["", "Scroll down"]);
+      assert.deepEqual(previews, ["open docs", "", "Scroll down"]);
       assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
       assert.deepEqual(errors, []);
     },
@@ -110,7 +117,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       assert.equal(signals.length, 1);
       assert.deepEqual(actions, []);
       assert.deepEqual(errors, [
-        "本地 Whisper 超过 30 秒未完成识别。请缩短命令或换用更小的 Whisper 模型。",
+        "本地 Whisper 超过 30 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
       ]);
     },
   );
