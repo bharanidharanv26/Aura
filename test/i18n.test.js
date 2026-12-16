@@ -55,7 +55,7 @@ test("Chinese privacy and review prompts preserve recipients, consent and diagno
   for (const [locale, privacy, allow] of [
     [
       "zh-Hans",
-      /麦克风音频和主屏幕画面.*OpenRouter 和 Google.*直到你停止监听.*API 费用/,
+      /麦克风音频和主屏幕画面.*OpenRouter 和 Google.*直到你停止聆听.*API 费用/,
       "仅允许一次",
     ],
     [

@@ -81,7 +81,7 @@ const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
-const { isWorkflow, workflow } = require("./workflows");
+const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
 const {
   approve,
   patchMatches,
@@ -725,6 +725,16 @@ async function runBatch(steps, localOnly, resolveStep) {
     if (executing === token) executing = undefined;
   }
 }
+async function keyboardTarget(signal) {
+  signal.throwIfAborted();
+  let target;
+  if (process.platform === "win32") target = driver.active();
+  else if (driver.keyboardTarget) target = await driver.keyboardTarget(signal);
+  else return null;
+  signal.throwIfAborted();
+  if (!target) throw Error(tr("Paused · The target changed. Ask again."));
+  return target;
+}
 async function execute(steps, localOnly, resolveStep) {
   disarm();
   if (!localOnly) shortcuts.reset();
@@ -773,6 +783,22 @@ async function execute(steps, localOnly, resolveStep) {
         throw Error("Pointer outside the primary display.");
       s = { ...s, x, y };
     }
+    // Bind each key step before review. An earlier click may legitimately
+    // select a window, but approval must never transfer to another one.
+    const target =
+      a === "type" || a === "press" ? await keyboardTarget(signal) : null;
+    const checkKeys = async () => {
+      if (
+        target &&
+        process.platform !== "win32" &&
+        (await keyboardTarget(signal)) !== target
+      )
+        throw Error(tr("Paused · The target changed. Ask again."));
+      // A focus lookup can itself await a helper. Check takeover again.
+      await check();
+      if (process.platform === "win32" && driver.active() !== target)
+        throw Error(tr("Paused · The target changed. Ask again."));
+    };
     const before = localOnly
       ? {}
       : await guard.before(s, check, { requireReview: !!resolveStep });
@@ -889,6 +915,7 @@ async function execute(steps, localOnly, resolveStep) {
       await driver.scroll(s.dy);
     }
     if (a === "press") {
+      await checkKeys();
       // Otherwise our global stop shortcut intercepts Escape before it
       // reaches the active app (e.g. leaving a text box in Excalidraw).
       const sendEscape =
@@ -896,7 +923,7 @@ async function execute(steps, localOnly, resolveStep) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
-        await driver.press(s.text);
+        await driver.press(s.text, signal);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
       }
@@ -909,7 +936,7 @@ async function execute(steps, localOnly, resolveStep) {
         signal,
         beforeSend: async () => {
           await delay(60);
-          await check();
+          await checkKeys();
         },
         send: async () => {
           await driver.paste();
@@ -917,16 +944,22 @@ async function execute(steps, localOnly, resolveStep) {
         },
       });
     else if (a === "type" && process.platform === "win32")
-      await typeWindowsText(s.text, driver, check, (ms) => {
-        if (!localOnly && token === epoch) live?.typingPause?.(ms);
-        return delay(ms);
-      });
+      await typeWindowsText(
+        s.text,
+        driver,
+        check,
+        (ms) => {
+          if (!localOnly && token === epoch) live?.typingPause?.(ms);
+          return delay(ms);
+        },
+        target,
+      );
     else if (a === "type") {
       for (const chunk of linux && !driver.gnome
         ? [s.text]
         : s.text.match(/.{1,60}/gsu)) {
-        await check();
-        await driver.type(chunk);
+        await checkKeys();
+        await driver.type(chunk, signal);
         await delay(12);
       }
     }
@@ -1329,6 +1362,8 @@ ipcMain.on("command", async (event, input) => {
       : { action: "numbers", command };
   const target = !step && pointTarget(input, config.language);
   const saved = isWorkflow(input);
+  // File operations stay local on GNOME. Replay still requests sharing.
+  const localWorkflow = driver.gnome && saved && managesWorkflows(input);
   if (!saved && !step && !configured() && !target) {
     ui("setup", input);
     return;
@@ -1346,7 +1381,8 @@ ipcMain.on("command", async (event, input) => {
     const enterHeld = driver.enterHeld?.();
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
-    if (command === undefined || !compositor) await release();
+    if (!localWorkflow && (command === undefined || !compositor))
+      await release();
     if (token !== epoch) return;
     if (enterHeld) {
       await waitInputRelease(token);

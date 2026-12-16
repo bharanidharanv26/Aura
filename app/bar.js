@@ -97,7 +97,11 @@ function showApprovalReset(requested, saved) {
     );
 }
 let whisperAttempt = 0;
+let startErrorTimer;
 function status(text, whisperHelp = false) {
+  // Stop clears the status before displaying a startup error. Only a new
+  // message or request should supersede that error.
+  if (text) clearTimeout(startErrorTimer);
   whisperAttempt++;
   $("whisperHelp").hidden = !whisperHelp;
   $("whisperGuide").hidden = !!prefs?.packagedVoice;
@@ -236,6 +240,7 @@ $("command").onsubmit = async (e) => {
   e.preventDefault();
   if (!$("settings").hidden) return;
   if (input.value.trim()) {
+    clearTimeout(startErrorTimer);
     preview("");
     sky.send("command", input.value);
     input.value = "";
@@ -249,6 +254,7 @@ $("command").onsubmit = async (e) => {
 let starting;
 async function beginVoice(automatic = false) {
   if (starting === version) return;
+  clearTimeout(startErrorTimer);
   const requested = (starting = version);
   try {
     if (!prefs?.onboarded) {
@@ -261,7 +267,7 @@ async function beginVoice(automatic = false) {
     // A cancelled start must never shut down the next recording.
     if (requested !== version) return;
     sky.send("stop");
-    setTimeout(() => fail(e), 60);
+    startErrorTimer = setTimeout(() => fail(e), 60);
   } finally {
     if (starting === requested) starting = undefined;
   }
