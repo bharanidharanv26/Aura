@@ -85,6 +85,7 @@ const {
   movedDuringAction,
   watchMovement,
   alignWindowsPointer,
+  typeWindowsText,
 } = require("./input-guard");
 const { language, translate } = require("./i18n");
 let locale = "en";
@@ -873,6 +874,8 @@ async function execute(steps, localOnly, resolveStep) {
           await delay(250);
         },
       });
+    else if (a === "type" && process.platform === "win32")
+      await typeWindowsText(s.text, driver, check, delay);
     else if (a === "type") {
       for (const chunk of linux && !driver.gnome
         ? [s.text]
