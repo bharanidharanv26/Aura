@@ -1508,7 +1508,7 @@ else
     // A login launch waits in the tray; the shortcut and tray menu still work.
     bar.once("ready-to-show", () => {
       barReady = true;
-      if (!startedAtLogin) show();
+      if (!startedAtLogin) visibility.showOnReady(show, voice);
     });
     bar.on("closed", () => {
       cleanup();

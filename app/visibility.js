@@ -3,6 +3,12 @@ class Visibility {
   constructor(win) {
     this.win = win;
   }
+  // Automatic listening can hand focus back before the first paint on Windows.
+  showOnReady(activate, listening, platform = process.platform) {
+    if (platform !== "win32" || !listening) return activate();
+    if (!this.parked && !this.win.isDestroyed() && !this.win.isVisible())
+      this.win.showInactive();
+  }
   park(point) {
     if (this.win.isDestroyed() || !this.win.isVisible() || this.win.isFocused())
       return false;
