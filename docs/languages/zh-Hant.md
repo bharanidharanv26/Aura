@@ -148,6 +148,10 @@ npm run opensky -- minicpm --memory-saver
 
 ## 反應速度
 
+**為什麼用 ChatGPT 時要等好幾秒？** 首頁的[捲動測試](../fast-voice.md)在搭載 M3 Max 的 Mac 上用本機 Whisper 辨識合成語音。從語音結束到測試視窗開始捲動，暖機後 10 次測試的中位數為 **266 毫秒**。雖然已連上 ChatGPT，捲動時並未擷取畫面，也沒有呼叫 ChatGPT。
+
+在另一次 [Linux 桌面測試](../../demo/desktop/README.md#how-long-i-waited)中，GPT-6.3 Astra Fast 處理了 6 個語音請求。從語音結束到模型要求執行第一個動作，中位數為 **3.47 秒**。開啟選單、查看結果和繼續操作還需要時間。這兩組資料都無法預測在 Windows 上完成整項工作要多久。
+
 我寫下了應用程式如何選擇截圖時機、為什麼多個模型都找錯了同一個核取方塊，以及測試即時音訊和影像的心得。[技術文章](https://saadkamal.github.io/opensky/inside-opensky/)
 
 Skydive 在執行動作時也會追蹤音訊與畫面。我未找到支援完整桌面工作階段的 OpenAI 公開 API。Gemini Live 可在執行時繼續串流，影片上限為每秒一格，畫面變化可能要近一秒才會送達。Opensky 優先辨認內建指令，依需要取得畫面。
@@ -196,6 +200,8 @@ Opensky 免費。內建指令與本機模型沒有 API 費用。ChatGPT 使用 C
 [**`open downloads` · `next tab` · `zoom in` · `a little more`**](../commands.md)
 
 ## 疑難排解
+
+**Windows 上反應慢？** 開啟一個能向下捲動的長網頁，把滑鼠游標移到內文上，在指令列輸入 `scroll down`，按 <kbd>Enter</kbd>。這一步不需要語音辨識或模型。如果這一步也慢，回報時請註明。若只有使用模型時慢，請附上連線方式、模型、輸入方式（文字或語音），以及等到第一個動作大約花了多久。
 
 點按不準時，用空白文件檢查顯示比例及視窗焦點。Hyprland 需 XWayland、`grim`、`wtype`、`wlrctl`。目前無法操控其他 Wayland 桌面。Linux 需要狀態通知服務才能顯示系統匣圖示，儲存金鑰要解鎖 Secret Service 或 KWallet。模型清單空白時啟動本機服務再按 **Refresh**，出現 **Text only** 則檢查 Whisper。Omarchy 使用前請先測試停止快速鍵，以一般使用者身分執行。
 
