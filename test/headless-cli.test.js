@@ -6,6 +6,7 @@ const { PassThrough } = require("node:stream");
 const { setTimeout: delay } = require("node:timers/promises");
 const { createRunner } = require("../app/headless/runner");
 const { terminalApprover } = require("../app/headless/approve");
+const { createScreen } = require("../app/headless/capture");
 
 // Record any attempt to load Electron before the CLI or a client is required.
 const loaded = [];
@@ -791,19 +792,30 @@ test("a model key after an open stops if focus moved, without a prompt", async (
 });
 
 test("a model key that nothing could redirect runs without a prompt", async () => {
-  for (const focus of ["editor", null]) {
-    const d = keyDesk(focus);
-    const run = harness({
-      ...d,
-      argv: ["x"],
-      ask: model([
-        { action: "move", x: 300, y: 300 },
-        { action: "press", text: "escape" },
-      ]),
-    });
-    assert.equal(await run.code, 0);
-    assert.deepEqual(run.approvals, []);
-    assert.deepEqual(pressed(d), [["press", "escape", focus]]);
+  const batch = model([
+    { action: "move", x: 300, y: 300 },
+    { action: "press", text: "escape" },
+  ]);
+  const d = keyDesk();
+  const run = harness({ ...d, argv: ["x"], ask: batch });
+  assert.equal(await run.code, 0);
+  assert.deepEqual(run.approvals, []);
+  assert.deepEqual(pressed(d), [["press", "escape", "editor"]]);
+
+  // Focus follows the pointer from the editor to a dialog during the move.
+  // Whether or not focus can be read, the key must not reach the dialog.
+  for (const readable of [true, false]) {
+    const moved = keyDesk();
+    const move = moved.driver.move;
+    moved.driver.move = async (p) => {
+      await move(p);
+      moved.state.focus = "dialog";
+    };
+    if (!readable) moved.screen.focus = async () => null;
+    const stopped = harness({ ...moved, argv: ["x"], ask: batch });
+    assert.equal(await stopped.code, 1);
+    assert.deepEqual(stopped.approvals, []);
+    assert.deepEqual(pressed(moved), []);
   }
 });
 
@@ -847,6 +859,64 @@ test("a batch cancelled during a capture takes no other capture or prompt", asyn
   assert.deepEqual(opened, []);
   assert.deepEqual(d.log, []);
   assert.equal(run.stdout(), "B\n");
+});
+
+test("a request cancelled while geometry is read starts no capture", async () => {
+  // Geometry reads: frame() reads it once; binding a click reads bounds, then
+  // the patch; restoring after the prompt reads bounds, then the patch again.
+  const paths = {
+    frame: { slow: 1, ask: (client) => client.frame() },
+    binding: { slow: 2, ask: model([{ action: "click", x: 100, y: 100 }]) },
+    restoration: {
+      slow: 4,
+      ask: model([{ action: "click", x: 100, y: 100 }]),
+    },
+  };
+  for (const [name, { slow, ask }] of Object.entries(paths)) {
+    const stdin = new PassThrough();
+    let reads = 0,
+      grabs = 0,
+      before,
+      release;
+    const exec = async (file, args) => {
+      if (file === "ffmpeg") return (++grabs, Buffer.from("patch"));
+      if (args[0] === "getmouselocation") return Buffer.from("X=100\nY=100\n");
+      if (args[0] === "getactivewindow") return Buffer.from("1\n");
+      if (++reads === slow) {
+        before = grabs;
+        await new Promise((resolve) => (release = resolve));
+      }
+      return Buffer.from("1000 1000\n");
+    };
+    const screen = createScreen({
+      platform: "linux",
+      env: { DISPLAY: ":1" },
+      exec,
+    });
+    const d = desk();
+    const run = harness({
+      ...d,
+      stdin,
+      screen,
+      async ask(client, text) {
+        if (text === "A") return ask(client);
+        release();
+        await delay(10);
+        client.done("B");
+      },
+    });
+    stdin.write("A\n");
+    while (!release) await delay(1);
+    const prompts = run.approvals.length;
+    run.signals.emit("SIGINT");
+    await delay(10);
+    stdin.end("B\n");
+    assert.equal(await run.code, 1, name);
+    assert.equal(grabs, before, name);
+    assert.equal(run.approvals.length, prompts, name);
+    assert.deepEqual(d.log, [], name);
+    assert.equal(run.stdout(), "B\n", name);
+  }
 });
 
 test("a click that moves focus to another window asks before typing", async () => {

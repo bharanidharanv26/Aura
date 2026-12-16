@@ -233,8 +233,15 @@ function createSession({
     async frame() {
       const request = current;
       if (!request) return "";
-      const image = await screen.frame();
-      return request === current ? image : "";
+      const { signal } = request.controller;
+      try {
+        const image = await screen.frame(signal);
+        return request === current ? image : "";
+      } catch (e) {
+        // A cancelled request gets nothing, as when its image comes too late.
+        if (signal.aborted || request !== current) return "";
+        throw e;
+      }
     },
     async act(steps, localOnly) {
       const request = current;

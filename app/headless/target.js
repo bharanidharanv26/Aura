@@ -19,9 +19,9 @@ function patch({ x, y }, bounds) {
   return { x: start(x, w), y: start(y, h), w, h };
 }
 
-// `review` is whether the batch will be approved. Without a prompt, keys are
-// still bound to the focused window, but where focus can't be read only a key
-// that nothing earlier in the batch could have redirected is let through.
+// `review` is whether the batch will be approved. With or without a prompt,
+// model keys are bound to the focused window, so they need one that can be
+// read: even a pointer move can shift focus under focus-follows-mouse.
 async function bindTarget(steps, screen, { signal, review = true } = {}) {
   // Every capture can be slow, and a cancelled batch must not take another.
   const read = async (promise) => {
@@ -58,9 +58,7 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
   };
   const typing = bound.some((s) => keyboard(s.action));
   const window = typing ? await focus() : null;
-  const movers = bound.filter((s) => keyboard(s.action) || s.action === "open");
-  const required = review || movers.slice(1).some((s) => keyboard(s.action));
-  if (typing && !window && required)
+  if (typing && !window)
     throw Error(
       "Paused · Can’t check which window has focus here, so this typing can’t be checked.",
     );
@@ -69,7 +67,7 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
       .filter((s) => review && pointer(s.action))
       .map((s) => [s, patch(s, bounds)]),
   );
-  const look = (s) => read(screen.crop(patches.get(s)));
+  const look = (s) => read(screen.crop(patches.get(s), signal));
   const expected = new Map();
   for (const s of patches.keys()) expected.set(s, await look(s));
   const shown = async (s) => same(await look(s), expected.get(s));

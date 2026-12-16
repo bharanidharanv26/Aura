@@ -59,7 +59,7 @@ The app asks before a model-proposed click, typing, or a key that can change som
 
 The CLI asks on its controlling terminal, `/dev/tty`, and never reads the answer from stdin. It lists every step in the batch, including any text to type, and shows a four-digit code. Type that code and press Enter to allow the batch. Any other answer cancels it and nothing is sent. A new code each time means keys typed earlier, by you or by the model, can't approve a later batch.
 
-Without a terminal, for example in CI, under a service manager or on Windows, a batch that needs approval is rejected and nothing is sent. Piping `yes` into the CLI doesn't approve anything. Screen questions, labels and other steps that need no approval still work.
+Without a terminal, for example in CI, under a service manager or on Windows, a batch that needs approval is rejected and nothing is sent. Piping `yes` into the CLI doesn't approve anything. Screen questions, labels and other steps that need no approval still work, except that model typing and key presses always need a focused window that can be read, as described below.
 
 Before it asks, the CLI records what the batch applies to:
 
@@ -76,7 +76,9 @@ The window you want typed into can't be the terminal running the CLI. If the win
 
 Screenshots must match exactly. A hover highlight or an animation near the target can keep them from matching until the wait runs out. Then nothing is sent, and you can ask again. A blinking caret usually matches again within the wait. To avoid this, answer the prompt with the keyboard and leave the mouse where it is.
 
-The focused window can be read on X11 (`xdotool getactivewindow`) and Hyprland (`hyprctl activewindow`). On macOS it can't be read yet, so a batch that types or presses keys is rejected there before the prompt. Batches that only click still work. Windows has no `/dev/tty`, so batches that need approval never run there, as described above.
+Typing and key presses from the model are bound to the focused window even when the batch needs no approval. Moving the pointer can change focus too, so the focused window is checked again before every key, and the batch stops before any key if it no longer matches.
+
+The focused window can be read on X11 (`xdotool getactivewindow`) and Hyprland (`hyprctl activewindow`). On macOS and Windows it can't be read yet, so any batch from the model that types or presses keys is rejected there and nothing is sent. Batches that only click still work, and so do built-in commands such as `press escape`. Windows has no `/dev/tty`, so batches that need approval never run there, as described above.
 
 ## Output
 

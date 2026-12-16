@@ -31,6 +31,13 @@ function run(file, args) {
   });
 }
 
+// Setup such as a geometry lookup can outlast a cancel, so the request's
+// signal is checked right before each capture helper starts.
+const guard = (exec, signal) => (file, args) => {
+  if (signal?.aborted) throw Error("Cancelled");
+  return exec(file, args);
+};
+
 const jpeg = (buffer) =>
   "data:image/jpeg;base64," + Buffer.from(buffer).toString("base64");
 const png = (buffer) =>
@@ -107,12 +114,12 @@ function x11(exec, env) {
         throw Error("Cannot read the X11 pointer.");
       return { x, y };
     },
-    async frame() {
+    async frame(signal) {
       const b = await bounds();
       const size = fit(b.width, b.height);
       // mjpeg q:v 5 is close to JPEG quality 78 in size and detail.
       return jpeg(
-        await exec("ffmpeg", [
+        await guard(exec, signal)("ffmpeg", [
           ...grab(b),
           "-vf",
           "scale=" + size.width + ":" + size.height,
@@ -124,10 +131,10 @@ function x11(exec, env) {
         ]),
       );
     },
-    async crop(arg) {
+    async crop(arg, signal) {
       const b = await bounds();
       return png(
-        await exec("ffmpeg", [
+        await guard(exec, signal)("ffmpeg", [
           ...grab(region(arg, b.width, b.height)),
           "-c:v",
           "png",
@@ -151,11 +158,11 @@ function hyprland(exec, env) {
     cursor: () => driver.cursor(),
     focus: async () =>
       JSON.parse(await exec("hyprctl", ["-j", "activewindow"])).address,
-    async frame() {
+    async frame(signal) {
       const m = await driver.monitor();
       const scale = Math.min(1, 1440 / Math.max(m.width, m.height));
       return jpeg(
-        await exec("grim", [
+        await guard(exec, signal)("grim", [
           "-o",
           m.name,
           "-s",
@@ -168,13 +175,21 @@ function hyprland(exec, env) {
         ]),
       );
     },
-    async crop(arg) {
+    async crop(arg, signal) {
       const m = await driver.monitor();
       const r = region(arg, m.width, m.height);
       const geometry =
         m.x + r.x + "," + (m.y + r.y) + " " + r.width + "x" + r.height;
       return png(
-        await exec("grim", ["-g", geometry, "-t", "png", "-l", "1", "-"]),
+        await guard(exec, signal)("grim", [
+          "-g",
+          geometry,
+          "-t",
+          "png",
+          "-l",
+          "1",
+          "-",
+        ]),
       );
     },
   };
@@ -242,9 +257,9 @@ function mac(exec, cg) {
       const { x, y } = cg.cursor();
       return { x: Math.round(x), y: Math.round(y) };
     },
-    frame: () =>
+    frame: (signal) =>
       scratch(async (file) => {
-        await exec("/usr/sbin/screencapture", [
+        await guard(exec, signal)("/usr/sbin/screencapture", [
           "-x",
           "-m",
           "-t",
@@ -253,7 +268,7 @@ function mac(exec, cg) {
         ]);
         const { width, height } = pngSize(await fs.readFile(file("s.png")));
         const resize = Math.max(width, height) > 1440 ? ["-Z", "1440"] : [];
-        await exec("/usr/bin/sips", [
+        await guard(exec, signal)("/usr/bin/sips", [
           "-s",
           "format",
           "jpeg",
@@ -267,12 +282,12 @@ function mac(exec, cg) {
         ]);
         return jpeg(await fs.readFile(file("s.jpg")));
       }),
-    crop: (arg) =>
+    crop: (arg, signal) =>
       scratch(async (file) => {
         const b = await bounds();
         const r = region(arg, b.width, b.height);
         const rect = [b.x + r.x, b.y + r.y, r.width, r.height].join(",");
-        await exec("/usr/sbin/screencapture", [
+        await guard(exec, signal)("/usr/sbin/screencapture", [
           "-x",
           "-R",
           rect,
@@ -350,9 +365,9 @@ $t.Save($o,$c,$p)
 }
 
 function windows(exec, win) {
-  const powershell = async (script) => {
+  const powershell = async (script, signal) => {
     const out = String(
-      await exec("powershell.exe", [
+      await guard(exec, signal)("powershell.exe", [
         "-NoProfile",
         "-NonInteractive",
         "-Command",
@@ -369,14 +384,14 @@ function windows(exec, win) {
       const { x, y } = win.cursor();
       return { x, y };
     },
-    frame: async () => jpeg(await powershell(shot("frame"))),
-    async crop(arg) {
+    frame: async (signal) => jpeg(await powershell(shot("frame"), signal)),
+    async crop(arg, signal) {
       const r = {};
       for (const k of ["x", "y", "w", "h"]) {
         r[k] = Number(arg[k]);
         if (!Number.isFinite(r[k])) throw Error("Invalid crop region.");
       }
-      return png(await powershell(shot("crop", r)));
+      return png(await powershell(shot("crop", r), signal));
     },
   };
 }

@@ -268,3 +268,47 @@ test("Windows captures through one PowerShell call in physical pixels", async ()
   });
   await assert.rejects(broken.frame(), /No screen image/);
 });
+
+test("a capture cancelled during setup starts no capture helper", async () => {
+  const setups = {
+    x11: { env: { DISPLAY: ":1" }, slow: "getdisplaygeometry" },
+    hyprland: {
+      env: { HYPRLAND_INSTANCE_SIGNATURE: "t", WAYLAND_DISPLAY: "w" },
+      slow: "monitors",
+    },
+  };
+  for (const { env, slow } of Object.values(setups))
+    for (const take of [
+      (s, signal) => s.frame(signal),
+      (s, signal) => s.crop({ x: 0, y: 0, w: 500, h: 500 }, signal),
+    ]) {
+      let release;
+      const { calls, exec } = fake(async (file, args) => {
+        if (!args.includes(slow)) return image;
+        await new Promise((resolve) => (release = resolve));
+        return Buffer.from(
+          slow === "monitors"
+            ? JSON.stringify([
+                {
+                  name: "DP-1",
+                  x: 0,
+                  y: 0,
+                  width: 1920,
+                  height: 1080,
+                  scale: 1,
+                  transform: 0,
+                },
+              ])
+            : "1920 1080\n",
+        );
+      });
+      const screen = createScreen({ platform: "linux", env, exec });
+      const controller = new AbortController();
+      const capture = take(screen, controller.signal);
+      while (!release) await new Promise((resolve) => setImmediate(resolve));
+      controller.abort();
+      release();
+      await assert.rejects(capture, /Cancelled/);
+      assert.equal(calls.length, 1);
+    }
+});
