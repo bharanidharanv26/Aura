@@ -303,6 +303,10 @@ Yes. Type [built-in commands](docs/commands.md) with no account, [run a model lo
 
 Yes. Download a local vision model and Whisper first. Keep the servers on your computer and disable cloud features in Ollama. With that setup, you can disconnect from the internet and ask Opensky to scroll, find a button or explain a screenshot. [Set up offline voice control](docs/local.md).
 
+### Why does my custom gateway show JSON instead of taking an action?
+
+If the bar shows `{"steps": ...}` or `</tool_call>`, the model may have written an action as plain text. Opensky displays text in `message.content` and only considers actions sent through `message.tool_calls`. In **Settings → Connection**, choose a model that supports both images and native tool calls. If you run the gateway, check that it forwards tool calls in the Chat Completions response.
+
 ### Can I ask Opensky to show me where to click?
 
 Try **“Point to the mute button.”** Opensky can mark the control on screen. For an action that brings up a review, check the target and choose **Allow once** or **Cancel**. Built-in commands can act immediately. Use **Stop** in the bar or tray to end the session. [How action review works](docs/commands.md#reviewing-an-action).
