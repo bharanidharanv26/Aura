@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 function loadBar(options = {}) {
   const elements = new Map();
   const sent = [];
+  const processors = [];
   let emit;
   function element(id, extra = {}) {
     const classes = new Set();
@@ -89,10 +90,14 @@ function loadBar(options = {}) {
   class AudioWorkletNode {
     constructor() {
       this.port = {};
+      processors.push(this);
     }
   }
   const sandbox = {
     document,
+    setTimeout,
+    clearTimeout,
+    performance: { now: () => Date.now() },
     ResizeObserver: class {
       observe() {}
     },
@@ -127,6 +132,7 @@ function loadBar(options = {}) {
   return {
     elements,
     sent,
+    processors,
     ui: (name, data) => emit(name, data),
     submit: () => elements.get("command").onsubmit({ preventDefault() {} }),
   };
@@ -191,6 +197,7 @@ test("spoken preview stays out of the input draft and submitting it ends voice",
   await submit();
   assert.equal(sent.length, 1);
   assert.equal(sent[0][0], "stop");
+  await ui("reset");
 });
 
 test("a typed draft survives partial and final previews and submits as typed", async () => {
@@ -206,6 +213,99 @@ test("a typed draft survives partial and final previews and submits as typed", a
   await submit();
   assert.deepEqual(sent, [["command", "my draft"]]);
   assert.equal(input.placeholder, "Ask Opensky…");
+  await ui("reset");
+});
+
+test("voice stops if a microphone opens but never delivers audio", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const permission = Promise.withResolvers();
+  const requested = Promise.withResolvers();
+  let stopped = 0;
+  const track = { stop: () => stopped++ };
+  const { submit, sent, ui, elements } = loadBar({
+    getUserMedia: () => {
+      requested.resolve();
+      return permission.promise;
+    },
+  });
+  const opening = submit();
+  await requested.promise;
+  t.mock.timers.tick(10000);
+  assert.equal(elements.get("state").textContent, "Starting mic…");
+  assert.equal(elements.get("stop").hidden, false);
+  assert.deepEqual(sent, []);
+  permission.resolve({
+    getTracks: () => [track],
+    getAudioTracks: () => [track],
+  });
+  await opening;
+  t.mock.timers.tick(5000);
+  assert.deepEqual(sent, [["stop", "microphone"]]);
+  await ui("reset");
+  assert.equal(stopped, 1);
+  assert.equal(elements.get("state").textContent, "");
+});
+
+test("silent PCM keeps voice active until the audio stream stalls", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { submit, processors, sent, ui, elements } = loadBar({
+    invoke: async () => ({ rate: 16000, capture: false }),
+  });
+  await submit();
+  const data = new ArrayBuffer(640);
+  t.mock.timers.tick(4000);
+  assert.equal(elements.get("state").textContent, "Starting mic…");
+  processors[0].port.onmessage({ data });
+  assert.equal(elements.get("state").textContent, "Listening");
+  t.mock.timers.tick(4999);
+  assert.deepEqual(sent, [["audio", data]]);
+  t.mock.timers.tick(1);
+  assert.deepEqual(sent, [
+    ["audio", data],
+    ["stop", "microphone"],
+  ]);
+  await ui("reset");
+  t.mock.timers.tick(10000);
+  assert.equal(sent.length, 2);
+});
+
+test("only the current worklet can report audio or stop a restarted session", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { submit, processors, sent, ui } = loadBar();
+  await submit();
+  t.mock.timers.tick(3000);
+  await ui("reset");
+  await submit();
+  const data = new ArrayBuffer(960);
+  processors[0].onprocessorerror?.();
+  processors[0].port.onmessage({ data });
+  t.mock.timers.tick(2000);
+  processors[1].port.onmessage({ data });
+  assert.deepEqual(sent, [["audio", data]]);
+  processors[1].onprocessorerror?.();
+  processors[1].port.onmessage({ data });
+  await ui("reset");
+  assert.deepEqual(sent, [
+    ["audio", data],
+    ["stop", "microphone"],
+  ]);
+});
+
+test("voice reports a lost track or mismatched PCM without forwarding it", async () => {
+  for (const reason of ["ended", "wrongRate"]) {
+    const track = { stop() {} };
+    const { submit, processors, sent, ui } = loadBar({
+      getUserMedia: async () => ({
+        getTracks: () => [track],
+        getAudioTracks: () => [track],
+      }),
+    });
+    await submit();
+    if (reason === "ended") track.onended();
+    else processors[0].port.onmessage({ data: new ArrayBuffer(640) });
+    await ui("reset");
+    assert.deepEqual(sent, [["stop", "microphone"]]);
+  }
 });
 
 test("a second press while voice connects opens no extra microphone", async () => {

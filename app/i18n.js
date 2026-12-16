@@ -329,6 +329,7 @@ const korean = {
   "Run command": "명령 실행",
   "End voice": "음성 종료",
   "Sharing mic + screen": "마이크 및 화면 공유 중",
+  "Starting mic…": "마이크 시작 중…",
   Listening: "듣는 중",
   Working: "작업 중",
   "Tray only": "트레이에서만 열기",
@@ -337,6 +338,8 @@ const korean = {
   "Opensky · Listening": "Opensky · 듣는 중",
   "Opensky · Working": "Opensky · 작업 중",
   "Listening…": "듣는 중…",
+  "Voice stopped. Check your microphone and try again, or type a command.":
+    "음성 입력이 중지되었습니다. 마이크를 확인하고 다시 시도하거나 명령을 입력해 주세요.",
   "Whisper didn’t recognize a command. Try again or type it.":
     "Whisper가 명령을 인식하지 못했습니다. 다시 말하거나 직접 입력해 주세요.",
   Done: "완료",
@@ -701,6 +704,7 @@ const simplifiedChinese = {
   "Run command": "执行指令",
   "End voice": "结束语音",
   "Sharing mic + screen": "正在共享麦克风和屏幕",
+  "Starting mic…": "正在启动麦克风…",
   Listening: "正在监听",
   Working: "正在处理",
   "Tray only": "仅通过托盘打开",
@@ -709,6 +713,8 @@ const simplifiedChinese = {
   "Opensky · Listening": "Opensky · 正在监听",
   "Opensky · Working": "Opensky · 正在处理",
   "Listening…": "正在监听…",
+  "Voice stopped. Check your microphone and try again, or type a command.":
+    "语音输入已停止。请检查麦克风后重试，或输入指令。",
   "Whisper didn’t recognize a command. Try again or type it.":
     "Whisper 未能识别指令。请再说一次或输入指令。",
   Done: "已完成",
@@ -1174,6 +1180,7 @@ const traditionalChinese = {
   "Run command": "執行指令",
   "End voice": "結束語音",
   "Sharing mic + screen": "正在分享麥克風與螢幕",
+  "Starting mic…": "正在啟動麥克風…",
   Listening: "正在聆聽",
   Working: "正在處理",
   "Tray only": "僅從系統匣開啟",
@@ -1182,6 +1189,8 @@ const traditionalChinese = {
   "Opensky · Listening": "Opensky · 正在聆聽",
   "Opensky · Working": "Opensky · 正在處理",
   "Listening…": "正在聆聽…",
+  "Voice stopped. Check your microphone and try again, or type a command.":
+    "語音輸入已停止。請檢查麥克風後再試一次，或輸入指令。",
   "Whisper didn’t recognize a command. Try again or type it.":
     "Whisper 無法辨識指令。請再說一次或輸入指令。",
   Done: "已完成",
