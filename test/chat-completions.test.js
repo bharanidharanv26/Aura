@@ -168,3 +168,106 @@ test("only a standalone desktop plan on a tool-enabled turn gets the hint", asyn
   assert.match(answers.at(-1), /工具调用/);
   assert.deepEqual(errors, []);
 });
+
+test("request failures use fixed messages without the key or upstream text", async () => {
+  const { OpenRouter } = require("../app/openrouter");
+  const { Vercel } = require("../app/vercel");
+  const { DeepSeek } = require("../app/deepseek");
+  const options = (errors, tr) => ({
+    model: "vision/model",
+    preferences: "",
+    tr,
+    arm() {},
+    cancel() {},
+    status() {},
+    frame: async () => "data:image/jpeg;base64,AA==",
+    act: assert.fail,
+    done: assert.fail,
+    error: (message) => errors.push(message),
+  });
+
+  // The real fetch rejects this header before connecting and quotes it.
+  const key = "sk-or-v1-sample\nsecret";
+  const errors = [];
+  await new OpenRouter(key, options(errors)).ask("What is on screen?");
+  assert.deepEqual(errors, [
+    "OpenRouter request failed. Check your network and API key.",
+  ]);
+
+  const failed = (code) =>
+    Object.assign(TypeError("fetch failed"), {
+      cause: Object.assign(Error("connect " + code + " " + key), { code }),
+    });
+  for (const [Client, label] of [
+    [Vercel, "Vercel AI Gateway"],
+    [DeepSeek, "DeepSeek"],
+  ]) {
+    for (const [error, message] of [
+      [
+        failed("ENOTFOUND"),
+        "Could not resolve {provider}. Check your network and DNS.",
+      ],
+      [
+        failed("ECONNREFUSED"),
+        "The {provider} connection was refused. Check your network or proxy settings.",
+      ],
+      [
+        failed("UND_ERR_CONNECT_TIMEOUT"),
+        "Could not reach {provider}. Check your network or proxy settings.",
+      ],
+      [
+        failed("CERT_HAS_EXPIRED"),
+        "Could not verify the {provider} server certificate. Check your device clock or contact your network administrator.",
+      ],
+      [
+        failed("UNKNOWN"),
+        "{provider} request failed. Check your network and API key.",
+      ],
+      [
+        new DOMException(
+          "The operation was aborted due to timeout",
+          "TimeoutError",
+        ),
+        "{provider} timed out. Try again.",
+      ],
+    ]) {
+      for (const locale of ["en", "ko", "zh-Hans"]) {
+        const tr = (text, values) => translate(locale, text, values);
+        const errors = [];
+        await new Client("sample", options(errors, tr), async () =>
+          Promise.reject(error),
+        ).ask("What is on screen?");
+        const expected = translate(locale, message, { provider: label });
+        assert.deepEqual(errors, [expected]);
+        assert.ok(expected.includes(label));
+        if (locale !== "en") assert.notEqual(expected, message);
+      }
+    }
+  }
+});
+
+test("a stream that outlasts the request deadline reports a timeout", async () => {
+  const errors = [];
+  const client = makeClient(async () => {
+    // The 90-second request signal aborts the body read with this reason.
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(": waiting\n\n"));
+      },
+      pull(controller) {
+        controller.error(
+          new DOMException(
+            "The operation was aborted due to timeout",
+            "TimeoutError",
+          ),
+        );
+      },
+    });
+    return new Response(body, {
+      headers: { "content-type": "text/event-stream" },
+    });
+  }, errors);
+  client.tr = (text, values) => translate("zh-Hans", text, values);
+  await client.ask("What is on screen?");
+  assert.deepEqual(errors, ["Custom gateway 响应超时。请重试。"]);
+});
