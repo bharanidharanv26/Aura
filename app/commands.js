@@ -58,13 +58,10 @@ function spoken(input) {
     .replace(/,? please$/, "");
 }
 function local(input, language, platform = process.platform) {
-  const literal = /^(type|label) ([\s\S]+)$/i.exec(input.trim());
-  if (literal)
-    return {
-      action: literal[1].toLowerCase(),
-      text: literal[2],
-      ...(/^label$/i.test(literal[1]) ? { x: 500, y: 400 } : {}),
-    };
+  const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
+  if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
+  const label = /^label ([\s\S]+)$/i.exec(input.trim());
+  if (label) return { action: "label", text: label[1], x: 500, y: 400 };
   const text = spoken(input);
   const open = /^open (?:(?:my|the) )?([a-z]+)( folder)?$/.exec(text);
   if (
