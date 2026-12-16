@@ -6,7 +6,7 @@
 
 # Opensky · suomi
 
-Ohjaa tietokonettasi puheella tai kirjoittamalla. Opensky on kokeellinen avoimen lähdekoodin vaihtoehto, jonka esikuvana on [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Ohjaa tietokonettasi puheella tai kirjoittamalla. Opensky on avoimen lähdekoodin vaihtoehto, jonka esikuvana on [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Pyydä Openskyä osoittamaan videopuhelun mykistyspainiketta tai lataamaan kuva, jossa on sormuksia. Sovellus voi avata ohjelmia, napsauttaa, kirjoittaa ja toimia useassa ikkunassa macOS:ssä, Windowsissa ja Linuxissa. Projekti alkoi kokeena siitä, kuinka lähelle Skydive-esittelyn nopeutta julkisilla rajapinnoilla pääsee. Sovellus, testit ja paketit tehtiin Codexissa GPT-6.3 Astra -mallilla. Voit itse valita pyyntösi käsittelevän mallin. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

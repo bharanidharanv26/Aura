@@ -4,7 +4,7 @@
 
 # Opensky · Wolof
 
-Opensky ab porogaraamu nattu la bu kóodam ubbeeku, jóge ci xalaatu [OpenAI Skydive](https://openai.com/index/meet-skydive/). Jiiteel sa ordinatër ci wax walla bind.
+Opensky ab porogaraam la bu kóodam ubbeeku, jóge ci xalaatu [OpenAI Skydive](https://openai.com/index/meet-skydive/). Jiiteel sa ordinatër ci wax walla bind.
 
 Ci macOS, Windows ak Linux, Opensky mën na ubbi porogaraam, bës butoŋ, te bind ci palanteer yi. Ci woo ci wideo, waxal “Won ma butoŋ buy dindi baat bi”. Gaawaayu misaalu Skydive moo tax ñu seet li API yu ñépp mën a jot mën a def. Defar nañu porogaraam bi, nattu yi ak pake yi ci Codex ak [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Yaa di tànn model bi.
 

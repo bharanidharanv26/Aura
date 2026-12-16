@@ -4,7 +4,7 @@
 
 # Opensky · Türkçe
 
-Bilgisayarınızı sesli veya yazılı komutlarla yönetin. Opensky, [OpenAI Skydive](https://openai.com/index/meet-skydive/) projesinden esinlenen deneysel, açık kaynaklı bir alternatiftir.
+Bilgisayarınızı sesli veya yazılı komutlarla yönetin. Opensky, [OpenAI Skydive](https://openai.com/index/meet-skydive/) projesinden esinlenen açık kaynaklı bir alternatiftir.
 
 Opensky macOS, Windows ve Linux’ta uygulama açabilir, farklı pencerelerde tıklayabilir ve metin yazabilir. Örneğin, bir görüntülü görüşmede “Sessize alma düğmesini göster” diye sorun. Skydive demosundaki hız bu deneyi başlattı. Fareyle düğmeyi daha erken bulabiliyorsanız asistanı beklemeye değmez. Uygulama herkese açık API’lerle bu hıza ne kadar yaklaşılabileceğini araştırıyor. Uygulama, testler ve üç platformun paketleri Codex’te [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) ile hazırlandı. Kullanacağınız modeli siz seçersiniz.
 

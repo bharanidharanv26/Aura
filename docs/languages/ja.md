@@ -6,7 +6,7 @@
 
 [ダウンロード](#download) · [クイックスタート](#quick-start) · [接続先とモデル](#connections) · [ローカルで動かす](#local) · [応答速度](#latency) · [料金](#costs) · [ソースからビルド](#build-from-source)
 
-Opensky は macOS、Windows、Linux のデスクトップを音声やテキストで操作する、実験的なオープンソースアプリです。「ミュートボタンを指して」「輪のある写真をダウンロードして」のように頼むと、アプリを開いたり、ウィンドウをまたいでクリックや入力をしたりできます。[OpenAI Skydive](https://openai.com/index/meet-skydive/) のデモの速さに触発され、公開 API でどこまで待ち時間を短くできるか試すために作りました。開発とテスト、各 OS 向けのパッケージ作成には Codex の [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) を使いました。実行時のモデルは自分で選べます。
+Opensky は macOS、Windows、Linux のデスクトップを音声やテキストで操作する、オープンソースアプリです。「ミュートボタンを指して」「輪のある写真をダウンロードして」のように頼むと、アプリを開いたり、ウィンドウをまたいでクリックや入力をしたりできます。[OpenAI Skydive](https://openai.com/index/meet-skydive/) のデモの速さに触発され、公開 API でどこまで待ち時間を短くできるか試すために作りました。開発とテスト、各 OS 向けのパッケージ作成には Codex の [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) を使いました。実行時のモデルは自分で選べます。
 
 <a id="download"></a>
 

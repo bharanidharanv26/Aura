@@ -4,7 +4,7 @@
 
 # Opensky · isiXhosa
 
-I-Opensky yinkqubo yovavanyo enekhowudi evulelekileyo, esekelwe kwingcamango ye-[OpenAI Skydive](https://openai.com/index/meet-skydive/). Ungalawula ikhompyutha yakho ngelizwi okanye ngokuchwetheza imiyalelo.
+I-Opensky yinkqubo enekhowudi evulelekileyo, esekelwe kwingcamango ye-[OpenAI Skydive](https://openai.com/index/meet-skydive/). Ungalawula ikhompyutha yakho ngelizwi okanye ngokuchwetheza imiyalelo.
 
 I-Opensky ivula iinkqubo, icofe, ize ichwetheze kwiifestile ze-macOS, Windows neLinux. Kwifowuni yevidiyo, yithi “Ndibonise iqhosha lokucima isandi”. Isantya somboniso weSkydive saphefumlela uvavanyo lwee-API ezivulelekileyo. Inkqubo, iimvavanyo neepakethe zenziwe nge-[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) kwi-Codex. Ukhetha eyakho imodeli.
 

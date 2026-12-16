@@ -6,7 +6,7 @@
 
 [Unduh](#download) · [Mulai cepat](#quick-start) · [Pilih koneksi dan model](#connections) · [Jalankan secara lokal](#local) · [Kecepatan respons](#latency) · [Biaya](#costs) · [Bangun dari kode sumber](#build-from-source)
 
-Opensky adalah aplikasi sumber terbuka eksperimental untuk mengendalikan desktop macOS, Windows, dan Linux dengan suara atau teks. Coba “Tunjukkan tombol bisukan” saat rapat video atau “Unduh foto yang ada cincinnya” di galeri. Opensky dapat membuka aplikasi, mengeklik, mengetik, dan berpindah jendela. Proyek ini terinspirasi oleh kecepatan demo [OpenAI Skydive](https://openai.com/index/meet-skydive/) dan menguji sejauh mana API publik bisa mendekati pengalaman itu. Aplikasi, pengujian, dan paket tiga platform dibuat dengan [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) di Codex. Anda memilih model saat menjalankannya.
+Opensky adalah aplikasi sumber terbuka untuk mengendalikan desktop macOS, Windows, dan Linux dengan suara atau teks. Coba “Tunjukkan tombol bisukan” saat rapat video atau “Unduh foto yang ada cincinnya” di galeri. Opensky dapat membuka aplikasi, mengeklik, mengetik, dan berpindah jendela. Proyek ini terinspirasi oleh kecepatan demo [OpenAI Skydive](https://openai.com/index/meet-skydive/) dan menguji sejauh mana API publik bisa mendekati pengalaman itu. Aplikasi, pengujian, dan paket tiga platform dibuat dengan [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) di Codex. Anda memilih model saat menjalankannya.
 
 <a id="download"></a>
 

@@ -4,7 +4,7 @@
 
 # Opensky · עברית
 
-אפשר לשלוט בשולחן העבודה בקול או בכתב עם Opensky, חלופה ניסיונית בקוד פתוח בהשראת [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+אפשר לשלוט בשולחן העבודה בקול או בכתב עם Opensky, חלופה בקוד פתוח בהשראת [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Opensky פותח יישומים, לוחץ ומקליד בחלונות ב־macOS, Windows ו־Linux. בשיחת וידאו אפשר לבקש ״להצביע על כפתור ההשתקה״. המהירות בהדגמת Skydive נתנה השראה לבדוק כמה אפשר להתקרב אליה עם API ציבוריים. האפליקציה, הבדיקות והחבילות נבנו ב־Codex עם [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). את המודל לביצוע הבקשות אתם בוחרים.
 

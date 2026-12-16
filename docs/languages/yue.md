@@ -6,7 +6,7 @@
 
 [下載](#download) · [快速上手](#quick-start) · [揀連線同模型](#connections) · [喺自己部機度行](#local) · [反應有幾快](#latency) · [費用](#costs) · [用原始碼建置](#build-from-source)
 
-Opensky 係個實驗性開源應用程式，可以用把聲或者打字操作 macOS、Windows 同 Linux 嘅桌面。開緊視像會議搵唔到掣？試吓講「指畀我睇靜音掣喺邊」。睇緊相簿就可以叫佢「下載有圓環嗰張」。佢可以開程式、撳掣、打字，亦可以跨視窗做嘢。[OpenAI Skydive](https://openai.com/index/meet-skydive/) 示範嘅反應速度啟發咗呢個實驗，想睇吓公開 API 可以做到幾快。我用 Codex 嘅 [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) 寫應用程式、做測試、縮短等候時間同砌好三個平台嘅安裝檔。用嗰陣由你自己揀模型。
+Opensky 係個開源應用程式，可以用把聲或者打字操作 macOS、Windows 同 Linux 嘅桌面。開緊視像會議搵唔到掣？試吓講「指畀我睇靜音掣喺邊」。睇緊相簿就可以叫佢「下載有圓環嗰張」。佢可以開程式、撳掣、打字，亦可以跨視窗做嘢。[OpenAI Skydive](https://openai.com/index/meet-skydive/) 示範嘅反應速度啟發咗呢個實驗，想睇吓公開 API 可以做到幾快。我用 Codex 嘅 [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) 寫應用程式、做測試、縮短等候時間同砌好三個平台嘅安裝檔。用嗰陣由你自己揀模型。
 
 <a id="download"></a>
 

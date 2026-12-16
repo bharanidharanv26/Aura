@@ -4,7 +4,7 @@
 
 # Opensky · Afaan Oromoo
 
-Opensky sagantaa yaalii koodiin isaa banaa ta’ee fi yaada [OpenAI Skydive](https://openai.com/index/meet-skydive/) irraa maddeedha. Sagaleedhaan ykn barreessuun kompiitara keessan to’adhaa.
+Opensky sagantaa koodiin isaa banaa ta’ee fi yaada [OpenAI Skydive](https://openai.com/index/meet-skydive/) irraa maddeedha. Sagaleedhaan ykn barreessuun kompiitara keessan to’adhaa.
 
 Opensky macOS, Windows fi Linux irratti sagantaalee bana, cuqaasa, foddaawwan keessattis barreessa. Waamicha viidiyoo irratti “Qabduu sagalee cufu na agarsiisi” jedhaa. Saffisni agarsiisa Skydive API uummataaf banaa ta’een itti dhiyaachuun ni danda’amaa kan jedhu qorachuuf kakaase. Sagantaan, yaalii fi paakeejjiin Codex keessatti [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) dhaan hojjetaman. Moodeela ofii keessanii filadhaa.
 

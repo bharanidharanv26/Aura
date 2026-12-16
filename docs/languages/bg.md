@@ -6,7 +6,7 @@
 
 # Opensky · български
 
-С Opensky управлявате компютъра си с глас или текст. Това е експериментална алтернатива с отворен код, вдъхновена от [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+С Opensky управлявате компютъра си с глас или текст. Това е алтернатива с отворен код, вдъхновена от [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Помолете Opensky да посочи бутона за заглушаване във видеоразговор или да изтегли снимката с пръстените. Приложението отваря програми, щраква, въвежда текст и работи с няколко прозореца на macOS, Windows и Linux. Проектът започна като опит да се доближи до скоростта на Skydive с публични API. Приложението, тестовете и пакетите са създадени с GPT-6.3 Astra в Codex. Вие избирате модела за своите заявки. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

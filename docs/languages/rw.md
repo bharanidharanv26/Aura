@@ -4,7 +4,7 @@
 
 # Opensky · Ikinyarwanda
 
-Opensky ni porogaramu y’igerageza ifite kode ifunguye, yahumetswe na [OpenAI Skydive](https://openai.com/index/meet-skydive/). Ushobora kuyobora mudasobwa yawe uvuga cyangwa wandika amabwiriza.
+Opensky ni porogaramu ifite kode ifunguye, yahumetswe na [OpenAI Skydive](https://openai.com/index/meet-skydive/). Ushobora kuyobora mudasobwa yawe uvuga cyangwa wandika amabwiriza.
 
 Opensky ifungura porogaramu, igakanda kandi ikandika mu madirishya ya macOS, Windows na Linux. Mu kiganiro cya videwo, vuga uti “Nyereka buto yo kuzimya ijwi”. Umuvuduko wa Skydive watumye tugerageza ubushobozi bwa API rusange. Porogaramu, ibizamini n’amapaki byakozwe muri Codex na [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Wihitiramo moderi.
 

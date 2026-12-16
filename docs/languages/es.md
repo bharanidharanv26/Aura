@@ -4,7 +4,7 @@
 
 # Opensky · Español
 
-Controla el escritorio por voz o por escrito. Opensky es una alternativa experimental de código abierto inspirada en [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Controla el escritorio por voz o por escrito. Opensky es la mejor alternativa de código abierto a [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Pídele a Opensky que te señale el botón para silenciarte en una videollamada o que descargue la imagen con los anillos. Puede abrir aplicaciones, hacer clic, escribir y trabajar en varias ventanas de macOS, Windows y Linux. El proyecto nació para comprobar cuánto podían acercarse las API públicas a la velocidad de la demostración de Skydive. La aplicación, las pruebas y los paquetes se crearon con [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) en Codex. Tú eliges el modelo que procesa tus peticiones.
 
@@ -22,7 +22,7 @@ Pídele a Opensky que te señale el botón para silenciarte en una videollamada 
 | Windows · x64 | [**Setup.exe**](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-win-x64.zip) | En Windows, ejecuta `Setup.exe`. Si usas el ZIP, extrae la carpeta completa antes de abrir `Opensky.exe`. |
 | Linux · x64 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.tar.gz) | **AppImage** · `chmod +x Opensky-0.7.0-linux-x64.AppImage` → `./Opensky-0.7.0-linux-x64.AppImage` · **tar.gz** · En Linux, instala las herramientas, descomprime el archivo y ejecuta `./opensky`. |
 
-Hemos firmado las descargas para Mac y Windows. Apple ha notarizado la aplicación para Mac y la imagen de disco. Para X11 instala `xdotool`. El soporte experimental de Hyprland requiere una sola pantalla activa. [Omarchy / Hyprland](../linux.md)
+Hemos firmado las descargas para Mac y Windows. Apple ha notarizado la aplicación para Mac y la imagen de disco. Para X11 instala `xdotool`. Para usar Hyprland, deja una sola pantalla activa. [Omarchy / Hyprland](../linux.md)
 
 En Windows, Mac y la AppImage de Linux, elige **Check for Updates** en la bandeja o en **Settings → Preferences**. Puedes activar las comprobaciones diarias en GitHub. El archivo tar.gz se actualiza a mano.
 
@@ -123,7 +123,7 @@ ollama pull qwen3-vl:2b-instruct
 
 **MonstarX Studio**. En Mac o Windows, carga un modelo visual, desactiva el uso compartido en red y pulsa **Refresh** en Opensky. En Studio 0.6.0 desactiva **Memory Saver** para imágenes. El perfil de 10 GB del código actual permite usar imágenes con pesos compatibles de Qwen4. El de 5 GB solo admite texto.
 
-**Whisper**. Para usar el modelo multilingüe `base` (148 MB) necesitas Node.js 24, CMake, herramientas de C++, curl y tar. Probé los asistentes de Studio en Apple Silicon. En Windows y Linux son experimentales.
+**Whisper**. Para usar el modelo multilingüe `base` (148 MB) necesitas Node.js 24, CMake, herramientas de C++, curl y tar. Probé los asistentes de Studio en Apple Silicon. Las versiones para Windows y Linux aún necesitan más pruebas.
 
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git

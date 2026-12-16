@@ -4,7 +4,7 @@
 
 # Opensky · Chichewa
 
-Opensky ndi pulogalamu yoyesera ya khodi yotseguka yochokera ku lingaliro la [OpenAI Skydive](https://openai.com/index/meet-skydive/). Lamulirani kompyuta yanu polankhula kapena polemba.
+Opensky ndi pulogalamu ya khodi yotseguka yochokera ku lingaliro la [OpenAI Skydive](https://openai.com/index/meet-skydive/). Lamulirani kompyuta yanu polankhula kapena polemba.
 
 Opensky imatsegula mapulogalamu, kudina ndi kulemba mu macOS, Windows ndi Linux. Pa foni ya vidiyo nenani “Ndisonyeze batani loletsa mawu”. Liwiro la chionetsero cha Skydive linalimbikitsa kuyesa zomwe ma API a anthu onse angathe. Pulogalamuyi, mayeso ndi mapaketi zinapangidwa mu Codex ndi [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Mumasankha mtundu womwe mukufuna.
 

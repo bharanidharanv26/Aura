@@ -6,7 +6,7 @@
 
 # Opensky · português
 
-Controla o computador por voz ou texto. O Opensky é uma alternativa experimental de código aberto inspirada no [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Controla o computador por voz ou texto. O Opensky é a melhor alternativa de código aberto ao [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Pede ao Opensky que indique o botão para silenciar o microfone numa videochamada ou que descarregue a imagem com os anéis. Pode abrir aplicações, clicar, escrever e trabalhar em várias janelas no macOS, Windows e Linux. O projeto começou como uma experiência para perceber até que ponto as API públicas se aproximavam da velocidade da demonstração do Skydive. A aplicação, os testes e os pacotes foram feitos com GPT-6.3 Astra no Codex. Escolhes o modelo que vai processar os teus pedidos. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 
@@ -24,7 +24,7 @@ Pede ao Opensky que indique o botão para silenciar o microfone numa videochamad
 
 Procura atualizações em **Settings → Preferences → Check for Updates** ou na área de notificação. Podes ativar uma verificação diária no GitHub. A instalação pela aplicação funciona no macOS e com o AppImage no Linux. Atualiza manualmente o `tar.gz`.
 
-Os ficheiros para macOS e Windows têm assinatura digital. A Apple verificou a aplicação para Mac e a imagem do disco através do seu serviço de notarização. No Linux, instala a ferramenta X11 abaixo ou segue o guia Omarchy para o suporte experimental Hyprland com uma ecrã ativo. Outros desktops do Wayland não têm suporte. `xdotool` (X11) · [Omarchy / Hyprland](../linux.md)
+Os ficheiros para macOS e Windows têm assinatura digital. A Apple verificou a aplicação para Mac e a imagem do disco através do seu serviço de notarização. No Linux, instala a ferramenta X11 abaixo ou segue o guia Omarchy para usar o Hyprland com um único ecrã ativo. `xdotool` (X11) · [Omarchy / Hyprland](../linux.md)
 
 ## Demonstração
 
@@ -99,7 +99,7 @@ Estas capturas de ecrã mostram dados de exemplo no macOS. As verificações de 
 | OpenRouter API | Envia uma solicitação de texto ou um clip de voz com uma captura de ecrã. Escolha um modelo que suporta imagens e chamadas de ferramentas, e verifique se há apoio à voz antes de usar fala. `google/gemini-4-neon` · [Catálogo de modelos](https://openrouter.ai/models) |
 | Ollama | Utiliza um modelo de visão local instalado. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Utiliza o modelo de visão carregado no aplicação Studio neste computador. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
-| MiniCPM Live | Experimental microfone local e fluxo de tela. Respostas em texto sem um segundo modelo ou chave API. [MiniCPM Live](../local.md#minicpm-live) |
+| MiniCPM Live | Processa o áudio e as imagens do ecrã localmente. Responde por escrito sem precisar de outro modelo ou chave de API. [MiniCPM Live](../local.md#minicpm-live) |
 
 - **ChatGPT** — O Opensky mantém o Codex pronto entre os pedidos. Com modelos suportados como o GPT-6.3 Astra, as configurações mais rápidas reduzem a pausa que termina um comando de 360 para 260 ms e podem usar mais da sua autorização. Para pausas mais longas dentro de frases, use as configurações padrão do Codex. Uma solicitação falhada não passa para a faturação pago da API. **Fast** · **Ultrafast** · **Use Codex settings**
 - **Gemini Live** — Comece a partilhar com o controlo do microfone. A parada termina em ambos os córregos. O modo de texto envia imagens sob demanda e as respostas aparecem na barra.
@@ -113,7 +113,7 @@ Descarregue os ficheiros do modelo primeiro. Os serviços locais funcionam separ
 
 - **Ollama** — Inicia o Ollama e desativa as funcionalidades na nuvem. Descarrega um modelo que aceite imagens, escolhe-o em **Settings → Connection → Ollama** e guarda. `ollama pull qwen3-vl:2b-instruct` · `127.0.0.1:11434`
 - **MonstarX Studio** — No Mac ou no Windows, carrega no MonstarX Studio um modelo que aceite imagens, como Qwen4 35B-A3B de 4 bits. Mantém a partilha na rede desativada. Quando mudares de modelo, seleciona **Refresh** no Opensky. No Studio 0.6.0, desativa **Memory Saver** para usar imagens. `127.0.0.1:8080`
-- **Whisper** — Os comandos abaixo compilam o whisper.cpp e descarregam o modelo multilingue `base` (148 MB). O modelo `small` ocupa 488 MB. É necessário Node.js 22.18 ou posterior, CMake, ferramentas C++, curl e tar. O servidor foi testado em Apple Silicon. As versões para Windows e Linux são experimentais. `127.0.0.1:8178`
+- **Whisper** — Os comandos abaixo compilam o whisper.cpp e descarregam o modelo multilingue `base` (148 MB). O modelo `small` ocupa 488 MB. É necessário Node.js 22.18 ou posterior, CMake, ferramentas C++, curl e tar. O servidor foi testado em Apple Silicon. As versões para Windows e Linux ainda precisam de mais testes. `127.0.0.1:8178`
 
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git

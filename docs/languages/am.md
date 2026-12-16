@@ -4,7 +4,7 @@
 
 # Opensky · አማርኛ
 
-Opensky ከ[OpenAI Skydive](https://openai.com/index/meet-skydive/) ሐሳብ በመነሳት የተሠራ ክፍት ምንጭ ያለው የሙከራ ፕሮግራም ነው። በድምፅ ወይም በጽሑፍ ትዕዛዝ በመስጠት ኮምፒውተርዎን ማንቀሳቀስ ይችላሉ።
+Opensky ከ[OpenAI Skydive](https://openai.com/index/meet-skydive/) ሐሳብ በመነሳት የተሠራ ክፍት ምንጭ ያለው ፕሮግራም ነው። በድምፅ ወይም በጽሑፍ ትዕዛዝ በመስጠት ኮምፒውተርዎን ማንቀሳቀስ ይችላሉ።
 
 Opensky በmacOS፣ Windows እና Linux ላይ መተግበሪያ ይከፍታል፣ አዝራሮችን ይጫናል፣ በመስኮቶችም ይጽፋል። በቪዲዮ ጥሪ ላይ «ድምፅ ማጥፊያውን አሳየኝ» ይበሉ። የSkydive ማሳያ ፍጥነት በሕዝብ API ምን ያህል መቅረብ እንደሚቻል ለመሞከር አነሳስቷል። ፕሮግራሙ፣ ፈተናዎቹና ጥቅሎቹ በCodex ውስጥ በ[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) ተገንብተዋል። የሚጠቀሙትን ሞዴል እርስዎ ይመርጣሉ።
 

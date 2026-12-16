@@ -4,7 +4,7 @@
 
 # Opensky · isiZulu
 
-I-Opensky iwuhlelo lokuhlola olunekhodi evulekile. Umqondo walo ususelwa ku-[OpenAI Skydive](https://openai.com/index/meet-skydive/) futhi lukuvumela ukuba ulawule ikhompyutha yakho ngezwi noma ngokuthayipha imiyalo.
+I-Opensky iwuhlelo olunekhodi evulekile. Umqondo walo ususelwa ku-[OpenAI Skydive](https://openai.com/index/meet-skydive/) futhi lukuvumela ukuba ulawule ikhompyutha yakho ngezwi noma ngokuthayipha imiyalo.
 
 I-Opensky ivula izinhlelo, ichofoze futhi ithayiphe kumawindi e-macOS, Windows kanye ne-Linux. Ocingweni lwevidiyo zama ukuthi “Ngibonise inkinobho yokuthulisa”. Ijubane lombukiso we-Skydive liphefumulele ukuhlola ukuthi ama-API avulekile angasondela kangakanani. Uhlelo, izivivinyo namaphakheji kwakhiwe nge-[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) ku-Codex. Uzikhethela imodeli.
 

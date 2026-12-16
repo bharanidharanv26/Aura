@@ -6,7 +6,7 @@
 
 # Opensky · polski
 
-Steruj komputerem głosem lub wpisuj polecenia. Opensky to eksperymentalna alternatywa z otwartym kodem źródłowym, inspirowana projektem [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Steruj komputerem głosem lub wpisuj polecenia. Opensky to alternatywa z otwartym kodem źródłowym, inspirowana projektem [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Poproś Opensky o wskazanie przycisku wyciszenia mikrofonu podczas rozmowy wideo lub o pobranie zdjęcia z pierścionkami. Na macOS, Windows i Linuksie program może otwierać aplikacje, klikać, pisać i pracować w różnych oknach. Projekt powstał jako próba sprawdzenia, jak bardzo publiczne API mogą zbliżyć się do szybkości demonstracji Skydive. Aplikacja, testy i pakiety powstały dzięki GPT-6.3 Astra w Codexie. Sam wybierasz model, który przetwarza Twoje polecenia. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

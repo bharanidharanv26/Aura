@@ -4,7 +4,7 @@
 
 # Opensky · اردو
 
-بول کر یا لکھ کر ڈیسک ٹاپ چلائیں۔ Opensky ایک تجرباتی اوپن سورس متبادل ہے جو [OpenAI Skydive](https://openai.com/index/meet-skydive/) سے متاثر ہے۔
+بول کر یا لکھ کر ڈیسک ٹاپ چلائیں۔ Opensky ایک اوپن سورس متبادل ہے جو [OpenAI Skydive](https://openai.com/index/meet-skydive/) سے متاثر ہے۔
 
 Opensky macOS، Windows اور Linux پر ایپس کھولتا، کلک اور ٹائپ کرتا ہے۔ ویڈیو کال میں کہیں «خاموش کرنے والا بٹن دکھاؤ»۔ Skydive کے مظاہرے کی رفتار دیکھ کر یہ تجربہ شروع ہوا کہ عوامی APIs اس کے کتنا قریب پہنچ سکتے ہیں۔ ایپ، ٹیسٹ اور پیکیج Codex میں [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) سے بنائے گئے۔ چلانے کے لیے ماڈل آپ منتخب کرتے ہیں۔
 

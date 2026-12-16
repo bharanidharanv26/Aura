@@ -6,7 +6,7 @@
 
 # Opensky · slovenščina
 
-Upravljaj računalnik z glasom ali s pisnimi ukazi. Opensky je poskusna odprtokodna alternativa, ki jo je navdihnil projekt [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Upravljaj računalnik z glasom ali s pisnimi ukazi. Opensky je odprtokodna alternativa, ki jo je navdihnil projekt [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Prosi Opensky, naj ti med videoklicem pokaže gumb za izklop mikrofona ali prenese sliko s prstani. V sistemih macOS, Windows in Linux lahko odpira aplikacije, klika, tipka in dela v več oknih. Projekt se je začel kot poskus ugotoviti, kako blizu hitrosti predstavitve Skydive lahko pridejo javni API-ji. Aplikacija, preizkusi in namestitveni paketi so nastali z GPT-6.3 Astra v Codexu. Model za svoje zahteve izbereš sam. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

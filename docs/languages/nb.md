@@ -6,7 +6,7 @@
 
 # Opensky · norsk bokmål
 
-Styr datamaskinen med stemmen eller skriv kommandoer. Opensky er et eksperimentelt alternativ med åpen kildekode, inspirert av [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Styr datamaskinen med stemmen eller skriv kommandoer. Opensky er et alternativ med åpen kildekode, inspirert av [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Be Opensky om å vise deg dempeknappen i en videosamtale eller laste ned bildet med ringene. Appen kan åpne programmer, klikke, skrive og jobbe på tvers av vinduer på macOS, Windows og Linux. Prosjektet startet som et forsøk på å se om offentlige API-er kunne nærme seg hastigheten til Skydive-demoen. Appen, testene og pakkene ble laget med GPT-6.3 Astra i Codex. Du velger modellen som behandler forespørslene dine. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

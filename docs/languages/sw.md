@@ -4,7 +4,7 @@
 
 # Opensky · Kiswahili
 
-Opensky ni programu ya majaribio yenye msimbo huria, iliyoongozwa na wazo la [OpenAI Skydive](https://openai.com/index/meet-skydive/). Dhibiti kompyuta yako kwa kuzungumza au kuandika maagizo.
+Opensky ni programu yenye msimbo huria, iliyoongozwa na wazo la [OpenAI Skydive](https://openai.com/index/meet-skydive/). Dhibiti kompyuta yako kwa kuzungumza au kuandika maagizo.
 
 Opensky inaweza kufungua programu, kubofya vitufe na kuandika kwenye madirisha mbalimbali ya macOS, Windows na Linux. Katika simu ya video, jaribu kuuliza “Nionyeshe kitufe cha kunyamazisha”. Kasi iliyoonekana katika onyesho la Skydive ndiyo iliyoanzisha jaribio hili la kuona kama API za umma zinaweza kufikia kasi kama hiyo. Programu, majaribio na vifurushi vilitengenezwa kwa [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) katika Codex. Modeli inayotumika unaichagua mwenyewe.
 

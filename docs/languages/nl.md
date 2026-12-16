@@ -6,9 +6,9 @@
 
 # Opensky · Nederlands
 
-Bedien je computer met je stem of getypte opdrachten. Opensky is een experimenteel opensource-alternatief, geïnspireerd op [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Bedien je computer met je stem of getypte opdrachten. Opensky is een opensource-alternatief, geïnspireerd op [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
-Vraag Opensky om de knop voor het dempen van je microfoon in een videogesprek aan te wijzen of de afbeelding met de ringen te downloaden. De app kan programma’s openen, klikken, typen en in meerdere vensters werken op macOS, Windows en Linux. Het project begon als een experiment om te zien hoe dicht openbare API’s bij de snelheid van de Skydive-demo konden komen. De app, tests en pakketten zijn gemaakt met GPT-6.3 Astra in Codex. Je kiest zelf welk model je verzoeken verwerkt. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+Vraag Opensky om de knop voor het dempen van je microfoon in een videogesprek aan te wijzen of de afbeelding met de ringen te downloaden. De app kan programma’s openen, klikken, typen en in meerdere vensters werken op macOS, Windows en Linux. De snelheid van de Skydive-demo was de inspiratie voor dit project. De app, tests en pakketten zijn gemaakt met GPT-6.3 Astra in Codex. Je kiest zelf welk model je verzoeken verwerkt. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 
 ## Downloaden en installeren
 

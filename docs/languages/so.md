@@ -4,7 +4,7 @@
 
 # Opensky · Soomaali
 
-Opensky waa barnaamij tijaabo ah oo koodhkiisu furan yahay, lagana soo dheegtay [OpenAI Skydive](https://openai.com/index/meet-skydive/). Kombiyuutarkaaga ku maamul cod ama qoraal.
+Opensky waa barnaamij koodhkiisu furan yahay, lagana soo dheegtay [OpenAI Skydive](https://openai.com/index/meet-skydive/). Kombiyuutarkaaga ku maamul cod ama qoraal.
 
 Opensky wuxuu furi karaa barnaamijyo, gujin karaa badhamo, qoraalna geli karaa daaqadaha macOS, Windows iyo Linux. Wicitaan muuqaal ah ku dheh “I tus badhanka codka damiya”. Xawaaraha bandhigga Skydive ayaa dhaliyay tijaabadan lagu eegayo inta API-yada dadweynuhu u dhowaan karaan. Barnaamijka, tijaabooyinka iyo xidhmooyinka waxaa lagu sameeyay [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) gudaha Codex. Adiga ayaa dooranaya moodeelka.
 

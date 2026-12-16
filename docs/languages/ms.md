@@ -6,7 +6,7 @@
 
 [Muat turun](#download) · [Permulaan pantas](#quick-start) · [Pilih sambungan dan model](#connections) · [Jalankan secara setempat](#local) · [Kelajuan tindak balas](#latency) · [Kos penggunaan](#costs) · [Bina daripada kod sumber](#build-from-source)
 
-Opensky ialah aplikasi sumber terbuka eksperimen untuk mengawal meja kerja macOS, Windows dan Linux dengan suara atau teks. Minta “Tunjukkan butang senyap” semasa panggilan video atau “Muat turun gambar yang ada cincin” ketika melayari galeri. Opensky boleh membuka aplikasi, mengklik, menaip dan bekerja merentas tetingkap. Projek ini mendapat ilham daripada kelajuan demo [OpenAI Skydive](https://openai.com/index/meet-skydive/) dan menguji apa yang boleh dicapai dengan API awam. Aplikasi, ujian dan pakej tiga platform dibangunkan dengan [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) dalam Codex. Anda memilih model ketika menggunakannya.
+Opensky ialah aplikasi sumber terbuka untuk mengawal meja kerja macOS, Windows dan Linux dengan suara atau teks. Minta “Tunjukkan butang senyap” semasa panggilan video atau “Muat turun gambar yang ada cincin” ketika melayari galeri. Opensky boleh membuka aplikasi, mengklik, menaip dan bekerja merentas tetingkap. Projek ini mendapat ilham daripada kelajuan demo [OpenAI Skydive](https://openai.com/index/meet-skydive/) dan menguji apa yang boleh dicapai dengan API awam. Aplikasi, ujian dan pakej tiga platform dibangunkan dengan [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) dalam Codex. Anda memilih model ketika menggunakannya.
 
 <a id="download"></a>
 
