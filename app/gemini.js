@@ -125,28 +125,47 @@ class Gemini {
         () => fail("Gemini Live connection timed out."),
         15000,
       );
+      const retryHandshake = () => {
+        // No session was established, so no input or action is replayed.
+        this.finishConnect = null;
+        this.disconnect({ keepDeadline: true });
+        const retrying = delay(400).then(() =>
+          this.closed || this.connection !== retrying
+            ? undefined
+            : this.open(false),
+        );
+        this.connection = retrying;
+        resolve(retrying);
+      };
+      let opened = false;
       ws.on("open", () => {
+        opened = true;
         if (current() && this.direct) setup();
       });
-      ws.on("error", () =>
-        fail("Gemini Live connection failed. Check your network and API key."),
-      );
+      ws.on("error", (error) => {
+        if (!current()) return;
+        // The socket URL may contain a key. Never display the raw error.
+        switch (error?.code) {
+          case "ECONNRESET":
+            if (retry && !opened) return retryHandshake();
+            return fail(
+              "Gemini Live connection was reset. Check your network and try again.",
+            );
+          case "ENOTFOUND":
+          case "EAI_AGAIN":
+            return fail(
+              "Could not resolve the Gemini Live server. Check your network and DNS.",
+            );
+          default:
+            fail(
+              "Gemini Live connection failed. Check your network and API key.",
+            );
+        }
+      });
       ws.on("unexpected-response", (_, res) => {
         res.resume();
         if (!current()) return;
-        if (retry && res.statusCode === 503) {
-          // No session was established, so no input or action is replayed.
-          this.finishConnect = null;
-          this.disconnect();
-          const retrying = delay(400).then(() =>
-            this.closed || this.connection !== retrying
-              ? undefined
-              : this.open(false),
-          );
-          this.connection = retrying;
-          resolve(retrying);
-          return;
-        }
+        if (retry && res.statusCode === 503) return retryHandshake();
         fail(
           {
             401: "Check your Gemini Live provider key.",
@@ -484,9 +503,9 @@ class Gemini {
       if (this.streaming) this.connect().catch((e) => this.fail(e.message));
     }
   }
-  disconnect() {
+  disconnect({ keepDeadline = false } = {}) {
     clearTimeout(this.timeout);
-    clearTimeout(this.timer);
+    if (!keepDeadline) clearTimeout(this.timer);
     this.screen?.close();
     this.screen = null;
     this.ready = false;
