@@ -85,6 +85,42 @@ test("numbers accept exact commands, digits and spoken numbers, never model step
   assert.throws(() => validate([{ action: "numbers" }]), /Unsupported action/);
 });
 
+test("Chinese number commands require a precise selection in either script", () => {
+  for (const language of ["auto", "zh", "zh-Hans", "zh-Hant"]) {
+    const parse = (text) => numberCommand(text, false, language);
+    assert.equal(parse("显示编号。"), "show");
+    assert.equal(parse("顯示編號"), "show");
+    assert.equal(parse("隐藏编号"), "hide");
+    assert.equal(parse("隱藏編號！"), "hide");
+    assert.equal(parse("点击编号 2"), 2);
+    assert.equal(parse("點擊編號十。"), 10);
+    assert.equal(parse("点击编号二十一"), 21);
+    assert.equal(parse("點擊編號四十八"), 48);
+    assert.equal(parse("click 7"), 7);
+  }
+  for (const text of [
+    "点击编号",
+    "點擊編號零",
+    "点击编号02",
+    "點擊編號四十九",
+    "点击编号49",
+    "点击编号2.5",
+    "點擊編號二再捲動",
+  ])
+    assert.equal(numberCommand(text), 0, text);
+  for (const text of [
+    "不要点击编号二",
+    "点击保存",
+    "显示编号并点击二",
+    "type 显示编号",
+  ])
+    assert.equal(numberCommand(text), undefined, text);
+  assert.equal(numberCommand("点击编号二", true, "en"), undefined);
+  assert.equal(numberCommand("顯示編號", false, "ko"), undefined);
+  assert.equal(numberCommand("点击保存", true, "zh"), 0);
+  assert.equal(numberCommand("點擊二", true, "auto"), 0);
+});
+
 test("numbering keeps duplicate names distinct, hides private data and consumes one selection", async (t) => {
   const { numbers, guard, events } = setup(t);
   await numbers.run("show");
@@ -227,6 +263,43 @@ test("an empty or unsupported window never starts a session", async (t) => {
 });
 
 for (const Client of [Vercel, LocalVision]) {
+  test(
+    Client.name + " keeps Chinese Whisper selections local and reviewed",
+    async (t) => {
+      const { numbers, events } = setup(t);
+      const phrases = ["顯示編號。", "点击编号二。", "點擊編號二。"];
+      const client = new Client(
+        null,
+        {
+          language: "zh-Hant",
+          arm() {},
+          status() {},
+          frame: assert.fail,
+          act: assert.fail,
+          error: assert.fail,
+          numbers(text) {
+            const command = numberCommand(text, numbers.active, this.language);
+            if (command !== undefined) return numbers.run(command);
+          },
+          done() {},
+        },
+        async (url) => {
+          assert(url.endsWith("/inference"));
+          return Response.json({ text: phrases.shift() });
+        },
+      );
+      t.after(() => client.close());
+      for (let i = 0; i < 3; i++)
+        await client.ask(null, "data:audio/wav;base64,AA==");
+      assert.deepEqual(events.slice(1), [
+        "hide",
+        ["matches", "b"],
+        ["review", "b", 2],
+        ["press", "b"],
+      ]);
+    },
+  );
+
   test(
     Client.name +
       " handles a whispered numbered selection without asking a model",
