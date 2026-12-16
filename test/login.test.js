@@ -180,12 +180,24 @@ test("a symlinked autostart entry is left alone", (t) => {
   assert.equal(fs.existsSync(target), true);
 });
 
-test("a broken autostart path reports an error and stays untouched", () => {
+test("a broken autostart path reports an error and stays untouched", (t) => {
   const xdg = temp();
   const wrong = path.join(xdg, "autostart");
-  fs.mkdirSync(xdg, { recursive: true });
-  fs.writeFileSync(wrong, "not a folder");
   const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
+  if (process.platform === "win32") {
+    // Windows maps both ERROR_DIRECTORY and ERROR_PATH_NOT_FOUND to ENOENT,
+    // which entry() reads as "no entry". A denied read is deterministic.
+    const original = fs.lstatSync;
+    t.mock.method(fs, "lstatSync", (file, ...args) => {
+      if (file === login.file)
+        throw Object.assign(Error("denied"), { code: "EACCES" });
+      return original(file, ...args);
+    });
+    assert.equal(fs.lstatSync(xdg).isDirectory(), true);
+  } else {
+    // Keep the real fixture: a regular file where a folder belongs.
+    fs.writeFileSync(wrong, "not a folder");
+  }
   const status = login.status();
   assert.equal(status.available, true);
   assert.equal(status.enabled, false);
@@ -193,7 +205,9 @@ test("a broken autostart path reports an error and stays untouched", () => {
   // The strict writes still fail, and never replace what is in the way.
   assert.throws(() => login.set(true));
   assert.throws(() => login.set(false));
-  assert.equal(fs.readFileSync(wrong, "utf8"), "not a folder");
+  if (process.platform === "win32")
+    assert.equal(fs.existsSync(login.file), false);
+  else assert.equal(fs.readFileSync(wrong, "utf8"), "not a folder");
 });
 
 test("a disabled Opensky entry reports off and turning it off removes it", () => {
