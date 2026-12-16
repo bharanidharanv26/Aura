@@ -219,6 +219,7 @@ function validate(steps) {
   return steps;
 }
 module.exports = {
+  spoken,
   local,
   LocalCommands,
   programs,

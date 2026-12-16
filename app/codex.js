@@ -288,6 +288,12 @@ class Subscription {
       this.voiceTurn = null;
       if (!text) return this.done("Listening…");
       const step = this.shortcuts.match(text, this.language);
+      const numbered = this.numbers?.(text);
+      if (numbered) {
+        const result = await numbered;
+        if (!this.closed && g === this.generation) this.done(result);
+        return;
+      }
       if (navigation(step)) {
         const result = await this.act(validate([step]), true);
         if (this.closed || g !== this.generation) return;

@@ -63,10 +63,11 @@ class Guard {
     });
     this.reset();
   }
-  reset() {
+  reset(keepAccess = false) {
     this.controller?.abort();
     this.controller = new AbortController();
-    this.access.close();
+    // A numbered selection spans two commands and needs the original AX references.
+    if (!keepAccess) this.access.close();
     this.observation = this.retry = this.cached = this.attempt = null;
     this.unverified = false;
   }
@@ -77,6 +78,17 @@ class Guard {
     const bounds = this.bounds();
     if (!bounds) return Promise.resolve([]);
     return this.access.run("snapshot").then((s) => controlMap(s, bounds));
+  }
+  // Bind the review to the exact control shown, even when several have
+  // the same name. Never replace it with a new snapshot at this position.
+  async select(item) {
+    const { signal } = this;
+    if (!(await this.access.run("matches", item.target))) stale();
+    signal.throwIfAborted();
+    const frame = await this.read();
+    signal.throwIfAborted();
+    if (!frame || hit([item], item.x, item.y) !== item) stale();
+    this.observation = { frame, map: [item] };
   }
   async point(text, language) {
     const target = pointTarget(text, language);

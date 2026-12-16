@@ -322,6 +322,45 @@ app
         check()
       })`);
     await waitForLabel("Hello");
+    // Two identically named controls, without reading the user's windows.
+    const { Guard } = require("../app/controls/guard");
+    const { controlMap } = require("../app/controls/map");
+    const originalMap = Guard.prototype.map;
+    try {
+      Guard.prototype.map = async () =>
+        controlMap(
+          {
+            window: "test",
+            controls: [0, 960].map((x) => ({
+              id: String(x),
+              x,
+              y: 0,
+              width: 40,
+              height: 12,
+              role: "button",
+              name: "Save",
+            })),
+          },
+          { x: 0, y: 0, width: 1000, height: 800 },
+        );
+      await send("show numbers");
+      await check('$("answer").textContent.includes("hide numbers")');
+      await waitForLabel("1\n2");
+      assert(
+        await overlay.webContents.executeJavaScript(`
+        [...document.querySelectorAll(".number")].every(el=>{
+          const b=el.getBoundingClientRect()
+          return b.left>=0 && b.right<=innerWidth && b.top>=0 && b.bottom<=innerHeight
+        })`),
+      );
+      await send("hide numbers");
+      await check('$("answer").textContent==="Numbers hidden."');
+      assert(!overlay.isVisible());
+      await send("click two");
+      await check('$("answer").textContent.includes("No matching number")');
+    } finally {
+      Guard.prototype.map = originalMap;
+    }
     assert(
       await overlay.webContents.executeJavaScript(`
       [[500,400],[0,0],[1000,1000],[5,998],[995,1]].every(([x,y])=>{
