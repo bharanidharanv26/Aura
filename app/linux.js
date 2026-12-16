@@ -2,6 +2,7 @@
 const { execFile, spawn } = require("node:child_process");
 const { homedir } = require("node:os");
 const { gnome, isGnomeWayland } = require("./gnome");
+const { normalizeShortcut } = require("./commands");
 const { waylandCommands, scrollSteps } = require("./wayland");
 
 function run(file, args, stdin, signal) {
@@ -66,8 +67,7 @@ const modifiers = {
   meta: "super",
 };
 function chord(value) {
-  const parts = value
-    .toLowerCase()
+  const parts = normalizeShortcut(value)
     .split("+")
     .map((s) => s.trim());
   const key = parts.pop();
@@ -117,13 +117,9 @@ function linux(env = process.env, exec = run) {
       ...driver,
       launch: (name) => launch(name, gnomeApps),
       async press(value) {
-        chord(value);
-        await driver.press(
-          value
-            .toLowerCase()
-            .split("+")
-            .map((s) => s.trim()),
-        );
+        const names = normalizeShortcut(value).split("+");
+        chord(names.join("+"));
+        await driver.press(names);
       },
     };
   }
