@@ -696,6 +696,7 @@ async function openSettings(saved, reconnect = false) {
   loadLanguages();
   $("preferences").value = prefs.preferences;
   $("slow").checked = prefs.slow;
+  $("reviewMode").value = prefs.reviewMode;
   $("autoListen").checked = prefs.autoListen;
   tabs("Connection");
   resizeBar();
@@ -763,10 +764,12 @@ async function save(listen) {
       remove,
       preferences: $("preferences").value,
       slow: $("slow").checked,
+      reviewMode: $("reviewMode").value,
       shareControls: !$("controlOptions").hidden && $("shareControls").checked,
       autoListen: canSpeak() && $("autoListen").checked && (!first || start),
     });
     applyLanguage(prefs);
+    $("reviewMode").value = prefs.reviewMode;
     closeSettings();
     displayModel(id, prefs.models[id]);
     if (start) await beginVoice();

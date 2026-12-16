@@ -51,6 +51,7 @@ class Guard {
     patchMatches,
     showLabel,
     delay = wait,
+    reviewMode = () => "all",
   }) {
     Object.assign(this, {
       access,
@@ -60,8 +61,18 @@ class Guard {
       patchMatches,
       showLabel,
       delay,
+      reviewMode,
     });
     this.reset();
+  }
+  asks(step, item) {
+    // A numbered selection is chosen locally from a badge, so it always gets
+    // the preview and one-time approval promised in SECURITY.md.
+    if (item?.number != null) return true;
+    const mode = this.reviewMode();
+    if (mode === "never") return false;
+    if (mode === "clicks") return step.action.includes("click");
+    return true;
   }
   reset(keepAccess = false) {
     this.controller?.abort();
@@ -152,7 +163,7 @@ class Guard {
     if (!observation) this.observation = { frame, map: null };
     signal.throwIfAborted();
     if (!frame) stale();
-    if (review) {
+    if (review && this.asks(step, item)) {
       if (!(await this.approve({ step, item, frame, signal })))
         throw Error("Action cancelled");
       signal.throwIfAborted();

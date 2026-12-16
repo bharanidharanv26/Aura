@@ -231,6 +231,7 @@ const guard = new Guard({
       await driver.reviewed();
     return allowed;
   },
+  reviewMode: () => config.reviewMode || "all",
   patchMatches,
 });
 const numbers = new Numbers({
@@ -325,6 +326,7 @@ function settings() {
     languages: languageCatalog(),
     preferences: config.preferences || "",
     slow: !!config.slow,
+    reviewMode: config.reviewMode || "all",
     shareControls: config.shareControls === true,
     pointerMode: pointerMode(config.pointerMode),
     speed: config.speed || "",

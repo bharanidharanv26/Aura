@@ -48,6 +48,8 @@ For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky 
 
 For all model-proposed clicks, typed text, recording, copying a screen region and most key combinations, Opensky asks for local approval. **Allow once** authorizes one input. Cancel if the target, text or effect looks wrong. A trusted-looking label can be deceptive. Explicit built-in commands can run without a prompt. This review can’t guarantee that an app will handle an action safely.
 
+**Settings → Preferences → Action approval** sets when that approval panel appears. **Ask for every action** is the default and asks for every action listed above. **Ask for clicks only** skips the panel for typed text, key combinations, recording and region copies. **Never ask** skips the panel for all actions. In every mode, target, takeover, repeated-action and cancellation checks still run. Numbered selections always show the review preview. Changing the connection or the custom API root resets the option to **Ask for every action**. Model replies and tool results can’t change the option. Without the panel, a misread request or a malicious page can lead to input you didn’t check.
+
 For a request such as “point to the pause button”, Opensky can check for an exact English text match in a frame it has already shared. The text reader runs locally with bundled files. A match can reposition a visual label. It cannot trigger a click. Treat the marker as a suggestion, especially on a changing screen.
 
 Opening Settings or pressing **Stop** ends sharing. The Google connection keeps its session resumption handle in memory. Read [Google’s data-use terms](https://ai.google.dev/gemini-api/terms) before sharing sensitive content, especially on the free tier.

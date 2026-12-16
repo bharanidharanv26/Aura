@@ -191,6 +191,12 @@ const korean = {
   "Custom instructions": "사용자 지정 지침",
   "How should Opensky work with you?": "Opensky가 어떻게 작업하면 좋을까요?",
   "Slower mouse movement": "마우스를 천천히 움직이기",
+  "Action approval": "작업 승인",
+  "Ask for every action": "모든 작업 전에 확인",
+  "Ask for clicks only": "클릭만 확인",
+  "Never ask": "묻지 않음",
+  "Without the approval panel, Opensky still pauses when the target changes, you take control, or an action has no visible effect.":
+    "승인 패널 없이도 Opensky는 대상이 바뀌거나, 직접 조작하거나, 작업의 변화가 보이지 않으면 계속 일시 중지합니다.",
   "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
     "작업 중에는 Opensky가 트레이로 이동합니다. 단축키로 다시 열거나 트레이에서 ‘중지’를 선택하세요.",
   "Local commands & shortcuts": "로컬 명령 및 단축키",
@@ -490,6 +496,12 @@ const simplifiedChinese = {
   "Custom instructions": "自定义指令",
   "How should Opensky work with you?": "希望 Opensky 如何配合你工作？",
   "Slower mouse movement": "减慢鼠标移动速度",
+  "Action approval": "操作审批",
+  "Ask for every action": "每次操作前询问",
+  "Ask for clicks only": "仅点击前询问",
+  "Never ask": "从不询问",
+  "Without the approval panel, Opensky still pauses when the target changes, you take control, or an action has no visible effect.":
+    "即使不显示审批面板，当目标发生变化、你接管操作或操作没有可见效果时，Opensky 仍会暂停。",
   "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
     "执行任务时，Opensky 会移到系统托盘。按快捷键可再次显示，或在托盘中选择“停止”。",
   "Local commands & shortcuts": "本地指令与快捷键",
@@ -887,6 +899,12 @@ const traditionalChinese = {
   "Custom instructions": "自訂指令",
   "How should Opensky work with you?": "希望 Opensky 如何配合你工作？",
   "Slower mouse movement": "降低滑鼠移動速度",
+  "Action approval": "操作核准",
+  "Ask for every action": "每次操作前詢問",
+  "Ask for clicks only": "僅點擊前詢問",
+  "Never ask": "從不詢問",
+  "Without the approval panel, Opensky still pauses when the target changes, you take control, or an action has no visible effect.":
+    "即使不顯示核准面板，當目標改變、你接手操作或操作沒有可見效果時，Opensky 仍會暫停。",
   "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
     "執行任務時，Opensky 會移至系統匣。按快速鍵可再次顯示，或在系統匣選擇「停止」。",
   "Local commands & shortcuts": "本機指令與快速鍵",
