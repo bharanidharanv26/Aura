@@ -63,15 +63,22 @@ function refresh() {
   syncResponse();
 }
 function status(text) {
+  const answer = $("answer");
+  const { scrollTop, scrollHeight, clientHeight, textContent } = answer;
+  const atBottom = scrollHeight - clientHeight - scrollTop <= 1;
   listeningMessage = text === "Listening…" || text === tr("Listening…");
-  $("answer").textContent =
+  answer.textContent =
     wording && text === "Listening…"
       ? wording.listening + "…"
       : wording && text === "Done"
         ? wording.done
         : text;
   syncResponse();
-  $("answer").scrollTop = $("answer").scrollHeight;
+  // Keep the reader's place only while the same reply is growing or finishing.
+  answer.scrollTop =
+    !atBottom && answer.textContent.startsWith(textContent)
+      ? scrollTop
+      : answer.scrollHeight;
 }
 function fail(e) {
   status(
