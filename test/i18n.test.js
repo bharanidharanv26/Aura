@@ -12,11 +12,23 @@ test("Korean regional variants select Korean and unsupported UI locales fall bac
   assert.equal(translate("ko", "External diagnostic"), "External diagnostic");
 });
 
-test("the approval reset notice is translated", () => {
+test("the approval reset notice uses the localized Settings option", () => {
+  const html = require("node:fs").readFileSync(
+    require.resolve("../app/bar.html"),
+    "utf8",
+  );
+  const label = html.match(/<option value="all">([^<]+)<\/option>/)[1];
   const notice =
-    "Connection changed. Action approval was reset to Ask for every action. You can change it in Settings.";
-  for (const locale of ["ko", "zh-Hans", "zh-Hant"])
-    assert.notEqual(translate(locale, notice), notice);
+    "Connection changed. Action approval was reset to {mode}. You can change it in Settings.";
+  for (const locale of ["en", "ko", "zh-Hans", "zh-Hant"]) {
+    const mode = translate(locale, label);
+    const message = translate(locale, notice, { mode });
+    assert.ok(message.includes(mode));
+    if (locale !== "en") {
+      assert.notEqual(mode, label);
+      assert.notEqual(message, translate("en", notice, { mode }));
+    }
+  }
 });
 
 test("Chinese UI honors the script before the region and survives a second lookup", () => {

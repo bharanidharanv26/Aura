@@ -85,7 +85,8 @@ function showApprovalReset(requested, saved) {
   if (requested !== "all" && saved === "all")
     status(
       tr(
-        "Connection changed. Action approval was reset to Ask for every action. You can change it in Settings.",
+        "Connection changed. Action approval was reset to {mode}. You can change it in Settings.",
+        { mode: $("reviewMode").selectedOptions[0].textContent.trim() },
       ),
     );
 }
