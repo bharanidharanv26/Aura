@@ -250,6 +250,9 @@ test("a typed draft survives partial and final previews and submits as typed", a
   input.oninput?.();
   await ui("partial", "click save");
   await ui("partial", "click save now");
+  assert.equal(input.placeholder, "click save now");
+  await ui("partial", "");
+  assert.equal(input.placeholder, "Ask Opensky…");
   assert.equal(input.value, "my draft");
   assert(elements.get("go").classList.contains("text"));
   await submit();
