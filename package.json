@@ -66,6 +66,14 @@
       ]
     },
     "win": {
+      "signExts": [
+        ".node",
+        "dxcompiler.dll",
+        "ffmpeg.dll",
+        "_wer.dll",
+        "vk_swiftshader.dll",
+        "vulkan-1.dll"
+      ],
       "target": [
         "zip",
         "nsis"

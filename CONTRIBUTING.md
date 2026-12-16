@@ -54,7 +54,11 @@ Run `npm run dist -- --publish never` on the OS and architecture you’re target
 
 Each build compares the packaged app and assets with the files in the build directory, including the unpacked GNOME helper and Linux resources. It also checks for unexpected top-level files, common credential filenames and missing native binaries. Build from a clean checkout. A byte match can catch a packaging mistake, but the source and dependencies still need review.
 
-For release checks, use `npm run verify:mac -- path/to/Opensky.zip` on a Mac. The [Windows workflow](.github/workflows/verify-downloads.yml) checks the signer, installs Setup, compares the files with the portable ZIP and uninstalls on a clean runner. Forks should set their own publisher in that workflow.
+For release checks, use `npm run verify:mac -- path/to/Opensky.zip` on a Mac. For Windows x64 releases, configure the signing identity and run `npm run dist -- --publish never --config.win.forceCodeSigning=true`. Build Setup and the ZIP together. Keep the Microsoft signature on `d3dcompiler_47.dll`. Review the DLL list in `build.win.signExts` on Electron updates.
+
+Before publishing, run `./scripts/verify-windows.ps1 -Path <path>` in PowerShell on Setup, the extracted ZIP directory and the installed directory. Test startup from both packages as a standard user on a clean Windows 11 machine with [Smart App Control enabled](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/test-your-app-with-smart-app-control). Check that setup opens and that Windows records no Code Integrity blocks. Generate checksums and update metadata from the final signed files.
+
+The [Windows workflow](.github/workflows/verify-downloads.yml) repeats the signature checks on published downloads, compares the installed files with the ZIP and uninstalls on a clean runner. Forks should set their publisher in [the verifier](scripts/verify-windows.ps1).
 
 To publish updates, attach the final packages and the matching platform metadata (`latest-mac.yml`, `latest-linux.yml` or `latest.yml`) to the same stable `vX.Y.Z` release. Check filenames, sizes and SHA-512 digests against the final files after signing, notarization and stapling. Update the download links in the main and translated READMEs together.
 
