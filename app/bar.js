@@ -208,6 +208,7 @@ function fail(e) {
   });
 }
 function finish({ kind, text, notice: problem }) {
+  clearTimeout(startErrorTimer);
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
   if (kind === "missed" || kind === "note") {
@@ -336,6 +337,7 @@ async function startVoice(automatic) {
 $("command").onsubmit = async (e) => {
   e.preventDefault();
   if (input.value.trim()) {
+    clearTimeout(startErrorTimer);
     closeSheet();
     sky.send("command", input.value);
     input.value = "";
@@ -347,8 +349,12 @@ $("command").onsubmit = async (e) => {
 // A second press while voice is still connecting would open another
 // microphone that Stop never releases.
 let starting;
+// Stop clears the bar before a startup error shows. Only a new message or
+// request may replace that error.
+let startErrorTimer;
 async function beginVoice(automatic = false) {
   if (starting === version) return;
+  clearTimeout(startErrorTimer);
   const requested = (starting = version);
   try {
     await startVoice(automatic);
@@ -357,7 +363,7 @@ async function beginVoice(automatic = false) {
     // A cancelled start must never shut down the next recording.
     if (requested !== version) return;
     sky.send("stop");
-    setTimeout(() => fail(e), 60);
+    startErrorTimer = setTimeout(() => fail(e), 60);
   } finally {
     if (starting === requested) starting = undefined;
   }
@@ -486,6 +492,7 @@ sky.on("ui", async (name, data) => {
       else if (mode === "waiting") show(voice ? "listening" : "working");
       break;
     case "status":
+      clearTimeout(startErrorTimer);
       if (mode === "waiting" || mode === "recording") break;
       show("working", data);
       break;
@@ -493,6 +500,7 @@ sky.on("ui", async (name, data) => {
       if (voice) show("listening");
       break;
     case "answering": {
+      clearTimeout(startErrorTimer);
       // A reply that is still being written.
       const at = document.querySelector(".reply")?.scrollTop || 0;
       mode = "working";

@@ -707,6 +707,8 @@ const korean = {
     "Gemini Live 연결에 실패했습니다. 다시 시도하세요.",
   "{provider} timed out. Try again.":
     "{provider} 응답 시간이 초과되었습니다. 다시 시도하세요.",
+  "The response from {provider} ended early. Check your connection.":
+    "{provider} 응답이 중간에 끊겼습니다. 네트워크 연결을 확인하세요.",
   "Could not resolve {provider}. Check your network and DNS.":
     "{provider} 서버 주소를 찾을 수 없습니다. 네트워크와 DNS를 확인하세요.",
   "The {provider} connection was refused. Check your network or proxy settings.":
@@ -953,16 +955,16 @@ const simplifiedChinese = {
     "登录后即可继续。你的设置仍在。",
   "You’ve reached your {service} limit": "你已达到 {service} 的使用上限",
   "It comes back when your plan resets. Quick commands still work.":
-    "套餐重置后即可恢复。快捷命令仍然可用。",
+    "套餐重置后即可恢复。快捷指令仍然可用。",
   "Check your credit with {service}, or try again soon. Quick commands still work.":
-    "请检查你在 {service} 的余额，或稍后重试。快捷命令仍然可用。",
+    "请检查你在 {service} 的余额，或稍后重试。快捷指令仍然可用。",
   "{service} didn’t accept your key": "{service} 未接受你的密钥",
   "It may have been deleted or replaced. Paste a new one to carry on.":
     "它可能已被删除或替换。请粘贴新密钥以继续。",
   "Paste a new key": "粘贴新密钥",
   "Can’t reach {service}": "无法连接 {service}",
   "Check your internet connection. Quick commands like “Scroll down” still work.":
-    "请检查网络连接。“向下滚动”等快捷命令仍然可用。",
+    "请检查网络连接。“向下滚动”等快捷指令仍然可用。",
   "Your server isn’t answering": "你的服务器没有响应",
   "Check that {service} is open on {computer}.":
     "请检查 {service} 是否已在{computer}上打开。",
@@ -970,11 +972,11 @@ const simplifiedChinese = {
     "请检查它是否已开启，并与{computer}在同一网络中。",
   "The model isn’t here yet": "模型尚未就绪",
   "The download needs to finish first. Quick commands already work.":
-    "需要先完成下载。快捷命令已可使用。",
+    "需要先完成下载。快捷指令已可使用。",
   "Open the download": "查看下载",
   "The model on {computer} stopped": "{computer}上的模型已停止",
   "Closing other large apps can help. Quick commands still work.":
-    "关闭其他大型应用可能有帮助。快捷命令仍然可用。",
+    "关闭其他大型应用可能有帮助。快捷指令仍然可用。",
   "Not sent": "未发送",
   "Not paid": "未付款",
   "Nothing deleted": "未删除任何内容",
@@ -1176,7 +1178,7 @@ const simplifiedChinese = {
     "你的桌面不允许应用设置快捷键。请在键盘设置中添加打开 Opensky 的快捷键。",
   "Opens and hides Opensky from any app.": "在任何应用中打开或隐藏 Opensky。",
   "What you can say": "你可以说什么",
-  "Quick commands that skip your AI": "无需 AI 的快捷命令",
+  "Quick commands that skip your AI": "无需 AI 的快捷指令",
   Instructions: "指令",
   "How Opensky should work with you": "Opensky 应如何配合你",
   "Pause when I move the mouse": "移动鼠标时暂停",
@@ -1271,7 +1273,7 @@ const simplifiedChinese = {
   "Keep it": "保留",
   "Send this?": "要发送吗？",
   "Don’t send": "不发送",
-  "Run this command?": "要运行此命令吗？",
+  "Run this command?": "要运行此指令吗？",
   "Don’t run": "不运行",
   "Move or rename this?": "要移动或重命名吗？",
   "Record your screen for {seconds} seconds?": "要录制屏幕 {seconds} 秒吗？",
@@ -1305,7 +1307,7 @@ const simplifiedChinese = {
   "Try scroll, screenshot, open or label.":
     "请使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
-    "已暂停 · 目标已改变，请重新发出命令。",
+    "已暂停 · 目标已改变，请重新发出指令。",
 
   "Focus a window before opening Opensky.":
     "打开 Opensky 前，请先选中目标窗口。",
@@ -1367,14 +1369,14 @@ const simplifiedChinese = {
 
   "Choose a model first.": "请先选择模型。",
 
-  Listening: "正在监听",
+  Listening: "正在聆听",
   Working: "正在处理",
 
   "Quit Opensky": "退出 Opensky",
   "Opensky · Sharing screen and microphone": "Opensky · 正在共享屏幕和麦克风",
-  "Opensky · Listening": "Opensky · 正在监听",
+  "Opensky · Listening": "Opensky · 正在聆听",
   "Opensky · Working": "Opensky · 正在处理",
-  "Listening…": "正在监听…",
+  "Listening…": "正在聆听…",
 
   "Whisper didn’t recognize a command. Try again or type it.":
     "Whisper 未能识别指令。请再说一次或输入指令。",
@@ -1391,6 +1393,8 @@ const simplifiedChinese = {
   "Gemini Live connection failed. Try again.":
     "连接 Gemini Live 失败。请重试。",
   "{provider} timed out. Try again.": "{provider} 响应超时。请重试。",
+  "The response from {provider} ended early. Check your connection.":
+    "{provider} 的回复中断了。请检查网络连接。",
   "Could not resolve {provider}. Check your network and DNS.":
     "无法解析 {provider} 的服务器地址。请检查网络和 DNS。",
   "The {provider} connection was refused. Check your network or proxy settings.":
@@ -1489,7 +1493,7 @@ const simplifiedChinese = {
     "请先在设置中选择连接方式并保存，再共享屏幕。",
 
   "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
-    "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短命令或换用更小的 Whisper 模型。",
+    "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
 };
@@ -2143,6 +2147,8 @@ const traditionalChinese = {
   "Gemini Live connection failed. Try again.":
     "連線至 Gemini Live 失敗。請重試。",
   "{provider} timed out. Try again.": "{provider} 回應逾時。請重試。",
+  "The response from {provider} ended early. Check your connection.":
+    "{provider} 的回覆中斷了。請檢查網路連線。",
   "Could not resolve {provider}. Check your network and DNS.":
     "無法解析 {provider} 的伺服器位址。請檢查網路和 DNS。",
   "The {provider} connection was refused. Check your network or proxy settings.":

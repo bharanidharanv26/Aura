@@ -163,6 +163,10 @@ test("a typed draft survives a voice session and submits as typed", async () => 
   await submit();
   get("prompt").value = "my draft";
   await ui("partial", "click save");
+  assert.equal(get("words").textContent, "click save");
+  // A preview can turn out to be nothing.
+  await ui("partial", "");
+  assert.equal(get("words").hidden, true);
   await ui("reset");
   assert.equal(get("prompt").value, "my draft");
   await submit();
@@ -321,6 +325,37 @@ test("voice reports a lost track or mismatched PCM without forwarding it", async
     else processors[0].port.onmessage({ data: new ArrayBuffer(640) });
     await ui("reset");
     assert.deepEqual(sent, [["stop", "microphone"]]);
+  }
+});
+
+test("only the current voice startup error reaches the bar after reset", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  for (const [next, shown] of [
+    ["none", true],
+    ["retry", false],
+    ["typed", false],
+    ["working", false],
+  ]) {
+    let starts = 0;
+    const { get, sent, submit, ui } = loadBar({
+      invoke: async (name) => {
+        if (name !== "voice") return {};
+        if (++starts === 1) throw Error("Failed to start");
+        return { rate: 24000, capture: false };
+      },
+    });
+    await submit();
+    assert.deepEqual(sent, [["stop"]]);
+    await ui("reset");
+    if (next === "retry") await submit();
+    if (next === "typed") {
+      get("prompt").value = "List workflows";
+      await submit();
+    }
+    if (next === "working") await ui("status", "Thinking");
+    t.mock.timers.tick(60);
+    assert.equal(get("sheet").dataset.kind === "notice", shown, next);
+    await ui("reset");
   }
 });
 

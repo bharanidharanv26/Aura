@@ -64,7 +64,7 @@ function createRunner({
   }
 
   async function execute(steps, signal, verify = async () => {}, geometry) {
-    let step;
+    let step, keyTarget;
     const cancelled = () => {
       if (signal?.aborted) throw Error("Cancelled");
     };
@@ -82,6 +82,12 @@ function createRunner({
       if (exact && (current.x !== last.x || current.y !== last.y))
         throw Error("Paused · The pointer moved off target");
       cancelled();
+      if (
+        windows &&
+        (method === "press" || method === "type") &&
+        (!keyTarget || driver.active() !== keyTarget)
+      )
+        throw Error("Paused · The target changed. Ask again.");
       await driver[method](...args);
       cancelled();
     };
@@ -108,6 +114,10 @@ function createRunner({
       step = s;
       const a = s.action;
       cancelled();
+      // verify() enforces the original approval. Also pin the foreground
+      // window across the waits in send(), including the last cursor read.
+      if (windows && (a === "press" || a === "type"))
+        keyTarget = driver.active();
       const pointerInput = a.includes("click") || a === "scroll";
       let observed;
       if (!marks.includes(a) && a !== "open") observed = await check();
@@ -162,7 +172,7 @@ function createRunner({
         await check();
         await send("scroll", s.dy);
       }
-      if (a === "press") await send("press", s.text);
+      if (a === "press") await send("press", s.text, signal);
       // Paced like the app, stopping once the foreground window changes. Each
       // character still goes through send(), so cancel and verify apply.
       if (a === "type" && windows)
@@ -171,6 +181,7 @@ function createRunner({
           { active: () => driver.active(), type: (c) => send("type", c) },
           check,
           pause,
+          keyTarget,
         );
       else if (a === "type") {
         // One code point per helper on Linux, so focus, takeover and cancel
