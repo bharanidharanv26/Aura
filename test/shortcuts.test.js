@@ -15,6 +15,12 @@ test("allow only named folders and apps, including polite spoken requests", () =
     ["Open my documents", "documents"],
     ["Could you open pictures, please?", "pictures"],
     ["open videos", "videos"],
+    ["Open Safari", "browser"],
+    ["open Google Chrome", "chrome"],
+    ["Open up Finder.", "files"],
+    ["open the calculator app", "calculator"],
+    ["Can you open System Settings?", "settings"],
+    ["open up my downloads", "downloads"],
   ]) {
     const step = local(input);
     assert.deepEqual(step, { action: "open", text: name });
@@ -26,6 +32,11 @@ test("allow only named folders and apps, including polite spoken requests", () =
     "open https://example.com",
     "don't open Chrome",
     "open constructor",
+    "open the downloads app",
+    "open the safari folder",
+    "open app",
+    "open up",
+    "open google chrome and safari",
     "click and scroll down",
     "press enter then click",
     "Please don't press primary+.",
