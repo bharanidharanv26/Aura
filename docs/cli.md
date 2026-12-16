@@ -37,6 +37,8 @@ The CLI reads keys from the environment only. It never reads the keys saved in t
 
 Without `--provider`, the CLI uses the first provider in the table whose variable is set. Ollama and ChatGPT run only when you choose them.
 
+Built-in commands such as `scroll down` or `open the downloads folder` run on this computer and need no provider. Without one, only requests that need a model fail, with exit code 2.
+
 ## What leaves your computer
 
 Each model turn sends a screenshot to the provider you chose, along with your request:

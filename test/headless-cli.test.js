@@ -4,6 +4,11 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { PassThrough } = require("node:stream");
 const { setTimeout: delay } = require("node:timers/promises");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { createRunner } = require("../app/headless/runner");
 const { terminalApprover } = require("../app/headless/approve");
 const { createScreen } = require("../app/headless/capture");
@@ -112,6 +117,28 @@ test("without a key the error lists every variable and exits 2", async () => {
     "--provider ollama|chatgpt",
   ])
     assert.match(run.stderr(), new RegExp(name.replace("|", "\\|")));
+});
+
+test("built-in commands run without any provider configured", async () => {
+  const oneShot = harness({
+    argv: ["open", "the", "downloads", "folder"],
+    env: {},
+    table: providers,
+  });
+  assert.equal(await oneShot.code, 0);
+  assert.deepEqual(oneShot.acts, [[{ action: "open", text: "downloads" }]]);
+  const piped = harness({ env: {}, table: providers, stdin: "scroll down\n" });
+  assert.equal(await piped.code, 0);
+  assert.deepEqual(piped.acts, [[{ action: "scroll", dy: 600 }]]);
+  assert.doesNotMatch(piped.stderr(), /provider/);
+  // Explicit options are still checked before anything runs.
+  const unknown = harness({
+    argv: ["--provider", "nope", "scroll", "down"],
+    env: {},
+    table: providers,
+  });
+  assert.equal(await unknown.code, 2);
+  assert.deepEqual(unknown.acts, []);
 });
 
 test("help goes to stdout and exits 0", async () => {
@@ -322,6 +349,90 @@ test("Ctrl+C cancels a one-shot request, stops input and exits 130", async () =>
   const events = run.stdout().trim().split("\n").map(JSON.parse);
   assert.deepEqual(events.at(-1), { type: "error", message: "Cancelled" });
 });
+
+// Runs one request and exits the way bin/opensky-cli.js does, on a fake macOS
+// screen whose capture helper writes its file and then runs until stopped.
+// The model asks for a frame, or for a click that crops its target, and
+// never answers. Inline, since node --test runs every file under test/.
+const interruptible = (cli, capture) => `
+const fs = require("node:fs");
+const { main } = require(${JSON.stringify(cli)});
+const { createScreen } = require(${JSON.stringify(capture)});
+const mode = process.argv[1];
+const exec = (file, args, signal) => {
+  fs.writeFileSync(args.at(-1), "placeholder");
+  process.stderr.write("helper running\\n");
+  // A real helper process keeps the event loop alive until it ends.
+  const alive = setInterval(() => {}, 1000);
+  return new Promise((resolve, reject) =>
+    signal.addEventListener("abort", () => {
+      clearInterval(alive);
+      reject(Error("Cancelled"));
+    }),
+  );
+};
+const native = {
+  bounds: () => ({ x: 0, y: 0, width: 1000, height: 1000 }),
+  cursor: () => ({ x: 100, y: 100 }),
+};
+class Model {
+  constructor(key, callbacks) {
+    this.callbacks = callbacks;
+  }
+  async ask() {
+    if (mode === "frame") await this.callbacks.frame();
+    else await this.callbacks.act([{ action: "click", x: 500, y: 500 }]);
+    await new Promise(() => {});
+  }
+  interrupt() {}
+  close() {}
+  fail() {}
+}
+main({
+  argv: ["do", "it"],
+  env: { OPENROUTER_API_KEY: "fake-key" },
+  providers: { fake: { env: "OPENROUTER_API_KEY", Client: () => Model } },
+  driver: { typing: () => false },
+  createScreen: () => createScreen({ platform: "darwin", exec, native }),
+}).then((code) => process.stdout.write("", () => process.exit(code)));
+`;
+
+test(
+  "Ctrl+C during a capture removes its temporary files before exiting",
+  {
+    timeout: 20000,
+  },
+  async () => {
+    const script = interruptible(
+      require.resolve("../app/headless/cli"),
+      require.resolve("../app/headless/capture"),
+    );
+    for (const mode of ["frame", "crop"]) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-interrupt-"));
+      let child;
+      try {
+        child = spawn(process.execPath, ["-e", script, mode], {
+          env: { ...process.env, TMPDIR: dir },
+          stdio: ["ignore", "ignore", "pipe"],
+        });
+        const exited = once(child, "exit");
+        let err = "";
+        child.stderr.on("data", (chunk) => (err += chunk));
+        while (!err.includes("helper running") && child.exitCode === null)
+          await delay(5);
+        assert.match(err, /helper running/, mode);
+        assert.equal(fs.readdirSync(dir).length, 1, mode);
+        child.kill("SIGINT");
+        const [code] = await exited;
+        assert.equal(code, 130, mode);
+        assert.deepEqual(fs.readdirSync(dir), [], mode);
+      } finally {
+        child?.kill("SIGKILL");
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  },
+);
 
 test("in stdin mode Ctrl+C cancels the current request and continues", async () => {
   const stdin = new PassThrough();
@@ -594,6 +705,25 @@ test("a model click is bound to where the pointer was before the prompt", async 
     ["move", 100, 100],
     ["click", 100, 100],
   ]);
+});
+
+test("a transient resize never moves a click off the verified target", async () => {
+  for (let odd = 1; odd <= 12; odd++) {
+    const d = screenDesk();
+    let reads = 0;
+    d.screen.bounds = async () =>
+      ++reads === odd
+        ? { x: 0, y: 0, width: 1600, height: 1000 }
+        : { x: 0, y: 0, width: 1000, height: 1000 };
+    const run = harness({
+      ...d,
+      argv: ["x"],
+      ask: model([{ action: "click", x: 500, y: 500 }]),
+    });
+    await run.code;
+    for (const entry of d.log)
+      assert.deepEqual(entry.slice(1), [500, 500], "read " + odd);
+  }
 });
 
 test("a display change during approval sends nothing", async () => {

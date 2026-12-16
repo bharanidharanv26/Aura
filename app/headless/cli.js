@@ -79,13 +79,14 @@ function selectProvider(options, env = process.env, table = providers) {
       .filter((p) => p.env)
       .map((p) => (p.key ? `${p.env} (+ ${p.key})` : p.env));
     const local = Object.keys(table).filter((name) => !table[name].env);
-    throw usageError(
+    const error = usageError(
       "No provider configured. Set " +
         variables.join(", ") +
         ", or pass --provider " +
         local.join("|") +
         ".",
     );
+    throw Object.assign(error, { unconfigured: true });
   }
   const entry = Object.hasOwn(table, id) ? table[id] : null;
   if (!entry)
@@ -162,7 +163,21 @@ function createSession({
   interval = 100,
   patience = 15000,
 }) {
-  const screen = createScreen();
+  // Captures can leave temporary files until their helper ends, so close()
+  // waits for the ones still running.
+  const pending = new Set();
+  const track = (promise) => {
+    pending.add(promise);
+    const done = () => pending.delete(promise);
+    promise.then(done, done);
+    return promise;
+  };
+  const captured = createScreen();
+  const screen = {
+    ...captured,
+    frame: (...args) => track(captured.frame(...args)),
+    crop: (...args) => track(captured.crop(...args)),
+  };
   const runner = createRunner({
     driver,
     screen,
@@ -278,7 +293,11 @@ function createSession({
       if (!steps.some((s) => keyboard(s.action)))
         return runner.act(steps, { signal });
       const target = await bindTarget(steps, screen, { signal, review });
-      return runner.act(target.steps, { signal, verify: target.verify });
+      return runner.act(target.steps, {
+        signal,
+        verify: target.verify,
+        bounds: target.bounds,
+      });
     }
     // A click or open can change where later steps land. Then the rest of
     // the batch is bound to the new screen and asked about again.
@@ -297,6 +316,7 @@ function createSession({
         return await runner.act(target.steps, {
           signal,
           verify: target.verify,
+          bounds: target.bounds,
         });
       } catch (e) {
         if (!e.retarget || signal.aborted) throw e;
@@ -324,6 +344,7 @@ function createSession({
       shortcuts.completed(step);
       return settle(request, { ok: true, text: result || "Done" });
     }
+    if (provider.missing) throw provider.missing;
     client ??= new provider.Client(provider.key, callbacks);
     const active = client;
     await active.ask(text).catch((e) => {
@@ -343,7 +364,9 @@ function createSession({
         });
         Promise.resolve(acting)
           .then(() => request === current && start(request, text))
-          .catch((e) => settle(request, { ok: false, message: e.message }));
+          .catch((e) =>
+            settle(request, { ok: false, message: e.message, exit: e.exit }),
+          );
       });
     },
     cancel: () => halt("Cancelled", true),
@@ -351,6 +374,7 @@ function createSession({
       halt("Cancelled", true);
       client?.close();
       client = null;
+      return Promise.allSettled(pending);
     },
   };
 }
@@ -382,8 +406,12 @@ async function main({
   try {
     provider = selectProvider(options, settings, table);
   } catch (e) {
-    stderr.write(e.message + "\n");
-    return e.exit ?? 1;
+    // Built-in commands need no model, so only a request that does fails.
+    if (!e.unconfigured) {
+      stderr.write(e.message + "\n");
+      return e.exit ?? 1;
+    }
+    provider = { missing: e };
   }
   const emit = reporter({ json: options.json, stdout, stderr });
   const { approve = terminalApprover() } = deps;
@@ -434,11 +462,12 @@ async function main({
       const text = line.trim();
       if (!text) continue;
       const result = await session.run(text);
-      if (!result.ok) code = result.cancelled && oneShot ? 130 : 1;
+      if (!result.ok)
+        code = result.exit ?? (result.cancelled && oneShot ? 130 : 1);
     }
   } finally {
     signals.off("SIGINT", interrupt);
-    session.close();
+    await session.close();
   }
   return exiting ? 130 : code;
 }

@@ -91,6 +91,7 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
   };
   return {
     steps: bound,
+    bounds,
     // Before every input of the approved batch. A thrown error with
     // `retarget` names the first step that needs a new approval.
     async verify(step, method) {

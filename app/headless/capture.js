@@ -7,7 +7,8 @@ const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { linux } = require("../linux");
 
-function run(file, args) {
+// A cancel stops the helper, so the files it writes can be removed.
+function run(file, args, signal) {
   return new Promise((resolve, reject) => {
     execFile(
       file,
@@ -16,9 +17,11 @@ function run(file, args) {
         encoding: "buffer",
         timeout: 15000,
         maxBuffer: 64 * 1024 * 1024,
+        signal,
       },
       (error, out) => {
         if (!error) return resolve(out);
+        if (signal?.aborted) return reject(Error("Cancelled"));
         reject(
           Error(
             error.code === "ENOENT"
@@ -35,7 +38,7 @@ function run(file, args) {
 // signal is checked right before each capture helper starts.
 const guard = (exec, signal) => (file, args) => {
   if (signal?.aborted) throw Error("Cancelled");
-  return exec(file, args);
+  return exec(file, args, signal);
 };
 
 const jpeg = (buffer) =>

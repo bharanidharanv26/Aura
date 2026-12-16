@@ -63,7 +63,7 @@ function createRunner({
     throw Error("Paused · The pointer moved off target");
   }
 
-  async function execute(steps, signal, verify = async () => {}) {
+  async function execute(steps, signal, verify = async () => {}, geometry) {
     let step;
     const cancelled = () => {
       if (signal?.aborted) throw Error("Cancelled");
@@ -86,7 +86,8 @@ function createRunner({
       await delay(ms);
       cancelled();
     };
-    const bounds = await screen.bounds();
+    // A bound batch moves in the geometry its targets were checked against.
+    const bounds = geometry ?? (await screen.bounds());
     cancelled();
     let last = await screen.cursor();
     const check = async () => {
@@ -180,12 +181,13 @@ function createRunner({
   }
 
   // verify(step, method) runs before every input and throws to stop the batch.
-  async function act(steps, { signal, verify } = {}) {
+  // `bounds` is the geometry verify() checks the display against.
+  async function act(steps, { signal, verify, bounds } = {}) {
     supported(steps);
     if (busy) throw Error("Paused · Another action is pending.");
     busy = true;
     try {
-      return await execute(steps, signal, verify);
+      return await execute(steps, signal, verify, bounds);
     } finally {
       busy = false;
     }
