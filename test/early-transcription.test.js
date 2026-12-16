@@ -63,6 +63,27 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
   );
 
   test(
+    Client.name + " reports an early Whisper timeout once without retrying",
+    async () => {
+      const late = Promise.withResolvers();
+      const { client, input, signals, actions, errors } = setup(
+        Client,
+        () => late.promise,
+      );
+      const { translate } = require("../app/i18n");
+      client.tr = (key, values) => translate("zh-Hans", key, values);
+      input(13);
+      late.reject(new DOMException("deadline", "TimeoutError"));
+      await tick();
+      assert.equal(signals.length, 1);
+      assert.deepEqual(actions, []);
+      assert.deepEqual(errors, [
+        "本地 Whisper 超过 30 秒未完成识别。请缩短命令或换用更小的 Whisper 模型。",
+      ]);
+    },
+  );
+
+  test(
     Client.name + " drops the first transcript when speech resumes",
     async () => {
       const { input, signals, actions, errors } = setup(Client, (n) =>
@@ -110,6 +131,22 @@ test("a Simplified Whisper transcript stays local with Traditional Chinese selec
   client.language = "zh-Hant";
   input(13);
   await tick();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+});
+
+test("an early timeout is discarded if the speaker resumes", async () => {
+  const { input, signals, actions, errors } = setup(LocalVision, (n) => {
+    if (n === 1) throw new DOMException("deadline", "TimeoutError");
+    return "Scroll down.";
+  });
+  input(6);
+  await tick();
+  assert.deepEqual(errors, []);
+  input(5, true);
+  input(13);
+  await tick();
+  assert.equal(signals.length, 2);
   assert.deepEqual(errors, []);
   assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
 });

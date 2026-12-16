@@ -30,7 +30,8 @@ class WhisperGateway extends ChatCompletions {
   constructor(...args) {
     super(...args);
     this.speech.useLocalTranscription(
-      (audio, signal) => transcribe(audio, this.request, signal, this.language),
+      (audio, signal) =>
+        transcribe(audio, this.request, signal, this.language, this.tr),
       this.partial && ((text) => this.partial(text)),
     );
   }
