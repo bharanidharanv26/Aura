@@ -334,7 +334,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       prefs.provider === id &&
       prefs.autoListen &&
       (id !== "chatgpt" || chatWhisper() === !!prefs.localVoice);
-  $("controlOptions").hidden = id === "minicpm" || prefs.hypr;
+  $("controlOptions").hidden = id === "minicpm" || prefs.hypr || prefs.gnome;
   if (!refresh)
     $("shareControls").checked = prefs.provider === id && !!prefs.shareControls;
   $("getKey").hidden = !cred || !!cred.env || id === "custom";
@@ -552,6 +552,9 @@ async function checkPermission(name) {
   }
   if (name === "input") {
     await sky.invoke("permissions", "input");
+    // GNOME has no setting to read, so this opened a session and captured the
+    // screen. One permission covers both. Don't ask twice.
+    if (prefs.gnome) tested.add("input").add("screen");
     return;
   }
   try {

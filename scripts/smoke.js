@@ -28,6 +28,8 @@ process.env.OPENSKY_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
 delete process.env.OPENROUTER_API_KEY;
 delete process.env.GEMINI_API_KEY;
 delete process.env.HYPRLAND_INSTANCE_SIGNATURE;
+// The screen is simulated here. Don’t ask GNOME to share the real one.
+delete process.env.WAYLAND_DISPLAY;
 require("../app/codex").Server = class {
   async account() {
     return false;
@@ -581,14 +583,21 @@ app
     }
     const frame=await media('frame')
     const crop=await media('crop',{x:0,y:0,w:500,h:500})
-    const data=await media('record',1)
+    const previousTrack=display.getVideoTracks()[0], voiceVersion=version
+    const data=await media('record',1,true)
+    const isolated = previousTrack.readyState==='ended' && !display && !opening && version===voiceVersion
     release()
-    return [frame.slice(0,15),crop.slice(0,14),data.byteLength]
+    return [frame.slice(0,15),crop.slice(0,14),data.byteLength, isolated]
   })()`);
     bar.showInactive();
     assert.equal(proof[0], "data:image/jpeg");
     assert.equal(proof[1], "data:image/png");
     assert(proof[2] > 100);
+    assert.equal(
+      proof[3],
+      true,
+      "Recording must release both screens and leave voice running",
+    );
     // Route a synthetic screenshot through the real command without replacing
     // the user's clipboard. Verify the PNG carried by Electron's ClipboardItem.
     // This test records a canvas. Keep actual pointer and keyboard activity

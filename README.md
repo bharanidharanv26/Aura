@@ -64,6 +64,8 @@ We signed the Mac and Windows downloads. Apple notarized the Mac app and disk im
 
 **Using Omarchy?** Follow the [Hyprland guide](docs/linux.md) to float the bar and bind shortcuts to show and stop it. Hyprland support is experimental and requires one active display. X11 uses `xdotool`.
 
+**Using GNOME on Wayland?** The source build has experimental support. [Set it up](docs/linux.md#gnome-on-wayland) and approve GNOME’s permission dialog once.
+
 ### Updates
 
 If you’re on Windows 0.6.0, quit Opensky from the tray and run the latest installer once. On Windows, Mac and Linux AppImage, choose **Check for Updates** from the tray or **Settings → Preferences**. Opensky asks before downloading and again before restarting. To hear about new releases automatically, turn on **Check GitHub daily for updates**.

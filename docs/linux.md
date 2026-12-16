@@ -1,6 +1,6 @@
 # Linux and Omarchy
 
-The Linux x64 build works with **X11** and has experimental support for **Omarchy with Hyprland**. On Hyprland, use one active display. Opensky can’t control other Wayland desktops yet. Run it as your regular user. Don’t grant root or raw input device access.
+The 0.7.0 Linux x64 downloads support **X11** and, experimentally, **Omarchy with Hyprland** on one active display. **GNOME on Wayland** is experimental and currently requires [building from source](#gnome-on-wayland). Opensky can’t control other Wayland desktops yet. Run it as your regular user.
 
 ## 1. Install the desktop tools
 
@@ -12,6 +12,12 @@ yay -S --needed wlrctl
 ```
 
 **On X11**, install `xdotool` instead.
+
+**On GNOME with Wayland**, install the portal dependencies if your Ubuntu installation lacks them.
+
+```sh
+sudo apt install python3-gi gir1.2-gst-plugins-base-1.0 gstreamer1.0-pipewire
+```
 
 For the tray icon, your desktop needs a status notifier host. To save an API key, unlock Secret Service or KWallet.
 
@@ -59,6 +65,26 @@ Hyprland can intercept Ctrl + Space and Esc. Run `omarchy menu keybindings --pri
 | Super + Alt + Esc | `opensky --stop` | End the session and hide the bar. |
 
 If Opensky is outside your `PATH`, use the absolute path in both bindings. Try the stop shortcut before asking a model to control your desktop.
+
+## GNOME on Wayland
+
+Use a checkout of `main` with Node.js 24 and npm. From the project directory, run `npm ci` and then `npm start`. To make your own Linux x64 packages, run `npm run dist:linux`. The 0.7.0 downloads above predate this feature.
+
+Opensky asks GNOME for permission through the desktop portal. It doesn’t need root, a shell extension or access to raw input devices.
+
+1. Open **Settings → Permissions → Desktop control** and click **Test**, or run your first command.
+2. In GNOME’s dialog, choose a display and turn on **Allow Remote Interaction**. Keep **Remember This Selection** checked to skip the dialog next time.
+3. Click **Share**. GNOME shows an orange indicator in the top bar while Opensky can see and control your desktop. Click it to stop sharing. Stop in Opensky ends sharing too, and so does finishing the permission check. Otherwise it ends after 90 seconds without a command. GNOME keeps the indicator up for at least 5 seconds, even if sharing ended sooner.
+
+**Set a shortcut.** GNOME doesn’t let Opensky register Ctrl + Space. In GNOME **Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts**, add one that runs `opensky`, and another that runs `opensky --stop`. Use the full path if it isn’t in your `PATH`.
+
+**Take back control.** Move the mouse, click or press any key while Opensky works.
+
+Opensky waits for GNOME to confirm the pointer position before clicking. Recording requires an exact match between the selected display and the source Electron offers. If the match is missing or ambiguous, recording stops.
+
+**Typing in other languages.** GNOME can only press keys on your active keyboard layout. For other characters, Opensky pastes the text and then puts your clipboard back. If you copy something in the meantime, it keeps your new copy. If it can’t save what’s on the clipboard first, it doesn’t paste.
+
+**If Electron reports a sandbox error**, keep the sandbox enabled. Ask your system administrator to check the sandbox policy for your installation.
 
 ## 4. Check your setup
 
