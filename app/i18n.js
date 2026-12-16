@@ -229,10 +229,10 @@ const korean = {
     "Codex 로그인과 ChatGPT 요금제의 사용 한도를 이용합니다. 일부 화면 이미지와 음성 클립이 ChatGPT로 전송됩니다.",
   "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
     "OpenAI Realtime은 ChatGPT 구독과 별도로 과금됩니다. 듣는 동안 마이크 음성과 일부 화면 이미지가 OpenAI로 전송됩니다.",
-  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products.":
-    "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 Google에 전송됩니다. 무료 요금제의 데이터는 Google 제품 개선에 사용될 수 있습니다.",
-  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.":
-    "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 OpenRouter와 Google에 전송됩니다. OpenRouter 키와 크레딧을 사용하며, 실시간 기능은 알파 단계입니다.",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products. Replies appear as text in the bar and aren’t read aloud.":
+    "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 Google에 전송됩니다. 무료 요금제의 데이터는 Google 제품 개선에 사용될 수 있습니다. 답변은 명령 막대에 텍스트로 표시되며 음성으로 재생되지 않습니다.",
+  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha. Replies appear as text in the bar and aren’t read aloud.":
+    "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 OpenRouter와 Google에 전송됩니다. OpenRouter 키와 크레딧을 사용하며, 실시간 기능은 알파 단계입니다. 답변은 명령 막대에 텍스트로 표시되며 음성으로 재생되지 않습니다.",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "Gemini 4 Neon Fast는 요금이 더 높은 Vercel Fast 등급을 사용합니다. 요청 시 프롬프트와 화면 캡처가 Vercel과 모델 제공업체에 전송됩니다. 음성은 로컬 Whisper에서 처리합니다.",
   "DeepSeek receives prompts and screenshots on demand. Thinking is off for faster, steadier clicks. Voice uses local Whisper.":
@@ -604,10 +604,10 @@ const simplifiedChinese = {
     "使用你的 Codex 登录信息，受 ChatGPT 套餐额度限制。选取的屏幕画面和语音片段会发送给 ChatGPT。",
   "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
     "OpenAI 对 Realtime 单独计费，费用不含在 ChatGPT 套餐内。监听期间，音频会实时传输给 OpenAI，同时发送选取的屏幕画面。",
-  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products.":
-    "监听期间，即使你没有说话，Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。免费方案的数据可能用于改进 Google 产品。",
-  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.":
-    "监听期间，即使你没有说话，OpenRouter 和 Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。使用你的 OpenRouter 密钥和额度。Realtime 仍处于 Alpha 测试阶段。",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products. Replies appear as text in the bar and aren’t read aloud.":
+    "监听期间，即使你没有说话，Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。免费方案的数据可能用于改进 Google 产品。回复以文字显示在指令栏中，Opensky 不会朗读。",
+  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha. Replies appear as text in the bar and aren’t read aloud.":
+    "监听期间，即使你没有说话，OpenRouter 和 Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。使用你的 OpenRouter 密钥和额度。Realtime 仍处于 Alpha 测试阶段。回复以文字显示在指令栏中，Opensky 不会朗读。",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "Gemini 4 Neon Fast 使用 Vercel 收费较高的 Fast 档位。提示词和截图会按需发送给 Vercel 和模型提供商。语音由本地 Whisper 处理。",
   "DeepSeek receives prompts and screenshots on demand. Thinking is off for faster, steadier clicks. Voice uses local Whisper.":
@@ -1075,10 +1075,10 @@ const traditionalChinese = {
     "使用你的 Codex 登入資訊，受 ChatGPT 方案用量限制。選取的螢幕畫面和語音片段會傳送給 ChatGPT。",
   "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
     "OpenAI 會對 Realtime 另行計費，費用未包含在 ChatGPT 方案內。聆聽期間，音訊會即時傳送給 OpenAI，並一併傳送選取的螢幕畫面。",
-  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products.":
-    "聆聽期間，即使你沒有說話，Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。免費方案的資料可能用於改善 Google 產品。",
-  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha.":
-    "聆聽期間，即使你沒有說話，OpenRouter 和 Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。使用你的 OpenRouter 金鑰和額度。Realtime 仍處於 Alpha 測試階段。",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products. Replies appear as text in the bar and aren’t read aloud.":
+    "聆聽期間，即使你沒有說話，Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。免費方案的資料可能用於改善 Google 產品。回覆會以文字顯示在指令列中，Opensky 不會朗讀。",
+  "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha. Replies appear as text in the bar and aren’t read aloud.":
+    "聆聽期間，即使你沒有說話，OpenRouter 和 Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。使用你的 OpenRouter 金鑰和額度。Realtime 仍處於 Alpha 測試階段。回覆會以文字顯示在指令列中，Opensky 不會朗讀。",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
     "Gemini 4 Neon Fast 使用 Vercel 費用較高的 Fast 方案。提示詞和螢幕截圖會視需要傳送給 Vercel 和模型供應商。語音由本機 Whisper 處理。",
   "DeepSeek receives prompts and screenshots on demand. Thinking is off for faster, steadier clicks. Voice uses local Whisper.":

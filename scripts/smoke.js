@@ -458,6 +458,10 @@ app
           '!$("autoListen").checked && $("notice").textContent.includes("silence")',
         ),
       );
+      assert.match(
+        await run('$("notice").textContent'),
+        /text in the bar and aren’t read aloud/,
+      );
       await run('$("settings").requestSubmit()');
       await check(`$("setupError").textContent.includes("${label} API key")`);
     }
