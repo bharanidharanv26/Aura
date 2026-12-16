@@ -8,6 +8,7 @@ const { tool, validate, maxSteps, LocalCommands } = require("./commands");
 const { ready, transcribe } = require("./local-services");
 const { instructions } = require("./realtime");
 const { Speech } = require("./speech");
+const { takeProviderEnvironment } = require("./providers");
 
 function command() {
   const win = process.platform === "win32";
@@ -44,12 +45,7 @@ class Server {
   constructor() {
     const [program, args] = command();
     const env = { ...process.env };
-    delete env.OPENAI_API_KEY;
-    delete env.CODEX_API_KEY;
-    delete env.OPENROUTER_API_KEY;
-    delete env.GEMINI_API_KEY;
-    delete env.AI_GATEWAY_API_KEY;
-    delete env.OPENSKY_CUSTOM_API_KEY;
+    takeProviderEnvironment(env);
     this.child = spawn(
       program,
       [

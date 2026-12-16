@@ -38,6 +38,7 @@ const { ready, discover, localSetup } = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
 const {
+  takeProviderEnvironment,
   availableKey,
   modelSettings,
   credentials,
@@ -72,7 +73,8 @@ const { language, translate } = require("./i18n");
 let locale = "en";
 const tr = (text, values) => translate(locale, text, values);
 let visibility;
-const provider = () => config.provider || availableKey(config) || "chatgpt";
+const provider = () =>
+  config.provider || availableKey(config, providerEnv) || "chatgpt";
 let auth;
 async function account(login) {
   auth?.close("Sign-in cancelled.");
@@ -124,6 +126,13 @@ const driver = linux ? require("./linux").linux() : require("./native");
 // GNOME does the same through its desktop portal.
 const compositor = Boolean(driver.hypr || driver.gnome);
 if (compositor) app.commandLine.appendSwitch("ozone-platform", "x11");
+// Electron selects Wayland or X11 before running this file. Let the GNOME
+// relaunch pass the original environment to Opensky itself, once.
+const relaunch =
+  driver.gnome &&
+  !process.argv.includes("--stop") &&
+  !process.argv.some((arg) => arg.startsWith("--ozone-platform="));
+const providerEnv = relaunch ? {} : takeProviderEnvironment(process.env);
 const mac = process.platform === "darwin";
 let bar,
   overlay,
@@ -152,7 +161,7 @@ const shared = () => {
   if (!display) throw Error("Can't verify the display selected in GNOME.");
   return display;
 };
-const apiKey = () => readKey(provider(), config, safeStorage);
+const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
 const guard = new Guard({
   access: platformAccess(),
   bounds: () => {
@@ -226,11 +235,11 @@ function settings() {
     automaticUpdates: !!config.automaticUpdates,
     provider: provider(),
     locale,
-    fallbackProvider: availableKey(config) || "gemini",
+    fallbackProvider: availableKey(config, providerEnv) || "gemini",
     defaults,
-    models: modelSettings(config),
+    models: modelSettings(config, providerEnv),
     liveModels,
-    credentials: credentials(config),
+    credentials: credentials(config, providerEnv),
     customBaseUrl: config.customBaseUrl || "",
     language: languageCode(config.language),
     languages: languageCatalog(),
@@ -763,7 +772,7 @@ async function execute(steps, localOnly) {
   return result;
 }
 function configured() {
-  return Boolean(config.provider || availableKey(config));
+  return Boolean(config.provider || availableKey(config, providerEnv));
 }
 function connect() {
   if (!configured())
@@ -806,7 +815,7 @@ function connect() {
   return (live = new Client(key, {
     prepare,
     provider: mode,
-    model: modelSettings(config)[mode],
+    model: modelSettings(config, providerEnv)[mode],
     ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
     speed: config.speed,
     selected: (model) => ui("model", model),
@@ -878,7 +887,7 @@ ipcMain.handle("getKey", (_, id) => {
     return shell.openExternal("https://platform.openai.com/api-keys");
 });
 ipcMain.handle("save", (_, prefs) => {
-  const next = saveConfig(config, prefs, safeStorage);
+  const next = saveConfig(config, prefs, safeStorage, providerEnv);
   if (prefs.provider === "openrouter") {
     const entry = routerList?.find((m) => m.id === prefs.model);
     next.routerAudio = entry?.audio ?? prefs.model === defaults.openrouter;
@@ -1089,12 +1098,6 @@ function cleanup() {
   auth?.close();
   auth = null;
 }
-// Electron picks Wayland or X11 before it runs this file, so on GNOME the
-// switch above is too late. Start again with it on the command line.
-const relaunch =
-  driver.gnome &&
-  !process.argv.includes("--stop") &&
-  !process.argv.some((arg) => arg.startsWith("--ozone-platform="));
 if (relaunch) {
   app.relaunch({
     // An AppImage unmounts its own executable when it exits.

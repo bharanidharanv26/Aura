@@ -42,6 +42,7 @@ const logTiming = (...args) => {
   if (!process.env.CI) console.log(...args);
 };
 require("../app/main");
+assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
 let whisperReady = true;
 ipcMain.removeHandler("gatewayModels");
 ipcMain.handle("gatewayModels", (_, id) => ({
