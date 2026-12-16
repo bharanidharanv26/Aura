@@ -334,6 +334,27 @@ test("aborting while Windows rereads the pointer sends no click", async () => {
   assert.deepEqual(input(d.log), []);
 });
 
+test("CLI cancellation reaches the running shortcut and stops the next step", async () => {
+  const d = desk();
+  const controller = new AbortController();
+  d.driver.press = async (text, signal) => {
+    controller.abort();
+    signal?.throwIfAborted();
+    d.log.push(["press", text]);
+  };
+  await assert.rejects(
+    runner(d).act(
+      [
+        { action: "press", text: "enter" },
+        { action: "type", text: "later" },
+      ],
+      { signal: controller.signal },
+    ),
+    /aborted|Cancelled/,
+  );
+  assert.deepEqual(d.log, []);
+});
+
 test("Windows typing stops at the first pause if focus changes, on cancel or on takeover", async () => {
   const controller = new AbortController();
   for (const [interrupt, error, signal] of [
@@ -356,6 +377,29 @@ test("Windows typing stops at the first pause if focus changes, on cancel or on 
       error,
     );
     assert.deepEqual(d.log, [["type", "s"]]);
+  }
+});
+
+test("Windows rechecks keyboard focus after the final asynchronous verification", async () => {
+  for (const action of ["press", "type"]) {
+    for (const next of [null, "other"]) {
+      const d = desk();
+      d.state.window = "editor";
+      d.driver.active = () => d.state.window;
+      const step = { action, text: action === "press" ? "enter" : "hello" };
+      let verified = false;
+      await assert.rejects(
+        runner(d, { platform: "win32" }).act([step], {
+          verify: async () => {
+            verified = true;
+            d.state.window = next;
+          },
+        }),
+        /target changed/,
+      );
+      assert(verified);
+      assert.deepEqual(d.log, []);
+    }
   }
 });
 
