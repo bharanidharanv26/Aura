@@ -45,7 +45,7 @@ function createRunner({
   const mode = pointerMode(pointer, platform);
   const windows = platform === "win32";
   // These drivers click wherever the pointer is, not at the point passed in.
-  const exact = windows || platform === "linux";
+  const exactClick = windows || platform === "linux";
   let busy = false;
 
   // Same policy as alignWindowsPointer, without Electron's DIP conversion:
@@ -73,8 +73,15 @@ function createRunner({
     const send = async (method, ...args) => {
       await verify(step, method);
       cancelled();
-      if (method === "click") await onTarget();
-      else if (method !== "move") await check();
+      // A wheel event lands at the cursor on every platform. A positioned
+      // scroll, like a click at the cursor, must land on the exact point.
+      const current = await check();
+      const exact =
+        (method === "click" && exactClick) ||
+        (method === "scroll" && step.x != null);
+      if (exact && (current.x !== last.x || current.y !== last.y))
+        throw Error("Paused · The pointer moved off target");
+      cancelled();
       await driver[method](...args);
       cancelled();
     };
@@ -96,11 +103,6 @@ function createRunner({
       if (movedDuringAction(mode, last, current) || driver.typing())
         throw Error("Paused · You took control");
       return current;
-    };
-    const onTarget = async () => {
-      const p = await check();
-      if (exact && (p.x !== last.x || p.y !== last.y))
-        throw Error("Paused · The pointer moved off target");
     };
     for (const s of steps) {
       step = s;
@@ -131,12 +133,14 @@ function createRunner({
         const start = last;
         const frames = slow ? 16 : 1;
         for (let i = 1; i <= frames; i++) {
-          await check();
-          last = {
+          // While verify() is pending, takeover is measured from the
+          // previous position. Advance it only after the move succeeds.
+          const next = {
             x: Math.round(start.x + ((p.x - start.x) * i) / frames),
             y: Math.round(start.y + ((p.y - start.y) * i) / frames),
           };
-          await send("move", last);
+          await send("move", next);
+          last = next;
           if (frames > 1) await pause(12);
         }
         if (a.includes("click")) await pause(15);
@@ -146,7 +150,7 @@ function createRunner({
       if (pointerInput && windows) await align(last, observed, { send, read });
       if (a.includes("click")) {
         const current = await check();
-        if (exact) await align(last, current, { send, read });
+        if (exactClick) await align(last, current, { send, read });
         await send(
           "click",
           last,

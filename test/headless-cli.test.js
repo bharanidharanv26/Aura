@@ -1244,6 +1244,37 @@ test("a click that changes the next click target asks about it again", async () 
   );
 });
 
+test("a reviewed scroll needs fresh approval only if the preceding click replaced its panel", async () => {
+  const steps = [
+    { action: "click", x: 100, y: 100 },
+    { action: "scroll", x: 700, y: 500, dy: 300 },
+  ];
+  for (const scenario of ["stable", "refuse", "allow"]) {
+    const d = screenDesk();
+    const review = answering(d, [true, scenario !== "refuse"]);
+    let panel = "original";
+    d.screen.crop = async (r) => (r.x > 500 ? panel : "button");
+    d.driver.click = async () => {
+      d.log.push(["click"]);
+      if (scenario !== "stable") panel = "replacement";
+    };
+    d.driver.scroll = async (dy) => d.log.push(["scroll", dy, panel]);
+    const run = harness({ ...d, ...review, argv: ["x"], ask: model(steps) });
+    const code = await run.code;
+    assert.deepEqual(
+      d.log.filter(([kind]) => kind !== "move"),
+      scenario === "refuse" ? [["click"]] : [["click"], ["scroll", 300, panel]],
+      scenario,
+    );
+    assert.deepEqual(
+      review.shown,
+      scenario === "stable" ? [steps] : [steps, steps.slice(1)],
+      scenario,
+    );
+    assert.equal(code, scenario === "refuse" ? 1 : 0, scenario);
+  }
+});
+
 // The real Linux driver and screen over fake X11 or Hyprland helpers. The
 // window that has focus answers the prompt while it is open; `onFocus` runs
 // during each later focus read and `onType` during each typing helper.
@@ -1306,6 +1337,35 @@ function linuxDesk(backend, { onFocus = () => {}, onType = () => {} } = {}) {
       createRunner({ ...options, platform: "linux", delay: async () => {} }),
   };
 }
+
+test("taking the pointer during move verification prevents all input on X11 and Hyprland", async () => {
+  for (const backend of ["x11", "hyprland"]) {
+    const d = linuxDesk(backend);
+    const bounds = d.screen.bounds;
+    // After the approval prompt and restoration, the next bounds read is
+    // the move's final verification. Take control while it is pending.
+    let restored = false;
+    d.screen.crop = async () => {
+      restored = d.state.answering;
+      return "button";
+    };
+    d.screen.bounds = async () => {
+      if (restored) {
+        await new Promise(setImmediate);
+        d.state.pointer = { x: 900, y: 900 };
+      }
+      return bounds();
+    };
+    const run = harness({
+      ...d,
+      argv: ["x"],
+      ask: model([{ action: "click", x: 500, y: 500 }]),
+    });
+    assert.equal(await run.code, 1, backend);
+    assert.deepEqual(d.state.keys, [], backend);
+    assert.match(run.stderr(), /You took control/, backend);
+  }
+});
 
 test("Linux typing stops after the character that lost focus or was cancelled", async () => {
   for (const backend of ["x11", "hyprland"]) {

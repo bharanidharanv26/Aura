@@ -70,9 +70,9 @@ Before it asks, the CLI records what the batch applies to:
 - a small screenshot around each click or scroll target,
 - the focused window, when the batch types or presses keys.
 
-Answering in the terminal moves focus there, and the terminal may cover the target. After you allow a batch, switch back to the window you were working in. The CLI waits up to 15 seconds for the focused window and the target screenshots to match what it recorded, then runs the batch. If they don't match by then, or the display changes, nothing is sent. The display and the focused window are checked again before every key, and each click target's screenshot is compared again after the pointer reaches it, right before the click.
+Answering in the terminal moves focus there, and the terminal may cover the target. After you allow a batch, switch back to the window you were working in. The CLI waits up to 15 seconds for the focused window and the target screenshots to match what it recorded, then runs the batch. If they don't match by then, or the display changes, nothing is sent. The CLI checks the display and focused window before each key. In a reviewed batch, it compares the screenshot again after moving to each click or scroll target. If you take over during a check, Opensky pauses before moving the pointer again. A positioned scroll requires the pointer to be exactly on target.
 
-A click or an opened app can move focus or change the screen. If a later key or click no longer matches what was recorded, the batch stops before that step, and the CLI records the new target and asks about the remaining steps. Answering that prompt works the same way. Before any click or open, a mismatch stops the batch with nothing more sent.
+A click or an opened app can move focus or change the screen. If a later key, click or scroll no longer matches what was recorded, the batch stops before that step, and the CLI records the new target and asks about the remaining steps. Answering that prompt works the same way. Before any click or open, a mismatch stops the batch with nothing more sent.
 
 The window you want typed into can't be the terminal running the CLI. If the window that had focus before the prompt still has it when you answer, the typing would go to the CLI's own input, so the batch is rejected and nothing is sent. Run the CLI in one window and work in another.
 

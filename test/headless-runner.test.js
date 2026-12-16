@@ -133,6 +133,25 @@ test("Linux clicks only with the pointer exactly on target", async () => {
   assert.deepEqual(checked, ["move", "move", "click"]);
 });
 
+test("a positioned scroll stops on even a small nudge during the final target check", async () => {
+  for (const platform of ["linux", "win32", "darwin"]) {
+    const d = desk();
+    await assert.rejects(
+      runner(d, { platform }).act(
+        [{ action: "scroll", x: 500, y: 500, dy: 300 }],
+        {
+          verify: async (_, method) => {
+            if (method === "scroll") d.state.pointer = { x: 743, y: 450 };
+          },
+        },
+      ),
+      /moved off target/,
+      platform,
+    );
+    assert.deepEqual(input(d.log), [], platform);
+  }
+});
+
 test("typing on the keyboard pauses before any input", async () => {
   const d = desk({ typing: true });
   await assert.rejects(

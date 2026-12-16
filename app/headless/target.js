@@ -96,9 +96,10 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
     // `retarget` names the first step that needs a new approval.
     async verify(step, method) {
       await display();
+      const checkPatch = review && (method === "click" || method === "scroll");
       const ok = keyboard(step.action)
         ? (await focus()) === window
-        : method !== "click" || (await shown(step));
+        : !checkPatch || (await shown(step));
       if (!ok) throw mismatch(step);
       // Moving onto a target sends nothing it could receive.
       if (method !== "move") started.add(step);
