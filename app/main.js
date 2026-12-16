@@ -273,9 +273,10 @@ ipcMain.handle("testScreen", async () => {
 const layout = new BarBounds();
 let showingSettings = false;
 function position(height) {
-  bar.setBounds(
-    layout.place(primary().workArea, null, height, showingSettings),
-  );
+  const bounds = bar.getBounds();
+  const next = layout.fit(screen, bounds, height, showingSettings);
+  if (Object.keys(next).some((key) => next[key] !== bounds[key]))
+    bar.setBounds(next);
 }
 function show() {
   if (!bar || bar.isDestroyed()) return;
@@ -807,11 +808,7 @@ ipcMain.on("resize", (event, height, settings) => {
   )
     return;
   showingSettings = settings;
-  const bounds = bar.getBounds();
-  const area = screen.getDisplayMatching(bounds).workArea;
-  const next = layout.place(area, bounds, height, settings);
-  if (Object.keys(next).some((key) => next[key] !== bounds[key]))
-    bar.setBounds(next);
+  position(height);
 });
 ipcMain.on("stop", () => stop());
 ipcMain.on("hide", () => {
@@ -1033,7 +1030,7 @@ else
       ...(mac ? { type: "panel" } : {}),
     });
     visibility = new Visibility(bar);
-    position(compact.height);
+    bar.setBounds(layout.place(primary().workArea, null, compact.height));
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
         previous = driver.active();
@@ -1073,11 +1070,13 @@ else
         if (!bar.isDestroyed()) bar.hide();
       } else show();
     });
-    screen.on("display-metrics-changed", () => {
+    function displayChanged() {
       if (bar.isDestroyed()) return;
       if (busy || reviewing()) stop(tr("Display changed. Ask again."));
-      position(bar.getBounds().height);
-    });
+      position();
+    }
+    screen.on("display-metrics-changed", displayChanged);
+    screen.on("display-removed", displayChanged);
     bar.once("ready-to-show", show);
     bar.on("closed", () => {
       cleanup();
