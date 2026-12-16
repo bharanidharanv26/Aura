@@ -145,6 +145,13 @@ class Gemini {
       ws.on("error", (error) => {
         if (!current()) return;
         // The socket URL may contain a key. Never display the raw error.
+        // ws emits a code-less handshake timeout before the setup timer fires.
+        if (
+          !opened &&
+          (error?.code === "ETIMEDOUT" ||
+            error?.message === "Opening handshake has timed out")
+        )
+          return fail("Gemini Live connection timed out.");
         switch (error?.code) {
           case "ECONNRESET":
             if (retry && !opened) return retryHandshake();
