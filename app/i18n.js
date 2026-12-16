@@ -358,6 +358,8 @@ const korean = {
     "Gemini Live 연결에 실패했습니다. 다시 시도하세요.",
   "{provider} timed out. Try again.":
     "{provider} 응답 시간이 초과되었습니다. 다시 시도하세요.",
+  "The response from {provider} ended early. Check your connection.":
+    "{provider} 응답이 중간에 끊겼습니다. 네트워크 연결을 확인하세요.",
   "Could not resolve {provider}. Check your network and DNS.":
     "{provider} 서버 주소를 찾을 수 없습니다. 네트워크와 DNS를 확인하세요.",
   "The {provider} connection was refused. Check your network or proxy settings.":
@@ -734,6 +736,8 @@ const simplifiedChinese = {
   "Gemini Live connection failed. Try again.":
     "连接 Gemini Live 失败。请重试。",
   "{provider} timed out. Try again.": "{provider} 响应超时。请重试。",
+  "The response from {provider} ended early. Check your connection.":
+    "{provider} 的回复中断了。请检查网络连接。",
   "Could not resolve {provider}. Check your network and DNS.":
     "无法解析 {provider} 的服务器地址。请检查网络和 DNS。",
   "The {provider} connection was refused. Check your network or proxy settings.":
@@ -1212,6 +1216,8 @@ const traditionalChinese = {
   "Gemini Live connection failed. Try again.":
     "連線至 Gemini Live 失敗。請重試。",
   "{provider} timed out. Try again.": "{provider} 回應逾時。請重試。",
+  "The response from {provider} ended early. Check your connection.":
+    "{provider} 的回覆中斷了。請檢查網路連線。",
   "Could not resolve {provider}. Check your network and DNS.":
     "無法解析 {provider} 的伺服器位址。請檢查網路和 DNS。",
   "The {provider} connection was refused. Check your network or proxy settings.":
