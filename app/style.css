@@ -170,18 +170,33 @@ svg {
   gap: 2px;
   height: 20px;
 }
-i {
+.waves i {
   height: 16px;
   width: 2px;
   background: white;
   border-radius: 3px;
-  animation: pulse 0.65s infinite alternate;
 }
-i:nth-child(even) {
-  animation-delay: -0.38s;
+@media (prefers-reduced-motion: no-preference) {
+  /* Only the icon moves. Keep the button and its hit area in place. */
+  #go > svg,
+  #go > .waves {
+    animation: show-icon 120ms ease-out;
+  }
+  .waves i {
+    animation: pulse 0.65s infinite alternate;
+  }
+  .waves i:nth-child(even) {
+    animation-delay: -0.38s;
+  }
 }
-i:first-child,
-i:last-child {
+@keyframes show-icon {
+  from {
+    opacity: 0.6;
+    transform: scale(0.86);
+  }
+}
+.waves i:first-child,
+.waves i:last-child {
   height: 8px;
 }
 @keyframes pulse {
