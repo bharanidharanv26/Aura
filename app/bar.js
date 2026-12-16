@@ -177,8 +177,12 @@ $("command").onsubmit = async (e) => {
   else if (voice) sky.send("stop");
   else await beginVoice();
 };
+// A second press while voice is still connecting would open another
+// microphone that Stop never releases.
+let starting;
 async function beginVoice(automatic = false) {
-  const requested = version;
+  if (starting === version) return;
+  const requested = (starting = version);
   try {
     if (!prefs?.onboarded) {
       await openSettings();
@@ -191,6 +195,8 @@ async function beginVoice(automatic = false) {
     if (requested !== version) return;
     sky.send("stop");
     setTimeout(() => fail(e), 60);
+  } finally {
+    if (starting === requested) starting = undefined;
   }
 }
 $("stop").onclick = () => sky.send("stop");

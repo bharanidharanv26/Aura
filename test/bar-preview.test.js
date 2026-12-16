@@ -4,7 +4,7 @@ const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-function loadBar() {
+function loadBar(options = {}) {
   const elements = new Map();
   const sent = [];
   let emit;
@@ -98,7 +98,7 @@ function loadBar() {
     },
     navigator: {
       mediaDevices: {
-        getUserMedia: async () => stream,
+        getUserMedia: options.getUserMedia || (async () => stream),
         getDisplayMedia: async () => stream,
       },
     },
@@ -106,8 +106,10 @@ function loadBar() {
     AudioWorkletNode,
     sky: {
       send: (name, data) => sent.push([name, data]),
-      invoke: async (name) =>
-        name === "voice" ? { rate: 24000, capture: false } : {},
+      invoke:
+        options.invoke ||
+        (async (name) =>
+          name === "voice" ? { rate: 24000, capture: false } : {}),
       on: (name, fn) => {
         if (name === "ui") emit = fn;
       },
@@ -186,4 +188,27 @@ test("a typed draft survives partial and final previews and submits as typed", a
   await submit();
   assert.deepEqual(sent, [["command", "my draft"]]);
   assert.equal(input.placeholder, "Ask Opensky…");
+});
+
+test("a second press while voice connects opens no extra microphone", async () => {
+  let resolveVoice;
+  const connecting = new Promise((resolve) => (resolveVoice = resolve));
+  let opened = 0;
+  let stopped = 0;
+  const { sent, ui, submit } = loadBar({
+    invoke: (name) => (name === "voice" ? connecting : Promise.resolve({})),
+    getUserMedia: async () => {
+      opened++;
+      const track = { stop: () => stopped++ };
+      return { getAudioTracks: () => [track], getTracks: () => [track] };
+    },
+  });
+  const first = submit();
+  const second = submit();
+  resolveVoice({ rate: 24000, capture: false });
+  await Promise.all([first, second]);
+  assert.equal(opened, 1);
+  assert.deepEqual(sent, []);
+  await ui("reset");
+  assert.equal(stopped, 1);
 });
