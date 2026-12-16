@@ -81,6 +81,15 @@ function refresh() {
   $("identity").classList.toggle("listening", voice);
   syncResponse();
 }
+function showApprovalReset(requested, saved) {
+  if (requested !== "all" && saved === "all")
+    status(
+      tr(
+        "Connection changed. Action approval was reset to {mode}. You can change it in Settings.",
+        { mode: $("reviewMode").selectedOptions[0].textContent.trim() },
+      ),
+    );
+}
 let whisperAttempt = 0;
 function status(text, whisperHelp = false) {
   whisperAttempt++;

@@ -3,6 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { translate } = require("../app/i18n");
 
 function loadBar(options = {}) {
   const elements = new Map();
@@ -36,6 +37,15 @@ function loadBar(options = {}) {
   }
   const prompt = element("prompt", { placeholder: "Ask Opensky…" });
   elements.set("prompt", prompt);
+  const locale = options.locale || "en";
+  const html = fs.readFileSync(require.resolve("../app/bar.html"), "utf8");
+  const label = html.match(/<option value="all">([^<]+)<\/option>/)[1];
+  elements.set(
+    "reviewMode",
+    element("reviewMode", {
+      selectedOptions: [{ textContent: translate(locale, label) }],
+    }),
+  );
   for (const id of [
     "answer",
     "go",
@@ -115,7 +125,7 @@ function loadBar(options = {}) {
       },
     },
     prefs: { onboarded: true, wayland: false, provider: "chatgpt" },
-    tr: (text) => text,
+    tr: (text, values) => translate(locale, text, values),
     displayModel() {},
     openSettings() {},
   };
@@ -128,6 +138,7 @@ function loadBar(options = {}) {
     elements,
     sent,
     ui: (name, data) => emit(name, data),
+    showApprovalReset: sandbox.showApprovalReset,
     submit: () => elements.get("command").onsubmit({ preventDefault() {} }),
   };
 }
@@ -147,6 +158,37 @@ test("a late Whisper refresh cannot reopen a dismissed message or overwrite a ne
       dismiss ? "" : "New reply",
     );
     assert(elements.get("whisperHelp").hidden);
+  }
+});
+
+test("a pending Whisper check cannot replace the approval reset notice", async () => {
+  const check = Promise.withResolvers();
+  const { elements, ui, showApprovalReset } = loadBar({
+    invoke: () => check.promise,
+  });
+  await ui("whisperUnavailable", "Offline");
+  const pending = elements.get("whisperCheck").onclick();
+  showApprovalReset("never", "all");
+  check.resolve("Still offline");
+  await pending;
+  assert.match(elements.get("answer").textContent, /Connection changed/);
+  assert(elements.get("whisperHelp").hidden);
+});
+
+test("tell the user when a connection change resets their approval choice", () => {
+  for (const locale of ["en", "ko", "zh-Hans", "zh-Hant"]) {
+    const { elements, showApprovalReset } = loadBar({ locale });
+    const answer = elements.get("answer");
+    for (const mode of ["all", "clicks", "never"])
+      showApprovalReset(mode, mode);
+    assert.equal(answer.textContent, "");
+    const label = elements.get("reviewMode").selectedOptions[0].textContent;
+    for (const mode of ["clicks", "never"]) {
+      answer.textContent = "";
+      showApprovalReset(mode, "all");
+      assert.ok(answer.textContent.includes(label), locale);
+      assert.equal(elements.get("response").hidden, false);
+    }
   }
 });
 

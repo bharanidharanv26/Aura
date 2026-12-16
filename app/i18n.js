@@ -43,6 +43,8 @@ const korean = {
     "Opensky는 기기에서 대상을 확인합니다. 이 옵션을 켜면 화면 요청과 함께 활성 창의 컨트롤 이름과 위치도 보냅니다. 화면에 보이지 않는 개인 정보가 포함될 수 있습니다.",
   "Review this action": "작업 확인",
   "Waiting for approval": "승인 대기 중",
+  "Connection changed. Action approval was reset to {mode}. You can change it in Settings.":
+    "연결이 변경되어 작업 승인 설정이 초기화되었습니다. 현재 설정: {mode}. 설정에서 변경할 수 있습니다.",
   "Check the active app before continuing.":
     "계속하기 전에 활성 앱을 확인하세요.",
   "Allow once": "한 번 허용",
@@ -430,6 +432,8 @@ const simplifiedChinese = {
     "Opensky 会在本机核对操作目标。开启后，请求模型分析屏幕时还会发送当前窗口中的控件标签和位置。标签可能包含屏幕上看不到的私密文本。",
   "Review this action": "确认此操作",
   "Waiting for approval": "正在等待批准",
+  "Connection changed. Action approval was reset to {mode}. You can change it in Settings.":
+    "连接已更改，操作审批已恢复为“{mode}”。可在设置中重新选择。",
   "Check the active app before continuing.": "继续前请确认当前应用。",
   "Allow once": "仅允许一次",
   "Check the active app before continuing. Esc cancels.":
@@ -900,6 +904,8 @@ const traditionalChinese = {
     "Opensky 會在本機核對操作目標。開啟後，要求模型分析螢幕時也會傳送目前視窗中的控制項標籤和位置。標籤可能包含螢幕上看不到的私人文字。",
   "Review this action": "確認此操作",
   "Waiting for approval": "正在等候核准",
+  "Connection changed. Action approval was reset to {mode}. You can change it in Settings.":
+    "連線已變更，操作核准已恢復為「{mode}」。可在設定中重新選擇。",
   "Check the active app before continuing.": "繼續前請確認目前的應用程式。",
   "Allow once": "僅允許一次",
   "Check the active app before continuing. Esc cancels.":
