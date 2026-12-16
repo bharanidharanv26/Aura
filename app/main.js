@@ -70,6 +70,7 @@ const { Guard, needsReview } = require("./controls/guard");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
+const { isWorkflow, workflow } = require("./workflows");
 const {
   approve,
   patchMatches,
@@ -667,16 +668,21 @@ async function openProgram(name) {
 let executing;
 async function act(steps, localOnly = false) {
   validate(steps);
+  return runBatch(steps, localOnly);
+}
+// A workflow resolves names as the desktop changes. Keep ownership of the
+// desktop and the expected pointer for the entire sequence, including waits.
+async function runBatch(steps, localOnly, resolveStep) {
   if (executing === epoch || reviewing())
     throw Error("Paused · Another action is pending.");
   const token = (executing = epoch);
   try {
-    return await execute(steps, localOnly);
+    return await execute(steps, localOnly, resolveStep);
   } finally {
     if (executing === token) executing = undefined;
   }
 }
-async function execute(steps, localOnly) {
+async function execute(steps, localOnly, resolveStep) {
   disarm();
   if (!localOnly) shortcuts.reset();
   const token = epoch;
@@ -700,6 +706,13 @@ async function execute(steps, localOnly) {
   };
   for (const [index, step] of steps.entries()) {
     let s = step;
+    if (resolveStep) {
+      await check();
+      s = await resolveStep(step, check);
+      await check();
+      if (!s) continue;
+      validate([s]);
+    }
     const a = s.action;
     if (token !== epoch) throw Error("Cancelled");
     const pointerInput = a.includes("click") || a === "scroll";
@@ -717,7 +730,9 @@ async function execute(steps, localOnly) {
         throw Error("Pointer outside the primary display.");
       s = { ...s, x, y };
     }
-    const before = localOnly ? {} : await guard.before(s, check);
+    const before = localOnly
+      ? {}
+      : await guard.before(s, check, { requireReview: !!resolveStep });
     if (token !== epoch) throw Error("Cancelled");
     const verify = async () => {
       if (localOnly) return;
@@ -933,6 +948,8 @@ function connect() {
       .join("\n"),
     cancel,
     shortcuts,
+    workflow: (text) =>
+      isWorkflow(text) ? runWorkflow(text, true) : undefined,
     observe: (frame, share = true) =>
       guard.observe(frame, share && config.shareControls === true),
     point: (text) => guard.point(text, config.language),
@@ -1129,6 +1146,22 @@ ipcMain.on("warm", () => {
     if (/Codex CLI/.test(e.message)) ui("reconnect");
   }
 });
+function runWorkflow(input, voice) {
+  shortcuts.reset();
+  numbers.clear();
+  return workflow(input, {
+    directory: app.getPath("userData"),
+    voice,
+    guard,
+    run: (steps, resolveStep) => {
+      // The bar can retain focus on Windows when no other window is open.
+      // Pure labels use the same validated path as a direct overlay command.
+      // Even one non-label step requires takeover checks from the start.
+      if (steps.every((step) => step.action === "label")) return act(steps);
+      return runBatch(steps, false, resolveStep);
+    },
+  }).catch((error) => error.message);
+}
 // Only direct bar submissions can run these commands. Never fall through
 // to model requests, numbered controls or the normal desktop driver.
 async function waylandCommand(event, input) {
@@ -1190,7 +1223,8 @@ ipcMain.on("command", async (event, input) => {
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
   const target = !step && pointTarget(input, config.language);
-  if (!step && !configured() && !target) {
+  const saved = isWorkflow(input);
+  if (!saved && !step && !configured() && !target) {
     ui("setup", input);
     return;
   }
@@ -1214,7 +1248,13 @@ ipcMain.on("command", async (event, input) => {
       if (token !== epoch) return;
     }
 
-    if (step) {
+    if (saved) {
+      await delay(35);
+      if (token !== epoch) return;
+      const { signal } = guard;
+      const result = await runWorkflow(input, false);
+      if (token === epoch && !signal.aborted) finish(result);
+    } else if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
       const result =

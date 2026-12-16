@@ -45,6 +45,7 @@ ipcMain.handle = (name, fn) => {
   handle(name, name === "voice" ? () => forbidden("voice") : fn);
 };
 ipcMain.on("warm", () => forbidden("warm"));
+require("../app/workflows").workflow = () => forbidden("workflow");
 const desktop = require("../app/linux");
 const { linux } = desktop;
 desktop.linux = () =>
@@ -73,6 +74,31 @@ app
           assert(await run('!("startAtLogin" in prefs)'));
           await run('input.value = "x"; input.oninput(); void 0');
           await run('sky.invoke("settings")');
+          // Xvfb has no window manager to give the bar focus. Send commands
+          // from its own webContents with the focus check satisfied.
+          assert.equal(ipcMain.listenerCount("command"), 1);
+          const [command] = ipcMain.listeners("command");
+          const focused = bar.isFocused;
+          bar.isFocused = () => true;
+          try {
+            for (const input of [
+              'save workflow badge ["label hello"]',
+              "run workflow badge",
+              "Could you run workflow badge?",
+              "list workflows",
+              "delete workflow badge",
+            ]) {
+              await run('$("answer").textContent=""');
+              await command({ sender: bar.webContents }, input);
+              assert.equal(
+                await run('$("answer").textContent'),
+                "Try scroll, screenshot, open or label.",
+              );
+            }
+          } finally {
+            bar.isFocused = focused;
+          }
+          assert(!fs.existsSync(path.join(dir, "workflows.json")));
           assert.equal(fs.readFileSync(prefs, "utf8"), saved);
           console.log("Local commands only");
           app.quit();

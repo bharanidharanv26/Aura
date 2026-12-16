@@ -50,6 +50,13 @@ if (process.platform === "linux") {
   }
   console.log("Wayland local-only startup passed");
 }
+// Keep a reference to the same driver the command handler uses so tests
+// can intercept all input, including the Linux factory's return value.
+const driver =
+  process.platform === "linux"
+    ? require("../app/linux").linux()
+    : require("../app/native");
+if (process.platform === "linux") require("../app/linux").linux = () => driver;
 require("../app/codex").Server = class {
   async account() {
     return false;
@@ -580,6 +587,15 @@ app
       times[18].toFixed(1),
       "ms",
     );
+    // Save and run through the real command bar before configuring a model.
+    await send('save workflow badge ["label Ready"]');
+    await check('$("answer").textContent==="Saved badge"');
+    await send("run workflow badge");
+    await check('$("answer").textContent==="Workflow complete"');
+    await waitForLabel("Ready");
+    await send("delete workflow badge");
+    await check('$("answer").textContent==="Deleted badge"');
+    console.log("Offline workflow save, replay and deletion passed");
     await send("What is this?");
     await check('!$("settings").hidden && $("prompt").value==="What is this?"');
     assert.equal(await run('$("pointerMode").value'), "controller");
@@ -758,9 +774,7 @@ app
     // This test records a canvas. Keep actual pointer and keyboard activity
     // on the developer's desktop out of this isolated media check.
     const originalCursor = screen.getCursorScreenPoint;
-    const driver =
-      process.platform === "linux" ? null : require("../app/native");
-    const originalTyping = driver?.typing;
+    const originalTyping = driver.typing;
     const originalWrite = clipboard.write;
     let items;
     const intercept = async (entries) => {
@@ -776,7 +790,7 @@ app
         firstRead = false;
         return { x, y: 1 };
       };
-      if (driver) driver.typing = () => false;
+      driver.typing = () => false;
       clipboard.write = intercept;
       assert.equal(clipboard.write, intercept);
       bar.hide();
@@ -797,9 +811,10 @@ app
       console.log(
         "Controller drift accepted and deliberate takeover stopped input",
       );
+      await require("./smoke-workflows")({ bar, driver, send, check });
     } finally {
       screen.getCursorScreenPoint = originalCursor;
-      if (driver) driver.typing = originalTyping;
+      driver.typing = originalTyping;
       clipboard.write = originalWrite;
       bar.showInactive();
     }
