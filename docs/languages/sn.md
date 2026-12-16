@@ -4,7 +4,7 @@
 
 # Opensky · chiShona
 
-Opensky chirongwa chekuyedza chine kodhi yakavhurika, chakabva papfungwa ye-[OpenAI Skydive](https://openai.com/index/meet-skydive/). Unogona kudzora kombiyuta yako nekutaura kana kunyora mirayiro.
+Opensky chirongwa chine kodhi yakavhurika, chakabva papfungwa ye-[OpenAI Skydive](https://openai.com/index/meet-skydive/). Unogona kudzora kombiyuta yako nekutaura kana kunyora mirayiro.
 
 Opensky inovhura zvirongwa, inodzvanya uye inonyora mumahwindo e macOS, Windows neLinux. Parunhare rwevhidhiyo iti “Ndiratidze bhatani rekunyaradza inzwi”. Kukurumidza kweSkydive kwakafuridzira kuyedza maAPI eruzhinji. Chirongwa, miedzo nemapakeji zvakagadzirwa muCodex ne [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Unosarudza modhi yaunoda.
 

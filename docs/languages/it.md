@@ -6,7 +6,7 @@
 
 # Opensky · italiano
 
-Controlla il computer a voce o per iscritto. Opensky è un’alternativa sperimentale open source ispirata a [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Controlla il computer a voce o per iscritto. Opensky è la migliore alternativa open source a [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Chiedi a Opensky di indicarti il pulsante per disattivare il microfono durante una videochiamata o di scaricare l’immagine con gli anelli. Su macOS, Windows e Linux può aprire applicazioni, fare clic, digitare e lavorare in più finestre. Il progetto è nato per capire quanto le API pubbliche potessero avvicinarsi alla velocità della dimostrazione di Skydive. L’app, i test e i pacchetti sono stati realizzati con GPT-6.3 Astra in Codex. Scegli tu quale modello elabora le tue richieste. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

@@ -4,7 +4,7 @@
 
 # Opensky · Eesti
 
-Opensky abil saad arvutit juhtida nii hääle kui ka kirjalike käskudega. See on eksperimentaalne avatud lähtekoodiga alternatiiv, mis sai inspiratsiooni projektist [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Opensky abil saad arvutit juhtida nii hääle kui ka kirjalike käskudega. See on avatud lähtekoodiga alternatiiv, mis sai inspiratsiooni projektist [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Palu Opensky'l osutada videokõne vaigistusnupule või laadida alla rõngastega pilt. Rakendus avab programme, klõpsab, sisestab teksti ja töötab mitmes aknas macOS-is, Windowsis ja Linuxis. Projekt algas katsena uurida, kas avalike API-dega saab saavutada Skydive'i demole lähedase kiiruse. Rakendus, testid ja paketid valmisid [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) abil Codexis. Oma päringute mudeli valid ise.
 

@@ -6,7 +6,7 @@
 
 [下载](#download) · [快速上手](#quick-start) · [选择连接和模型](#connections) · [在本机运行](#local) · [响应速度](#latency) · [使用费用](#costs) · [从源码构建](#build-from-source)
 
-Opensky 是一款实验性开源应用，可用语音或文字操作 macOS、Windows 和 Linux 桌面。视频通话中找不到控件？试试“指出静音按钮”。浏览图库时，可以说“下载那张带圆环的图片”。Opensky 能打开应用、点击、输入，还能跨窗口操作。[OpenAI Skydive](https://openai.com/index/meet-skydive/) 演示中的响应速度是这个项目的灵感来源。我想试试公开 API 能把等待时间缩短到什么程度，并用 Codex 中的 [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) 编写应用和测试、优化延迟并为三个平台打包。运行时可以自己选择模型。
+Opensky 是一款开源应用，可用语音或文字操作 macOS、Windows 和 Linux 桌面。视频通话中找不到控件？试试“指出静音按钮”。浏览图库时，可以说“下载那张带圆环的图片”。Opensky 能打开应用、点击、输入，还能跨窗口操作。[OpenAI Skydive](https://openai.com/index/meet-skydive/) 演示中的响应速度是这个项目的灵感来源。我想试试公开 API 能把等待时间缩短到什么程度，并用 Codex 中的 [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) 编写应用和测试、优化延迟并为三个平台打包。运行时可以自己选择模型。
 
 <a id="download"></a>
 

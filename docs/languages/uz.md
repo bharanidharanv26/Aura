@@ -6,7 +6,7 @@
 
 [Yuklab olish](#download) · [Tez boshlash](#quick-start) · [Ulanish va model tanlash](#connections) · [Mahalliy ishga tushirish](#local) · [Javob tezligi](#latency) · [Xarajat](#costs) · [Manba kodidan yig‘ish](#build-from-source)
 
-Opensky — macOS, Windows va Linux ish stolini ovoz yoki yozma buyruq bilan boshqaradigan ochiq kodli tajribaviy ilova. Videoqo‘ng‘iroqda “Mikrofonni o‘chirish tugmasini ko‘rsat”, galereyada “Halqalari bor suratni yuklab ol” deb ko‘ring. Ilova dasturlarni ochadi, tugmalarni bosadi, matn kiritadi va turli oynalarda ishlaydi. [OpenAI Skydive](https://openai.com/index/meet-skydive/) namoyishidagi tezlik meni ochiq API bilan qancha kutish vaqtini tejash mumkinligini sinashga undadi. Ilova, sinovlar va uch platforma paketlari Codex’dagi [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) yordamida yozildi. Ishlatishda modelni o‘zingiz tanlaysiz.
+Opensky — macOS, Windows va Linux ish stolini ovoz yoki yozma buyruq bilan boshqaradigan ochiq kodli ilova. Videoqo‘ng‘iroqda “Mikrofonni o‘chirish tugmasini ko‘rsat”, galereyada “Halqalari bor suratni yuklab ol” deb ko‘ring. Ilova dasturlarni ochadi, tugmalarni bosadi, matn kiritadi va turli oynalarda ishlaydi. [OpenAI Skydive](https://openai.com/index/meet-skydive/) namoyishidagi tezlik meni ochiq API bilan qancha kutish vaqtini tejash mumkinligini sinashga undadi. Ilova, sinovlar va uch platforma paketlari Codex’dagi [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) yordamida yozildi. Ishlatishda modelni o‘zingiz tanlaysiz.
 
 <a id="download"></a>
 

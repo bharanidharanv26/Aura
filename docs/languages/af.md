@@ -4,7 +4,7 @@
 
 # Opensky · Afrikaans
 
-Opensky is ’n eksperimentele oopbron-alternatief vir [OpenAI Skydive](https://openai.com/index/meet-skydive/). Beheer jou rekenaar met jou stem of tik ’n opdrag.
+Opensky is ’n oopbron-alternatief vir [OpenAI Skydive](https://openai.com/index/meet-skydive/). Beheer jou rekenaar met jou stem of tik ’n opdrag.
 
 Op macOS, Windows en Linux kan Opensky programme oopmaak, oor vensters heen klik en teks invoer. Vra byvoorbeeld “Wys vir my waar die dempknoppie is”. Die spoed van die Skydive-demo het dié proefprojek geïnspireer. As ’n mens die knoppie self vinniger kan vind, is dit makliker om die muis te gebruik. Opensky toets hoe naby openbare API’s kan kom. Die app, toetse en bouwe is met [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) in Codex gemaak. Die model wat jy gebruik, kies jy self.
 

@@ -6,7 +6,7 @@
 
 [Tải xuống](#download) · [Bắt đầu nhanh](#quick-start) · [Chọn kết nối và mô hình](#connections) · [Chạy trên máy cá nhân](#local) · [Tốc độ phản hồi](#latency) · [Chi phí](#costs) · [Biên dịch từ mã nguồn](#build-from-source)
 
-Opensky là ứng dụng mã nguồn mở thử nghiệm giúp điều khiển màn hình nền macOS, Windows và Linux bằng giọng nói hoặc văn bản. Trong cuộc gọi video, hãy thử “Chỉ cho tôi nút tắt mic”. Khi xem thư viện ảnh, hãy thử “Tải ảnh có mấy chiếc nhẫn về”. Opensky có thể mở ứng dụng, nhấp và gõ trên nhiều cửa sổ. Tốc độ của [OpenAI Skydive](https://openai.com/index/meet-skydive/) là nguồn cảm hứng để thử xem API công khai có thể giảm thời gian chờ đến đâu. Tôi dùng [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) trong Codex để viết ứng dụng, kiểm thử và đóng gói cho cả ba hệ điều hành. Bạn tự chọn mô hình khi chạy.
+Opensky là ứng dụng mã nguồn mở giúp điều khiển màn hình nền macOS, Windows và Linux bằng giọng nói hoặc văn bản. Trong cuộc gọi video, hãy thử “Chỉ cho tôi nút tắt mic”. Khi xem thư viện ảnh, hãy thử “Tải ảnh có mấy chiếc nhẫn về”. Opensky có thể mở ứng dụng, nhấp và gõ trên nhiều cửa sổ. Tốc độ của [OpenAI Skydive](https://openai.com/index/meet-skydive/) là nguồn cảm hứng để thử xem API công khai có thể giảm thời gian chờ đến đâu. Tôi dùng [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) trong Codex để viết ứng dụng, kiểm thử và đóng gói cho cả ba hệ điều hành. Bạn tự chọn mô hình khi chạy.
 
 <a id="download"></a>
 

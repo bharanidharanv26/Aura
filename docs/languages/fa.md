@@ -4,7 +4,7 @@
 
 # Opensky · فارسی
 
-با Opensky، جایگزینی آزمایشی و متن‌باز با الهام از [OpenAI Skydive](https://openai.com/index/meet-skydive/)، دسکتاپ را با صدا یا متن کنترل کنید.
+با Opensky، جایگزینی متن‌باز با الهام از [OpenAI Skydive](https://openai.com/index/meet-skydive/)، دسکتاپ را با صدا یا متن کنترل کنید.
 
 Opensky در macOS، ویندوز و لینوکس برنامه باز می‌کند، کلیک می‌کند و در پنجره‌ها متن می‌نویسد. در تماس ویدئویی بگویید «دکمهٔ قطع صدا را نشان بده». سرعت نمایش Skydive انگیزه‌ای شد برای آزمایش اینکه با APIهای عمومی تا چه حد می‌توان به آن رسید. برنامه، آزمون‌ها و بسته‌ها با [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) در Codex ساخته شدند. مدل اجرا را خودتان انتخاب می‌کنید.
 

@@ -4,7 +4,7 @@
 
 # Opensky · Malagasy
 
-Rindranasa andrana manana kaody misokatra ny Opensky, nalaina hevitra tamin’ny [OpenAI Skydive](https://openai.com/index/meet-skydive/). Baikoy amin’ny feo na soratra ny solosainao.
+Rindranasa manana kaody misokatra ny Opensky, nalaina hevitra tamin’ny [OpenAI Skydive](https://openai.com/index/meet-skydive/). Baikoy amin’ny feo na soratra ny solosainao.
 
 Manokatra rindranasa, manindry bokotra ary manoratra amin’ny macOS, Windows sy Linux ny Opensky. Mandritra ny antso an-tsary dia teneno hoe “Tondroy ny bokotra fampanginana”. Ny hafaingan’ny fampisehoana Skydive no nanosika hitsapa ny API ampahibemaso. Ny rindranasa, fitsapana sy fonosana dia natao tamin’ny [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) tao amin’ny Codex. Ianao no mifidy ny modely ampiasaina.
 

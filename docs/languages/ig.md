@@ -4,7 +4,7 @@
 
 # Opensky · Igbo
 
-Opensky bụ ngwa nnwale nwere koodu mepere emepe sitere n’echiche [OpenAI Skydive](https://openai.com/index/meet-skydive/). Jiri olu ma ọ bụ ederede chịkwaa kọmputa gị.
+Opensky bụ ngwa nwere koodu mepere emepe sitere n’echiche [OpenAI Skydive](https://openai.com/index/meet-skydive/). Jiri olu ma ọ bụ ederede chịkwaa kọmputa gị.
 
 Opensky na-emeghe ngwa, na-pịa bọtịnụ ma na-ede n’ime windo na macOS, Windows na Linux. Na oku vidiyo, kwuo “Gosi m bọtịnụ imechi ụda”. Osọ nke ngosi Skydive kpaliri nnwale a iji hụ ihe API ọha nwere ike ime. E ji [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) na Codex wuo ngwa, nnwale na ngwugwu. Họrọ ụdị AI nke gị.
 

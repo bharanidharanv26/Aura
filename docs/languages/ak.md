@@ -4,7 +4,7 @@
 
 # Opensky · Akan
 
-[OpenAI Skydive](https://openai.com/index/meet-skydive/) kanyan Opensky, sɔhwɛ dwumadi a ne koodu da hɔ ma obiara. Fa nne anaa nkyerɛwee di kɔmputa so.
+[OpenAI Skydive](https://openai.com/index/meet-skydive/) kanyan Opensky, dwumadi a ne koodu da hɔ ma obiara. Fa nne anaa nkyerɛwee di kɔmputa so.
 
 Wɔ macOS, Windows ne Linux so no, Opensky tumi bue dwumadi, mia bɔtn na ɛkyerɛw wɔ mfɛnsere mu. Sɛ wowɔ video frɛ mu a, ka sɛ “Kyerɛ me bɔtn a ɛdum nnyigyei no”. Skydive nhwɛso no ahoɔhare maa yɛsɔɔ ɔmanfo API ahorow hwɛe. Wɔde [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) wɔ Codex mu yɛɛ dwumadi, sɔhwɛ ne fael a wɔde hyehyɛ no. Wo ara na wopaw AI a wode bɛyɛ adwuma.
 

@@ -6,9 +6,9 @@
 
 # Opensky · română
 
-Controlează calculatorul prin comenzi vocale sau scrise. Opensky este o alternativă experimentală cu sursă deschisă, inspirată de [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Controlează calculatorul prin comenzi vocale sau scrise. Opensky este cea mai bună alternativă cu sursă deschisă la [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
-Cere-i lui Opensky să-ți arate butonul de dezactivare a microfonului într-un apel video sau să descarce imaginea cu inelele. Deschide aplicații, dă clic, tastează și lucrează în mai multe ferestre pe macOS, Windows și Linux. Proiectul a pornit ca un experiment pentru a afla cât de aproape pot ajunge API-urile publice de viteza demonstrației Skydive. Aplicația, testele și pachetele au fost realizate cu GPT-6.3 Astra în Codex. Tu alegi modelul care îți procesează cererile. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+Cere-i lui Opensky să-ți arate butonul de dezactivare a microfonului într-un apel video sau să descarce imaginea cu inelele. Deschide aplicații, dă clic, tastează și lucrează în mai multe ferestre pe macOS, Windows și Linux. Viteza demonstrației Skydive a inspirat acest proiect. Aplicația, testele și pachetele au fost realizate cu GPT-6.3 Astra în Codex. Tu alegi modelul care îți procesează cererile. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 
 ## Descărcare și instalare
 
@@ -24,7 +24,7 @@ Cere-i lui Opensky să-ți arate butonul de dezactivare a microfonului într-un 
 
 Verifică actualizările din **Settings → Preferences → Check for Updates** sau din zona de notificare. Poți activa o verificare zilnică în GitHub. Instalarea din aplicație funcționează pe macOS și cu AppImage pe Linux. Actualizează manual arhiva `tar.gz`.
 
-Fișierele pentru macOS și Windows sunt semnate digital. Apple a verificat aplicația pentru Mac și imaginea de disc prin serviciul său de notarizare. Pe Linux, instalați instrumentul X11 de mai jos sau urmați ghidul Omarchy pentru suport experimental Hyprland cu un display activ. Alte desktop-uri Wayland nu sunt susţinute. `xdotool` (X11) · [Omarchy / Hyprland](../linux.md)
+Fișierele pentru macOS și Windows sunt semnate digital. Apple a verificat aplicația pentru Mac și imaginea de disc prin serviciul său de notarizare. Pe Linux, instalați instrumentul X11 de mai jos sau urmați ghidul Omarchy pentru a folosi Hyprland cu un singur ecran activ. `xdotool` (X11) · [Omarchy / Hyprland](../linux.md)
 
 ## Demonstrație
 
@@ -99,7 +99,7 @@ Aceste ecranuri arată date de exemplu pe macOS. Verificările de autorizare var
 | OpenRouter API | Trimite o cerere de text sau clip vocal cu o captura de ecran. Alege un model care să susțină imagini și apeluri cu instrumente și verifică dacă există suport vocal înainte de a utiliza vorbă. `google/gemini-4-neon` · [Catalogul modelului](https://openrouter.ai/models) |
 | Ollama | Utilizează un model de viziune local instalat. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Utilizează modelul de viziune încărcat în aplicația Studio pe acest calculator. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
-| MiniCPM Live | Experimental microfon local și flux de ecran. Răspunsuri în text fără un al doilea model sau o cheie API. [MiniCPM Live](../local.md#minicpm-live) |
+| MiniCPM Live | Procesează local sunetul și imaginile de pe ecran. Răspunde în scris fără un al doilea model sau o cheie API. [MiniCPM Live](../local.md#minicpm-live) |
 
 - **ChatGPT** — Opensky ţine Codexul gata între cereri. Cu modele susținute cum ar fi GPT-6.3 Astra, setările mai rapide scurtează pauza care încheie o comandă de la 360 la 260 ms și poate folosi mai mult de permisiunea dvs. Pentru pauze mai lungi în fraze, folosiți setările standard Codex. O cerere ratată nu trece la facturarea API plătită. **Fast** · **Ultrafast** · **Use Codex settings**
 - **Gemini Live** — Începe să împărtăşeşti cu controlul microfonului. Stop încheie ambele curse. Modul de text trimite imagini la cerere și răspunsurile apar în bară.
@@ -113,7 +113,7 @@ Descărcaţi mai întâi fişierele de model. Serviciile locale funcționează s
 
 - **Ollama** — Pornește Ollama și dezactivează funcțiile cloud. Descarcă un model care acceptă imagini, selectează-l la **Settings → Connection → Ollama** și salvează setările. `ollama pull qwen3-vl:2b-instruct` · `127.0.0.1:11434`
 - **MonstarX Studio** — Pe Mac sau Windows, încarcă în MonstarX Studio un model care acceptă imagini, precum Qwen4 35B-A3B pe 4 biți. Lasă partajarea în rețea dezactivată. După schimbarea modelului, apasă **Refresh** în Opensky. În Studio 0.6.0, dezactivează **Memory Saver** pentru a trimite imagini. `127.0.0.1:8080`
-- **Whisper** — Comenzile de mai jos compilează whisper.cpp și descarcă modelul multilingv `base` (148 MB). Modelul `small` ocupă 488 MB. Ai nevoie de Node.js 22.18 sau mai nou, CMake, instrumente C++, curl și tar. Serverul a fost testat pe Apple Silicon. Versiunile pentru Windows și Linux sunt experimentale. `127.0.0.1:8178`
+- **Whisper** — Comenzile de mai jos compilează whisper.cpp și descarcă modelul multilingv `base` (148 MB). Modelul `small` ocupă 488 MB. Ai nevoie de Node.js 22.18 sau mai nou, CMake, instrumente C++, curl și tar. Serverul a fost testat pe Apple Silicon. Versiunile pentru Windows și Linux mai au nevoie de teste. `127.0.0.1:8178`
 
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git

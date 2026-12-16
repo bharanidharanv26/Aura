@@ -4,7 +4,7 @@
 
 # Opensky · Lingála
 
-Opensky ezali programɛ ya komeka oyo code na yango ezali polele, oyo euti na likanisi ya [OpenAI Skydive](https://openai.com/index/meet-skydive/). Tambwisá ordinatɛrɛ na koloba to kokoma.
+Opensky ezali programɛ oyo code na yango ezali polele, oyo euti na likanisi ya [OpenAI Skydive](https://openai.com/index/meet-skydive/). Tambwisá ordinatɛrɛ na koloba to kokoma.
 
 Opensky efungolaka ba-aplikasyo, efinaka ba-butɔ mpe ekomaka na maninisa ya macOS, Windows mpe Linux. Na kobenga na video, lobá “Lakisá ngai butɔ ya kokanga mongongo”. Noki ya elakiseli ya Skydive etindaki komeka oyo ba-API ya bato nyonso ekoki kosala. Programɛ, bomeki mpe bapakɛ esalemaki na [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) na Codex. Poná modelɛ oyo okosalela.
 

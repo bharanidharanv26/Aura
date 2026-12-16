@@ -4,7 +4,7 @@
 
 # Opensky · Hausa
 
-Opensky manhajar gwaji ce mai buɗaɗɗen lambar tushe, bisa ra’ayin [OpenAI Skydive](https://openai.com/index/meet-skydive/). Sarrafa kwamfutarka da murya ko rubutu.
+Opensky manhaja ce mai buɗaɗɗen lambar tushe, bisa ra’ayin [OpenAI Skydive](https://openai.com/index/meet-skydive/). Sarrafa kwamfutarka da murya ko rubutu.
 
 Opensky yana buɗe manhaja, danna maɓalli da rubutu a macOS, Windows da Linux. A kiran bidiyo ka ce “Nuna min maɓallin kashe sauti”. Saurin bidiyon Skydive ya sa aka gwada ko API na jama’a zai iya kusantar sa. An yi manhajar, gwaje-gwaje da fakitoci da [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) a Codex. Kai ne za ka zaɓi samfurin da zai yi aiki.
 

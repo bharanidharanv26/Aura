@@ -4,7 +4,7 @@
 
 # Opensky · Latviešu
 
-Vadiet datoru ar balsi vai rakstiskām komandām. Opensky ir eksperimentāla atvērtā pirmkoda alternatīva, kas tapusi, iedvesmojoties no [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Vadiet datoru ar balsi vai rakstiskām komandām. Opensky ir atvērtā pirmkoda alternatīva, kas tapusi, iedvesmojoties no [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Palūdziet Opensky parādīt videozvana mikrofona izslēgšanas pogu vai lejupielādēt attēlu ar gredzeniem. macOS, Windows un Linux vidē programma var atvērt lietotnes, klikšķināt, rakstīt un darboties vairākos logos. Projekts sākās kā mēģinājums noskaidrot, cik tuvu Skydive demonstrācijas ātrumam var pietuvoties ar publiskām API. Lietotne, testi un pakotnes veidotas programmā Codex ar [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Modeli saviem pieprasījumiem izvēlaties pats.
 

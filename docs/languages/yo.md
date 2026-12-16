@@ -4,7 +4,7 @@
 
 # Opensky · Yorùbá
 
-Opensky jẹ́ ètò àdánwò olókóòdù ṣíṣí tó dá lórí èrò [OpenAI Skydive](https://openai.com/index/meet-skydive/). Darí kọ̀ǹpútà rẹ pẹ̀lú ohùn tàbí ọ̀rọ̀ kíkọ.
+Opensky jẹ́ ètò olókóòdù ṣíṣí tó dá lórí èrò [OpenAI Skydive](https://openai.com/index/meet-skydive/). Darí kọ̀ǹpútà rẹ pẹ̀lú ohùn tàbí ọ̀rọ̀ kíkọ.
 
 Opensky ń ṣí ètò, ó ń tẹ bọ́tìnì, ó sì ń kọ ọ̀rọ̀ nínú fèrèsé macOS, Windows àti Linux. Nígbà ìpè fídíò, sọ pé “Fi bọ́tìnì ìdákẹ́jẹ hàn mí”. Ìyára àpẹẹrẹ Skydive ló mú kí a dán ohun tí API gbogbo ènìyàn lè ṣe wò. A kọ ètò, ìdánwò àti àpò ìfisílẹ̀ pẹ̀lú [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) nínú Codex. Ìwọ ló yan àwòṣe.
 

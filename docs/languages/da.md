@@ -6,7 +6,7 @@
 
 # Opensky · dansk
 
-Styr computeren med stemmen eller tekst. Opensky er et eksperimentelt open source-alternativ inspireret af [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Styr computeren med stemmen eller tekst. Opensky er et open source-alternativ inspireret af [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Bed Opensky om at pege på mikrofonknappen i et videoopkald eller hente billedet med ringene. Det kan åbne programmer, klikke, skrive og arbejde på tværs af vinduer på macOS, Windows og Linux. Projektet begyndte som et forsøg på at se, om offentlige API’er kunne komme tæt på Skydive i hastighed. Appen, testene og pakkerne blev lavet med GPT-6.3 Astra i Codex. Du vælger selv modellen. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

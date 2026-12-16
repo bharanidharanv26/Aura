@@ -1,6 +1,6 @@
 # Linux and Omarchy
 
-The 0.7.0 Linux x64 downloads support **X11** and, experimentally, **Omarchy with Hyprland** on one active display. **GNOME on Wayland** is experimental and currently requires [building from source](#gnome-on-wayland). Opensky can’t control other Wayland desktops yet. Run it as your regular user.
+The 0.7.0 Linux x64 downloads support **X11** and **Omarchy with Hyprland** on one active display. **GNOME on Wayland** currently requires [building from source](#gnome-on-wayland). Opensky can’t control other Wayland desktops yet. Run it as your regular user.
 
 ## 1. Install the desktop tools
 

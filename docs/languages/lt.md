@@ -6,7 +6,7 @@
 
 # Opensky · lietuvių
 
-Valdykite kompiuterį balsu arba rašytinėmis komandomis. „Opensky“ – eksperimentinė atvirojo kodo alternatyva, įkvėpta projekto „[OpenAI Skydive](https://openai.com/index/meet-skydive/)“.
+Valdykite kompiuterį balsu arba rašytinėmis komandomis. „Opensky“ – atvirojo kodo alternatyva, įkvėpta projekto „[OpenAI Skydive](https://openai.com/index/meet-skydive/)“.
 
 Paprašykite „Opensky“ parodyti, kur vaizdo skambutyje nutildyti mikrofoną, arba atsisiųsti paveikslėlį su žiedais. „macOS“, „Windows“ ir „Linux“ sistemose programa gali atverti programas, spustelėti, įvesti tekstą ir dirbti keliuose languose. Projektas prasidėjo nuo bandymo išsiaiškinti, ar viešosios API leidžia priartėti prie „Skydive“ demonstracijos spartos. Programa, testai ir paketai sukurti naudojant „GPT-6.3 Astra“ programoje „Codex“. Modelį savo užklausoms pasirenkate patys. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

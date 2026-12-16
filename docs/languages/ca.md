@@ -6,7 +6,7 @@
 
 # Opensky · català
 
-Controla l’escriptori amb la veu o per escrit. L’Opensky és una alternativa experimental de codi obert inspirada en [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Controla l’escriptori amb la veu o per escrit. L’Opensky és la millor alternativa de codi obert a [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Demana a l’Opensky que assenyali el botó per silenciar el micròfon en una videotrucada o que baixi la foto amb els anells. Pot obrir aplicacions, fer clic, escriure i treballar amb diverses finestres a macOS, Windows i Linux. El projecte va néixer per comprovar fins a quin punt les API públiques podien acostar-se a la velocitat de Skydive. L’aplicació, les proves i els paquets es van fer amb GPT-6.3 Astra al Codex. Tu tries el model que processa les teves peticions. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 
@@ -24,7 +24,7 @@ Demana a l’Opensky que assenyali el botó per silenciar el micròfon en una vi
 
 Comprova si hi ha actualitzacions a **Settings → Preferences → Check for Updates** o des de la safata del sistema. Pots activar una comprovació diària a GitHub. L’aplicació pot instal·lar l’actualització a macOS i amb l’AppImage de Linux. Si fas servir el `tar.gz`, actualitza’l manualment.
 
-Els fitxers per a macOS i Windows estan signats. Apple ha validat l’aplicació per a Mac i la imatge de disc mitjançant el seu servei de notarització. En Linux, instal·lar l'eina X11 a continuació o seguir la guia Omarchy per suport experimental Hyprland amb una pantalla activa. Els altres ordinadors de Wayland no tenen suport. `xdotool` (X11) · [Omarchy / Hyprland](../linux.md)
+Els fitxers per a macOS i Windows estan signats. Apple ha validat l’aplicació per a Mac i la imatge de disc mitjançant el seu servei de notarització. A Linux, instal·la l’eina per a X11 o segueix la guia d’Omarchy per fer servir Hyprland amb una sola pantalla activa. `xdotool` (X11) · [Omarchy / Hyprland](../linux.md)
 
 ## Demostració
 
@@ -99,7 +99,7 @@ Aquestes captures de pantalla mostren dades d'exemples en macOS. Els controls d'
 | OpenRouter API | Envia una petició de text o clip de veu amb una captura d'ecran. Seleccioneu un model que supporteixi imatges i trucaments d'eines, i verifiqui el suport de veu abans d'utilitzar la veu. `google/gemini-4-neon` · [Catàleg del model](https://openrouter.ai/models) |
 | Ollama | Utilitza un model de visió local instal·lat. [Whisper](../local.md#add-voice-with-whisper) · [Ollama](https://ollama.com/) |
 | MonstarX Studio | Utilitza el model de visió carregat en l'aplicació Studio en aquest ordinador. [Whisper](../local.md#add-voice-with-whisper) · [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) |
-| MiniCPM Live | Experimental micròfon local i flux de pantalla. Les respostes en text sense un segon model o clau API. [MiniCPM Live](../local.md#minicpm-live) |
+| MiniCPM Live | Processa el so i les imatges de la pantalla en local. Respon per escrit sense cap altre model ni clau d’API. [MiniCPM Live](../local.md#minicpm-live) |
 
 - **ChatGPT** — Opensky manté el Codex preparat entre les peticions. Amb els models suportats com GPT-6.3 Astra, les configuracions més ràpides acorten la pausa que acaba un comandament de 360 a 260 ms i poden utilitzar més de la seva permís. Per a pausas més llargues dins de frases, utilitzeu la configuració predefinida del Codex. Una sol·licitud fallida no passa a facturació de l'API pagada. **Fast** · **Ultrafast** · **Use Codex settings**
 - **Gemini Live** — Comença a compartir amb el control del micròfon. La parada acaba ambdues corrents. El mode text envia imatges a la demanda i les respostes apareixen a la barra.
@@ -113,7 +113,7 @@ Descarrega els arxius del model primer. Els serveis locals funcionen separatment
 
 - **Ollama** — Inicia Ollama i desactiva les funcions al núvol. Baixa un model que accepti imatges, tria’l a **Settings → Connection → Ollama** i desa els canvis. `ollama pull qwen3-vl:2b-instruct` · `127.0.0.1:11434`
 - **MonstarX Studio** — Al Mac o al Windows, carrega a MonstarX Studio un model que accepti imatges, com Qwen4 35B-A3B de 4 bits. Deixa desactivada la compartició per xarxa. Prem **Refresh** a l’Opensky quan canviïs de model. A Studio 0.6.0, desactiva **Memory Saver** per enviar-hi imatges. `127.0.0.1:8080`
-- **Whisper** — Les ordres següents compilen whisper.cpp i baixen el model multilingüe `base` (148 MB). El model `small` ocupa 488 MB. Cal Node.js 22.18 o posterior, CMake, eines de C++, curl i tar. El servidor s’ha provat amb Apple Silicon. Les compilacions per a Windows i Linux són experimentals. `127.0.0.1:8178`
+- **Whisper** — Les ordres següents compilen whisper.cpp i baixen el model multilingüe `base` (148 MB). El model `small` ocupa 488 MB. Cal Node.js 22.18 o posterior, CMake, eines de C++, curl i tar. El servidor s’ha provat amb Apple Silicon. Les versions per a Windows i Linux encara necessiten més proves. `127.0.0.1:8178`
 
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git

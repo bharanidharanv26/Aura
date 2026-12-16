@@ -6,7 +6,7 @@
 
 [다운로드](#download) · [빠른 시작](#quick-start) · [연결과 모델 선택](#connections) · [로컬에서 실행하기](#local) · [응답 속도](#latency) · [비용](#costs) · [소스에서 빌드하기](#build-from-source)
 
-Opensky는 음성이나 텍스트로 macOS, Windows, Linux 데스크톱을 조작하는 실험적인 오픈 소스 앱입니다. 화상 통화에서 “음소거 버튼을 가리켜 줘”, 사진을 보면서 “고리가 있는 사진을 내려받아 줘”라고 요청해 보세요. 앱을 열고 여러 창에서 마우스 클릭과 키보드 입력을 할 수 있습니다. [OpenAI Skydive](https://openai.com/index/meet-skydive/) 데모의 반응 속도에 영감을 얻어 공개 API로 어디까지 지연을 줄일 수 있는지 실험했습니다. Codex의 [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)로 앱과 테스트를 작성하고 응답 속도를 개선하며 세 플랫폼용 배포 파일을 만들었습니다. 실행할 때 원하는 모델을 선택하세요.
+Opensky는 음성이나 텍스트로 macOS, Windows, Linux 데스크톱을 조작하는 오픈 소스 앱입니다. 화상 통화에서 “음소거 버튼을 가리켜 줘”, 사진을 보면서 “고리가 있는 사진을 내려받아 줘”라고 요청해 보세요. 앱을 열고 여러 창에서 마우스 클릭과 키보드 입력을 할 수 있습니다. [OpenAI Skydive](https://openai.com/index/meet-skydive/) 데모의 반응 속도에 영감을 얻어 공개 API로 어디까지 지연을 줄일 수 있는지 실험했습니다. Codex의 [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)로 앱과 테스트를 작성하고 응답 속도를 개선하며 세 플랫폼용 배포 파일을 만들었습니다. 실행할 때 원하는 모델을 선택하세요.
 
 <a id="download"></a>
 

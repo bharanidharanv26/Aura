@@ -6,7 +6,7 @@
 
 [I-download](#download) · [Pagsisimula](#quick-start) · [Piliin ang koneksyon at modelo](#connections) · [Patakbuhin sa sariling computer](#local) · [Bilis ng pagtugon](#latency) · [Gastos](#costs) · [I-build mula sa source](#build-from-source)
 
-Ang Opensky ay eksperimental na open-source app para kontrolin ang desktop sa macOS, Windows at Linux gamit ang boses o teksto. Sa video call, subukang sabihin “Ituro ang mute button.” Sa gallery, “I-download ang larawang may mga singsing.” Nakapagbubukas ito ng app, nakakapag-click at type kahit magkaibang window ang gamit. Hango ito sa bilis ng demo ng [OpenAI Skydive](https://openai.com/index/meet-skydive/) at ginawa para subukan kung gaano kabilis ang tugon gamit ang mga pampublikong API. Ginamit ang [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) sa Codex para sa app, mga test at package para sa tatlong platform. Ikaw ang pipili ng modelong gagamitin.
+Ang Opensky ay open-source app para kontrolin ang desktop sa macOS, Windows at Linux gamit ang boses o teksto. Sa video call, subukang sabihin “Ituro ang mute button.” Sa gallery, “I-download ang larawang may mga singsing.” Nakapagbubukas ito ng app, nakakapag-click at type kahit magkaibang window ang gamit. Hango ito sa bilis ng demo ng [OpenAI Skydive](https://openai.com/index/meet-skydive/) at ginawa para subukan kung gaano kabilis ang tugon gamit ang mga pampublikong API. Ginamit ang [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) sa Codex para sa app, mga test at package para sa tatlong platform. Ikaw ang pipili ng modelong gagamitin.
 
 <a id="download"></a>
 

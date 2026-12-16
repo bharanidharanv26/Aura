@@ -4,7 +4,7 @@
 
 # Opensky · Sesotho
 
-Opensky ke lenaneo la teko la khoutu e bulehileng le susumelitsoeng ke [OpenAI Skydive](https://openai.com/index/meet-skydive/). Laola k’homphieutha ka lentsoe kapa mongolo.
+Opensky ke lenaneo la khoutu e bulehileng le susumelitsoeng ke [OpenAI Skydive](https://openai.com/index/meet-skydive/). Laola k’homphieutha ka lentsoe kapa mongolo.
 
 Opensky e bula mananeo, e tobetsa, e thaepa lifensetereng tsa macOS, Windows le Linux. Pitsong ea video e re “Mpontše konopo ea ho khutsisa”. Lebelo la pontšo ea Skydive le susumelitse teko ena ka li-API tsa sechaba. Lenaneo, liteko le liphutheloana li entsoe ho Codex ka [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Ikhethele moetso oo u o sebelisang.
 

@@ -6,7 +6,7 @@
 
 # Opensky · magyar
 
-Vezéreld gépedet hanggal vagy szöveggel. Az Opensky az [OpenAI Skydive](https://openai.com/index/meet-skydive/) ihlette kísérleti, nyílt forráskódú alternatíva.
+Vezéreld gépedet hanggal vagy szöveggel. Az Opensky az [OpenAI Skydive](https://openai.com/index/meet-skydive/) ihlette nyílt forráskódú alternatíva.
 
 Kérd meg az Openskyt, hogy mutassa meg a némítógombot egy videóhívásban, vagy töltse le a képet, amelyen gyűrűk látszanak. Alkalmazásokat nyit meg, kattint, gépel és több ablakban is dolgozik macOS-en, Windowson és Linuxon. A projekt annak kipróbálásával kezdődött, hogy nyilvános API-kkal mennyire lehet megközelíteni a Skydive sebességét. Az alkalmazás, a tesztek és a csomagok a Codexben, GPT-6.3 Astra segítségével készültek. Te választod ki a kéréseidet feldolgozó modellt. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 

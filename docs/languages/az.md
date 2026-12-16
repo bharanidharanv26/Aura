@@ -4,7 +4,7 @@
 
 # Opensky · Azərbaycanca
 
-Opensky, [OpenAI Skydive](https://openai.com/index/meet-skydive/) layihəsindən ilham alan açıq mənbəli eksperimental alternativdir. İş masasını səslə və ya yazılı əmrlərlə idarə edə bilərsiniz.
+Opensky, [OpenAI Skydive](https://openai.com/index/meet-skydive/) layihəsindən ilham alan açıq mənbəli alternativdir. İş masasını səslə və ya yazılı əmrlərlə idarə edə bilərsiniz.
 
 Opensky macOS, Windows və Linux-da tətbiq aça, siçanla klikləyə və pəncərələr arasında mətn yaza bilir. Məsələn, videozəngdə «Mikrofonu söndürən düyməni göstər» deyin. Skydive nümayişinin sürəti açıq API-lərlə bu nəticəyə nə qədər yaxınlaşmağın mümkün olduğunu sınamağa təkan verdi. Tətbiq, testlər və paketlər Codex-də [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) ilə hazırlanıb. İşlədəcəyiniz modeli özünüz seçirsiniz.
 

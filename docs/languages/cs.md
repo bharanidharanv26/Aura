@@ -6,7 +6,7 @@
 
 # Opensky · čeština
 
-Ovládejte počítač hlasem i textem. Opensky je experimentální alternativa s otevřeným zdrojovým kódem inspirovaná projektem [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+Ovládejte počítač hlasem i textem. Opensky je alternativa s otevřeným zdrojovým kódem inspirovaná projektem [OpenAI Skydive](https://openai.com/index/meet-skydive/).
 
 Požádejte Opensky, aby při videohovoru ukázal na tlačítko ztlumení mikrofonu nebo stáhl obrázek s prsteny. Na macOS, Windows a Linuxu může otevírat aplikace, klikat, psát a pracovat ve více oknech. Projekt vznikl jako pokus zjistit, zda se s veřejnými API dá přiblížit rychlosti Skydive. Aplikace, testy a instalační balíčky byly vytvořeny pomocí GPT-6.3 Astra v Codexu. Model pro své požadavky si vybíráte sami. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 
