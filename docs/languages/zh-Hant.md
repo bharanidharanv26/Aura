@@ -38,7 +38,9 @@
 
 Mac 與 Windows 下載檔均已簽署，Apple 也已對 Mac 應用程式及磁碟映像檔完成公證。X11 使用 `xdotool`。使用 Omarchy / Hyprland 時，請只啟用一台顯示器。
 
-[GNOME / Wayland](../linux.md#gnome-on-wayland)
+在 [GNOME / Wayland](../linux.md#gnome-on-wayland) 上，Opensky 會向系統要求分享螢幕與控制桌面的權限。在授權視窗中選擇要分享的螢幕，啟用 **Allow Remote Interaction**，再按 **Share**。按下 Opensky 的 **Stop** 即可停止分享。
+
+在 niri 或 Sway 上試用[實驗性本機模式](../linux.md#niri-and-sway)時，請只啟用一台螢幕。指令列只支援四類本機指令，例如 `label Hello`、`open calculator`、`scroll down` 和 `screenshot`。此模式不支援點按、鍵盤操作、語音或模型請求。執行 `screenshot` 前請先隱藏私人內容。全螢幕截圖會直接複製到剪貼簿，不會跳出授權視窗。
 
 ## 用語音購物
 
@@ -221,7 +223,7 @@ DeepSeek 的估算採用離峰費率。週一至週五（中國法定假日除�
 
 **Windows 上反應慢？** 開啟一個能向下捲動的長網頁，把滑鼠游標移到內文上，在指令列輸入 `scroll down`，按 <kbd>Enter</kbd>。這一步不需要語音辨識或模型。如果這一步也慢，回報時請註明。若只有使用模型時慢，請附上連線方式、模型、輸入方式（文字或語音），以及等到第一個動作大約花了多久。
 
-點按不準時，用空白文件檢查顯示比例及視窗焦點。Hyprland 需 XWayland、`grim`、`wtype`、`wlrctl`。目前無法操控其他 Wayland 桌面。Linux 需要狀態通知服務才能顯示系統匣圖示，儲存金鑰要解鎖 Secret Service 或 KWallet。模型清單空白時啟動本機服務再按 **Refresh**，出現 **Text only** 則檢查 Whisper。Omarchy 使用前請先測試停止快速鍵，以一般使用者身分執行。
+點按不準時，用空白文件檢查顯示比例及視窗焦點。Hyprland 需 XWayland、`grim`、`wtype`、`wlrctl`。Linux 需要狀態通知服務才能顯示系統匣圖示，儲存金鑰要解鎖 Secret Service 或 KWallet。模型清單空白時啟動本機服務再按 **Refresh**，出現 **Text only** 則檢查 Whisper。Omarchy 使用前請先測試停止快速鍵，以一般使用者身分執行。
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 
