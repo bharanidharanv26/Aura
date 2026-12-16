@@ -875,7 +875,10 @@ async function execute(steps, localOnly, resolveStep) {
         },
       });
     else if (a === "type" && process.platform === "win32")
-      await typeWindowsText(s.text, driver, check, delay);
+      await typeWindowsText(s.text, driver, check, (ms) => {
+        if (!localOnly && token === epoch) live?.typingPause?.(ms);
+        return delay(ms);
+      });
     else if (a === "type") {
       for (const chunk of linux && !driver.gnome
         ? [s.text]
