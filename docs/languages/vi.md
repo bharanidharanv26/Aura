@@ -117,7 +117,7 @@ Mở **Settings → Connection → Language**. Giữ **Automatic** để đổi 
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-Dùng **Sign in** hoặc `codex login`. Opensky giữ Codex sẵn sàng. Với mô hình hỗ trợ, **Fast** và **Ultrafast** giảm khoảng lặng kết thúc từ 360 ms xuống 260 ms và có thể tốn hạn mức hơn. Chọn **Use Codex settings** nếu hay ngừng giữa câu. Lỗi yêu cầu không tự chuyển sang tính phí API. Dán khóa vào cài đặt hoặc đặt `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, hoặc `OPENAI_API_KEY` trước khi chạy. Hai kết nối OpenRouter dùng chung khóa. Đổi nhà cung cấp sẽ tắt nghe tự động.
+Dùng **Sign in** hoặc `codex login`. Opensky giữ Codex sẵn sàng. Với mô hình hỗ trợ, **Fast** và **Ultrafast** giảm khoảng lặng kết thúc từ 360 ms xuống 260 ms và có thể tốn hạn mức hơn. Chọn **Use Codex settings** nếu hay ngừng giữa câu. Lỗi yêu cầu không tự chuyển sang tính phí API. Dán khóa vào cài đặt hoặc đặt `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, hoặc `OPENAI_API_KEY` trước khi chạy. Hai kết nối OpenRouter dùng chung khóa. Đổi nhà cung cấp sẽ tắt nghe tự động.
 
 <a id="local"></a>
 

@@ -126,7 +126,7 @@ Mac اور Windows کے پیکیج دستخط شدہ ہیں۔ Apple نے Mac ا�
 | [OpenRouter API](https://openrouter.ai/settings/keys) | دستیابی پر `google/gemini-4-neon` پہلے منتخب ہوتا ہے۔ تصاویر اور ٹولز قبول کرنے والا ماڈل منتخب کریں۔ **Voice** ماڈل صوتی کلپ لے سکتا ہے۔ درخواست کا ڈیٹا OpenRouter اور ماڈل فراہم کنندہ کو جاتا ہے۔ |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 کلیدیں **Settings → Connection** میں یا آغاز سے پہلے ماحولیاتی متغیرات میں ڈالیں۔ دونوں OpenRouter کنکشن ایک کلید استعمال کرتے ہیں۔ فراہم کنندہ بدلنے سے خودکار سماعت بند ہو جاتی ہے۔ [Ollama](https://ollama.com/download) کی کلاؤڈ سہولت بند کریں، `ollama pull qwen3-vl:2b-instruct` چلائیں اور **Ollama** میں `127.0.0.1:11434` والا ماڈل منتخب کریں۔ Mac یا Windows پر [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) میں Qwen4 جیسا بصری ماڈل لوڈ کریں۔ نیٹ ورک شیئرنگ بند، مقامی API `127.0.0.1:8080` پر رکھیں اور **Refresh** دبائیں۔
 

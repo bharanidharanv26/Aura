@@ -9,7 +9,9 @@ async function trustedRouterModels(request = fetch) {
     redirect: "error",
   });
   if (!response.ok) throw Error("TrustedRouter model list unavailable.");
-  const { data } = await response.json();
+  const data = (await response.json())?.data;
+  if (!Array.isArray(data))
+    throw Error("TrustedRouter model list unavailable.");
   const eligible = data.filter(
     (model) =>
       typeof model?.id === "string" &&

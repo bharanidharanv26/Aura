@@ -117,7 +117,7 @@ Mac ನಲ್ಲಿ **Settings → Permissions → Microphone → Allow** ಆರ
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-**Sign in** ಅಥವಾ `codex login` ಮೂಲಕ ChatGPT ಪ್ರವೇಶಿಸಿ. Opensky Codex ಅನ್ನು ಸಿದ್ಧವಾಗಿಡುತ್ತದೆ. ಬೆಂಬಲಿತ ಮಾದರಿಗಳಲ್ಲಿ **Fast** ಮತ್ತು **Ultrafast** ಆದೇಶ ಮುಗಿಯುವ ಮೌನವನ್ನು 360 ರಿಂದ 260 ms ಗೆ ಇಳಿಸುತ್ತವೆ, ಹೆಚ್ಚು ಕೋಟಾ ಬೇಕಾಗಬಹುದು. ವಾಕ್ಯದ ಮಧ್ಯೆ ನಿಲ್ಲಿಸುವುದಾದರೆ **Use Codex settings** ಆರಿಸಿ. ವಿನಂತಿ ವಿಫಲವಾದರೆ API ಶುಲ್ಕಕ್ಕೆ ಬದಲಾಗುವುದಿಲ್ಲ. ಕೀಯನ್ನು ಸೆಟ್ಟಿಂಗ್‌ನಲ್ಲಿ ನಮೂದಿಸಿ ಅಥವಾ ತೆರೆಯುವ ಮೊದಲು `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` ಹೊಂದಿಸಿ. ಎರಡೂ OpenRouter ಸಂಪರ್ಕಗಳಿಗೆ ಒಂದೇ ಕೀ. ಸೇವೆ ಬದಲಿಸಿದಾಗ ಸ್ವಯಂಚಾಲಿತ ಆಲಿಕೆ ನಿಲ್ಲುತ್ತದೆ.
+**Sign in** ಅಥವಾ `codex login` ಮೂಲಕ ChatGPT ಪ್ರವೇಶಿಸಿ. Opensky Codex ಅನ್ನು ಸಿದ್ಧವಾಗಿಡುತ್ತದೆ. ಬೆಂಬಲಿತ ಮಾದರಿಗಳಲ್ಲಿ **Fast** ಮತ್ತು **Ultrafast** ಆದೇಶ ಮುಗಿಯುವ ಮೌನವನ್ನು 360 ರಿಂದ 260 ms ಗೆ ಇಳಿಸುತ್ತವೆ, ಹೆಚ್ಚು ಕೋಟಾ ಬೇಕಾಗಬಹುದು. ವಾಕ್ಯದ ಮಧ್ಯೆ ನಿಲ್ಲಿಸುವುದಾದರೆ **Use Codex settings** ಆರಿಸಿ. ವಿನಂತಿ ವಿಫಲವಾದರೆ API ಶುಲ್ಕಕ್ಕೆ ಬದಲಾಗುವುದಿಲ್ಲ. ಕೀಯನ್ನು ಸೆಟ್ಟಿಂಗ್‌ನಲ್ಲಿ ನಮೂದಿಸಿ ಅಥವಾ ತೆರೆಯುವ ಮೊದಲು `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` ಹೊಂದಿಸಿ. ಎರಡೂ OpenRouter ಸಂಪರ್ಕಗಳಿಗೆ ಒಂದೇ ಕೀ. ಸೇವೆ ಬದಲಿಸಿದಾಗ ಸ್ವಯಂಚಾಲಿತ ಆಲಿಕೆ ನಿಲ್ಲುತ್ತದೆ.
 
 <a id="local"></a>
 

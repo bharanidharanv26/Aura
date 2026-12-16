@@ -138,7 +138,7 @@ Saad proovida ka neid ingliskeelseid käske. [`open downloads` · `next tab` · 
 
 **ChatGPT**. GPT-6.3 Astra puhul lühendavad **Fast** ja **Ultrafast** lõpuootust 360 millisekundilt 260-le ning võivad kulutada rohkem kasutusmahtu. Kui teed rääkides pause, vali **Use Codex settings**.
 
-Sisesta võti menüüs **Settings** või määra enne käivitamist keskkonnamuutuja. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Sisesta võti menüüs **Settings** või määra enne käivitamist keskkonnamuutuja. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

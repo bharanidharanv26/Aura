@@ -193,6 +193,12 @@ function saveConfig(config, prefs, storage, env = process.env) {
     if (key) {
       if (activeVariable(id, next, env))
         throw Error("The environment key is active.");
+      if (
+        id !== "trustedrouter" &&
+        id !== "custom" &&
+        key.startsWith("sk-tr-v1-")
+      )
+        throw Error("Choose TrustedRouter for this key.");
       if (id !== "vercel" && id !== "custom" && /^vck[_-]/.test(key))
         throw Error("Choose Vercel AI Gateway for this key.");
       if (id === "vercel" && /^(sk-|AIza|AQ\.|vcp_)/.test(key))

@@ -126,7 +126,7 @@ Pontšong Opensky e fumane Instax Mini 13 e pinki ho JB Hi-Fi, ea bula maikutlo 
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Khetho ea pele ke `google/gemini-4-neon` ha e le teng. Khetha mohlala o amohelang litšoantšo le lisebelisoa. **Voice** e amohela karolo ea molumo. OpenRouter le mofani ba fumana kopo. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Kenya linotlolo ho **Settings → Connection** kapa boleng bo loketseng pele u qala. Likhokahanyo tsa OpenRouter li arolelana senotlolo. Ho fetola mofani ho tima ho mamela ka boiketsetso. Tima leru ho [Ollama](https://ollama.com/download), sebelisa `ollama pull qwen3-vl:2b-instruct`, khetha mohlala ho `127.0.0.1:11434`. Ho [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) ho Mac kapa Windows, kenya mohlala oa litšoantšo joaloka Qwen4, tima ho arolelana marang-rang, boloka API ho `127.0.0.1:8080`, tobetsa **Refresh**.
 

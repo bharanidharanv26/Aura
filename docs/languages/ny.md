@@ -126,7 +126,7 @@ Mu vidiyo Opensky inapeza Instax Mini 13 yapinki ku JB Hi-Fi, inatsegula ndemang
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Choyamba ndi `google/gemini-4-neon` ngati ilipo. Sankhani mtundu wolandira zithunzi ndi zida. **Voice** imalandira kachigawo ka mawu. OpenRouter ndi wopereka mtundu amalandira pempho. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Ikani makiyi mu **Settings → Connection** kapena m’malo a pulogalamu musanayambe. Njira ziwiri za OpenRouter zimagawana kiyi. Kusintha wopereka kumazimitsa kumvetsera kokha. Zimitsani mtambo wa [Ollama](https://ollama.com/download), yendetsani `ollama pull qwen3-vl:2b-instruct` ndi kusankha mtundu pa `127.0.0.1:11434`. Mu [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) pa Mac kapena Windows, lowetsani mtundu wa zithunzi ngati Qwen4, zimitsani kugawana pa netiweki, siyani API pa `127.0.0.1:8080` ndi kudina **Refresh**.
 

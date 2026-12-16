@@ -117,7 +117,7 @@ macOS でサンプルデータを表示しています。権限チェックは O
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT は **Sign in** または `codex login` で接続します。Codex を常駐させ、対応するモデルの **Fast** / **Ultrafast** では発話終了までの無音が 360 ms から 260 ms になります。利用枠の消費が増える場合があります。文の途中で間を取るなら **Use Codex settings** が適しています。失敗時に API 課金へ切り替わることはありません。キーは設定に貼るか、起動前に `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY` を指定します。OpenRouter の二つの接続は同じキーです。接続先を変えると自動リスニングが解除されます。
+ChatGPT は **Sign in** または `codex login` で接続します。Codex を常駐させ、対応するモデルの **Fast** / **Ultrafast** では発話終了までの無音が 360 ms から 260 ms になります。利用枠の消費が増える場合があります。文の途中で間を取るなら **Use Codex settings** が適しています。失敗時に API 課金へ切り替わることはありません。キーは設定に貼るか、起動前に `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`TRUSTEDROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY` を指定します。OpenRouter の二つの接続は同じキーです。接続先を変えると自動リスニングが解除されます。
 
 <a id="local"></a>
 

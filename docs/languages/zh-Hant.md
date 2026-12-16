@@ -119,7 +119,7 @@ Mac 與 Windows 下載檔均已簽署，Apple 也已對 Mac 應用程式及磁�
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-以 **Sign in** 或 `codex login` 登入 ChatGPT。Opensky 讓 Codex 保持就緒。某些模型的 **Fast** 或 **Ultrafast** 可將判定指令結束的停頓從 360 ms 縮為 260 ms，也可能增加額度用量。常在句中停頓時可用 **Use Codex settings**。連線失敗時不會改用付費 API。可在設定貼金鑰，或在啟動前設定 `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY`。OpenRouter 的兩種連線共用一把金鑰。切換供應商會關閉自動聆聽。
+以 **Sign in** 或 `codex login` 登入 ChatGPT。Opensky 讓 Codex 保持就緒。某些模型的 **Fast** 或 **Ultrafast** 可將判定指令結束的停頓從 360 ms 縮為 260 ms，也可能增加額度用量。常在句中停頓時可用 **Use Codex settings**。連線失敗時不會改用付費 API。可在設定貼金鑰，或在啟動前設定 `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`TRUSTEDROUTER_API_KEY`、`AI_GATEWAY_API_KEY`、`OPENAI_API_KEY`。OpenRouter 的兩種連線共用一把金鑰。切換供應商會關閉自動聆聽。
 
 <a id="local"></a>
 

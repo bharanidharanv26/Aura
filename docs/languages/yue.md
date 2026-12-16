@@ -117,7 +117,7 @@ Mac 同 Windows 嘅下載檔都有簽署。Apple 已經公證 Mac 應用程式�
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-可以揀 **Sign in** 或行 `codex login`。Opensky 會保持 Codex 就緒。有支援嘅模型用 **Fast** 或 **Ultrafast**，判斷你講完嘅停頓由 360 ms 減到 260 ms，亦可能用多啲額度。成日講到一半停低嘅話，可用 **Use Codex settings**。請求失敗唔會轉做 API 收費。密鑰可以填喺設定，或者開之前設 `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`AI_GATEWAY_API_KEY` 或 `OPENAI_API_KEY`。兩個 OpenRouter 模式共用密鑰；轉供應商會關咗自動聆聽。
+可以揀 **Sign in** 或行 `codex login`。Opensky 會保持 Codex 就緒。有支援嘅模型用 **Fast** 或 **Ultrafast**，判斷你講完嘅停頓由 360 ms 減到 260 ms，亦可能用多啲額度。成日講到一半停低嘅話，可用 **Use Codex settings**。請求失敗唔會轉做 API 收費。密鑰可以填喺設定，或者開之前設 `GEMINI_API_KEY`、`OPENROUTER_API_KEY`、`TRUSTEDROUTER_API_KEY`、`AI_GATEWAY_API_KEY` 或 `OPENAI_API_KEY`。兩個 OpenRouter 模式共用密鑰；轉供應商會關咗自動聆聽。
 
 <a id="local"></a>
 

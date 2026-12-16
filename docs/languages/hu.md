@@ -140,7 +140,7 @@ Ezek a képernyőfelvételek bemutatják a macOS példákat. Az engedélyezési 
 - **Gemini Live** — Kezdje meg megosztani a mikrofon vezérlésével. A stop mindkét patak végét jelenti. A szöveges mód képet küld igényre, és a válaszok a sávban jelennek meg.
 - **OpenAI Realtime** — Válassza ki vagy adja be a modell azonosítóját. A mentett modell elsőbbséget kap a környezeti változatnál. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — A **Settings → Connection** menüben add meg az API-kulcsot, és válassz olyan modellt, amely támogatja a képeket és az eszközhívásokat. Beszédhez indítsd el a Whispert, majd nyomd meg a **Refresh** gombot. A hang a gépeden marad. Ha a modellre szükség van, a Vercel és a választott szolgáltató megkapja az átiratot és a képernyőképeket. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Illeszd be az API-kulcsot a **Settings** menüben, vagy állítsd be a környezeti változót az indítás előtt. A két OpenRouter-lehetőség közös kulcsot használ. A szolgáltatóváltás kikapcsolja az automatikus figyelést. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Illeszd be az API-kulcsot a **Settings** menüben, vagy állítsd be a környezeti változót az indítás előtt. A két OpenRouter-lehetőség közös kulcsot használ. A szolgáltatóváltás kikapcsolja az automatikus figyelést. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

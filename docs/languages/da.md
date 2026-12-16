@@ -140,7 +140,7 @@ Disse screenshots viser eksempel data på macOS. Tilladelseskontrol varierer eft
 - **Gemini Live** — Start med at dele med mikrofonen. Stop ender begge strømme. Teksttilstanden sender billeder på efterspørgsel, og svarene vises i baren.
 - **OpenAI Realtime** — Vælg eller indtast en model-id. Den gemte model har prioritet over miljøvariablen. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — Indsæt API-nøglen i **Settings → Connection**, og vælg en model med billedinput og værktøjskald. Start Whisper og vælg **Refresh** til talestyring. Lyden bliver på computeren. Vercel og modeludbyderen modtager transskriptionen og skærmbillederne, når der er brug for modellen. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Indsæt API-nøglen i **Settings** eller sæt miljøvariablen før start. De to OpenRouter-valg bruger samme nøgle. Automatisk lytning slås fra, når du skifter udbyder. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Indsæt API-nøglen i **Settings** eller sæt miljøvariablen før start. De to OpenRouter-valg bruger samme nøgle. Automatisk lytning slås fra, når du skifter udbyder. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

@@ -126,7 +126,7 @@ In die video kry Opensky ’n pienk Instax Mini 13 by JB Hi-Fi. Op versoek maak 
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Kies ’n model wat beelde en gereedskap ondersteun. Die verstek is `google/gemini-4-neon` wanneer beskikbaar. Modelle met **Voice** kan ’n klankgreep ontvang. OpenRouter en die modelverskaffer ontvang die versoekdata. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Plak sleutels in **Settings → Connection** of stel die toepaslike omgewingsveranderlike voor jy die app begin. Albei OpenRouter-verbindings gebruik dieselfde sleutel. ’n Verandering van verskaffer skakel outomatiese luister af. Vir Ollama installeer [Ollama](https://ollama.com/download), deaktiveer sy wolkfunksies en voer `ollama pull qwen3-vl:2b-instruct` uit. Kies **Ollama** by `127.0.0.1:11434` en stoor die beeldmodel. Vir [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) op Mac of Windows, laai ’n beeldmodel soos Qwen4, skakel netwerkdeling af, hou die plaaslike API by `127.0.0.1:8080` en klik **Refresh** in Opensky.
 

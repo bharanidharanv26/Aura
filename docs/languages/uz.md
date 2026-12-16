@@ -117,7 +117,7 @@ Rasmlarda macOS va namunaviy ma’lumotlar bor. Ruxsat tekshiruvi operatsion tiz
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT uchun **Sign in** tugmasi yoki `codex login` buyrug‘idan foydalaning. Codex tayyor holatda qoladi. Mos modellarda **Fast** va **Ultrafast** buyruq yakunidagi tanaffusni 360 ms dan 260 ms gacha qisqartiradi va ko‘proq kvota sarflashi mumkin. Gap orasida to‘xtasangiz **Use Codex settings** qulay. Xato bo‘lsa, pulli API’ga o‘tilmaydi. Kalitni sozlamaga kiriting yoki ishga tushirishdan oldin `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` yoxud `OPENAI_API_KEY` o‘rnating. Ikki OpenRouter ulanishi umumiy kalitdan foydalanadi. Provayder almashsa, avtomatik tinglash o‘chadi.
+ChatGPT uchun **Sign in** tugmasi yoki `codex login` buyrug‘idan foydalaning. Codex tayyor holatda qoladi. Mos modellarda **Fast** va **Ultrafast** buyruq yakunidagi tanaffusni 360 ms dan 260 ms gacha qisqartiradi va ko‘proq kvota sarflashi mumkin. Gap orasida to‘xtasangiz **Use Codex settings** qulay. Xato bo‘lsa, pulli API’ga o‘tilmaydi. Kalitni sozlamaga kiriting yoki ishga tushirishdan oldin `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` yoxud `OPENAI_API_KEY` o‘rnating. Ikki OpenRouter ulanishi umumiy kalitdan foydalanadi. Provayder almashsa, avtomatik tinglash o‘chadi.
 
 <a id="local"></a>
 

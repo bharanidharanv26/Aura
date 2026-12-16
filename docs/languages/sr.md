@@ -140,7 +140,7 @@
 - **Gemini Live** — Почни да делиш са микрофоном. Стоп завршава оба струја. Текстови режим šalје слике на захтев, а одговори се појављују у траци.
 - **OpenAI Realtime** — Изаберете или унесете идентификатор образа. Сачувани модел има приоритет над променљивом средине. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — У **Settings → Connection** унеси API кључ и изабери модел који прихвата слике и подржава позиве алата. За говор покрени Whisper и кликни **Refresh**. Звук остаје на рачунару. Кад је потребан модел, Vercel и изабрани пружалац добијају препис и снимке екрана. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Налепи API кључ у **Settings** или постави променљиву окружења пре покретања. Обе опције OpenRouter користе исти кључ. Промена пружаоца услуге искључује аутоматско слушање. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Налепи API кључ у **Settings** или постави променљиву окружења пре покретања. Обе опције OpenRouter користе исти кључ. Промена пружаоца услуге искључује аутоматско слушање. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

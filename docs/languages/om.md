@@ -126,7 +126,7 @@ Agarsiisa keessatti Opensky Instax Mini 13 halluu roosii JB Hi-Fi irraa argate, 
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Yoo jiraate `google/gemini-4-neon` jalqabatti filata. Moodeela fakkii fi meeshaalee fudhatu filadhaa. **Voice** kutaa sagalee fudhata. OpenRouter fi dhiyeessaan moodeelaa gaaffii argatu. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Furtuu **Settings → Connection** keessatti galchaa ykn dura jijjiiramaa sirnaa fayyadamaa. Walqunnamtiin OpenRouter lamaan furtuu tokko fayyadamu. Dhiyeessaa jijjiiruun dhaggeeffannaa ofumaan cufa. [Ollama](https://ollama.com/download) irratti duumessa cufaa, `ollama pull qwen3-vl:2b-instruct` kaasaa, moodeela `127.0.0.1:11434` irratti filadhaa. [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) Mac ykn Windows irratti Qwen4 fakkaatu fe’aa, qoodinsa neetworkii cufaa, API `127.0.0.1:8080` irratti dhiisaa, **Refresh** tuqaa.
 

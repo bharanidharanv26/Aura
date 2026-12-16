@@ -1,4 +1,6 @@
 const korean = {
+  "Choose TrustedRouter for this key.":
+    "이 키를 사용하려면 TrustedRouter를 선택하세요.",
   "Send screenshots on demand": "필요할 때 화면 캡처 보내기",
   "OpenRouter or TrustedRouter with an API key":
     "API 키로 OpenRouter 또는 TrustedRouter 사용",
@@ -327,6 +329,7 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Choose TrustedRouter for this key.": "要使用此密钥，请选择 TrustedRouter。",
   "Send screenshots on demand": "按需发送截图",
   "OpenRouter or TrustedRouter with an API key":
     "使用 API 密钥连接 OpenRouter 或 TrustedRouter",
@@ -738,6 +741,7 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Choose TrustedRouter for this key.": "要使用此金鑰，請選擇 TrustedRouter。",
   "Send screenshots on demand": "按需傳送螢幕截圖",
   "OpenRouter or TrustedRouter with an API key":
     "使用 API 金鑰連線至 OpenRouter 或 TrustedRouter",

@@ -126,7 +126,7 @@ Katika onyesho, Opensky ilipata Instax Mini 13 ya waridi kwenye JB Hi-Fi, ikafun
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Chaguo la kwanza ni `google/gemini-4-neon` ikiwa linapatikana. Chagua modeli inayotumia picha na zana. Modeli iliyoandikwa **Voice** inaweza kupokea klipu ya sauti. Ombi huenda kwa OpenRouter na kwa mtoa huduma wa modeli. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Ingiza funguo kwenye **Settings → Connection** au weka thamani inayofaa katika mazingira kabla ya kuanzisha programu. Miunganisho yote miwili ya OpenRouter hutumia ufunguo mmoja. Ukibadilisha mtoa huduma, kusikiliza kiotomatiki huzimwa. Kwa [Ollama](https://ollama.com/download), zima huduma za wingu, endesha `ollama pull qwen3-vl:2b-instruct`, kisha chagua **Ollama** na modeli iliyosakinishwa kwenye `127.0.0.1:11434`. Kwa [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) kwenye Mac au Windows, pakia modeli ya picha kama Qwen4, zima kushiriki kwenye mtandao, acha API kwenye `127.0.0.1:8080` na bonyeza **Refresh** kwenye Opensky.
 

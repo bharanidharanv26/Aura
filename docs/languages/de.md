@@ -138,7 +138,7 @@ Du kannst auch diese englischen Kurzbefehle nutzen. [`open downloads` · `next t
 
 **ChatGPT**. Bei GPT-6.3 Astra verkürzen **Fast** und **Ultrafast** die Wartezeit am Satzende von 360 auf 260 ms. Das kann mehr Kontingent kosten. Wenn du beim Sprechen Pausen machst, wähle **Use Codex settings**.
 
-Trage den Schlüssel in **Settings** ein oder setze vor dem Start eine Umgebungsvariable. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Trage den Schlüssel in **Settings** ein oder setze vor dem Start eine Umgebungsvariable. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

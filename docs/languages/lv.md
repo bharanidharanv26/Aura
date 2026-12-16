@@ -138,7 +138,7 @@ Izmēģiniet arī šīs komandas angļu valodā. [`open downloads` · `next tab`
 
 **ChatGPT**. GPT-6.3 Astra režīmos **Fast** un **Ultrafast** pauze komandas beigās samazinās no 360 līdz 260 ms. Tas var patērēt vairāk abonementa resursu. Ja runājat ar pauzēm, izvēlieties **Use Codex settings**.
 
-Ievadiet atslēgu sadaļā **Settings** vai pirms palaišanas iestatiet vides mainīgo. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Ievadiet atslēgu sadaļā **Settings** vai pirms palaišanas iestatiet vides mainīgo. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

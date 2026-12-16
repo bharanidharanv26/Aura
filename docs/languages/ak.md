@@ -126,7 +126,7 @@ Wɔ video no mu no, Opensky huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi.
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` na ɛdi kan sɛ ɛwɔ hɔ a. Paw AI a egye mfonini ne nnwinnade. **Voice** gye nne tiaa bi. OpenRouter ne nea ɔde AI no ma gye abisade. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Fa nsafoa no hyɛ **Settings → Connection** anaa hyɛ nsakrae a ɛsɛ ansa na woafi ase. OpenRouter akwan abien no de safoa baako di dwuma. Sɛ wosakra nea ɔde dwumadi no ma a, egyae tie a ɛyɛ ankasa. Dum cloud wɔ [Ollama](https://ollama.com/download), fa `ollama pull qwen3-vl:2b-instruct`, na paw AI wɔ `127.0.0.1:11434`. Wɔ [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) wɔ Mac anaa Windows so, bue AI a ɛte mfonini ase te sɛ Qwen4. Dum nkitahodi a wɔkyɛ, ma API no ntena `127.0.0.1:8080`, na mia **Refresh**.
 

@@ -126,7 +126,7 @@ Tao amin’ny lahatsary, nahita Instax Mini 13 mavokely tao amin’ny JB Hi-Fi i
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` no modely voalohany raha misy. Fidio izay mandray sary sy fitaovana. Ny **Voice** mandray ampahan-peo. OpenRouter sy ny mpamatsy no mahazo ny fangatahana. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Ampidiro ao amin’ny **Settings → Connection** ny lakile na ampiasao ny toetra miova amin’ny tontolo alohan’ny fanombohana. Mitovy lakile ireo fifandraisana OpenRouter roa. Mamono fihainoana mandeha ho azy ny fanovana mpamatsy. Vonoy ny fampiasana rahona ao amin’ny [Ollama](https://ollama.com/download), alefaso `ollama pull qwen3-vl:2b-instruct`, fidio ny modely ao amin’ny `127.0.0.1:11434`. Ao amin’ny [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) amin’ny Mac na Windows, ampidiro modely mahita sary toy ny Qwen4. Vonoy ny fizarana tambajotra, avelao ny API eo amin’ny `127.0.0.1:8080` ary tsindrio **Refresh**.
 

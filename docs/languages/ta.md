@@ -117,7 +117,7 @@ macOS படங்களில் மாதிரித் தரவு உள�
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT க்கு **Sign in** அல்லது `codex login` பயன்படுத்தவும். Opensky Codex ஐத் தயாராக வைக்கும். ஆதரிக்கும் மாதிரிகளில் **Fast**, **Ultrafast** கட்டளை முடியும் இடைவெளியை 360 இலிருந்து 260 ms ஆகக் குறைக்கும், அதிக ஒதுக்கீடு தேவைப்படலாம். வாக்கியத்தின் நடுவில் நிறுத்தினால் **Use Codex settings** வைக்கவும். தோல்வியான கோரிக்கை API கட்டணத்திற்கு மாறாது. அமைப்பில் விசையை இடவும் அல்லது திறக்குமுன் `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` அமைக்கவும். OpenRouter இரண்டு இணைப்புகளுக்கும் ஒரே விசை. சேவையை மாற்றும்போது தானாகக் கேட்பது நிற்கும்.
+ChatGPT க்கு **Sign in** அல்லது `codex login` பயன்படுத்தவும். Opensky Codex ஐத் தயாராக வைக்கும். ஆதரிக்கும் மாதிரிகளில் **Fast**, **Ultrafast** கட்டளை முடியும் இடைவெளியை 360 இலிருந்து 260 ms ஆகக் குறைக்கும், அதிக ஒதுக்கீடு தேவைப்படலாம். வாக்கியத்தின் நடுவில் நிறுத்தினால் **Use Codex settings** வைக்கவும். தோல்வியான கோரிக்கை API கட்டணத்திற்கு மாறாது. அமைப்பில் விசையை இடவும் அல்லது திறக்குமுன் `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` அமைக்கவும். OpenRouter இரண்டு இணைப்புகளுக்கும் ஒரே விசை. சேவையை மாற்றும்போது தானாகக் கேட்பது நிற்கும்.
 
 <a id="local"></a>
 

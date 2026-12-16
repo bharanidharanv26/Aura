@@ -138,7 +138,7 @@ Essayez aussi ces commandes en anglais. [`open downloads` · `next tab` · `zoom
 
 **ChatGPT**. Avec GPT-6.3 Astra, **Fast** et **Ultrafast** réduisent la pause de fin de phrase de 360 à 260 ms et peuvent consommer plus de quota. Si vous faites des pauses, essayez **Use Codex settings**.
 
-Saisissez la clé dans **Settings** ou définissez une variable d’environnement avant le lancement. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Saisissez la clé dans **Settings** ou définissez une variable d’environnement avant le lancement. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

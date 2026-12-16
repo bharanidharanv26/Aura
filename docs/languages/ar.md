@@ -126,7 +126,7 @@
 | [OpenRouter API](https://openrouter.ai/settings/keys) | الافتراضي `google/gemini-4-neon` عند توفّره. اختر نموذجًا يدعم الصور والأدوات. نماذج **Voice** تقبل مقاطع الصوت. يتلقّى OpenRouter ومزوّد النموذج بيانات الطلب. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 أدخل المفاتيح في **Settings → Connection** أو اضبط متغيّرات البيئة قبل التشغيل. يستخدم اتصالا OpenRouter المفتاح نفسه. تغيير المزوّد يوقف الاستماع التلقائي. مع [Ollama](https://ollama.com/download)، عطّل خدمات السحابة وشغّل `ollama pull qwen3-vl:2b-instruct`، ثم اختر **Ollama** والنموذج على `127.0.0.1:11434`. مع [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) على Mac أو Windows، حمّل نموذج صور مثل Qwen4 وعطّل مشاركة الشبكة واترك API المحلي على `127.0.0.1:8080` واضغط **Refresh** في Opensky.
 

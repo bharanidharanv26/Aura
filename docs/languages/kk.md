@@ -117,7 +117,7 @@ Mac жүйесінде **Settings → Permissions → Microphone → Allow** т�
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT үшін **Sign in** таңдаңыз немесе `codex login` орындаңыз. Opensky Codex-ті дайын күйде ұстайды. Қолдау бар модельдерде **Fast** және **Ultrafast** сөйлеудің аяқталуын анықтайтын кідірісті 360-тан 260 мс-қа қысқартады және лимитті көбірек жұмсауы мүмкін. Сөйлем ортасында жиі тоқтасаңыз, **Use Codex settings** қолданыңыз. Қате болса, ақылы API-ге ауыспайды. Кілтті баптауға енгізіңіз немесе қолданба ашылмай тұрып `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` айнымалысын орнатыңыз. OpenRouter қосылымдарының кілті ортақ. Қызметті ауыстыру автоматты тыңдауды өшіреді.
+ChatGPT үшін **Sign in** таңдаңыз немесе `codex login` орындаңыз. Opensky Codex-ті дайын күйде ұстайды. Қолдау бар модельдерде **Fast** және **Ultrafast** сөйлеудің аяқталуын анықтайтын кідірісті 360-тан 260 мс-қа қысқартады және лимитті көбірек жұмсауы мүмкін. Сөйлем ортасында жиі тоқтасаңыз, **Use Codex settings** қолданыңыз. Қате болса, ақылы API-ге ауыспайды. Кілтті баптауға енгізіңіз немесе қолданба ашылмай тұрып `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY` айнымалысын орнатыңыз. OpenRouter қосылымдарының кілті ортақ. Қызметті ауыстыру автоматты тыңдауды өшіреді.
 
 <a id="local"></a>
 

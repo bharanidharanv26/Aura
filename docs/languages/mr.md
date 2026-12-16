@@ -117,7 +117,7 @@ macOS वरील स्क्रीनशॉट नमुना डेटा �
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ChatGPT साठी **Sign in** किंवा `codex login` वापरा. Codex तयार राहतो. समर्थित मॉडेलवर **Fast** आणि **Ultrafast** आज्ञा संपण्यासाठीची शांतता 360 ms वरून 260 ms करतात आणि जास्त कोटा लागू शकतो. वाक्यात थांबत असाल तर **Use Codex settings** वापरा. विनंती अयशस्वी झाल्यावर API बिलिंग लागू होत नाही. सेटिंगमध्ये किल्ली द्या किंवा `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` किंवा `OPENAI_API_KEY` सेट करा. दोन्ही OpenRouter जोडण्या एक किल्ली वापरतात. सेवा बदलल्यावर स्वयंचलित ऐकणे बंद होते.
+ChatGPT साठी **Sign in** किंवा `codex login` वापरा. Codex तयार राहतो. समर्थित मॉडेलवर **Fast** आणि **Ultrafast** आज्ञा संपण्यासाठीची शांतता 360 ms वरून 260 ms करतात आणि जास्त कोटा लागू शकतो. वाक्यात थांबत असाल तर **Use Codex settings** वापरा. विनंती अयशस्वी झाल्यावर API बिलिंग लागू होत नाही. सेटिंगमध्ये किल्ली द्या किंवा `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` किंवा `OPENAI_API_KEY` सेट करा. दोन्ही OpenRouter जोडण्या एक किल्ली वापरतात. सेवा बदलल्यावर स्वयंचलित ऐकणे बंद होते.
 
 <a id="local"></a>
 

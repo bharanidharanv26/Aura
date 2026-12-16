@@ -126,7 +126,7 @@ A bidiyon Opensky ya samo kyamarar Instax Mini 13 mai ruwan hoda a JB Hi-Fi, ya 
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` shi ne zaɓin farko idan akwai. Zaɓi samfurin da ke karɓar hotuna da kayan aiki. Samfurin da ke da **Voice** yana karɓar gajeren sauti. OpenRouter da mai samar da samfurin suna karɓar buƙatar. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Saka maɓalli a **Settings → Connection** ko sa canjin muhalli da ya dace kafin ka fara. Haɗin OpenRouter biyu suna amfani da maɓalli ɗaya. Canza mai samarwa yana kashe sauraro ta atomatik. Shigar da [Ollama](https://ollama.com/download), kashe aikin gajimare, gudanar da `ollama pull qwen3-vl:2b-instruct` sannan zaɓi samfurin a `127.0.0.1:11434`. A [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) a Mac ko Windows, loda samfurin gani kamar Qwen4, kashe raba na hanyar sadarwa, bar API a `127.0.0.1:8080` kuma danna **Refresh**.
 

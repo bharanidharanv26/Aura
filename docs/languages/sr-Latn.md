@@ -140,7 +140,7 @@ Ovi skrinšotovi prikazuju primerne podatke o macOS-u. Proverka dozvola varira u
 - **Gemini Live** — Počni da deliš sa mikrofonom. Stop završava oba struja. Tekstovi režim šalje slike na zahtev, a odgovori se pojavljuju u traci.
 - **OpenAI Realtime** — Izaberete ili unesete identifikator obraza. Sačuvani model ima prioritet nad promenljivom sredine. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — U **Settings → Connection** unesi API ključ i izaberi model koji prihvata slike i podržava pozive alata. Za govor pokreni Whisper i klikni **Refresh**. Zvuk ostaje na računaru. Kad je potreban model, Vercel i izabrani pružalac dobijaju prepis i snimke ekrana. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Nalepi API ključ u **Settings** ili postavi promenljivu okruženja pre pokretanja. Obe opcije OpenRouter koriste isti ključ. Promena pružaoca usluge isključuje automatsko slušanje. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Nalepi API ključ u **Settings** ili postavi promenljivu okruženja pre pokretanja. Obe opcije OpenRouter koriste isti ključ. Promena pružaoca usluge isključuje automatsko slušanje. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

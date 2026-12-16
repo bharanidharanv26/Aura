@@ -126,7 +126,7 @@ Kumboniso iOpensky yafumana i-Instax Mini 13 epinki kwi-JB Hi-Fi, yavula uphonon
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Ikhetha `google/gemini-4-neon` xa ikhona. Khetha imodeli eyamkela imifanekiso nezixhobo. **Voice** iyakwazi ukwamkela isiqwengana selizwi. I-OpenRouter nomboneleli bafumana isicelo. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Faka izitshixo ku-**Settings → Connection** okanye usebenzise izinto eziguquguqukayo zemeko yenkqubo. Iindlela ezimbini ze-OpenRouter zabelana ngesitshixo. Ukutshintsha umboneleli kuvala ukuzimamela. Cima ilifu le-[Ollama](https://ollama.com/download), sebenzisa `ollama pull qwen3-vl:2b-instruct` uze ukhethe imodeli e-`127.0.0.1:11434`. Kwi-[MonstarX Studio](https://github.com/saadkamal/monstarx-studio) kwiMac okanye Windows, layisha imodeli yemifanekiso njengeQwen4, cima ukwabelana ngenethiwekhi, shiya i-API ku-`127.0.0.1:8080` uze ucofe **Refresh**.
 

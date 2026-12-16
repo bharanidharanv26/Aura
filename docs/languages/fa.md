@@ -126,7 +126,7 @@
 | [OpenRouter API](https://openrouter.ai/settings/keys) | پیش‌فرض در صورت وجود `google/gemini-4-neon` است. مدل دارای تصویر و ابزار، و برای قطعهٔ صوتی مدل دارای **Voice** انتخاب کنید. OpenRouter و ارائه‌دهندهٔ مدل داده‌های درخواست را دریافت می‌کنند. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 کلیدها را در **Settings → Connection** یا پیش از اجرا در متغیرهای محیطی وارد کنید. هر دو اتصال OpenRouter کلید مشترک دارند. تغییر ارائه‌دهنده گوش‌دادن خودکار را خاموش می‌کند. برای [Ollama](https://ollama.com/download)، قابلیت ابری را غیرفعال کنید، `ollama pull qwen3-vl:2b-instruct` را اجرا و مدل را در **Ollama** روی `127.0.0.1:11434` انتخاب کنید. در [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) روی مک یا ویندوز، مدل تصویری مانند Qwen4 بار کنید. اشتراک شبکه را خاموش و API محلی را روی `127.0.0.1:8080` نگه دارید و در Opensky **Refresh** بزنید.
 

@@ -117,7 +117,7 @@ Gambar menggunakan data contoh di macOS. Pemeriksaan izin berbeda menurut sistem
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-Untuk ChatGPT, pilih **Sign in** atau jalankan `codex login`. Codex tetap siaga. Pada model yang mendukungnya, **Fast** dan **Ultrafast** memendekkan jeda pengakhiran perintah dari 360 ms menjadi 260 ms, dengan potensi penggunaan kuota lebih tinggi. Pilih **Use Codex settings** jika sering jeda di tengah kalimat. Kegagalan tidak beralih ke tagihan API. Masukkan kunci di pengaturan atau atur `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, atau `OPENAI_API_KEY` sebelum membuka aplikasi. Dua mode OpenRouter berbagi kunci. Pergantian penyedia mematikan pendengaran otomatis.
+Untuk ChatGPT, pilih **Sign in** atau jalankan `codex login`. Codex tetap siaga. Pada model yang mendukungnya, **Fast** dan **Ultrafast** memendekkan jeda pengakhiran perintah dari 360 ms menjadi 260 ms, dengan potensi penggunaan kuota lebih tinggi. Pilih **Use Codex settings** jika sering jeda di tengah kalimat. Kegagalan tidak beralih ke tagihan API. Masukkan kunci di pengaturan atau atur `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, atau `OPENAI_API_KEY` sebelum membuka aplikasi. Dua mode OpenRouter berbagi kunci. Pergantian penyedia mematikan pendengaran otomatis.
 
 <a id="local"></a>
 

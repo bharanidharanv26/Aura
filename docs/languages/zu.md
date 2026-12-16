@@ -126,7 +126,7 @@ Embukisweni i-Opensky ithole ikhamera ephinki i-Instax Mini 13 e-JB Hi-Fi, yavul
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Ukhetho lokuqala ngu-`google/gemini-4-neon` uma ekhona. Khetha imodeli esekela izithombe namathuluzi. I-**Voice** yamukela iziqephu zezwi. I-OpenRouter nomhlinzeki bathola isicelo. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Faka okhiye ku-**Settings → Connection** noma usethe amanani endawo ngaphambi kokuqala. Izindlela ezimbili ze-OpenRouter zisebenzisa ukhiye owodwa. Ukushintsha umhlinzeki kucisha ukulalela okuzenzakalelayo. Cisha ifu ku-[Ollama](https://ollama.com/download), sebenzisa `ollama pull qwen3-vl:2b-instruct` bese ukhetha imodeli ku-`127.0.0.1:11434`. Ku-[MonstarX Studio](https://github.com/saadkamal/monstarx-studio) ku-Mac noma ku-Windows, layisha imodeli yezithombe njenge-Qwen4, cisha ukwabelana ngenethiwekhi, shiya i-API ku-`127.0.0.1:8080` bese ucindezela **Refresh**.
 

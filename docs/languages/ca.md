@@ -140,7 +140,7 @@ Aquestes captures de pantalla mostren dades d'exemples en macOS. Els controls d'
 - **Gemini Live** — Comença a compartir amb el control del micròfon. La parada acaba ambdues corrents. El mode text envia imatges a la demanda i les respostes apareixen a la barra.
 - **OpenAI Realtime** — Seleccionar o introduir una identificació de model. El model guardat té prioritat sobre la variable de l'entorn. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — A **Settings → Connection**, enganxa la clau d’API i tria un model que accepti imatges i crides a eines. Per parlar, inicia Whisper i prem **Refresh**. L’àudio es queda a l’ordinador. Si cal fer servir el model, el Vercel i el proveïdor reben la transcripció i les captures. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Enganxa la clau a **Settings** o defineix la variable d’entorn abans d’engegar l’Opensky. Les dues opcions d’OpenRouter comparteixen clau. Quan canvies de proveïdor, s’atura l’escolta automàtica. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Enganxa la clau a **Settings** o defineix la variable d’entorn abans d’engegar l’Opensky. Les dues opcions d’OpenRouter comparteixen clau. Quan canvies de proveïdor, s’atura l’escolta automàtica. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

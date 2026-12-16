@@ -117,7 +117,7 @@
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-ใช้ **Sign in** หรือ `codex login` เพื่อเข้า ChatGPT แอปเปิด Codex ไว้พร้อมใช้ **Fast** และ **Ultrafast** ลดช่วงเงียบที่ถือว่าจบคำสั่งจาก 360 เป็น 260 ms ในโมเดลที่รองรับ และอาจใช้โควตามากขึ้น หากหยุดกลางประโยคบ่อยให้เลือก **Use Codex settings** คำขอล้มเหลวจะไม่เปลี่ยนไปใช้ API แบบคิดเงิน วางคีย์ในหน้าตั้งค่าหรือกำหนด `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` หรือ `OPENAI_API_KEY` ก่อนเปิดแอป การเชื่อมต่อ OpenRouter ทั้งสองแบบใช้คีย์เดียวกัน การเปลี่ยนผู้ให้บริการจะปิดการฟังอัตโนมัติ
+ใช้ **Sign in** หรือ `codex login` เพื่อเข้า ChatGPT แอปเปิด Codex ไว้พร้อมใช้ **Fast** และ **Ultrafast** ลดช่วงเงียบที่ถือว่าจบคำสั่งจาก 360 เป็น 260 ms ในโมเดลที่รองรับ และอาจใช้โควตามากขึ้น หากหยุดกลางประโยคบ่อยให้เลือก **Use Codex settings** คำขอล้มเหลวจะไม่เปลี่ยนไปใช้ API แบบคิดเงิน วางคีย์ในหน้าตั้งค่าหรือกำหนด `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` หรือ `OPENAI_API_KEY` ก่อนเปิดแอป การเชื่อมต่อ OpenRouter ทั้งสองแบบใช้คีย์เดียวกัน การเปลี่ยนผู้ให้บริการจะปิดการฟังอัตโนมัติ
 
 <a id="local"></a>
 

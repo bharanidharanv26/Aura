@@ -117,7 +117,7 @@ Mac-এ **Settings → Permissions → Microphone → Allow** চাপুন।
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-**Sign in** বা `codex login` ব্যবহার করুন। Opensky Codex প্রস্তুত রাখে। উপযুক্ত মডেলে **Fast** বা **Ultrafast** নির্দেশ শেষ শনাক্ত করার বিরতি 360 থেকে 260 ms করে, বরাদ্দ বেশি খরচ হতে পারে। বাক্যের মধ্যে বিরতি নিলে **Use Codex settings** রাখুন। অনুরোধ ব্যর্থ হলে আলাদা API বিলে যায় না। সেটিংসে কী দিন অথবা অ্যাপ খোলার আগে `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` বা `OPENAI_API_KEY` সেট করুন। দুই OpenRouter সংযোগের কী একই। পরিষেবা বদলালে স্বয়ংক্রিয় শোনা বন্ধ হয়।
+**Sign in** বা `codex login` ব্যবহার করুন। Opensky Codex প্রস্তুত রাখে। উপযুক্ত মডেলে **Fast** বা **Ultrafast** নির্দেশ শেষ শনাক্ত করার বিরতি 360 থেকে 260 ms করে, বরাদ্দ বেশি খরচ হতে পারে। বাক্যের মধ্যে বিরতি নিলে **Use Codex settings** রাখুন। অনুরোধ ব্যর্থ হলে আলাদা API বিলে যায় না। সেটিংসে কী দিন অথবা অ্যাপ খোলার আগে `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` বা `OPENAI_API_KEY` সেট করুন। দুই OpenRouter সংযোগের কী একই। পরিষেবা বদলালে স্বয়ংক্রিয় শোনা বন্ধ হয়।
 
 <a id="local"></a>
 

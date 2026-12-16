@@ -117,7 +117,7 @@
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-Для ChatGPT выберите **Sign in** или выполните `codex login`. Opensky держит Codex наготове. На поддерживаемых моделях **Fast** и **Ultrafast** сокращают паузу окончания команды с 360 до 260 мс и могут быстрее расходовать лимит. Если делаете паузы внутри фраз, выберите **Use Codex settings**. Ошибка не переводит запрос на платный API. Введите ключ в настройках или задайте перед запуском `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` либо `OPENAI_API_KEY`. Оба подключения OpenRouter используют один ключ. Смена поставщика выключает автоматическое прослушивание.
+Для ChatGPT выберите **Sign in** или выполните `codex login`. Opensky держит Codex наготове. На поддерживаемых моделях **Fast** и **Ultrafast** сокращают паузу окончания команды с 360 до 260 мс и могут быстрее расходовать лимит. Если делаете паузы внутри фраз, выберите **Use Codex settings**. Ошибка не переводит запрос на платный API. Введите ключ в настройках или задайте перед запуском `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` либо `OPENAI_API_KEY`. Оба подключения OpenRouter используют один ключ. Смена поставщика выключает автоматическое прослушивание.
 
 <a id="local"></a>
 

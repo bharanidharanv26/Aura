@@ -126,7 +126,7 @@ Bandhiggu wuxuu tusayaa Opensky oo JB Hi-Fi ka helaya Instax Mini 13 casaan khaf
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` ayaa bilow ah marka la heli karo. Dooro moodeel sawir iyo qalab taageera, ama **Voice** si cod gaaban loo diro. OpenRouter iyo bixiyaha moodeelku waxay helaan codsiga. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Furayaasha geli **Settings → Connection** ama deji doorsoomaha ku habboon ka hor bilaabidda. Labada isku xidh ee OpenRouter isku fure ayay leeyihiin. Beddelashada adeeggu way damisaa dhegaysiga otomaatiga ah. [Ollama](https://ollama.com/download) ka dami adeegga daruurta, socodsii `ollama pull qwen3-vl:2b-instruct`, dooro **Ollama** iyo moodeelka ku jira `127.0.0.1:11434`. Mac ama Windows, [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) ku shub moodeel sawir sida Qwen4, dami wadaagista shabakadda, API-ga gudaha ku hay `127.0.0.1:8080` oo **Refresh** ku dhufo Opensky.
 

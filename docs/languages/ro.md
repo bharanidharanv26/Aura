@@ -140,7 +140,7 @@ Aceste ecranuri arată date de exemplu pe macOS. Verificările de autorizare var
 - **Gemini Live** — Începe să împărtăşeşti cu controlul microfonului. Stop încheie ambele curse. Modul de text trimite imagini la cerere și răspunsurile apar în bară.
 - **OpenAI Realtime** — Alegeți sau introduceți un model de identificare. Modelul salvat are prioritate față de variabila mediului. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — În **Settings → Connection**, lipește cheia API și alege un model care acceptă imagini și apeluri de instrumente. Pentru vorbire, pornește Whisper și apasă **Refresh**. Sunetul rămâne pe calculator. Când e nevoie de model, Vercel și furnizorul ales primesc transcrierea și capturile de ecran. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Lipește cheia API în **Settings** sau setează variabila de mediu înainte de pornire. Cele două opțiuni OpenRouter folosesc aceeași cheie. Schimbarea furnizorului dezactivează ascultarea automată. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Lipește cheia API în **Settings** sau setează variabila de mediu înainte de pornire. Cele două opțiuni OpenRouter folosesc aceeași cheie. Schimbarea furnizorului dezactivează ascultarea automată. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

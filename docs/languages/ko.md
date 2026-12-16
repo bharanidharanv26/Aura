@@ -117,7 +117,7 @@ macOS에서 예시 데이터로 촬영한 화면입니다. 권한 검사는 운�
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-**Sign in** 또는 `codex login`으로 로그인하세요. Opensky는 Codex를 준비 상태로 유지합니다. 지원 모델의 **Fast**와 **Ultrafast**는 발화 종료를 판단하는 무음 구간을 360 ms에서 260 ms로 줄이며 사용량 한도를 더 빨리 소진할 수 있습니다. 말하다가 쉬는 편이라면 **Use Codex settings**를 선택하세요. 요청이 실패해도 유료 API로 전환되지 않습니다. 설정에 키를 넣거나 실행 전에 `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`를 지정하세요. OpenRouter 연결 두 가지는 키를 공유합니다. 서비스를 바꾸면 자동 듣기가 꺼집니다.
+**Sign in** 또는 `codex login`으로 로그인하세요. Opensky는 Codex를 준비 상태로 유지합니다. 지원 모델의 **Fast**와 **Ultrafast**는 발화 종료를 판단하는 무음 구간을 360 ms에서 260 ms로 줄이며 사용량 한도를 더 빨리 소진할 수 있습니다. 말하다가 쉬는 편이라면 **Use Codex settings**를 선택하세요. 요청이 실패해도 유료 API로 전환되지 않습니다. 설정에 키를 넣거나 실행 전에 `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`를 지정하세요. OpenRouter 연결 두 가지는 키를 공유합니다. 서비스를 바꾸면 자동 듣기가 꺼집니다.
 
 <a id="local"></a>
 

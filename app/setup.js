@@ -447,10 +447,8 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     }
     // Read the pick after loading so edits made during Refresh survive.
     const picked = refresh && modelId();
-    const fallback =
-      id === "trustedrouter" ? prefs.defaults[id] : prefs.models[id];
     populate(
-      result.models.length ? result.models : [{ id: fallback }],
+      result.models.length ? result.models : [{ id: prefs.models[id] }],
       true,
       picked || undefined,
     );

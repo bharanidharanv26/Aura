@@ -138,7 +138,7 @@ Prueba estos atajos en inglés. [`open downloads` · `next tab` · `zoom in` · 
 
 **ChatGPT**. En GPT-6.3 Astra, **Fast** y **Ultrafast** acortan la pausa final de 360 a 260 ms y pueden consumir más cuota. Si haces pausas al hablar, prueba **Use Codex settings**.
 
-Guarda la clave en **Settings** o usa una variable de entorno antes de iniciar la aplicación. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
+Guarda la clave en **Settings** o usa una variable de entorno antes de iniciar la aplicación. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`.
 
 <a id="local"></a>
 

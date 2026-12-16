@@ -140,7 +140,7 @@ Näissä näytönkuvissa näkyvät macOS:n esimerkit. Luvatarkastukset vaihtelev
 - **Gemini Live** — Aloita jakaminen mikrofonin ohjauksella. Pysähdys päättyy molemmille virroksille. Tekstimuodi lähettää kuvia pyynnöstä ja vastaukset näkyvät paikoissa.
 - **OpenAI Realtime** — Valitse tai kirjoita mallin tunnus. Säilytetty malli on ensisijainen ympäristömuuttuja. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — Lisää API-avain kohdassa **Settings → Connection** ja valitse malli, joka tukee kuvia ja työkalukutsuja. Käynnistä puhetta varten Whisper ja valitse **Refresh**. Ääni pysyy tietokoneellasi. Vercel ja valittu palveluntarjoaja saavat litteroinnin ja kuvakaappaukset, kun mallia tarvitaan. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
-- Liitä API-avain kohdassa **Settings** tai aseta ympäristömuuttuja ennen käynnistystä. Molemmat OpenRouter-yhteydet käyttävät samaa avainta. Palveluntarjoajan vaihto poistaa automaattisen kuuntelun käytöstä. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+- Liitä API-avain kohdassa **Settings** tai aseta ympäristömuuttuja ennen käynnistystä. Molemmat OpenRouter-yhteydet käyttävät samaa avainta. Palveluntarjoajan vaihto poistaa automaattisen kuuntelun käytöstä. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 <a id="local"></a>
 

@@ -126,7 +126,7 @@ Na vidiyo Opensky chọtara Instax Mini 13 pink na JB Hi-Fi, mepee nyocha ndị 
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` bụ nhọrọ mbụ mgbe ọ dị. Họrọ ụdị na-anabata onyonyo na ngwaọrụ. **Voice** na-anabata obere olu. OpenRouter na onye nwe ụdị ahụ na-enweta arịrịọ. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Tinye igodo na **Settings → Connection** ma ọ bụ n’ọnọdụ sistemụ tupu mmalite. Njikọ OpenRouter abụọ na-eji otu igodo. Ịgbanwe onye na-eweta ọrụ na-akwụsị ige ntị akpaka. Gbanyụọ ọrụ igwe ojii na [Ollama](https://ollama.com/download), gbaa `ollama pull qwen3-vl:2b-instruct`, họrọ ụdị ahụ na `127.0.0.1:11434`. Na [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) na Mac ma ọ bụ Windows, tinye ụdị na-ahụ onyonyo dịka Qwen4. Gbanyụọ ịkekọrịta netwọk, hapụ API na `127.0.0.1:8080` ma pịa **Refresh**.
 

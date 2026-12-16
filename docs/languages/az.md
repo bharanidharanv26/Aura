@@ -126,7 +126,7 @@ Nümayişdə Opensky JB Hi-Fi-də çəhrayı Instax Mini 13 tapır, rəyləri a�
 | [OpenRouter API](https://openrouter.ai/settings/keys) | Mümkün olduqda `google/gemini-4-neon` seçilir. Görüntü və alətləri dəstəkləyən model tələb olunur. **Voice** modelinə qısa səs parçası da gedir. OpenRouter ilə model təchizatçısı sorğunu alır. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Açarı **Settings → Connection** bölməsində yazın və ya öncədən uyğun mühit dəyişənini təyin edin. OpenRouter seçimləri eyni açardan istifadə edir. Təchizatçı dəyişəndə avtomatik dinləmə bağlanır. [Ollama](https://ollama.com/download) üçün bulud funksiyalarını söndürün, `ollama pull qwen3-vl:2b-instruct` icra edin, **Ollama** bağlantısında `127.0.0.1:11434` üzərindəki modeli seçin. [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) üçün Mac və ya Windows-da Qwen4 kimi şəkil modeli yükləyin. Şəbəkə paylaşımını söndürün, yerli API-ni `127.0.0.1:8080` ünvanında saxlayın və **Refresh** düyməsini basın.
 

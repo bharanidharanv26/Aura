@@ -126,7 +126,7 @@ Nínú fídíò Opensky rí Instax Mini 13 aláwọ̀ pínkì ní JB Hi-Fi, ó �
 | [OpenRouter API](https://openrouter.ai/settings/keys) | `google/gemini-4-neon` ni àkọ́kọ́ bí ó bá wà. Yan àwòṣe tó gba àwòrán àti ìpè irinṣẹ́. **Voice** lè gba ohùn díẹ̀. OpenRouter àti olùpèsè àwòṣe gba ìbéèrè náà. |
 | [TrustedRouter API](../../README.md#build-from-source) | `anthropic/claude-haiku-5.5` · [TrustedRouter](https://trustedrouter.com/console/api-keys) · [Whisper](../local.md#add-voice-with-whisper) |
 
-`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+`GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `TRUSTEDROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
 
 Fi kọ́kọ́rọ́ sí **Settings → Connection** tàbí ṣètò àwọn oníyípadà ṣáájú ìbẹ̀rẹ̀. Ìsopọ̀ OpenRouter méjèèjì ń lo kọ́kọ́rọ́ kan. Yíyí olùpèsè mú ìgbọ́ran aládàáṣiṣẹ́ dúró. Pa iṣẹ́ cloud ti [Ollama](https://ollama.com/download), ṣiṣẹ́ `ollama pull qwen3-vl:2b-instruct`, yan àwòṣe ní `127.0.0.1:11434`. Nínú [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) lórí Mac tàbí Windows, gbé àwòṣe àwòrán bí Qwen4 wọlé. Pa pínpín nẹ́tíwọ́kì, fi API sí `127.0.0.1:8080`, tẹ **Refresh**.
 

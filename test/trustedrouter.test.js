@@ -44,6 +44,10 @@ test("the public catalog lists only compatible IDs, without credentials", async 
     trustedRouterModels(async () => new Response(null, { status: 503 })),
     /TrustedRouter model list unavailable/,
   );
+  await assert.rejects(
+    trustedRouterModels(async () => Response.json({ data: {} })),
+    /TrustedRouter model list unavailable/,
+  );
 });
 
 test("TrustedRouter keeps its saved key separate from OpenRouter", () => {
@@ -56,6 +60,16 @@ test("TrustedRouter keeps its saved key separate from OpenRouter", () => {
     routerSecret: Buffer.from("sk-or-example").toString("base64"),
   };
   const prefs = { provider: "trustedrouter", model, preferences: "" };
+  assert.throws(
+    () =>
+      saveConfig(
+        before,
+        { ...prefs, provider: "api", key: "sk-tr-v1-example" },
+        storage,
+        {},
+      ),
+    /Choose TrustedRouter for this key/,
+  );
   const saved = saveConfig(
     before,
     { ...prefs, key: "synthetic-trustedrouter" },

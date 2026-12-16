@@ -83,13 +83,17 @@ app.whenReady().then(() => {
 require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
 let whisperReady = true;
+let trustedRouterCatalogReady = true;
 ipcMain.removeHandler("gatewayModels");
 ipcMain.handle("gatewayModels", (_, id) => ({
-  models: [
-    { id: "google/vision" },
-    { id: "google/gemini-4-neon-fast" },
-    { id: "openai/gpt-5.4-mini" },
-  ],
+  models:
+    id === "trustedrouter" && !trustedRouterCatalogReady
+      ? []
+      : [
+          { id: "google/vision" },
+          { id: "google/gemini-4-neon-fast" },
+          { id: "openai/gpt-5.4-mini" },
+        ],
   speech:
     id === "custom" ||
     (["chatgpt", "trustedrouter"].includes(id) && whisperReady),
@@ -409,6 +413,13 @@ app
     await check(
       '$("setupError").textContent.includes("TrustedRouter API key")',
     );
+    trustedRouterCatalogReady = false;
+    await run('$("rescan").onclick()');
+    await check(
+      '$("setupError").textContent.includes("TrustedRouter catalog")',
+    );
+    assert.equal(await run("modelId()"), "anthropic/claude-haiku-5.5");
+    trustedRouterCatalogReady = true;
     // Overlapping refreshes keep the model picked since the last save,
     // whether it's listed or a custom ID.
     for (const id of ["deepseek", "vercel", "trustedrouter"]) {

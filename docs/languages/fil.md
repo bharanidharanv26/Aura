@@ -117,7 +117,7 @@ Galing sa macOS ang mga screenshot at halimbawa lang ang data. Iba-iba ang pagsu
 | MonstarX Studio | Whisper · `127.0.0.1:8080` | [MonstarX Studio](../local.md#monstarx-studio) |
 | MiniCPM Live | MiniCPM-o 4.5 · `127.0.0.1:9060` | [MiniCPM Live](../local.md#minicpm-live) |
 
-Para sa ChatGPT, piliin ang **Sign in** o gamitin ang `codex login`. Nananatiling handa ang Codex. Sa mga suportadong modelo, pinaiikli ng **Fast** at **Ultrafast** ang paghintong nagtatapos sa utos mula 360 ms hanggang 260 ms, at mas maraming quota ang maaaring magamit. Piliin ang **Use Codex settings** kung humihinto ka habang nagsasalita. Kapag nabigo ang request, hindi lilipat sa API billing. Ilagay ang key sa settings o itakda ang `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY` o `OPENAI_API_KEY` bago magbukas. Iisang key ang gamit ng dalawang koneksyong OpenRouter. Kapag lumipat ng provider, naka-off muna ang awtomatikong pakikinig.
+Para sa ChatGPT, piliin ang **Sign in** o gamitin ang `codex login`. Nananatiling handa ang Codex. Sa mga suportadong modelo, pinaiikli ng **Fast** at **Ultrafast** ang paghintong nagtatapos sa utos mula 360 ms hanggang 260 ms, at mas maraming quota ang maaaring magamit. Piliin ang **Use Codex settings** kung humihinto ka habang nagsasalita. Kapag nabigo ang request, hindi lilipat sa API billing. Ilagay ang key sa settings o itakda ang `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY` o `OPENAI_API_KEY` bago magbukas. Iisang key ang gamit ng dalawang koneksyong OpenRouter. Kapag lumipat ng provider, naka-off muna ang awtomatikong pakikinig.
 
 <a id="local"></a>
 
