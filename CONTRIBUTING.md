@@ -2,12 +2,19 @@
 
 If a click lands a few pixels off on your display or Opensky cuts you off mid-sentence, I’d like to hear about it. A [bug report](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) with a command I can try is a good place to start.
 
+## Find work and coordinate
+
+Check the [roadmap](ROADMAP.md), [issues](https://github.com/saadkamal/opensky/issues) and [open PRs](https://github.com/saadkamal/opensky/pulls) first. A reproduction, test or review on a second desktop is a contribution. If work is underway, offer a specific test on that thread. For a new feature or a large change, agree on scope with the [maintainer](GOVERNANCE.md) before building it. Small fixes and documentation changes can go straight to a PR.
+
+Use [private reporting](SECURITY.md) for vulnerabilities. If a coding assistant helps, have it read [AGENTS.md](AGENTS.md). Review every line yourself and be ready to explain the change. The same safety and testing requirements apply to all contributions.
+
 ## Run a local copy
 
-Fork the repository, clone your fork and run these commands with Node.js 24 and npm.
+Fork the repository, clone your fork and run these commands with Node.js 24 and npm. For someone else’s PR, first review the diff, including scripts and workflow changes. Test untrusted code only in a disposable environment with no credentials or access to a personal desktop.
 
 ```sh
-npm ci
+node scripts/check-lockfile.js
+npm ci --ignore-scripts
 npm run check
 npm run smoke
 npm start
@@ -34,11 +41,13 @@ Two optional tests contact providers. `npm run test:chatgpt` sends a fixed quest
 
 ## Before opening a pull request
 
+- Keep the PR focused. Link the issue if there is one. For fixes, add a regression test that fails on the old behavior and passes with the change. If you need real hardware, give exact manual steps and results.
 - Describe what changed, which OS you tried it on and what you couldn’t test. Call out new dependencies, permissions and network destinations.
 - Keep built-in commands independent of the model. If you measured a speedup, include the machine, sample count, timing boundaries and whether the app or model connection was already running.
 - Validate the whole batch before acting on the desktop. Check for cancellation after asynchronous work. Never pass a model-generated command to a shell.
 - Keep credentials in the main process. Use synthetic images, simulated connections and harmless sample text in tests.
-- Run `npx prettier --write app scripts test package.json` and `npm run check`. For packaging changes, also run `npm run pack` and inspect the unpacked app.
+- Format changed code with Prettier and run `npm run check`. Run `npm run smoke` for desktop changes. For dependency or packaging changes, also run `npm run audit:deps` and `npm run pack -- --publish never` without signing credentials and inspect the unpacked app.
+- Check the [security review cases](SECURITY.md#reviewing-contributions) for your change. If a check is unavailable, explain what still needs testing. For docs-only changes, check links and examples.
 
 ## Update the screenshots and artwork
 

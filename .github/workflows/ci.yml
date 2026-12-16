@@ -29,7 +29,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - name: Check package sources and install hooks before installation
+        run: node scripts/check-lockfile.js
+      - run: npm ci --ignore-scripts
       - name: Check dependency tree, advisories and registry signatures
         # Windows locks the shared npm cache when several versions of a
         # package fetch their signatures at once. Isolate the audit cache.
