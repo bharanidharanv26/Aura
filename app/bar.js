@@ -81,6 +81,14 @@ function refresh() {
   $("identity").classList.toggle("listening", voice);
   syncResponse();
 }
+function showApprovalReset(requested, saved) {
+  if (requested !== "all" && saved === "all")
+    status(
+      tr(
+        "Connection changed. Action approval was reset to Ask for every action. You can change it in Settings.",
+      ),
+    );
+}
 let whisperAttempt = 0;
 function status(text, whisperHelp = false) {
   whisperAttempt++;

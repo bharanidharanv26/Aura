@@ -128,6 +128,7 @@ function loadBar(options = {}) {
     elements,
     sent,
     ui: (name, data) => emit(name, data),
+    showApprovalReset: sandbox.showApprovalReset,
     submit: () => elements.get("command").onsubmit({ preventDefault() {} }),
   };
 }
@@ -147,6 +148,37 @@ test("a late Whisper refresh cannot reopen a dismissed message or overwrite a ne
       dismiss ? "" : "New reply",
     );
     assert(elements.get("whisperHelp").hidden);
+  }
+});
+
+test("a pending Whisper check cannot replace the approval reset notice", async () => {
+  const check = Promise.withResolvers();
+  const { elements, ui, showApprovalReset } = loadBar({
+    invoke: () => check.promise,
+  });
+  await ui("whisperUnavailable", "Offline");
+  const pending = elements.get("whisperCheck").onclick();
+  showApprovalReset("never", "all");
+  check.resolve("Still offline");
+  await pending;
+  assert.match(elements.get("answer").textContent, /Connection changed/);
+  assert(elements.get("whisperHelp").hidden);
+});
+
+test("tell the user when a connection change resets their approval choice", () => {
+  const { elements, showApprovalReset } = loadBar();
+  const answer = elements.get("answer");
+  showApprovalReset("all", "all");
+  showApprovalReset("never", "never");
+  assert.equal(answer.textContent, "");
+  for (const mode of ["clicks", "never"]) {
+    answer.textContent = "";
+    showApprovalReset(mode, "all");
+    assert.match(
+      answer.textContent,
+      /Connection changed.*Ask for every action/,
+    );
+    assert.equal(elements.get("response").hidden, false);
   }
 });
 

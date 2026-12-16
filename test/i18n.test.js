@@ -12,6 +12,13 @@ test("Korean regional variants select Korean and unsupported UI locales fall bac
   assert.equal(translate("ko", "External diagnostic"), "External diagnostic");
 });
 
+test("the approval reset notice is translated", () => {
+  const notice =
+    "Connection changed. Action approval was reset to Ask for every action. You can change it in Settings.";
+  for (const locale of ["ko", "zh-Hans", "zh-Hant"])
+    assert.notEqual(translate(locale, notice), notice);
+});
+
 test("Chinese UI honors the script before the region and survives a second lookup", () => {
   for (const locale of [
     "zh",

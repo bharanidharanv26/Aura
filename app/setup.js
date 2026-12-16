@@ -765,6 +765,7 @@ async function save(listen) {
   }
   try {
     $("save").disabled = true;
+    const requestedReview = $("reviewMode").value;
     prefs = await sky.invoke("save", {
       provider: id,
       model: modelId(),
@@ -776,7 +777,7 @@ async function save(listen) {
       remove,
       preferences: $("preferences").value,
       slow: $("slow").checked,
-      reviewMode: $("reviewMode").value,
+      reviewMode: requestedReview,
       shareControls: !$("controlOptions").hidden && $("shareControls").checked,
       autoListen: canSpeak() && $("autoListen").checked && (!first || start),
     });
@@ -784,6 +785,7 @@ async function save(listen) {
     $("reviewMode").value = prefs.reviewMode;
     closeSettings();
     displayModel(id, prefs.models[id]);
+    showApprovalReset(requestedReview, prefs.reviewMode);
     if (start) await beginVoice();
     else if (id === "chatgpt") sky.send("warm");
   } catch (e) {
