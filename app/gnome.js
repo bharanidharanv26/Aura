@@ -35,6 +35,26 @@ function isGnomeWayland(env) {
   );
 }
 
+// Match the portal's logical monitor rectangle exactly. Electron can expose
+// only one screen even if the user selected another in the system dialog.
+function portalDisplay(displays, selected) {
+  if (!selected || selected.positioned === false) return null;
+  const matches = displays.filter(({ bounds }) =>
+    ["x", "y", "width", "height"].every(
+      (key) => Number.isFinite(selected[key]) && bounds[key] === selected[key],
+    ),
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function portalSource(sources, displays, selected) {
+  const display = portalDisplay(displays, selected);
+  if (!display || !Number.isSafeInteger(display.id) || display.id < 0)
+    return null;
+  const matches = sources.filter((s) => s.display_id === String(display.id));
+  return matches.length === 1 ? matches[0] : null;
+}
+
 class Portal {
   constructor({ spawn = start, silent = SILENT } = {}) {
     this.spawn = spawn;
@@ -210,7 +230,9 @@ class Portal {
     });
   }
   async call(op, values) {
-    await this.resume();
+    const opening = this.resume();
+    await opening;
+    if (!this.allowed || opening !== this.opening) throw Error(ENDED);
     this.rest();
     return this.send(op, values);
   }
@@ -269,8 +291,10 @@ function gnome(options) {
         throw Error("Invalid pointer coordinates.");
       await portal.call("move", { x, y });
     },
-    click: (_, button, count) =>
+    click: ({ x, y }, button, count) =>
       portal.call("click", {
+        x,
+        y,
         button: button === "right" ? "right" : "left",
         count,
       }),
@@ -290,4 +314,4 @@ function gnome(options) {
     paste: () => portal.call("paste"),
   };
 }
-module.exports = { gnome, isGnomeWayland, Portal };
+module.exports = { gnome, isGnomeWayland, portalDisplay, portalSource, Portal };

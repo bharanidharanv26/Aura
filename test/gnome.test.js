@@ -3,7 +3,12 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
-const { gnome, isGnomeWayland } = require("../app/gnome");
+const {
+  gnome,
+  isGnomeWayland,
+  portalDisplay,
+  portalSource,
+} = require("../app/gnome");
 const { linux } = require("../app/linux");
 const { permissions } = require("../app/permissions");
 
@@ -66,6 +71,36 @@ test("use the portal on GNOME Wayland only", () => {
     }),
   );
   assert(linux({ ...wayland, XDG_CURRENT_DESKTOP: "GNOME" }).gnome);
+});
+
+test("recording on the secondary display never guesses a source", () => {
+  const screens = [0, 1920].map((x, i) => ({
+    id: i + 1,
+    bounds: { x, y: 0, width: 1920, height: 1080 },
+  }));
+  const sources = [{ display_id: "1" }, { display_id: "2" }];
+  const selected = { ...screens[1].bounds, positioned: true };
+  assert.equal(portalDisplay(screens, selected), screens[1]);
+  assert.equal(portalSource(sources, screens, selected), sources[1]);
+  assert.equal(portalSource([sources[0]], screens, selected), null);
+  assert.equal(portalSource([{ display_id: "" }], screens, selected), null);
+  assert.equal(portalSource(sources, [screens[0]], selected), null);
+  assert.equal(portalSource(sources, [...screens, screens[1]], selected), null);
+  assert.equal(
+    portalSource(sources, screens, { ...selected, positioned: false }),
+    null,
+  );
+  assert.equal(portalSource(sources, screens, null), null);
+});
+
+test("the portal confirms movement before allowing a click", (t) => {
+  const result = spawnSync(
+    process.platform === "win32" ? "python" : "python3",
+    ["-I", "-B", path.join(__dirname, "gnome-pointer.py")],
+    { timeout: 10000 },
+  );
+  if (result.error?.code === "ENOENT") return t.skip("Python 3 is unavailable");
+  assert.equal(result.status, 0, String(result.stderr));
 });
 
 test("share once, remember the permission and reuse the session", async () => {

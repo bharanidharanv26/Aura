@@ -80,6 +80,8 @@ Opensky asks GNOME for permission through the desktop portal. It doesn’t need 
 
 **Take back control.** Move the mouse, click or press any key while Opensky works.
 
+Opensky waits for GNOME to confirm the pointer position before clicking. Recording requires an exact match between the selected display and the source Electron offers. If the match is missing or ambiguous, recording stops.
+
 **Typing in other languages.** GNOME can only press keys on your active keyboard layout. For other characters, Opensky pastes the text and then puts your clipboard back. If you copy something in the meantime, it keeps your new copy. If it can’t save what’s on the clipboard first, it doesn’t paste.
 
 **If Electron reports a sandbox error**, keep the sandbox enabled. Ask your system administrator to check the sandbox policy for your installation.

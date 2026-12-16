@@ -61,6 +61,7 @@ const {
   reviewCount,
 } = require("./controls/review");
 const { paste } = require("./paste");
+const { portalDisplay, portalSource } = require("./gnome");
 const {
   pointerMode,
   movedDuringAction,
@@ -146,14 +147,10 @@ const status = (text) => ui("status", text);
 const primary = () => screen.getPrimaryDisplay();
 // On GNOME the person picks which display to share.
 const shared = () => {
-  const b = driver.gnome && driver.portal.bounds;
-  return (
-    (b &&
-      screen
-        .getAllDisplays()
-        .find(({ bounds }) => bounds.x === b.x && bounds.y === b.y)) ||
-    primary()
-  );
+  if (!driver.gnome) return primary();
+  const display = portalDisplay(screen.getAllDisplays(), driver.portal.bounds);
+  if (!display) throw Error("Can't verify the display selected in GNOME.");
+  return display;
 };
 const apiKey = () => readKey(provider(), config, safeStorage);
 const guard = new Guard({
@@ -484,6 +481,11 @@ async function capture() {
   return img;
 }
 async function media(kind, arg) {
+  if (driver.gnome && kind === "record") {
+    // Don't reuse a renderer stream from a previous display selection.
+    shared();
+    ui("release");
+  }
   if (compositor && kind !== "record") {
     let img = await capture();
     const { width, height } = img.getSize();
@@ -570,6 +572,7 @@ async function execute(steps, localOnly) {
   disarm();
   if (!localOnly) shortcuts.reset();
   const token = epoch;
+  const { signal } = guard;
   const bounds = compositor ? await driver.monitor() : primary().bounds;
   const mode = pointerMode(config.pointerMode);
   let last = await cursor(),
@@ -737,9 +740,12 @@ async function execute(steps, localOnly) {
       await paste(s.text, {
         places: [clipboard, clipboard.selection],
         ClipboardItem,
-        send: async () => {
+        signal,
+        beforeSend: async () => {
           await delay(60);
           await check();
+        },
+        send: async () => {
           await driver.paste();
           await delay(250);
         },
@@ -1137,11 +1143,21 @@ else
     session.defaultSession.setDisplayMediaRequestHandler(
       async (req, callback) => {
         if (req.frame !== bar.webContents.mainFrame) return callback({});
+        const token = epoch;
+        const selected = driver.gnome && driver.portal.bounds;
+        if (driver.gnome && !selected) return callback({});
         try {
           const sources = await desktopCapturer.getSources({
             types: ["screen"],
             thumbnailSize: { width: 0, height: 0 },
           });
+          if (token !== epoch) return callback({});
+          if (driver.gnome) {
+            const source =
+              selected === driver.portal.bounds &&
+              portalSource(sources, screen.getAllDisplays(), selected);
+            return callback(source ? { video: source } : {});
+          }
           const video =
             sources.find((s) => s.display_id === String(primary().id)) ||
             (sources.length === 1 ? sources[0] : null);

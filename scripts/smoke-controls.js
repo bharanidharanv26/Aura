@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const { setTimeout: wait } = require("node:timers/promises");
 const { approve, patchMatches, reviewing } = require("../app/controls/review");
+const { translate } = require("../app/i18n");
+const { portalDisplay } = require("../app/gnome");
 
 module.exports = async function checkControls(bar) {
   const step = { action: "click", x: 500, y: 500 };
@@ -20,6 +22,14 @@ module.exports = async function checkControls(bar) {
   assert.equal(patchMatches(frame, image(0), step), false);
   assert.equal(patchMatches("", "", step), false);
   const request = { frame, step, item: { name: "Test button" } };
+  // Put the fake secondary work area inside the real one so window managers
+  // don't move the panel back on screen during this test.
+  const primary = screen.getPrimaryDisplay();
+  const selected = {
+    bounds: { ...primary.bounds, x: primary.bounds.x + primary.bounds.width },
+    workArea: { ...primary.workArea, width: primary.workArea.width - 80 },
+  };
+  const display = portalDisplay([primary, selected], selected.bounds);
   for (const allow of [false, true]) {
     const controller = new AbortController();
     const signal = AbortSignal.any([
@@ -29,8 +39,8 @@ module.exports = async function checkControls(bar) {
     const painted = once(ipcMain, "opensky:painted", { signal });
     const approval = approve(
       { ...request, signal: controller.signal },
-      (text) => text,
-      allow ? { display: screen.getPrimaryDisplay(), globalKeys: false } : {},
+      (text) => (allow ? translate("zh-Hans", text) : text),
+      allow ? { display, globalKeys: false, locale: "zh-Hans" } : {},
     );
     try {
       // Wait for the same ready message as the app. A closed panel should
@@ -55,6 +65,16 @@ module.exports = async function checkControls(bar) {
       }
       assert(panel.isVisible());
       if (allow) {
+        const area = selected.workArea;
+        assert(
+          Math.abs(panel.getBounds().x - (area.x + area.width / 2 - 199)) <= 1,
+        );
+        assert.equal(
+          await panel.webContents.executeJavaScript(
+            'document.documentElement.lang === "zh-Hans" && document.getElementById("title").textContent === "确认此操作"',
+          ),
+          true,
+        );
         assert.equal(
           await panel.webContents.executeJavaScript(
             'document.getElementById("shortcut").textContent === "" && !document.getElementById("note").textContent.includes("Esc")',

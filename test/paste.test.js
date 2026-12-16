@@ -77,6 +77,77 @@ test("an empty clipboard is empty again afterwards", async () => {
   assert.deepEqual(clipboard.log, ["write", "clear"]);
 });
 
+test("a replacement in either selection before Shift+Insert cancels paste", async () => {
+  for (const changed of [0, 1]) {
+    const places = [
+      place({ "text/plain": "left" }),
+      place({ "text/plain": "right" }),
+    ];
+    let sent = false;
+    await assert.rejects(
+      paste("planned", {
+        places,
+        ClipboardItem,
+        beforeSend: async () =>
+          places[changed].copy({ "text/plain": "new copy" }),
+        send: () => {
+          sent = true;
+        },
+      }),
+      /Clipboard changed/,
+    );
+    assert.equal(sent, false);
+    assert.deepEqual(await places[changed].contents(), {
+      "text/plain": "new copy",
+    });
+    assert.deepEqual(await places[1 - changed].contents(), {
+      "text/plain": changed ? "left" : "right",
+    });
+  }
+});
+
+test("Stop during a read, a write or the final check prevents further input", async () => {
+  for (const stage of ["read", "write", "check"]) {
+    const places = [
+      place({ "text/plain": "first" }),
+      place({ "text/plain": "second" }),
+    ];
+    const controller = new AbortController();
+    if (stage === "read") {
+      const read = places[1].read;
+      places[1].read = async () => {
+        controller.abort();
+        return read();
+      };
+    }
+    if (stage === "write") {
+      const write = places[0].write;
+      places[0].write = async (items) => {
+        await write(items);
+        controller.abort();
+      };
+    }
+    let sent = false;
+    await assert.rejects(
+      paste("planned", {
+        places,
+        ClipboardItem,
+        signal: controller.signal,
+        beforeSend: () => controller.abort(),
+        send: () => {
+          sent = true;
+        },
+      }),
+      { name: "AbortError" },
+    );
+    assert.equal(sent, false);
+    if (stage === "read") assert.deepEqual(places[0].log, []);
+    if (stage !== "check") assert.deepEqual(places[1].log, []);
+    assert.deepEqual(await places[0].contents(), { "text/plain": "first" });
+    assert.deepEqual(await places[1].contents(), { "text/plain": "second" });
+  }
+});
+
 test("write nothing unless every clipboard can be saved", async () => {
   const unreadable = {
     "read fails": Object.assign(place(), {

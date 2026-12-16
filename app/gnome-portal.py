@@ -183,6 +183,7 @@ class Desktop:
         self.keyboard = Keyboard()
         self.session = self.pipeline = self.sample = None
         self.cursor = self.target = None
+        self.observed = self.requested = 0
         self.count = 0
         self.waiting = None
         self.stopping = False
@@ -331,6 +332,7 @@ class Desktop:
                     "when GNOME asks."
                 )
             self.node, properties = results["streams"][0]
+            self.positioned = "position" in properties
             self.origin = properties.get("position", (0, 0))
             self.size = properties["size"]
             self.play()
@@ -353,6 +355,7 @@ class Desktop:
 
     def monitor(self):
         return {
+            "positioned": self.positioned,
             "x": self.origin[0],
             "y": self.origin[1],
             "width": self.size[0],
@@ -379,15 +382,16 @@ class Desktop:
 
     def received(self, sink):
         sample = sink.emit("pull-sample")
-        GLib.idle_add(self.update, sample)
+        GLib.idle_add(self.update, sample, time.monotonic())
         return Gst.FlowReturn.OK
 
-    def update(self, sample):
+    def update(self, sample, received):
         self.sample = sample
         meta = GstVideo.buffer_get_video_region_of_interest_meta_id(
             sample.get_buffer(), 0
         )
         if meta:
+            self.observed = received
             caps = sample.get_caps().get_structure(0)
             # Frames use physical pixels. Input uses logical coordinates.
             point = (
@@ -462,7 +466,7 @@ class Desktop:
 
     def pointer(self, _message):
         now = time.monotonic()
-        point = self.cursor or self.target or self.origin
+        point = self.cursor or self.origin
         return {
             "x": round(point[0]),
             "y": round(point[1]),
@@ -483,10 +487,38 @@ class Desktop:
             float(x - self.origin[0]),
             float(y - self.origin[1]),
         )
-        # The next frame confirms the position. Until then, report the target.
-        self.cursor = self.target
+        self.requested = time.monotonic()
+
+    def confirmed(self, target):
+        return (
+            not self.stopping
+            and self.cursor is not None
+            and self.observed > self.requested
+            and tuple(round(value) for value in self.cursor) == target
+        )
+
+    def after_move(self, message, done, fail):
+        self.move(message)
+        target = self.target
+        deadline = self.requested + 0.35
+
+        def check():
+            if self.stopping:
+                return False
+            if self.confirmed(target):
+                done()
+                return False
+            if time.monotonic() >= deadline:
+                fail("Paused. GNOME could not confirm the pointer position.")
+                return False
+            return True
+
+        # Keep the GLib loop free for Stop and incoming cursor metadata.
+        GLib.timeout_add(8, check)
 
     def click(self, message):
+        if not self.confirmed((message["x"], message["y"])):
+            raise RuntimeError("Paused. The pointer moved off target.")
         button = BUTTONS[message["button"]]
         for _ in range(message["count"]):
             for state in (1, 0):
@@ -592,6 +624,9 @@ def main():
                 return
             if name not in COMMANDS or not desktop.sample:
                 raise RuntimeError("Screen sharing has not started.")
+            if name == "move":
+                desktop.after_move(message, lambda: emit({"id": number}), fail)
+                return
             result = getattr(desktop, name)(message)
             payload = b""
             if isinstance(result, tuple):

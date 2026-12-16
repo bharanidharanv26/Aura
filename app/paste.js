@@ -61,12 +61,20 @@ async function owns(place, token) {
   return false;
 }
 
-async function paste(text, { places, ClipboardItem, send, limit }) {
+async function paste(
+  text,
+  { places, ClipboardItem, beforeSend, send, signal, limit },
+) {
   let saved;
+  signal?.throwIfAborted();
   try {
     saved = [];
-    for (const place of places) saved.push(await save(place, limit));
+    for (const place of places) {
+      saved.push(await save(place, limit));
+      signal?.throwIfAborted();
+    }
   } catch {
+    signal?.throwIfAborted();
     throw Error(
       "Couldn’t save your clipboard, so nothing was pasted. Copy something else and try again.",
     );
@@ -74,13 +82,24 @@ async function paste(text, { places, ClipboardItem, send, limit }) {
   const token = randomUUID();
   let restored = true;
   try {
-    for (const place of places)
+    for (const place of places) {
+      signal?.throwIfAborted();
       await place.write([
         new ClipboardItem({
           "text/plain": text,
           [MARK]: new Blob([token]),
         }),
       ]);
+    }
+    signal?.throwIfAborted();
+    await beforeSend?.();
+    signal?.throwIfAborted();
+    // Shift+Insert can use either selection. A new copy invalidates the
+    // proposed paste even when its text happens to match.
+    const held = await Promise.all(places.map((place) => owns(place, token)));
+    signal?.throwIfAborted();
+    if (!held.every(Boolean))
+      throw Error("Clipboard changed. Nothing was pasted.");
     await send();
   } finally {
     for (const [i, place] of places.entries())
