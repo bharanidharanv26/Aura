@@ -248,13 +248,20 @@ test("ChatGPT can mark a locally transcribed target without a frame or model tur
 });
 
 test("a vision-only ChatGPT connection can navigate by voice without a screenshot or model turn", async () => {
-  const { bot, events, signals, push } = withWhisper(
-    (n) => ["Scroll down.", "A little more.", "New tab."][n - 1],
-  );
+  const lines = [
+    "Scroll down.",
+    "A little more.",
+    "New tab.",
+    "Press the left arrow key.",
+    "Press right arrow.",
+    "Press the up arrow.",
+    "Press down arrow key.",
+  ];
+  const { bot, events, signals, push } = withWhisper((n) => lines[n - 1]);
   await bot.voiceReady();
   assert.equal(bot.hasAudio, false);
   assert.equal(bot.rate, 16000);
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= lines.length; i++) {
     push(10, true);
     push(12);
     await tick();
@@ -267,6 +274,10 @@ test("a vision-only ChatGPT connection can navigate by voice without a screensho
     [{ action: "scroll", dy: 600 }],
     [{ action: "scroll", dy: 200 }],
     [{ action: "press", text: "primary+t" }],
+    [{ action: "press", text: "left" }],
+    [{ action: "press", text: "right" }],
+    [{ action: "press", text: "up" }],
+    [{ action: "press", text: "down" }],
   ]);
   assert(!events.includes("frame"));
   assert(!bot.server.messages.some((m) => m.method === "turn/start"));
@@ -276,6 +287,8 @@ test("other Whisper commands go to ChatGPT as text with a fresh frame, even on a
     "Click",
     "Type hello",
     "Press enter",
+    "Press shift+up",
+    "Press the left arrow twice",
     "Scroll down and stop at the map",
   ]) {
     const { bot, events, push } = withWhisper(() => text, Mock);

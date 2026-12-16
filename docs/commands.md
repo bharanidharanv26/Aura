@@ -41,7 +41,7 @@ Spoken English can include “Hey Opensky”, “Can you”, “Could you” and
 | `a little more` · `a bit more` | Scroll another 200 in the same direction within 15 seconds of a successful local scroll. An intervening command or **Stop** clears the direction. |
 | `再滚动一点` · `再滾動一點` · `再捲動一點` | The same follow-up works with **Language** set to Automatic or Chinese. Try `向下滚动`, then `再滚动一点`. |
 | `scroll to the top` · `scroll to the bottom` | Jump to the beginning or end in the focused app. |
-| `page up` · `page down` · `press the left arrow key` | Send a page or arrow key. All four arrows work. |
+| `page up` · `page down` · `press the left arrow key` | Send a page key or any of the four arrows. In source builds, ChatGPT with local Whisper can send a single arrow key without taking a screenshot. |
 | `click` · `double click` · `right click` | Click at the current pointer. Place the pointer first, then submit with Enter. |
 | `switch apps` | Send Command+Tab on Mac or Alt+Tab on Windows and Linux. |
 
