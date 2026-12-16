@@ -5,11 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published tag, e.g. v0.6.0
+        description: Release tag, e.g. v0.8.0
         required: true
         type: string
       draft_id:
-        description: Optional numeric draft release ID for pre-publication Windows checks
+        description: Optional draft ID. Stages the Windows downloads as a one-day Actions artifact visible to repository readers.
         required: false
         type: string
       platform:
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   mac:
-    if: (github.event_name == 'workflow_dispatch' && inputs.platform != 'windows') || contains(join(github.event.release.assets.*.name, ','), '-mac-arm64.')
+    if: (github.event_name == 'workflow_dispatch' && inputs.platform != 'windows' && inputs.draft_id == '') || contains(join(github.event.release.assets.*.name, ','), '-mac-arm64.')
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -48,8 +48,51 @@ jobs:
           bash "$GITHUB_WORKSPACE/scripts/verify-mac.sh" "$prefix.zip"
           codesign --verify --strict "$prefix.dmg"
           xcrun stapler validate "$prefix.dmg"
+  # GitHub only lets writers read draft assets. Isolate this permission in a
+  # job that never checks out code, unpacks files or runs the downloaded app.
+  staged:
+    if: github.event_name == 'workflow_dispatch' && inputs.platform != 'mac' && inputs.draft_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the two signed Windows downloads from the selected draft
+        env:
+          DRAFT_ID: ${{ inputs.draft_id }}
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api/$DRAFT_ID" > draft.json
+          jq -e --arg tag "$TAG" '.draft and .tag_name == $tag' draft.json
+          mkdir staged
+          prefix="Opensky-${TAG#v}-win-x64"
+          for name in "$prefix-Setup.exe" "$prefix.zip"; do
+            asset=$(jq -ce --arg name "$name" '[.assets[] | select(.name == $name and .state == "uploaded")] | select(length == 1) | .[0]' draft.json)
+            id=$(jq -er '.id | numbers' <<< "$asset")
+            digest=$(jq -er '.digest' <<< "$asset")
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            gh api "$api/assets/$id" -H 'Accept: application/octet-stream' > "staged/$name"
+            echo "${digest#sha256:}  $name" >> staged/SHA256SUMS
+          done
+          (cd staged && sha256sum --check SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-candidate
+          path: staged/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
   windows:
-    if: (github.event_name == 'workflow_dispatch' && inputs.platform != 'mac') || contains(join(github.event.release.assets.*.name, ','), '-win-x64-Setup.exe')
+    needs: staged
+    if: >-
+      !cancelled() &&
+      ((inputs.draft_id != '' && needs.staged.result == 'success') ||
+       (inputs.draft_id == '' && ((github.event_name == 'workflow_dispatch' && inputs.platform != 'mac') ||
+       contains(join(github.event.release.assets.*.name, ','), '-win-x64-Setup.exe'))))
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -60,44 +103,32 @@ jobs:
             scripts/verify-windows.ps1
             scripts/test-windows-launch.ps1
           sparse-checkout-cone-mode: false
-      - name: Download and verify the Windows builds
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.draft_id != ''
+        with:
+          name: windows-candidate
+          path: ${{ runner.temp }}
+      - name: Verify Windows checksums
         shell: pwsh
         env:
           DRAFT_ID: ${{ inputs.draft_id }}
-          GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           $ErrorActionPreference = "Stop"
           if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "Expected vMAJOR.MINOR.PATCH" }
           $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG"
           $prefix = "Opensky-$($env:TAG.Substring(1))-win-x64"
-          $dest = $env:RUNNER_TEMP
-          if ($env:DRAFT_ID) {
-            if ($env:DRAFT_ID -notmatch '^\d+$') { throw 'Expected a numeric release ID' }
-            $api = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases"
-            $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
-            $draft = Invoke-RestMethod "$api/$env:DRAFT_ID" -Headers $headers
-            if (!$draft.draft -or $draft.tag_name -ne $env:TAG) { throw 'Unexpected release' }
-          } else {
-            $sums = (Invoke-RestMethod "$base/SHA256SUMS") -split "\r?\n"
-          }
-          function Get-VerifiedDownload([string]$name) {
-            $file = Join-Path $dest $name
-            if ($env:DRAFT_ID) {
-              $asset = @($draft.assets | Where-Object { $_.name -eq $name -and $_.state -eq 'uploaded' })
-              if ($asset.Count -ne 1) { throw "Expected one $name" }
-              Invoke-WebRequest "$api/assets/$($asset[0].id)" -Headers ($headers + @{ Accept = 'application/octet-stream' }) -OutFile $file
-              $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
-              if ("sha256:$hash" -ne $asset[0].digest) { throw "SHA-256 mismatch for $name" }
-              return $file
+          Set-Location $env:RUNNER_TEMP
+          if (!$env:DRAFT_ID) {
+            foreach ($name in @("SHA256SUMS", "$prefix-Setup.exe", "$prefix.zip")) {
+              Invoke-WebRequest "$base/$name" -OutFile $name
             }
-            Invoke-WebRequest "$base/$name" -OutFile $file
-            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
-            if ("$hash  $name" -notin $sums) { throw "SHA-256 mismatch for $name" }
-            return $file
           }
-          Get-VerifiedDownload "$prefix-Setup.exe"
-          Get-VerifiedDownload "$prefix.zip"
+          $sums = Get-Content -LiteralPath SHA256SUMS
+          foreach ($name in @("$prefix-Setup.exe", "$prefix.zip")) {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash
+            if ("$hash  $name" -notin $sums) { throw "SHA-256 mismatch for $name" }
+          }
       - name: Verify native signatures, launch both copies, compare files and uninstall
         shell: pwsh
         env:
