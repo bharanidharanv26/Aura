@@ -336,6 +336,25 @@ const korean = {
     "{provider} 서버 인증서를 확인할 수 없습니다. 기기의 날짜와 시간을 확인하거나 네트워크 관리자에게 문의하세요.",
   "{provider} request failed. Check your network and API key.":
     "{provider} 요청에 실패했습니다. 네트워크와 API 키를 확인하세요.",
+  "OpenAI Realtime connection timed out. Try again.":
+    "OpenAI Realtime 연결 시간이 초과되었습니다. 다시 시도하세요.",
+  "Could not resolve OpenAI Realtime. Check your network and DNS.":
+    "OpenAI Realtime 서버 주소를 찾을 수 없습니다. 네트워크와 DNS를 확인하세요.",
+  "Could not reach OpenAI Realtime. Check your network or proxy settings.":
+    "OpenAI Realtime에 연결할 수 없습니다. 네트워크 또는 프록시 설정을 확인하세요.",
+  "Could not verify the OpenAI Realtime server certificate. Check your device clock or contact your network administrator.":
+    "OpenAI Realtime 서버 인증서를 확인할 수 없습니다. 기기의 날짜와 시간을 확인하거나 네트워크 관리자에게 문의하세요.",
+  "OpenAI Realtime connection failed. Try again.":
+    "OpenAI Realtime 연결에 실패했습니다. 다시 시도하세요.",
+  "OpenAI Realtime is temporarily unavailable. Try again shortly.":
+    "OpenAI Realtime을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "Check your OpenAI API key.": "OpenAI API 키를 확인하세요.",
+  "Check your OpenAI API key and access to this Realtime model.":
+    "OpenAI API 키와 이 Realtime 모델에 대한 접근 권한을 확인하세요.",
+  "OpenAI rate limit or quota reached. Check your usage and try again.":
+    "OpenAI 사용량 한도 또는 할당량에 도달했습니다. 사용량을 확인한 뒤 다시 시도하세요.",
+  "OpenAI Realtime refused the connection.":
+    "OpenAI Realtime이 연결을 거부했습니다.",
   "Preparing OpenRouter…": "OpenRouter 연결 준비 중…",
   "Loading MiniCPM Live…": "MiniCPM Live 불러오는 중…",
   "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
@@ -662,6 +681,24 @@ const simplifiedChinese = {
     "无法验证 {provider} 服务器证书。请检查设备的日期和时间，或联系网络管理员。",
   "{provider} request failed. Check your network and API key.":
     "{provider} 请求失败。请检查网络和 API 密钥。",
+  "OpenAI Realtime connection timed out. Try again.":
+    "连接 OpenAI Realtime 超时。请重试。",
+  "Could not resolve OpenAI Realtime. Check your network and DNS.":
+    "无法解析 OpenAI Realtime 的服务器地址。请检查网络和 DNS。",
+  "Could not reach OpenAI Realtime. Check your network or proxy settings.":
+    "无法连接到 OpenAI Realtime。请检查网络或代理设置。",
+  "Could not verify the OpenAI Realtime server certificate. Check your device clock or contact your network administrator.":
+    "无法验证 OpenAI Realtime 服务器证书。请检查设备的日期和时间，或联系网络管理员。",
+  "OpenAI Realtime connection failed. Try again.":
+    "连接 OpenAI Realtime 失败。请重试。",
+  "OpenAI Realtime is temporarily unavailable. Try again shortly.":
+    "OpenAI Realtime 暂时不可用。请稍后重试。",
+  "Check your OpenAI API key.": "请检查你的 OpenAI API 密钥。",
+  "Check your OpenAI API key and access to this Realtime model.":
+    "请检查你的 OpenAI API 密钥以及对此 Realtime 模型的访问权限。",
+  "OpenAI rate limit or quota reached. Check your usage and try again.":
+    "已达到 OpenAI 的速率限制或额度上限。请检查用量后重试。",
+  "OpenAI Realtime refused the connection.": "OpenAI Realtime 拒绝了连接。",
   "Preparing OpenRouter…": "正在准备 OpenRouter…",
   "Loading MiniCPM Live…": "正在加载 MiniCPM Live…",
   "Automatic · Match my request": "自动 · 跟随指令语言",
@@ -1091,6 +1128,24 @@ const traditionalChinese = {
     "無法驗證 {provider} 伺服器憑證。請檢查裝置的日期和時間，或聯絡網路管理員。",
   "{provider} request failed. Check your network and API key.":
     "{provider} 要求失敗。請檢查網路和 API 金鑰。",
+  "OpenAI Realtime connection timed out. Try again.":
+    "連線至 OpenAI Realtime 逾時。請重試。",
+  "Could not resolve OpenAI Realtime. Check your network and DNS.":
+    "無法解析 OpenAI Realtime 的伺服器位址。請檢查網路和 DNS。",
+  "Could not reach OpenAI Realtime. Check your network or proxy settings.":
+    "無法連線至 OpenAI Realtime。請檢查網路或 Proxy 設定。",
+  "Could not verify the OpenAI Realtime server certificate. Check your device clock or contact your network administrator.":
+    "無法驗證 OpenAI Realtime 伺服器憑證。請檢查裝置的日期和時間，或聯絡網路管理員。",
+  "OpenAI Realtime connection failed. Try again.":
+    "連線至 OpenAI Realtime 失敗。請重試。",
+  "OpenAI Realtime is temporarily unavailable. Try again shortly.":
+    "OpenAI Realtime 暫時無法使用。請稍後再試。",
+  "Check your OpenAI API key.": "請檢查你的 OpenAI API 金鑰。",
+  "Check your OpenAI API key and access to this Realtime model.":
+    "請檢查你的 OpenAI API 金鑰以及此 Realtime 模型的存取權限。",
+  "OpenAI rate limit or quota reached. Check your usage and try again.":
+    "已達到 OpenAI 的速率限制或額度上限。請檢查用量後再試。",
+  "OpenAI Realtime refused the connection.": "OpenAI Realtime 拒絕了連線。",
   "Preparing OpenRouter…": "正在準備 OpenRouter…",
   "Loading MiniCPM Live…": "正在載入 MiniCPM Live…",
   "Automatic · Match my request": "自動 · 跟隨指令語言",
