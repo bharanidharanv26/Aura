@@ -52,6 +52,75 @@ function appName(text) {
 const chordPattern =
   "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
 const chordOnly = new RegExp("^" + chordPattern + "$", "i");
+// Models and people spell the same keys many ways. Map every alias onto a
+// canonical chord the drivers and chordPattern already accept.
+const aliasKeys = {
+  control: "ctrl",
+  ctl: "ctrl",
+  cmd: "primary",
+  command: "primary",
+  win: "meta",
+  windows: "meta",
+  super: "meta",
+  os: "meta",
+  gui: "meta",
+  option: "alt",
+  opt: "alt",
+  return: "enter",
+  cr: "enter",
+  esc: "escape",
+  del: "delete",
+  bs: "backspace",
+  spacebar: "space",
+  "space bar": "space",
+  arrowup: "up",
+  arrow_up: "up",
+  "arrow up": "up",
+  arrowdown: "down",
+  arrow_down: "down",
+  "arrow down": "down",
+  arrowleft: "left",
+  arrow_left: "left",
+  "arrow left": "left",
+  arrowright: "right",
+  arrow_right: "right",
+  "arrow right": "right",
+  pgup: "pageup",
+  page_up: "pageup",
+  "page up": "pageup",
+  prior: "pageup",
+  pgdn: "pagedown",
+  page_down: "pagedown",
+  "page down": "pagedown",
+  next: "pagedown",
+  equal: "=",
+  equals: "=",
+  minus: "-",
+  dash: "-",
+  hyphen: "-",
+  comma: ",",
+  period: ".",
+  dot: ".",
+  slash: "/",
+  forwardslash: "/",
+  bracketleft: "[",
+  leftbracket: "[",
+  bracketright: "]",
+  rightbracket: "]",
+};
+// Empty components stay in the result so chordOnly and the drivers reject
+// "+delete", "ctrl++a" and "ctrl+enter+" instead of dropping them. A literal
+// plus stays unsupported: unshifted "=" types "=" on a US layout.
+function normalizeShortcut(value) {
+  return value
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s*\+\s*/g, "+")
+    .split("+")
+    .map((part) => (Object.hasOwn(aliasKeys, part) ? aliasKeys[part] : part))
+    .join("+");
+}
 
 // Workflows also accept these prefixes but their values are case-sensitive.
 function withoutCommandPrefix(input) {
@@ -99,15 +168,19 @@ function local(input, language, platform = process.platform) {
     return { action: "open", text: open[1] };
   const step = shortcut(text, platform);
   if (step) return step;
-  // Keep punctuation keys (press primary+.) intact.
-  const key = new RegExp("^press (" + chordPattern + ")$", "i");
-  const chord =
-    key.exec(input.trim()) ||
-    key.exec(text) ||
-    // A prefix or extra space can hide a literal period from the raw match.
-    (input.trimEnd().endsWith(".") &&
-      key.exec(withoutCommandPrefix(input.trim().replace(/\s+/g, " "))));
-  if (chord) return { action: "press", text: chord[1] };
+  // Keep punctuation keys (press primary+.) intact and accept key aliases.
+  // Normalize and validate each candidate in order: the raw text, then
+  // prefixes stripped with the literal period kept, then the spoken form.
+  // An invalid candidate falls through, so negations and added actions that
+  // merely contain "press ..." stay rejected.
+  const key = /^press ([\s\S]+)$/i;
+  const spaced = input.trim().replace(/\s+/g, " ");
+  for (const candidate of [input.trim(), withoutCommandPrefix(spaced), text]) {
+    const chord = key.exec(candidate);
+    if (!chord) continue;
+    const press = normalizeShortcut(chord[1]);
+    if (chordOnly.test(press)) return { action: "press", text: press };
+  }
   if (text === "click") return { action: "click" };
   const record = /^record (\d+)(?: seconds?)?$/.exec(text);
   if (record) return { action: "record", seconds: +record[1] };
@@ -220,8 +293,10 @@ function validate(steps) {
       if (!appNames.includes(name)) throw Error("Unsupported app");
       s.text = name;
     }
-    if (a === "press" && !chordOnly.test(s.text.trim()))
-      throw Error("Unsupported shortcut");
+    if (a === "press") {
+      s.text = normalizeShortcut(s.text);
+      if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+    }
     if (a === "scroll" && (!Number.isInteger(s.dy) || Math.abs(s.dy) > 3000))
       throw Error("Invalid scroll amount");
     if (
@@ -251,6 +326,7 @@ module.exports = {
   spoken,
   withoutCommandPrefix,
   local,
+  normalizeShortcut,
   LocalCommands,
   programs,
   folders,

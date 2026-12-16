@@ -5,6 +5,7 @@ const {
   waitForApprovalRelease,
   waitForEnterRelease,
 } = require("./input-guard");
+const { normalizeShortcut } = require("./commands");
 const mac = process.platform === "darwin";
 const keys = {
   enter: [36, 13],
@@ -155,10 +156,7 @@ function windows() {
 }
 const driver = mac ? quartz() : windows();
 driver.press = (value) => {
-  const chord = value
-    .toLowerCase()
-    .split("+")
-    .map((s) => s.trim());
+  const chord = normalizeShortcut(value).split("+");
   const modifiers = {
     primary: 1 << 20,
     meta: 1 << 20,
