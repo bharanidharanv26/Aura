@@ -207,14 +207,14 @@ jobs:
           for bundle in squashfs-root "$prefix"; do
             test -s "$bundle/resources/packaging/omarchy/opensky.lua"
             test -s "$bundle/resources/app.asar.unpacked/app/gnome-portal.py"
-            xvfb-run -a bash -euo pipefail -c '
+            xvfb-run -a bash -euo pipefail -s -- "$PWD/$bundle" <<'LAUNCH'
               "$1/opensky" --user-data-dir="$(mktemp -d)" &
               pid=$!
               trap "kill $pid 2>/dev/null || true" EXIT
               for attempt in {1..20}; do
                 sleep 1
                 kill -0 "$pid"
-                if xwininfo -root -tree | grep -F "\\"Opensky\\""; then
+                if xwininfo -root -tree | grep -F '"Opensky"'; then
                   sleep 2
                   kill -0 "$pid"
                   echo "Opensky window opened from $1"
@@ -223,5 +223,5 @@ jobs:
               done
               echo "No Opensky window found" >&2
               exit 1
-            ' _ "$PWD/$bundle"
+          LAUNCH
           done
