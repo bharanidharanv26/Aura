@@ -239,6 +239,18 @@ function withWhisper(recognize, Transport = VisionOnly) {
   };
   return { bot, events, signals, push };
 }
+test("ChatGPT explains unrecognized local speech without sending a turn", async () => {
+  const { bot, events, push } = withWhisper(() => "[BLANK_AUDIO]");
+  const { translate } = require("../app/i18n");
+  bot.tr = (text) => translate("zh-Hans", text);
+  await bot.voiceReady();
+  push(10, true);
+  push(13);
+  await tick();
+  assert.deepEqual(events, ["Whisper 未能识别指令。请再说一次或输入指令。"]);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+});
+
 test("ChatGPT reports a local Whisper deadline without starting another request", async () => {
   const { bot, events, signals, push } = withWhisper(() => {
     throw new DOMException("deadline", "TimeoutError");

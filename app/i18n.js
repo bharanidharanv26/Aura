@@ -337,6 +337,8 @@ const korean = {
   "Opensky · Listening": "Opensky · 듣는 중",
   "Opensky · Working": "Opensky · 작업 중",
   "Listening…": "듣는 중…",
+  "Whisper didn’t recognize a command. Try again or type it.":
+    "Whisper가 명령을 인식하지 못했습니다. 다시 말하거나 직접 입력해 주세요.",
   Done: "완료",
   "Screenshot copied": "화면 캡처를 복사했습니다",
   "Connecting to ChatGPT…": "ChatGPT 연결 중…",
@@ -707,6 +709,8 @@ const simplifiedChinese = {
   "Opensky · Listening": "Opensky · 正在监听",
   "Opensky · Working": "Opensky · 正在处理",
   "Listening…": "正在监听…",
+  "Whisper didn’t recognize a command. Try again or type it.":
+    "Whisper 未能识别指令。请再说一次或输入指令。",
   Done: "已完成",
   "Screenshot copied": "已复制截图",
   "Connecting to ChatGPT…": "正在连接 ChatGPT…",
@@ -1178,6 +1182,8 @@ const traditionalChinese = {
   "Opensky · Listening": "Opensky · 正在聆聽",
   "Opensky · Working": "Opensky · 正在處理",
   "Listening…": "正在聆聽…",
+  "Whisper didn’t recognize a command. Try again or type it.":
+    "Whisper 無法辨識指令。請再說一次或輸入指令。",
   Done: "已完成",
   "Screenshot copied": "已複製螢幕截圖",
   "Connecting to ChatGPT…": "正在連線至 ChatGPT…",

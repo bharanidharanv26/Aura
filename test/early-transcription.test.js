@@ -42,6 +42,38 @@ function setup(Client, recognize) {
 
 for (const Client of [LocalVision, Vercel, CustomGateway]) {
   test(
+    Client.name +
+      " explains an empty Whisper result and accepts the next command",
+    async () => {
+      const { client, input, actions, signals, errors } = setup(Client, (n) =>
+        n === 1 ? "[BLANK_AUDIO]" : n === 2 ? "   " : "Scroll down.",
+      );
+      const replies = [],
+        previews = [];
+      client.done = (text) => replies.push(text);
+      client.partial = (text) => previews.push(text);
+      input(12);
+      await tick();
+      assert.deepEqual(replies, []);
+      input(1);
+      await tick();
+      assert.equal(signals.length, 2);
+      assert.deepEqual(actions, []);
+      assert.deepEqual(replies, [
+        "Whisper didn’t recognize a command. Try again or type it.",
+      ]);
+      assert.deepEqual(previews, [""]);
+
+      input(10, true);
+      input(13);
+      await tick();
+      assert.deepEqual(previews, ["", "Scroll down"]);
+      assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+      assert.deepEqual(errors, []);
+    },
+  );
+
+  test(
     Client.name + " transcribes locally during the pause and waits to act",
     async () => {
       const { input, signals, actions, errors } = setup(
