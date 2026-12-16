@@ -6,6 +6,7 @@ const path = require("node:path");
 const { EventEmitter } = require("node:events");
 const { createRunner } = require("../app/headless/runner");
 const { createOpen } = require("../app/headless/open");
+const { windowsApps } = require("../app/windows-apps");
 
 const bounds = { x: 100, y: 50, width: 1280, height: 800 };
 
@@ -188,14 +189,15 @@ test("slow mode glides in 16 steps and pauses longer", async () => {
   assert.equal(waits.at(-1), 250);
 });
 
-test("typing is chunked except on Linux", async () => {
+test("typing is chunked on macOS and paced per character on Windows", async () => {
   const text = "a".repeat(130);
   for (const [platform, sizes] of [
     ["linux", [130]],
     ["darwin", [60, 60, 10]],
-    ["win32", [60, 60, 10]],
+    ["win32", Array(130).fill(1)],
   ]) {
     const d = desk();
+    d.driver.active = () => "editor";
     await runner(d, { platform }).act([{ action: "type", text }]);
     assert.deepEqual(
       d.log.map(([, t]) => t.length),
@@ -311,6 +313,45 @@ test("aborting while Windows rereads the pointer sends no click", async () => {
   await assert.rejects(run, /Cancelled/);
   assert.equal(moves, 2);
   assert.deepEqual(input(d.log), []);
+});
+
+test("Windows typing stops at the first pause if focus changes, on cancel or on takeover", async () => {
+  const controller = new AbortController();
+  for (const [interrupt, error, signal] of [
+    [(d) => (d.state.window = "other"), /target changed/],
+    [() => controller.abort(), /Cancelled/, controller.signal],
+    [(d) => (d.driver.typing = () => true), /You took control/],
+  ]) {
+    const d = desk();
+    d.state.window = "editor";
+    d.driver.active = () => d.state.window;
+    let pauses = 0;
+    const run = runner(d, {
+      platform: "win32",
+      delay: async (ms) => {
+        if (ms === 15 && ++pauses === 1) interrupt(d);
+      },
+    });
+    await assert.rejects(
+      run.act([{ action: "type", text: "secret text" }], { signal }),
+      error,
+    );
+    assert.deepEqual(d.log, [["type", "s"]]);
+  }
+});
+
+test("Windows opens allowlisted apps with the app's launcher", async () => {
+  const opened = [];
+  const open = createOpen({
+    platform: "win32",
+    openApp: async (name) => opened.push(name),
+  });
+  for (const name of windowsApps) await open(name);
+  assert.deepEqual(opened, windowsApps);
+  await assert.rejects(
+    createOpen({ platform: "linux" })("edge"),
+    /Unsupported app/,
+  );
 });
 
 function fakeSpawn(calls) {

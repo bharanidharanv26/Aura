@@ -2,6 +2,8 @@ const { parseArgs } = require("node:util");
 const { createInterface } = require("node:readline");
 const { defaults, takeProviderEnvironment } = require("../providers");
 const { LocalCommands } = require("../commands");
+const { isWorkflow } = require("../workflows");
+const { numberCommand } = require("../controls/numbers");
 const { languageCode, languageInstructions } = require("../languages");
 const { watchMovement } = require("../input-guard");
 const { needsReview } = require("../controls/guard");
@@ -170,6 +172,8 @@ function createSession({
   const shortcuts = new LocalCommands();
   const language = languageCode();
   let client, current, monitor;
+  // The batch of a cancelled request still unwinds. The next one waits for it.
+  let acting;
 
   function disarm() {
     clearInterval(monitor);
@@ -243,52 +247,10 @@ function createSession({
         throw e;
       }
     },
-    async act(steps, localOnly) {
-      const request = current;
-      if (!request) throw Error("Cancelled");
-      disarm();
-      if (!localOnly) shortcuts.reset();
-      emit({ type: "action", steps });
-      const { signal } = request.controller;
-      // Same review rule as the desktop, applied to the whole batch before any
-      // step runs. Built-in commands skip it there too.
-      if (localOnly) return runner.act(steps, { signal });
-      supported(steps);
-      const review = steps.some((s) => needsReview(s));
-      // Model keys that need no prompt still must reach the window they were
-      // meant for. If focus moves before one, stop there instead of asking.
-      if (!review) {
-        if (!steps.some((s) => keyboard(s.action)))
-          return runner.act(steps, { signal });
-        const target = await bindTarget(steps, screen, { signal, review });
-        return runner.act(target.steps, { signal, verify: target.verify });
-      }
-      // A click or open can change where later steps land. Then the rest of
-      // the batch is bound to the new screen and asked about again.
-      for (let rest = steps; ;) {
-        const target = await bindTarget(rest, screen, { signal });
-        await approve(target.steps, signal);
-        await target.ready({
-          patience,
-          interval,
-          onWait: () =>
-            callbacks.status(
-              "Allowed. Waiting until the target is visible and focused again…",
-            ),
-        });
-        try {
-          return await runner.act(target.steps, {
-            signal,
-            verify: target.verify,
-          });
-        } catch (e) {
-          if (!e.retarget || signal.aborted) throw e;
-          rest = target.steps.slice(target.steps.indexOf(e.retarget));
-          callbacks.status(
-            "The target changed after a click. Asking about the rest…",
-          );
-        }
-      }
+    act(steps, localOnly) {
+      const work = perform(steps, localOnly);
+      acting = work.catch(() => {});
+      return work;
     },
     done: (text) => settle(current, { ok: true, text }),
     error(message) {
@@ -298,7 +260,63 @@ function createSession({
       settle(current, { ok: false, message });
     },
   };
+  async function perform(steps, localOnly) {
+    const request = current;
+    if (!request) throw Error("Cancelled");
+    disarm();
+    if (!localOnly) shortcuts.reset();
+    emit({ type: "action", steps });
+    const { signal } = request.controller;
+    // Same review rule as the desktop, applied to the whole batch before any
+    // step runs. Built-in commands skip it there too.
+    if (localOnly) return runner.act(steps, { signal });
+    supported(steps);
+    const review = steps.some((s) => needsReview(s));
+    // Model keys that need no prompt still must reach the window they were
+    // meant for. If focus moves before one, stop there instead of asking.
+    if (!review) {
+      if (!steps.some((s) => keyboard(s.action)))
+        return runner.act(steps, { signal });
+      const target = await bindTarget(steps, screen, { signal, review });
+      return runner.act(target.steps, { signal, verify: target.verify });
+    }
+    // A click or open can change where later steps land. Then the rest of
+    // the batch is bound to the new screen and asked about again.
+    for (let rest = steps; ;) {
+      const target = await bindTarget(rest, screen, { signal });
+      await approve(target.steps, signal);
+      await target.ready({
+        patience,
+        interval,
+        onWait: () =>
+          callbacks.status(
+            "Allowed. Waiting until the target is visible and focused again…",
+          ),
+      });
+      try {
+        return await runner.act(target.steps, {
+          signal,
+          verify: target.verify,
+        });
+      } catch (e) {
+        if (!e.retarget || signal.aborted) throw e;
+        rest = target.steps.slice(target.steps.indexOf(e.retarget));
+        callbacks.status(
+          "The target changed after a click. Asking about the rest…",
+        );
+      }
+    }
+  }
   async function start(request, text) {
+    // Reserved for the app even when malformed. Workflow inputs can hold
+    // private text, so none of this may reach the model.
+    if (isWorkflow(text) || numberCommand(text) !== undefined) {
+      shortcuts.reset();
+      return settle(request, {
+        ok: false,
+        message: "Workflows and numbered controls need the desktop app.",
+      });
+    }
     const step = shortcuts.match(text, language);
     if (step) {
       const result = await callbacks.act([step], true);
@@ -323,9 +341,9 @@ function createSession({
           controller: new AbortController(),
           resolve,
         });
-        start(request, text).catch((e) =>
-          settle(request, { ok: false, message: e.message }),
-        );
+        Promise.resolve(acting)
+          .then(() => request === current && start(request, text))
+          .catch((e) => settle(request, { ok: false, message: e.message }));
       });
     },
     cancel: () => halt("Cancelled", true),

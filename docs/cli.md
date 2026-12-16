@@ -99,7 +99,7 @@ Each request ends with exactly one `done` or `error` event (`{"type":"error","me
 
 ## Stop a request
 
-Ctrl+C cancels the current request. Opensky stops sending input after the step in progress and the model turn is interrupted. In stdin mode, the next line runs. Press Ctrl+C again within two seconds, or while no request is running, to exit.
+Ctrl+C cancels the current request. Opensky stops sending input after the step in progress and the model turn is interrupted. In stdin mode, the next line runs once the cancelled step has finished. Press Ctrl+C again within two seconds, or while no request is running, to exit.
 
 Moving the pointer or typing while the model is working also pauses the request, as in the app.
 
@@ -114,5 +114,6 @@ Moving the pointer or typing while the model is working also pauses the request,
 
 - Voice input.
 - `copy_region` and `record`. A batch that contains them is rejected before any input.
+- Workflows and numbered controls. Requests such as `run workflow …`, `show numbers` or `click 2`, including malformed ones, are answered with an error and never sent to the provider.
 - Labels, boxes and lines aren’t drawn. They’re reported as `mark` events instead.
 - Gemini Live, OpenAI Realtime, MonstarX Studio and MiniCPM.

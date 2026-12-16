@@ -2,7 +2,11 @@
 // of screen.bounds() and screen.cursor(), which must match driver.move().
 const { setTimeout: sleep } = require("node:timers/promises");
 const { validate } = require("../commands");
-const { pointerMode, movedDuringAction } = require("../input-guard");
+const {
+  pointerMode,
+  movedDuringAction,
+  typeWindowsText,
+} = require("../input-guard");
 const { createOpen } = require("./open");
 
 // Both need Electron (desktop capture and the image clipboard).
@@ -153,7 +157,16 @@ function createRunner({
         await send("scroll", s.dy);
       }
       if (a === "press") await send("press", s.text);
-      if (a === "type") {
+      // Paced like the app, stopping once the foreground window changes. Each
+      // character still goes through send(), so cancel and verify apply.
+      if (a === "type" && windows)
+        await typeWindowsText(
+          s.text,
+          { active: () => driver.active(), type: (c) => send("type", c) },
+          check,
+          pause,
+        );
+      else if (a === "type") {
         const linux = platform === "linux";
         for (const chunk of linux ? [s.text] : s.text.match(/.{1,60}/gsu)) {
           await check();

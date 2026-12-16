@@ -252,6 +252,53 @@ test("a built-in command runs without the model", async () => {
   assert.equal(run.stdout(), "Executed\n");
 });
 
+test("workflow and number requests never reach the model", async () => {
+  const reserved = [
+    "run workflow find-text with sample",
+    "save workflow {not json",
+    "list workflows",
+    "show numbers",
+    "hide the numbers",
+    "click 2",
+    "click number banana",
+    "click 99",
+  ];
+  const captures = [];
+  const screen = {
+    frame: async () => captures.push("frame"),
+    crop: async () => captures.push("crop"),
+  };
+  for (const text of reserved) {
+    const run = harness({ argv: [text], ask: assert.fail, screen });
+    assert.equal(await run.code, 1, text);
+    assert.equal(run.clients.length, 0, text);
+    assert.deepEqual(run.acts, [], text);
+    assert.match(run.stderr(), /need the desktop app/, text);
+  }
+  const run = harness({
+    stdin: reserved.join("\n") + "\n",
+    ask: assert.fail,
+    screen,
+  });
+  assert.equal(await run.code, 1);
+  assert.equal(run.clients.length, 0);
+  assert.deepEqual(run.acts, []);
+  assert.equal(run.stderr().split("\n").length, reserved.length + 1);
+  assert.deepEqual(captures, []);
+});
+
+test("a reserved request clears the scroll that came before it", async () => {
+  const run = harness({
+    stdin: "scroll down\nshow numbers\na little more\n",
+    async ask(client, text) {
+      client.done("model " + text);
+    },
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(run.acts, [[{ action: "scroll", dy: 600 }]]);
+  assert.equal(run.stdout(), "Executed\nmodel a little more\n");
+});
+
 test("Ctrl+C cancels a one-shot request, stops input and exits 130", async () => {
   let signal;
   const run = harness({
@@ -844,8 +891,6 @@ test("a batch cancelled during a capture takes no other capture or prompt", asyn
           { action: "click", x: 100, y: 100 },
           { action: "click", x: 500, y: 500 },
         ])(client);
-      release();
-      await delay(10);
       client.done("B");
     },
   });
@@ -854,6 +899,8 @@ test("a batch cancelled during a capture takes no other capture or prompt", asyn
   run.signals.emit("SIGINT");
   await delay(10);
   stdin.end("B\n");
+  await delay(10);
+  release();
   assert.equal(await run.code, 1);
   assert.equal(crops, 1);
   assert.deepEqual(opened, []);
@@ -900,8 +947,6 @@ test("a request cancelled while geometry is read starts no capture", async () =>
       screen,
       async ask(client, text) {
         if (text === "A") return ask(client);
-        release();
-        await delay(10);
         client.done("B");
       },
     });
@@ -911,12 +956,52 @@ test("a request cancelled while geometry is read starts no capture", async () =>
     run.signals.emit("SIGINT");
     await delay(10);
     stdin.end("B\n");
+    await delay(10);
+    release();
     assert.equal(await run.code, 1, name);
     assert.equal(grabs, before, name);
     assert.equal(run.approvals.length, prompts, name);
     assert.deepEqual(d.log, [], name);
     assert.equal(run.stdout(), "B\n", name);
   }
+});
+
+test("the next request waits until a cancelled batch has unwound", async () => {
+  const stdin = new PassThrough();
+  const d = screenDesk();
+  d.driver.scroll = async (dy) => d.log.push(["scroll", dy]);
+  let release;
+  // Hold the last look at the click target, after the pointer is on it.
+  d.screen.crop = async () => {
+    if (d.log.some(([kind, x]) => kind === "move" && x === 500))
+      await new Promise((resolve) => (release = resolve));
+    return d.state.patch;
+  };
+  const run = harness({
+    ...d,
+    stdin,
+    ask: model([
+      { action: "move", x: 300, y: 300 },
+      { action: "click", x: 500, y: 500 },
+    ]),
+  });
+  stdin.write("A\n");
+  while (!release) await delay(1);
+  run.signals.emit("SIGINT");
+  await delay(10);
+  stdin.end("scroll down\n");
+  await delay(10);
+  release();
+  assert.equal(await run.code, 1);
+  assert.equal(
+    run.stderr(),
+    "Acting: move, click\nCancelled\nActing: scroll\n",
+  );
+  assert.equal(run.stdout(), "Done\n");
+  assert.deepEqual(
+    d.log.filter(([kind]) => kind !== "move"),
+    [["scroll", 600]],
+  );
 });
 
 test("a click that moves focus to another window asks before typing", async () => {
