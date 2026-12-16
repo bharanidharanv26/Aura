@@ -31,6 +31,7 @@ function loadCommand(t, Client, driver = {}, cursor) {
     availableKey: () => "chatgpt",
     readKey: () => "",
     modelSettings: () => ({}),
+    slots: {},
   });
   stub("../app/codex", { Subscription: Client });
   const main = require.resolve("../app/main");
@@ -59,9 +60,9 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
     }
   }
   const command = loadCommand(t, Client);
-  const first = command(null, "Describe this picture");
+  const first = command({}, "Describe this picture");
   await tick();
-  const second = command(null, "Describe the other picture");
+  const second = command({}, "Describe the other picture");
   await tick();
   assert.equal(attempts.length, 2);
   attempts[0].reject(Error("stale"));
@@ -73,7 +74,7 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
 
   // OpenAI Realtime interrupts synchronously at the start of ask().
   restartOnAsk = true;
-  const third = command(null, "Describe the last picture");
+  const third = command({}, "Describe the last picture");
   await tick();
   attempts[2].reject(Error("current after restart"));
   await third;
@@ -108,17 +109,17 @@ test("only a held Enter waits and takeover prevents dispatch", async (t) => {
   };
   const command = loadCommand(t, Client, driver, () => ({ x, y: 0 }));
   change = () => (active = "replacement-window");
-  await command(null, "Describe the first picture");
+  await command({}, "Describe the first picture");
   change = () => (x += 80);
-  await command(null, "Describe the second picture");
+  await command({}, "Describe the second picture");
   assert.deepEqual(checks, [false, true, false, true]);
   assert.deepEqual(attempts, []);
 
   change = () => (held = false);
-  await command(null, "Describe the third picture");
+  await command({}, "Describe the third picture");
   // A button submit may have no foreground window as the bar blurs.
   active = null;
-  await command(null, "Describe the fourth picture");
+  await command({}, "Describe the fourth picture");
   assert.deepEqual(checks, [false, true, false, true, false, false]);
   assert.deepEqual(attempts, [
     "Describe the third picture",

@@ -4,6 +4,8 @@ const { normalizeBaseUrl } = require("./gateway-url");
 // “clicks” is from earlier versions. Settings no longer offers it.
 const reviewModes = ["matters", "all", "clicks", "never"];
 const names = {
+  openai: "OpenAI",
+  google: "Google",
   api: "OpenAI",
   vercel: "Vercel AI Gateway",
   deepseek: "DeepSeek",
@@ -11,9 +13,12 @@ const names = {
   openrouter: "OpenRouter",
   trustedrouter: "TrustedRouter",
   routerlive: "OpenRouter",
-  gemini: "Google Gemini",
+  gemini: "Google",
 };
+// Two ways to use one service share its key.
 const slots = {
+  openai: "secret",
+  google: "geminiSecret",
   api: "secret",
   vercel: "gatewaySecret",
   deepseek: "deepseekSecret",
@@ -24,6 +29,8 @@ const slots = {
   gemini: "geminiSecret",
 };
 const variables = {
+  openai: "OPENAI_API_KEY",
+  google: "GEMINI_API_KEY",
   api: "OPENAI_API_KEY",
   vercel: "AI_GATEWAY_API_KEY",
   deepseek: "DEEPSEEK_API_KEY",
@@ -53,14 +60,17 @@ const liveModels = {
   routerlive: ["google/gemini-3.8-live"],
 };
 const defaults = {
+  openai: "gpt-6.1-terra",
+  google: "gemini-4-neon",
   api: "gpt-realtime-2.1",
-  vercel: "google/gemini-4-neon-fast",
+  vercel: "openai/gpt-6.1-terra",
   deepseek: "deepseek-flash",
   custom: "",
-  openrouter: "google/gemini-4-neon",
+  openrouter: "openai/gpt-6.1-terra",
   trustedrouter: "anthropic/claude-haiku-5.5",
   gemini: liveModels.gemini[0],
   routerlive: liveModels.routerlive[0],
+  here: "qwen3-vl-2b",
   ollama: "qwen3-vl:2b-instruct",
   studio: "",
   minicpm: "MiniCPM-o 4.5",
@@ -132,7 +142,7 @@ function readKey(id, config, storage, env = process.env) {
 function validModel(id, model) {
   if (typeof model !== "string") return false;
   if (id === "studio") return studioId(model);
-  if (id === "minicpm") return model === defaults.minicpm;
+  if (id === "minicpm" || id === "here") return model === defaults[id];
   // A custom ID is sent as a JSON string. Gateways can use names like @org/model+vision.
   if (id === "custom")
     return !!model.trim() && /^[^\p{Cc}]{1,256}$/u.test(model);
@@ -208,7 +218,7 @@ function saveConfig(config, prefs, storage, env = process.env) {
       if (id === "vercel" && /^(sk-|AIza|AQ\.|vcp_)/.test(key))
         throw Error("Use a Vercel AI Gateway API key.");
       if (
-        ["api", "deepseek", "trustedrouter"].includes(id) &&
+        ["openai", "api", "deepseek", "trustedrouter"].includes(id) &&
         key.startsWith("sk-or-")
       )
         throw Error("Choose OpenRouter for this key.");
@@ -216,16 +226,16 @@ function saveConfig(config, prefs, storage, env = process.env) {
         ["deepseek", "trustedrouter"].includes(id) &&
         key.startsWith("sk-proj-")
       )
-        throw Error("Choose OpenAI API · Realtime for this key.");
+        throw Error("Choose OpenAI for this key.");
       if (slot === "routerSecret" && !key.startsWith("sk-or-"))
         throw Error("Use an OpenRouter key beginning with sk-or-.");
-      if (id === "gemini" && key.startsWith("sk-"))
+      if (["gemini", "google"].includes(id) && key.startsWith("sk-"))
         throw Error("Use a Gemini API key from Google AI Studio.");
       if (
-        ["api", "deepseek", "trustedrouter"].includes(id) &&
+        ["openai", "api", "deepseek", "trustedrouter"].includes(id) &&
         /^(AIza|AQ\.)/.test(key)
       )
-        throw Error("Choose Gemini Live · Google for this key.");
+        throw Error("Choose Google for this key.");
       if (
         !storage.isEncryptionAvailable() ||
         (typeof storage.getSelectedStorageBackend === "function" &&
@@ -289,5 +299,6 @@ module.exports = {
   routerModels,
   liveModels,
   defaults,
+  slots,
   reviewModes,
 };
