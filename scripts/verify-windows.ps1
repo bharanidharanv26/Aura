@@ -7,9 +7,29 @@ $ErrorActionPreference = "Stop"
 
 function Assert-Publisher([string]$File, [string]$Expected) {
   $sig = Get-AuthenticodeSignature -LiteralPath $File
+  # Windows can report an OS catalog signature for the vendor DLL instead
+  # of the Authenticode signature embedded in the distributed file.
+  if ($Expected -eq "Microsoft Corporation" -and $sig.Status -eq "Valid" -and
+      $sig.SignatureType -eq "Catalog") {
+    Write-Host "Checking embedded signature beneath catalog $($sig.SignerCertificate.Subject)"
+    $bin = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    $tool = Get-ChildItem "$bin\10.*\x64\signtool.exe" -File |
+      Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+    if (!$tool) { throw "Windows SDK SignTool is required to verify the embedded signature on $File" }
+    # Without /a, SignTool checks embedded signatures. /tw warns on a
+    # missing timestamp. Treat warnings (exit code 2) as failures.
+    & $tool.FullName verify /pa /all /tw /v $File
+    if ($LASTEXITCODE -ne 0) { throw "Embedded signature or timestamp verification failed on $File" }
+    $cert = [Security.Cryptography.X509Certificates.X509Certificate]::CreateFromSignedFile($File)
+    $signer = [Security.Cryptography.X509Certificates.X509Certificate2]::new($cert)
+    if ($signer.GetNameInfo("SimpleName", $false) -ne $Expected) {
+      throw "Expected an embedded signature from $Expected on $File"
+    }
+    return
+  }
   if ($sig.Status -ne "Valid" -or !$sig.TimeStamperCertificate -or
       $sig.SignerCertificate.GetNameInfo("SimpleName", $false) -ne $Expected) {
-    throw "Expected a timestamped signature from $Expected on $File. $($sig.StatusMessage)"
+    throw "Expected a timestamped signature from $Expected on $File. $($sig.StatusMessage) Type=$($sig.SignatureType) signer=$($sig.SignerCertificate.Subject) timestamp=$($sig.TimeStamperCertificate.Subject)"
   }
   Write-Host "Verified $File and timestamp from $($sig.TimeStamperCertificate.Subject)"
 }
