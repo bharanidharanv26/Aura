@@ -21,6 +21,40 @@ function desktopAsText(content) {
   }
 }
 
+// A rejected request can quote the Authorization header, for example when the
+// key contains a line break. Match only known causes. Never show the raw error.
+function requestFailure(error) {
+  if (error?.name === "TimeoutError") return "{provider} timed out. Try again.";
+  switch (error?.cause?.code) {
+    case "ENOTFOUND":
+    case "EAI_AGAIN":
+      return "Could not resolve {provider}. Check your network and DNS.";
+    case "ECONNREFUSED":
+      return "The {provider} connection was refused. Check your network or proxy settings.";
+    case "ENETUNREACH":
+    case "EHOSTUNREACH":
+    case "ENETDOWN":
+    case "ETIMEDOUT":
+    case "UND_ERR_CONNECT_TIMEOUT":
+      return "Could not reach {provider}. Check your network or proxy settings.";
+    case "CERT_NOT_YET_VALID":
+    case "CERT_HAS_EXPIRED":
+    case "CERT_REVOKED":
+    case "CERT_UNTRUSTED":
+    case "CERT_REJECTED":
+    case "CERT_SIGNATURE_FAILURE":
+    case "DEPTH_ZERO_SELF_SIGNED_CERT":
+    case "SELF_SIGNED_CERT_IN_CHAIN":
+    case "UNABLE_TO_GET_ISSUER_CERT":
+    case "UNABLE_TO_GET_ISSUER_CERT_LOCALLY":
+    case "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
+    case "ERR_TLS_CERT_ALTNAME_INVALID":
+      return "Could not verify the {provider} server certificate. Check your device clock or contact your network administrator.";
+    default:
+      return "{provider} request failed. Check your network and API key.";
+  }
+}
+
 class ChatCompletions {
   constructor(key, callbacks, request = fetch) {
     Object.assign(this, callbacks);
@@ -146,6 +180,8 @@ class ChatCompletions {
                 ],
             ...this.options?.(),
           }),
+        }).catch((e) => {
+          throw Error(this.failure(e));
         });
         if (!res.ok)
           throw Error(
@@ -211,8 +247,16 @@ class ChatCompletions {
       }
       throw Error("Paused after 20 steps.");
     } catch (e) {
-      if (!turn.signal.aborted) this.fail(e.message);
+      if (turn.signal.aborted) return;
+      this.fail(e?.name === "TimeoutError" ? this.failure(e) : e.message);
     }
+  }
+  failure(error) {
+    const text = requestFailure(error);
+    const values = { provider: this.constructor.label };
+    return (
+      this.tr?.(text, values) ?? text.replace("{provider}", values.provider)
+    );
   }
   interrupt() {
     this.turn?.abort();
