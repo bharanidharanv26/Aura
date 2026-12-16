@@ -28,15 +28,21 @@ const mutates = (s) =>
   s.action.includes("click") ||
   ["type", "press", "scroll", "open"].includes(s.action);
 function signature({ action, x, y, dy, text }, item) {
-  if (action.includes("click"))
-    return JSON.stringify([
-      action,
-      ...(item
-        ? [item.target.window, item.target.control.id]
-        : [Math.round(x / 5), Math.round(y / 5)]),
-    ]);
+  if (action.includes("click")) {
+    if (!item) return { action, x, y };
+    return JSON.stringify([action, item.target.window, item.target.control.id]);
+  }
   if (action === "scroll") return JSON.stringify([action, dy]);
   return JSON.stringify([action, text]);
+}
+function repeats(attempt, retry) {
+  if (!retry || typeof retry !== "object" || typeof attempt !== "object")
+    return attempt === retry;
+  return (
+    attempt.action === retry.action &&
+    Math.abs(attempt.x - retry.x) < 5 &&
+    Math.abs(attempt.y - retry.y) < 5
+  );
 }
 const stale = () => {
   throw Error("Paused · The target changed. Ask again.");
@@ -153,7 +159,7 @@ class Guard {
     signal.throwIfAborted();
     if (mutates(step)) {
       this.attempt = signature(step, item);
-      if (this.attempt === this.retry)
+      if (repeats(this.attempt, this.retry))
         throw Error("Paused · That action had no visible effect.");
     }
     const review = needsReview(step, item);
