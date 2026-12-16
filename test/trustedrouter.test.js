@@ -81,14 +81,28 @@ test("TrustedRouter keeps its saved key separate from OpenRouter", () => {
     "synthetic-trustedrouter",
   );
   assert.equal(readKey("openrouter", saved, storage, {}), "sk-or-example");
-  assert.equal(
-    availableKey({}, { TRUSTEDROUTER_API_KEY: "synthetic" }),
-    "trustedrouter",
-  );
   const removed = saveConfig(saved, { ...prefs, remove: true }, storage, {});
   assert.equal(readKey("trustedrouter", removed, storage, {}), "");
   assert.equal(readKey("openrouter", removed, storage, {}), "sk-or-example");
 });
+
+const trustedRouterEnv = { TRUSTEDROUTER_API_KEY: "synthetic-trustedrouter" };
+
+test("a TrustedRouter key is discovered when it is the only configured key", () => {
+  assert.equal(availableKey({}, trustedRouterEnv), "trustedrouter");
+});
+
+for (const [provider, keyVar] of [
+  ["vercel", "AI_GATEWAY_API_KEY"],
+  ["deepseek", "DEEPSEEK_API_KEY"],
+]) {
+  test(`a TrustedRouter key does not change the existing ${provider} fallback`, () => {
+    assert.equal(
+      availableKey({}, { ...trustedRouterEnv, [keyVar]: "synthetic-key" }),
+      provider,
+    );
+  });
+}
 
 test("a TrustedRouter screen request streams using the separate bearer key", async () => {
   const replies = [];

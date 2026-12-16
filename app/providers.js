@@ -66,15 +66,15 @@ const defaults = {
   chatgpt: "",
 };
 
-// Keep an explicit choice, including a subscription or local model, across launches.
+// Keep existing fallback priority so adding another key does not reroute requests.
 function availableKey(config, env = process.env) {
   return [
     "gemini",
     "api",
     "openrouter",
-    "trustedrouter",
     "vercel",
     "deepseek",
+    "trustedrouter",
   ].find((id) => env[variables[id]] || config[slots[id]]);
 }
 function modelSettings(config, env = process.env) {
