@@ -19,6 +19,7 @@ let voice = false,
   recorder,
   display,
   opening,
+  displayVersion = 0,
   version = 0;
 const video = document.createElement("video");
 video.muted = true;
@@ -101,6 +102,10 @@ input.oninput = () => {
 $("dismiss").onclick = () => status("");
 function release() {
   version++;
+  releaseDisplay();
+}
+function releaseDisplay() {
+  displayVersion++;
   if (recorder?.state === "recording") recorder.stop();
   display?.getTracks().forEach((t) => t.stop());
   display = null;
@@ -184,13 +189,13 @@ document.onkeydown = (e) => {
 };
 function capture() {
   if (opening) return opening;
-  const v = version;
+  const v = displayVersion;
   opening = (async () => {
     const s = await navigator.mediaDevices.getDisplayMedia({
       video: { frameRate: 24 },
       audio: false,
     });
-    if (v !== version) {
+    if (v !== displayVersion) {
       s.getTracks().forEach((t) => t.stop());
       throw Error("Cancelled");
     }
@@ -204,7 +209,18 @@ function capture() {
   return opening;
 }
 const frameCanvas = document.createElement("canvas");
-async function media(kind, arg) {
+async function media(kind, arg, fresh = false) {
+  if (fresh) {
+    // Bind every GNOME recording to a new verified source. Leave the voice
+    // session and any newer recording alone on failure or cancellation.
+    releaseDisplay();
+    const current = displayVersion;
+    try {
+      return await media(kind, arg);
+    } finally {
+      if (current === displayVersion) releaseDisplay();
+    }
+  }
   await capture();
   if (kind === "record") {
     const parts = [];
@@ -281,7 +297,11 @@ sky.on("ui", async (name, data) => {
       break;
     case "media":
       try {
-        sky.send("result", data.id, await media(data.kind, data.arg));
+        sky.send(
+          "result",
+          data.id,
+          await media(data.kind, data.arg, data.fresh),
+        );
       } catch (e) {
         sky.send("result", data.id, null, e.message);
       }

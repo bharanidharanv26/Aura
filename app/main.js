@@ -482,11 +482,7 @@ async function capture() {
   return img;
 }
 async function media(kind, arg) {
-  if (driver.gnome && kind === "record") {
-    // Don't reuse a renderer stream from a previous display selection.
-    shared();
-    ui("release");
-  }
+  if (driver.gnome && kind === "record") shared();
   if (compositor && kind !== "record") {
     let img = await capture();
     const { width, height } = img.getSize();
@@ -518,7 +514,7 @@ async function media(kind, arg) {
       if (error) reject(Error(error));
       else resolve(value);
     });
-    ui("media", { id, kind, arg });
+    ui("media", { id, kind, arg, fresh: driver.gnome && kind === "record" });
   });
 }
 function mark(s) {
