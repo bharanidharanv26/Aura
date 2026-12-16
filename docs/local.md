@@ -55,6 +55,8 @@ Whisper can mishear you. A spoken command can click or type as soon as it’s re
 
 If starting voice fails, the bar distinguishes an unreachable Whisper server, a timeout and a service that did not report ready. The `127.0.0.1` address is on your computer, not a download link. Choose **Local setup guide** for installation instructions or **Refresh** to check only Whisper’s `/health` endpoint. Refresh does not start listening or capture your screen. When Whisper is ready, press the microphone to start, or keep typing.
 
+On Windows, if the command bar keeps focus when voice starts, Opensky briefly hides it and shows it again without activating it. Clicking back into the bar while a command is running still pauses the command.
+
 ### Using Whisper with a ChatGPT subscription
 
 Sign in through Codex and choose a vision model. With local Whisper enabled, it doesn’t need native audio support. You don’t need Ollama or a local vision model. Save your changes, start listening and try “scroll down”, “a little more” or “new tab”. These commands run locally without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the transcript and screen image. Your usual plan limits apply.

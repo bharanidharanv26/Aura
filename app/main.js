@@ -1157,6 +1157,17 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     if (requested === epoch) throw e;
   }
   if (requested !== epoch) return;
+  // Windows can leave the bar focused after blur and SetForegroundWindow.
+  // Yield once before listening; a later refocus must still interrupt the turn.
+  if (
+    process.platform === "win32" &&
+    !bar.isDestroyed() &&
+    bar.isVisible() &&
+    bar.isFocused()
+  ) {
+    bar.hide();
+    bar.showInactive();
+  }
   voice = true;
   ui("busy", false);
   tray.setToolTip(listeningTip());

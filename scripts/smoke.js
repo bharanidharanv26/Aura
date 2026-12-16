@@ -759,6 +759,33 @@ app
           requests,
           Array(3).fill(endpoint("whisper") + "/health"),
         );
+        if (process.platform === "win32") {
+          // Simulate Windows retaining focus even after blur and refocus.
+          // Invoke the main-process handoff without opening any media devices.
+          const focused = bar.isFocused;
+          const blur = bar.blur;
+          const focus = driver.focus;
+          let retained = true;
+          const onHide = () => {
+            retained = false;
+          };
+          try {
+            global.fetch = async () => Response.json({ status: "ok" });
+            bar.isFocused = () => retained;
+            bar.blur = () => {};
+            driver.focus = () => 0;
+            bar.on("hide", onHide);
+            await run('sky.invoke("voice")');
+            assert.equal(retained, false, "Voice left the bar focused");
+            assert(bar.isVisible());
+          } finally {
+            bar.off("hide", onHide);
+            bar.isFocused = focused;
+            bar.blur = blur;
+            driver.focus = focus;
+            await run('sky.send("stop")');
+          }
+        }
       } finally {
         shell.openExternal = originalOpen;
         global.fetch = originalFetch;
