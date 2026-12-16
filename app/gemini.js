@@ -128,7 +128,7 @@ class Gemini {
       const retryHandshake = () => {
         // No session was established, so no input or action is replayed.
         this.finishConnect = null;
-        this.disconnect();
+        this.disconnect({ keepDeadline: true });
         const retrying = delay(400).then(() =>
           this.closed || this.connection !== retrying
             ? undefined
@@ -503,9 +503,9 @@ class Gemini {
       if (this.streaming) this.connect().catch((e) => this.fail(e.message));
     }
   }
-  disconnect() {
+  disconnect({ keepDeadline = false } = {}) {
     clearTimeout(this.timeout);
-    clearTimeout(this.timer);
+    if (!keepDeadline) clearTimeout(this.timer);
     this.screen?.close();
     this.screen = null;
     this.ready = false;

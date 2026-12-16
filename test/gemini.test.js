@@ -408,6 +408,44 @@ test("Gemini Live retries a reset before the socket opens, without replaying inp
   assert.equal(bot.ws.sent.length, 1);
   assert.ok(bot.ws.sent[0].setup);
 });
+for (const reason of ["ECONNRESET", "503"]) {
+  test(`typed Gemini request keeps its original deadline after ${reason}`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { bot, errors } = setup(t);
+    const asking = bot.ask("What color?");
+    const first = bot.ws;
+    const retry = Promise.withResolvers();
+    bot.Socket = class extends Socket {
+      constructor(...args) {
+        super(...args);
+        retry.resolve(this);
+      }
+    };
+    t.mock.timers.tick(1000);
+    if (reason === "503")
+      first.emit("unexpected-response", null, { statusCode: 503, resume() {} });
+    else first.emit("error", Object.assign(Error(), { code: reason }));
+
+    t.mock.timers.tick(400);
+    const second = await retry.promise;
+    second.open();
+    second.message({ setupComplete: {} });
+    await asking;
+    assert.deepEqual(first.sent, []);
+    assert.equal(second.sent.length, 2);
+    assert.ok(second.sent[0].setup);
+    assert.deepEqual(second.sent[1].clientContent.turns[0].parts.at(-1), {
+      text: "What color?",
+    });
+
+    t.mock.timers.tick(28599);
+    assert.deepEqual(errors, []);
+    t.mock.timers.tick(1);
+    assert.deepEqual(errors, ["Gemini Live timed out. Start again to retry."]);
+    assert.equal(bot.turn, null);
+    assert.equal(second.readyState, 3);
+  });
+}
 test("a 503 and a connection reset share one retry", async (t) => {
   const { bot } = setup(t);
   const ready = bot.voiceReady();
