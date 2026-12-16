@@ -1,5 +1,6 @@
 const { quickCommand } = require("./languages");
 const { shortcut } = require("./shortcuts");
+const { windowsApps } = require("./windows-apps");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
@@ -18,12 +19,19 @@ const programs = {
   notepad: ["TextEdit", "notepad.exe"],
 };
 const appNames = [...Object.keys(programs), ...folders];
+if (process.platform === "win32") appNames.push(...windowsApps);
 // Names models often use for the same programs.
 const aliases = {
   safari: "browser",
   "web browser": "browser",
   "default browser": "browser",
   "google chrome": "chrome",
+  "microsoft edge": "edge",
+  "microsoft word": "word",
+  "microsoft excel": "excel",
+  "microsoft teams": "teams",
+  "visual studio code": "vscode",
+  "vs code": "vscode",
   finder: "files",
   "file explorer": "files",
   "system settings": "settings",
@@ -75,6 +83,13 @@ function local(input, language, platform = process.platform) {
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
   const text = spoken(input);
+  if (platform === "win32") {
+    const request = /^open (?:up )?(?:(?:my|the) )?([a-z ]+?)(?: app)?$/.exec(
+      text,
+    );
+    const name = request && appName(request[1]);
+    if (windowsApps.includes(name)) return { action: "open", text: name };
+  }
   const open = /^open (?:(?:my|the) )?([a-z]+)( folder)?$/.exec(text);
   if (
     open &&
