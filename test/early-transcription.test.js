@@ -102,6 +102,18 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
   );
 }
 
+test("a Simplified Whisper transcript stays local with Traditional Chinese selected", async () => {
+  const { client, input, actions, errors } = setup(
+    CustomGateway,
+    () => "向下滚动。",
+  );
+  client.language = "zh-Hant";
+  input(13);
+  await tick();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+});
+
 test("a failed early request retries only the completed clip", async () => {
   const { input, signals, actions, errors } = setup(LocalVision, (n) => {
     if (n === 1) throw Error("transient");

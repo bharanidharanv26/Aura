@@ -94,7 +94,11 @@ I edited together several real Linux runs, shortened the waits and added a voice
 
 ## Quick start
 
-Opensky uses Korean for onboarding, settings, and the main controls when Korean is the operating system’s preferred language. Other locales use English. This does not change built-in command syntax or which languages a model understands.
+Onboarding, settings, and the main controls follow your operating system’s preferred language, with English as the fallback. The 0.7.0 installers support Korean and English. For a Simplified or Traditional Chinese interface, [build from the latest source](#build-from-source).
+
+For Chinese, an explicit script (`zh-Hans` or `zh-Hant`) takes priority. Otherwise Taiwan, Hong Kong, and Macao use Traditional Chinese and other Chinese locales use Simplified Chinese.
+
+The **Language** menu controls commands and replies independently. Changing the interface language does not change built-in command syntax or which languages a model understands.
 
 To try Opensky without an account or key, choose **Skip for now**, type `label Hello` and press Enter. A label should appear on your screen. [More offline commands ↓](#local-commands)
 

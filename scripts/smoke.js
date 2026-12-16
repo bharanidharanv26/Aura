@@ -61,7 +61,10 @@ let guideData = {
 };
 ipcMain.handle("localSetup", () => guideData);
 ipcMain.handle("localModels", (_, id) => ({
-  models: id === "studio" ? ["Qwen Local+adapter"] : ["qwen3-vl:4b-instruct"],
+  models:
+    id === "studio"
+      ? ["Qwen Local+adapter"]
+      : ["qwen3-vl:4b-instruct", "qwen3-vl:8b-instruct"],
   speech: id === "studio",
   error: "",
 }));
@@ -180,6 +183,8 @@ app
     assert(
       await run('selected()==="ollama" && !modelId() && !$("model").hidden'),
     );
+    await run('$("rescan").onclick()');
+    assert.equal(await run("modelId()"), "qwen3-vl:4b-instruct");
     await run('$("chooseSetup").click();suggest("chat")');
     await check('$("guideStatus").textContent.includes("Sign in")');
     await run('$("guideBack").click();$("guideBack").click()');
@@ -365,6 +370,17 @@ app
         '!$("localPanel").hidden && $("api").hidden && !$("save").disabled',
       );
       assert.equal(await run("canSpeak()"), id !== "ollama");
+      if (id === "ollama") {
+        await run(
+          '$("modelList").value="custom";$("modelList").onchange();$("model").value="local";const scan=$("rescan").onclick();$("model").value="local:vision";scan',
+        );
+        assert.equal(await run("modelId()"), "local:vision");
+        assert.equal(await run('$("model").hidden'), false);
+        await run(
+          '$("modelList").value="qwen3-vl:8b-instruct";$("modelList").onchange();Promise.all([$("rescan").onclick(),$("rescan").onclick()])',
+        );
+        assert.equal(await run("modelId()"), "qwen3-vl:8b-instruct");
+      }
       if (id === "studio") {
         assert.equal(await run("modelId()"), "Qwen Local+adapter");
         await run('$("language").value="ig";$("language").onchange()');
@@ -387,6 +403,10 @@ app
     assert.equal(
       await run('sky.invoke("settings").then(p=>p.provider)'),
       "ollama",
+    );
+    assert.equal(
+      await run('sky.invoke("settings").then(p=>p.models.ollama)'),
+      "qwen3-vl:8b-instruct",
     );
     await check('input.lang==="ar" && input.placeholder.includes("مرر")');
     assert.equal(await run('sky.invoke("settings").then(p=>p.language)'), "ar");

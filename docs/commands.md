@@ -39,6 +39,7 @@ Spoken English can include “Hey Opensky”, “Can you”, “Could you” and
 | `scroll down` · `scroll up 400` | Scroll under the pointer. The default amount is 600. Accepts integers up to 3000. Actual distance depends on the system. |
 | `scroll down a bit` · `scroll up a little` | A smaller scroll of 200. |
 | `a little more` · `a bit more` | Scroll another 200 in the same direction within 15 seconds of a successful local scroll. An intervening command or **Stop** clears the direction. |
+| `再滚动一点` · `再滾動一點` · `再捲動一點` | The same follow-up works with **Language** set to Automatic or Chinese. Try `向下滚动`, then `再滚动一点`. |
 | `scroll to the top` · `scroll to the bottom` | Jump to the beginning or end in the focused app. |
 | `page up` · `page down` · `press the left arrow key` | Send a page or arrow key. All four arrows work. |
 | `click` · `double click` · `right click` | Click at the current pointer. Place the pointer first, then submit with Enter. |
@@ -96,11 +97,13 @@ If input goes to the wrong window, use **Stop**, refocus the app and try a singl
 
 In Opensky 0.7.0, open a window with a visible Search button and type **point to the Search button**. If Opensky finds a single matching control and can verify its location, it marks it locally. An exact match also works with local Whisper on supported connections. If the lookup fails, your configured model can still receive a screenshot to help locate it. Use **Stop** first to end any live stream.
 
+With **Language** set to Automatic or Chinese, try **指出静音按钮** for a button named **静音**, or **指出靜音按鈕** for **靜音**. The name must match the button's accessibility label. If the local lookup fails, Ollama and Studio can return coordinates for a marker. Opensky rejects click instructions from these models for a pointing request.
+
 - **Mac** uses Accessibility. Make sure Opensky is enabled in **Privacy & Security → Accessibility**.
 - **Windows** uses the built-in Windows PowerShell and UI Automation. Restricted systems, elevated windows and slow applications can prevent a match.
 - **Linux** uses AT-SPI on X11 at normal display scaling. It needs system Python 3 with the D-Bus and Xlib modules. On Debian or Ubuntu the packages are `python3-dbus` and `python3-xlib`. Hyprland keeps the existing screenshot and pointer path.
 
-When the model clicks the center of a supported button in the active window, Opensky can invoke the button directly. The pointer stays where you left it. Changing windows or moving a control can cancel the action. This does not let Opensky drive an unrelated app in the background.
+When the model clicks the center of a supported button in the active window, Opensky asks for approval and can then invoke the button directly. The pointer stays where you left it. Changing windows or moving a control can cancel the action. This does not let Opensky drive an unrelated app in the background.
 
 ### Reviewing an action
 

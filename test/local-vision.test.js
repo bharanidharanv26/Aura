@@ -61,6 +61,66 @@ test("LocalVision surfaces clean errors for JSON null and non-JSON 200 responses
   }
 });
 
+test("LocalVision accepts completed replies with or without a stop reason", async () => {
+  const message = { content: "[120,190]" };
+  for (const reply of [
+    { message, done: true, done_reason: "stop" },
+    { message, done: true },
+    { choices: [{ message, finish_reason: "stop" }] },
+    { choices: [{ message }] },
+  ]) {
+    const provider = reply.choices ? "studio" : "ollama";
+    const { client } = setup({ provider }, async () => ok(reply));
+    const result = await client.complete(
+      [],
+      true,
+      new AbortController().signal,
+    );
+    assert.equal(result, message.content);
+  }
+});
+
+test("LocalVision ignores parseable steps when generation stopped early", async () => {
+  const message = {
+    content: JSON.stringify({
+      answer: "",
+      steps: [{ action: "scroll", dy: 90 }],
+    }),
+  };
+  for (const reply of [
+    { message, done: false },
+    { message, done: true, done_reason: "length" },
+    { choices: [{ message, finish_reason: "length" }] },
+    { choices: [{ message, finish_reason: null }] },
+    { choices: [{ message, finish_reason: "content_filter" }] },
+  ]) {
+    const actions = [];
+    let frames = 0;
+    const { client, errors, done } = setup(
+      {
+        ...(reply.choices ? {} : { provider: "ollama", model: "test" }),
+        frame: async () => {
+          frames++;
+          return "data:image/jpeg;base64,YWJj";
+        },
+        act: async (steps) => actions.push(steps),
+      },
+      async (url) => {
+        if (url.endsWith("/v1/models")) return studioInfo();
+        if (url.endsWith("/api/show")) return ok({ capabilities: ["vision"] });
+        return frames === 1 ? ok(reply) : ok(null);
+      },
+    );
+    await client.ask("show more");
+    assert.deepEqual(actions, []);
+    assert.equal(frames, 1);
+    assert.deepEqual(done, []);
+    assert.deepEqual(errors, [
+      "The local model stopped before finishing its reply.",
+    ]);
+  }
+});
+
 test("LocalVision rejects missing or malformed screen frames cleanly", async () => {
   for (const badFrame of [null, "", "not-a-data-url"]) {
     const { client, errors } = setup(
@@ -92,4 +152,60 @@ test("closed LocalVision client ignores ask, audio, and repeated fail calls", as
   client.fail("late error");
   assert.equal(requests, 0);
   assert.deepEqual(errors, []);
+});
+
+test("LocalVision gives the model one retry when Opensky rejects its steps", async () => {
+  const replies = [
+    { answer: "", steps: [{ action: "open", text: "YouTube" }] },
+    { answer: "", steps: [{ action: "open", text: "Safari" }] },
+    { answer: "Opened", steps: [] },
+  ];
+  const prompts = [];
+  const acted = [];
+  const { client, errors, done } = setup(
+    {
+      provider: "ollama",
+      model: "qwen3-vl:2b-instruct",
+      act: async (steps) => acted.push(steps),
+    },
+    async (url, init) => {
+      if (url.endsWith("/api/show")) return ok({ capabilities: ["vision"] });
+      const { messages } = JSON.parse(init.body);
+      prompts.push(messages.at(-1).content);
+      return ok({ message: { content: JSON.stringify(replies.shift()) } });
+    },
+  );
+  await client.ask("open youtube");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(done, ["Opened"]);
+  assert.deepEqual(acted, [[{ action: "open", text: "browser" }]]);
+  assert.match(
+    prompts[1],
+    /rejected those steps before running them: Unsupported app/,
+  );
+});
+
+test("LocalVision stops after a second rejected batch without acting", async () => {
+  const acted = [];
+  const { client, errors } = setup(
+    {
+      provider: "ollama",
+      model: "qwen3-vl:2b-instruct",
+      act: async (steps) => acted.push(steps),
+    },
+    async (url) => {
+      if (url.endsWith("/api/show")) return ok({ capabilities: ["vision"] });
+      return ok({
+        message: {
+          content: JSON.stringify({
+            answer: "",
+            steps: [{ action: "open", text: "YouTube" }],
+          }),
+        },
+      });
+    },
+  );
+  await client.ask("open youtube");
+  assert.deepEqual(acted, []);
+  assert.deepEqual(errors, ["Unsupported app"]);
 });

@@ -4,6 +4,7 @@ ipcRenderer.once(
   (_, key) => (document.getElementById("shortcut").textContent = key),
 );
 ipcRenderer.once("proposal", async (_, data) => {
+  document.documentElement.lang = data.locale;
   for (const key of [
     "title",
     "action",

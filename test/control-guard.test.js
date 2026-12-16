@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { validate } = require("../app/commands");
 const { Guard, needsReview } = require("../app/controls/guard");
 const { controlMap, hints, hit, cleanName } = require("../app/controls/map");
 const { Access } = require("../app/controls/platform");
@@ -152,15 +153,65 @@ test("exact local pointing rechecks identity and never presses a button", async 
     assert(!events.includes("press"));
   }
 });
-test("only centered, checked navigation buttons skip review", async () => {
+test("Chinese pointing marks a unique button locally and checks its identity", async () => {
+  for (const [language, input, name, label] of [
+    ["auto", "指出静音按钮", "静音", "静音按钮"],
+    ["zh", "請指出靜音按鈕。", "靜音", "靜音按鈕"],
+    ["zh-Hans", "指出搜尋按鈕", "搜尋", "搜尋按鈕"],
+    ["zh-Hant", "请指出 Search 按钮！", "Search", "Search按钮"],
+  ]) {
+    const { guard, events } = setup({
+      snapshot: () => view({ ...button, name }),
+    });
+    assert.equal(await guard.point(input, language), true);
+    assert.deepEqual(events, [
+      "matches",
+      { action: "label", x: 500, y: 500, text: label },
+    ]);
+  }
+});
+test("Chinese pointing leaves ambiguous, stale and compound requests alone", async () => {
+  const mute = { ...button, name: "静音" };
+  for (const args of [
+    { snapshot: () => view(mute, { ...mute, id: "other" }) },
+    { snapshot: () => view(mute, { ...button, name: "静音按钮" }) },
+    { snapshot: () => view({ ...mute, role: "link" }) },
+    { snapshot: () => view({ ...mute, name: "取消静音" }) },
+    { snapshot: () => view(mute), matches: () => false },
+  ]) {
+    const { guard, events } = setup(args);
+    assert.equal(await guard.point("指出静音按钮"), false);
+    assert(events.every((event) => event === "matches"));
+  }
+  let reads = 0;
+  const { guard } = setup({
+    snapshot: () => {
+      reads++;
+      return view(mute);
+    },
+  });
+  for (const input of [
+    "指出按钮",
+    "指出静音按钮，然后点击",
+    "指出静音按钮再指出取消按钮",
+    "指出靜音然後點擊退出按鈕",
+    "指出" + "名".repeat(95) + "按钮",
+    "点击静音按钮",
+  ])
+    assert.equal(await guard.point(input), false);
+  assert.equal(await guard.point("指出静音按钮", "fr"), false);
+  assert.equal(reads, 0);
+});
+test("centered navigation buttons require approval before native activation", async () => {
   const { guard, events } = setup({ screen: ["before", "after"] });
   await guard.observe("before");
   assert.deepEqual(await guard.before(click, noop), { pressed: true });
-  assert.deepEqual(events, ["press"]);
+  assert.deepEqual(events, ["ask", "press"]);
   assert.match(await guard.after(click, false), /screen changed/);
   assert.equal(guard.takeFrame(), "after");
   assert.equal(guard.takeFrame(), null);
   for (const step of [
+    click,
     { ...click, x: 509 },
     { ...click, action: "double_click" },
   ]) {
@@ -241,7 +292,7 @@ test("no progress stops a dependent batch and blocks even a slightly shifted rep
     guard.before({ ...click, x: 501 }, noop),
     /no visible effect/,
   );
-  assert.deepEqual(events, ["press"]);
+  assert.deepEqual(events, ["ask", "press"]);
   guard.reset();
   assert.equal(guard.unverified, false);
 });
@@ -254,7 +305,7 @@ test("a late screen update is sampled once without sending more input", async ()
   assert.match(await guard.after(click, false), /screen changed/);
   await guard.before(click, noop);
   assert.match(await guard.after(click, false), /screen changed/);
-  assert.deepEqual(events, ["press", "press"]);
+  assert.deepEqual(events, ["ask", "press", "ask", "press"]);
 });
 test("cancellation discards pending approval and verification", async () => {
   const { guard, events } = setup({
@@ -286,4 +337,11 @@ test("timeouts cancel a slow native request and discard its late result", async 
     10,
   );
   assert.equal(await access.run("snapshot"), null);
+});
+
+test("open aliases resolve to listed programs and still run without review", () => {
+  for (const text of ["Safari", "Google Chrome", "Finder", "System Settings"]) {
+    const [step] = validate([{ action: "open", text }]);
+    assert.equal(needsReview(step), false, text);
+  }
 });

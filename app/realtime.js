@@ -52,7 +52,7 @@ class Live {
           },
         },
       });
-      for (const msg of this.queue) this.ws.send(msg);
+      for (const { json } of this.queue) this.ws.send(json);
       this.queue = [];
     });
     this.ws.on("message", (data) => {
@@ -65,7 +65,12 @@ class Live {
       }
       if (!event || typeof event !== "object")
         return this.fail("Invalid OpenAI Realtime message.");
-      this.receive(event).catch((e) => this.fail(e.message));
+      const work = this.receive(event);
+      // speech_started advances the generation synchronously in receive().
+      const g = this.generation;
+      work.catch((e) => {
+        if (g === this.generation) this.fail(e.message);
+      });
     });
     this.ws.on("error", (e) => this.fail(e.message));
     this.ws.on("close", () => this.fail("Disconnected. Try again."));
@@ -87,7 +92,7 @@ class Live {
     if (this.closed) return;
     const json = JSON.stringify({ type, ...data });
     if (this.ws.readyState === 1) this.ws.send(json);
-    else if (this.queue.length < 500) this.queue.push(json);
+    else if (this.queue.length < 500) this.queue.push({ type, json });
     else this.fail("Connection timed out.");
   }
   audio(bytes) {
@@ -99,7 +104,14 @@ class Live {
     this.generation++;
     this.stopPreview();
     if (this.pending) {
-      this.send("response.cancel");
+      if (this.ws.readyState === 1) this.send("response.cancel");
+      else {
+        // The server hasn't seen this turn. Drop it before the socket opens
+        // while keeping the continuous microphone stream in order.
+        this.queue = this.queue.filter(
+          ({ type }) => type === "input_audio_buffer.append",
+        );
+      }
       this.pending = false;
     }
     this.cancel();
@@ -307,6 +319,10 @@ class Live {
             (call.status && call.status !== "completed")
           )
             throw Error("Invalid Realtime tool call.");
+          // Only the first call started by output_item.done can already be
+          // in this turn's history. Check the rest before running any of them.
+          if (this.seen.has(call.call_id) && call.call_id !== this.started?.id)
+            throw Error("Paused · Duplicate or missing tool ID.");
           ids.add(call.call_id);
           toolSteps(call);
         }
