@@ -1083,7 +1083,15 @@ ipcMain.on("resize", (event, height, settings) => {
   showingSettings = settings;
   position(height);
 });
-ipcMain.on("stop", () => stop());
+ipcMain.on("stop", (event, reason) => {
+  if (event.sender === bar?.webContents && reason === "microphone")
+    return stop(
+      tr(
+        "Voice stopped. Check your microphone and try again, or type a command.",
+      ),
+    );
+  stop();
+});
 ipcMain.on("quit", (event) => {
   if (event.sender === bar?.webContents) app.quit();
 });

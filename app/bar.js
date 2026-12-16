@@ -20,9 +20,11 @@ function applyLanguage(settings) {
   refresh();
 }
 let voice = false,
+  audioReady = false,
   busy = false,
   stream,
   context,
+  audioTimer,
   recorder,
   display,
   opening,
@@ -59,6 +61,12 @@ function syncResponse() {
     !$("answer").textContent ||
     (listeningMessage && voice && !$("identity").hidden);
 }
+function voiceStatus() {
+  if (prefs?.liveModels?.[prefs.provider] || prefs?.provider === "minicpm")
+    return tr("Sharing mic + screen");
+  if (!audioReady) return tr("Starting mic…");
+  return wording?.listening || tr("Listening");
+}
 function refresh() {
   const text = !!input.value.trim();
   $("go").hidden = !!prefs?.wayland && !text;
@@ -72,9 +80,7 @@ function refresh() {
   $("go").setAttribute("aria-label", $("go").title);
   $("stop").hidden = !busy && !voice;
   $("state").textContent = voice
-    ? prefs?.liveModels?.[prefs.provider] || prefs?.provider === "minicpm"
-      ? tr("Sharing mic + screen")
-      : wording?.listening || tr("Listening")
+    ? voiceStatus()
     : busy
       ? wording?.working || tr("Working")
       : "";
@@ -159,11 +165,12 @@ function releaseDisplay() {
 }
 function reset() {
   release();
+  clearTimeout(audioTimer);
   context?.close();
   context = null;
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
-  voice = busy = false;
+  voice = audioReady = busy = false;
   $("approval").hidden = true;
   preview("");
   refresh();
@@ -182,15 +189,40 @@ async function startVoice(automatic) {
     return;
   }
   stream = mic;
-  stream.getAudioTracks()[0].onended = () => {
-    if (stream === mic) sky.send("stop");
-  };
-  context = new AudioContext({ sampleRate: session.rate || 24000 });
+  function audioFailed() {
+    if (v !== version) return;
+    sky.send("stop", "microphone");
+    // Drop queued audio and release capture before the main process replies.
+    reset();
+  }
+  const track = mic.getAudioTracks()[0];
+  if (!track || track.readyState === "ended") return audioFailed();
+  track.onended = audioFailed;
+  // Even complete silence produces a block every 20 ms. Start the deadline
+  // after permission is granted, and avoid scheduling a timer per block.
+  let lastBlock = performance.now();
+  function checkAudio() {
+    if (v !== version) return;
+    const remaining = 5000 - (performance.now() - lastBlock);
+    if (remaining <= 0) return audioFailed();
+    audioTimer = setTimeout(checkAudio, remaining);
+  }
+  checkAudio();
+  const rate = session.rate || 24000;
+  context = new AudioContext({ sampleRate: rate });
   await context.audioWorklet.addModule("audio.js");
   if (v !== version) return;
   const processor = new AudioWorkletNode(context, "pcm");
-  processor.port.onmessage = (e) => {
-    if (voice && v === version) sky.send("audio", e.data);
+  processor.onprocessorerror = audioFailed;
+  processor.port.onmessage = ({ data }) => {
+    if (!voice || v !== version) return;
+    if (data?.byteLength !== rate / 25) return audioFailed();
+    lastBlock = performance.now();
+    if (!audioReady) {
+      audioReady = true;
+      refresh();
+    }
+    sky.send("audio", data);
   };
   context
     .createMediaStreamSource(stream)
