@@ -181,11 +181,32 @@ const guard = new Guard({
   showLabel: mark,
   read: () => media("frame"),
   approve: async (proposal) => {
+    let keyboard = false;
     const allowed = await approve(proposal, tr, {
       locale,
       display: shared(),
       globalKeys: !driver.gnome,
+      onShortcut: () => {
+        keyboard = true;
+      },
     });
+    if (allowed && keyboard && driver.waitForApprovalRelease) {
+      const origin = screen.getCursorScreenPoint();
+      const window = driver.active();
+      await driver.waitForApprovalRelease({
+        signal: proposal.signal,
+        interrupted: () =>
+          bar.isDestroyed() ||
+          bar.isFocused() ||
+          !window ||
+          driver.active() !== window ||
+          movedDuringAction(
+            config.pointerMode,
+            origin,
+            screen.getCursorScreenPoint(),
+          ),
+      });
+    }
     // The click on Allow belongs to the review. Subsequent input still pauses.
     if (allowed && driver.gnome && !proposal.signal.aborted)
       await driver.reviewed();

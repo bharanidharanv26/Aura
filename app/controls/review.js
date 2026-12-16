@@ -63,7 +63,7 @@ const shortcut = "CommandOrControl+Shift+Enter";
 function approve(
   { step, item, frame, signal },
   tr,
-  { locale = "en", display, globalKeys = true } = {},
+  { locale = "en", display, globalKeys = true, onShortcut } = {},
 ) {
   if (signal.aborted || pending) return Promise.resolve(false);
   const click = step.action.includes("click");
@@ -142,7 +142,12 @@ function approve(
       panel.showInactive();
       ready = true;
       registered =
-        globalKeys && globalShortcut.register(shortcut, () => finish(true));
+        globalKeys &&
+        globalShortcut.register(shortcut, () => {
+          if (pending !== panel || signal.aborted) return;
+          onShortcut?.();
+          finish(true);
+        });
       if (registered)
         panel.webContents.send(
           "binding",
