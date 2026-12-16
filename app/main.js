@@ -250,6 +250,17 @@ function problem(message) {
   }
   if (original === "Paused · You took control")
     return end("paused", tr("Paused. You took over."));
+  // There is nothing to carry on, set up or switch to in local-only mode.
+  if (waylandOnly)
+    return end("notice", {
+      title: tr(
+        original.startsWith("Paused · ") ? "Paused" : "That didn’t work",
+      ),
+      text: original.startsWith("Paused · ")
+        ? tr(message).replace(/^[^·]+· /, "")
+        : tr(message),
+      right: { label: tr("OK"), act: "dismiss" },
+    });
   if (original.startsWith("Paused · ") || original === "Cancelled")
     return end("notice", {
       title: tr("Paused"),
@@ -1779,6 +1790,7 @@ ipcMain.on("next", (event, act) => {
   const answer = confirmUpdate;
   confirmUpdate = null;
   answer?.(act === "update");
+  if (waylandOnly) return;
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
   if (act !== "retry" && act !== "carry") return;

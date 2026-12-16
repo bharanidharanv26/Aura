@@ -32,6 +32,7 @@ function Expect-Failure([string]$Pattern) {
 try {
   [IO.Directory]::CreateDirectory((Split-Path $koffi)) | Out-Null
   [IO.Directory]::CreateDirectory((Join-Path $fixture (Split-Path $speech))) | Out-Null
+  [IO.Directory]::CreateDirectory((Join-Path $fixture 'resources\llama')) | Out-Null
   foreach ($name in 'Opensky.exe', 'dxcompiler.dll', 'ffmpeg.dll', 'Opensky_wer.dll',
                      'vk_swiftshader.dll', 'vulkan-1.dll', $speech,
                      'resources\whisper\whisper-server-compat.exe',
