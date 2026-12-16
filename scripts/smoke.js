@@ -1179,19 +1179,19 @@ app
       })()`),
       );
       await run('$("tabOptions").click()');
-      await check('$("quit").offsetWidth > 0');
-      await run('$("settings").scrollTop = $("settings").scrollHeight');
-      assert(
-        await run(`(() => {
+      // The native window can still be resizing from the compact command bar.
+      // Check the hit target after scrolling the final layout into view.
+      await check(`(() => {
         const quit = $("quit");
+        $("settings").scrollTop = $("settings").scrollHeight;
         const rect = quit.getBoundingClientRect();
         const help = $("optionsPage").querySelector("summary").getBoundingClientRect();
-        return quit.type === "button" && quit.querySelector("svg[aria-hidden=true]") !== null &&
+        return innerWidth === 480 && quit.type === "button" &&
+          quit.querySelector("svg[aria-hidden=true]") !== null &&
           rect.height >= 30 && rect.left >= help.right && rect.right <= innerWidth &&
           rect.bottom <= $("settingsActions").getBoundingClientRect().top &&
-          quit.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
-      })()`),
-      );
+          quit.contains(document.elementFromPoint(rect.left+rect.width/2, rect.top+rect.height/2));
+      })()`);
       await run('$("back").click()');
       assert(await run('$("settings").hidden && !$("command").hidden'));
     }
