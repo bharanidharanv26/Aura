@@ -138,6 +138,24 @@ function linux(env = process.env, exec = run) {
     wayland: waylandCommands(env, exec),
     launch,
     typing: () => false,
+    // Ask X for the actual input focus. A window manager's active window
+    // can lag behind it, and the focused child may have no WM_CLASS.
+    keyboardTarget:
+      env.WAYLAND_DISPLAY || hypr
+        ? undefined
+        : async (signal) => {
+            const id = (
+              await exec("xdotool", ["getwindowfocus", "-f"], undefined, signal)
+            )
+              .toString()
+              .trim();
+            // X11 reserves None (0) and PointerRoot (1) for non-window focus.
+            return /^[1-9]\d{0,9}$/.test(id) &&
+              Number(id) > 1 &&
+              Number(id) <= 0xffffffff
+              ? id
+              : null;
+          },
     async release() {
       if (hypr) await dispatch("hl.dsp.focus({ last = true })");
     },
