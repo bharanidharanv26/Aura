@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { setImmediate: flush } = require("node:timers/promises");
 const { Gemini } = require("../app/gemini");
+const { translate } = require("../app/i18n");
 const { typeWindowsText } = require("../app/input-guard");
 const {
   defaults,
@@ -572,14 +573,80 @@ test("Gemini Live reports handshake timeouts without exposing the URL", async (t
     }
   }
 });
-test("connection errors never echo upstream data or API keys", async (t) => {
-  const { bot } = setup(t);
-  const p = bot.voiceReady();
-  bot.ws.emit("error", Error(bot.ws.url));
-  await assert.rejects(
-    p,
-    (e) => e.message.includes("failed") && !e.message.includes("google-test"),
-  );
+test("Gemini Live opening errors use fixed messages without keys or upstream text", async (t) => {
+  const unreachable =
+    "Could not reach Gemini Live. Check your network or proxy settings.";
+  const certificate =
+    "Could not verify the Gemini Live server certificate. Check your device clock or contact your network administrator.";
+  const unknown = "Gemini Live connection failed. Try again.";
+  for (const [provider, locale] of [
+    ["gemini", "en"],
+    ["routerlive", "ko"],
+    ["gemini", "zh-Hans"],
+    ["routerlive", "zh-Hant"],
+  ]) {
+    const tr = (text) => translate(locale, text);
+    for (const [code, message] of [
+      [
+        "ECONNREFUSED",
+        "The Gemini Live connection was refused. Check your network or proxy settings.",
+      ],
+      ["ENETDOWN", unreachable],
+      ["ENETUNREACH", unreachable],
+      ["EHOSTUNREACH", unreachable],
+      ["CERT_HAS_EXPIRED", certificate],
+      ["UNABLE_TO_GET_ISSUER_CERT_LOCALLY", certificate],
+      ["SELF_SIGNED_CERT_IN_CHAIN", certificate],
+      ["UNABLE_TO_VERIFY_LEAF_SIGNATURE", certificate],
+      ["ERR_TLS_CERT_ALTNAME_INVALID", certificate],
+      ["CERT_UNKNOWN", unknown],
+      [undefined, unknown],
+    ]) {
+      const { bot } = setup(t, provider, { tr });
+      const pending = bot.voiceReady();
+      const socket = bot.ws;
+      const raw =
+        "ECONNREFUSED " + socket.url + " " + socket.headers?.Authorization;
+      socket.emit("error", Object.assign(Error(raw), { code }));
+      await assert.rejects(pending, { message: tr(message) });
+      if (locale !== "en") assert.notEqual(tr(message), message);
+      assert.equal(socket.readyState, 3);
+      assert.deepEqual(socket.sent, []);
+    }
+  }
+});
+test("Gemini Live ignores late opening errors after Stop", async (t) => {
+  for (const provider of ["gemini", "routerlive"]) {
+    const { bot, errors } = setup(t, provider);
+    const pending = bot.voiceReady();
+    const socket = bot.ws;
+    bot.close();
+    socket.emit(
+      "error",
+      Object.assign(Error(socket.url), { code: "ECONNREFUSED" }),
+    );
+    await pending;
+    assert.equal(bot.ws, null);
+    assert.deepEqual(errors, []);
+  }
+});
+test("an error on an established socket is not an opening failure", async (t) => {
+  const { bot, errors } = setup(t);
+  const socket = await start(bot);
+  socket.emit("error", Object.assign(Error(socket.url), { code: "ENETDOWN" }));
+  assert.deepEqual(errors, [
+    "Gemini Live connection failed. Check your network and API key.",
+  ]);
+});
+test("Gemini Live keeps key guidance for authentication failures", async (t) => {
+  for (const provider of ["gemini", "routerlive"]) {
+    for (const statusCode of [401, 403]) {
+      const { bot } = setup(t, provider);
+      const pending = bot.voiceReady();
+      bot.ws.emit("unexpected-response", null, { statusCode, resume() {} });
+      await assert.rejects(pending, /key/);
+    }
+  }
 });
 test("Google transcript fragments constrain the call like one transcript", async (t) => {
   const scroll = [
