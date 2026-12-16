@@ -719,6 +719,54 @@ app
     );
     console.log("Language selection and RTL labels passed");
     console.log("Settings, overlay and offline error passed");
+    // macOS asks for microphone permission before checking the voice service.
+    if (process.platform !== "darwin") {
+      const originalFetch = global.fetch;
+      const { shell } = require("electron");
+      const originalOpen = shell.openExternal;
+      let guide;
+      const requests = [];
+      try {
+        shell.openExternal = async (url) => {
+          guide = url;
+        };
+        assert.notEqual(shell.openExternal, originalOpen);
+        global.fetch = async (url) => {
+          requests.push(url);
+          if (requests.length === 1) throw new TypeError("offline");
+          return Response.json({
+            status: requests.length === 3 ? "ok" : "loading",
+          });
+        };
+        await run("beginVoice()");
+        await check(
+          '!$("whisperHelp").hidden && $("answer").textContent.includes("Cannot reach") && $("whisperGuide").offsetWidth > 0 && $("whisperCheck").getBoundingClientRect().bottom <= innerHeight',
+        );
+        await run('$("whisperGuide").onclick()');
+        assert.equal(
+          guide,
+          "https://github.com/saadkamal/opensky/blob/main/docs/local.md#add-voice-with-whisper",
+        );
+        await run('$("whisperCheck").click()');
+        await check('$("answer").textContent.includes("did not report ready")');
+        await run('$("whisperCheck").click()');
+        await check(
+          '$("whisperHelp").hidden && $("answer").textContent.includes("Whisper ready")',
+        );
+        assert(await run("!voice && !stream && !busy && !display"));
+        const { endpoint } = require("../app/local-services");
+        assert.deepEqual(
+          requests,
+          Array(3).fill(endpoint("whisper") + "/health"),
+        );
+      } finally {
+        shell.openExternal = originalOpen;
+        global.fetch = originalFetch;
+      }
+      console.log(
+        "Whisper recovery checks only local health and leaves voice off",
+      );
+    }
     // Use real settings IPC in this isolated profile. No custom server is contacted.
     await run("openSettings()");
     await run('$("provider").value="custom";loadProvider()');

@@ -7,6 +7,7 @@ const {
   localSetup,
   endpoint,
   ready,
+  WhisperUnavailable,
   studioModel,
   verifyOllama,
 } = require("../app/local-services");
@@ -27,6 +28,33 @@ const studio = (vision = true) =>
 const liveHealth = () =>
   ok({ status: "ok", engine: "comni", opensky_local: true });
 const frame = "data:image/jpeg;base64,YWJj";
+
+test("Whisper health checks distinguish connection, timeout and readiness failures", async () => {
+  for (const [reply, reason] of [
+    [new TypeError("private"), /Cannot reach/],
+    [new DOMException("private", "TimeoutError"), /timed out/],
+    [new Response("private", { status: 503 }), /did not report ready/],
+    [new Response("private"), /did not report ready/],
+    [ok({ status: "loading" }), /did not report ready/],
+  ]) {
+    await assert.rejects(
+      ready("whisper", async (url, options) => {
+        assert.equal(url, endpoint("whisper") + "/health");
+        assert.equal(options.redirect, "error");
+        assert.equal(options.body, undefined);
+        if (reply instanceof Error) throw reply;
+        return reply;
+      }),
+      (error) => {
+        assert(error instanceof WhisperUnavailable);
+        assert.match(error.message, reason);
+        assert(error.message.includes(endpoint("whisper")));
+        assert.doesNotMatch(error.message, /private/);
+        return true;
+      },
+    );
+  }
+});
 
 test("setup verifies local vision metadata and prefers the tested small model", async () => {
   const checked = [];

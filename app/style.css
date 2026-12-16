@@ -216,17 +216,26 @@ svg {
   font-weight: 600;
 }
 #response {
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   padding: 6px 0 8px;
 }
 #answer {
+  flex: 1;
+  min-width: 0;
   user-select: text;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 180px;
   overflow: auto;
   padding-top: 3px;
+}
+#whisperHelp {
+  flex-basis: 100%;
+}
+#whisperHelp button {
+  color: var(--blue);
 }
 #dismiss {
   font-size: 19px;

@@ -132,6 +132,24 @@ function loadBar(options = {}) {
   };
 }
 
+test("a late Whisper refresh cannot reopen a dismissed message or overwrite a new turn", async () => {
+  for (const dismiss of [false, true]) {
+    const check = Promise.withResolvers();
+    const { elements, ui } = loadBar({ invoke: () => check.promise });
+    await ui("whisperUnavailable", "Offline");
+    const pending = elements.get("whisperCheck").onclick();
+    if (dismiss) elements.get("dismiss").onclick();
+    else await ui("status", "New reply");
+    check.resolve("Still offline");
+    await pending;
+    assert.equal(
+      elements.get("answer").textContent,
+      dismiss ? "" : "New reply",
+    );
+    assert(elements.get("whisperHelp").hidden);
+  }
+});
+
 test("the approval notice survives voice updates and clears on dismissal or Stop", async () => {
   const { elements, ui, submit } = loadBar();
   const approval = elements.get("approval");
