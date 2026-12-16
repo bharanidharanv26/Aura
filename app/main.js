@@ -42,6 +42,7 @@ const {
   whisperLanguage,
 } = require("./languages");
 const { LocalCommands, folders, programs, validate } = require("./commands");
+const { windowsApps, openWindowsApp } = require("./windows-apps");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
@@ -654,6 +655,8 @@ async function openProgram(name) {
     return;
   }
   if (linux) return driver.launch(name);
+  if (process.platform === "win32" && windowsApps.includes(name))
+    return openWindowsApp(name);
   const target = programs[name][mac ? 0 : 1];
   if (mac) await promisify(execFile)("/usr/bin/open", ["-a", target]);
   else if (target.endsWith(".exe"))
