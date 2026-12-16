@@ -70,10 +70,11 @@ function windowsTyping(held) {
   return !windowsKeys(held).next().done;
 }
 
-// Windows fires the global shortcut on key down. Only the keys already
-// held for Ctrl+Shift+Enter may remain down, and only until released.
-async function waitForApprovalRelease(
+// Windows fires on key down. Only keys held at the first sample may
+// remain down, and each loses its exception as soon as it's released.
+async function waitForRelease(
   held,
+  allowed,
   {
     signal,
     interrupted,
@@ -81,7 +82,7 @@ async function waitForApprovalRelease(
     now = () => performance.now(),
   },
 ) {
-  let remaining = new Set([13, 16, 17, 0xa0, 0xa1, 0xa2, 0xa3]);
+  let remaining = new Set(allowed);
   const deadline = now() + 600;
   for (;;) {
     signal.throwIfAborted();
@@ -99,6 +100,15 @@ async function waitForApprovalRelease(
   }
 }
 
+function waitForApprovalRelease(held, options) {
+  // Ctrl+Shift+Enter including the left and right modifier variants.
+  return waitForRelease(held, [13, 16, 17, 0xa0, 0xa1, 0xa2, 0xa3], options);
+}
+
+function waitForEnterRelease(held, options) {
+  return waitForRelease(held, [13], options);
+}
+
 module.exports = {
   pointerMode,
   movedDuringAction,
@@ -106,4 +116,5 @@ module.exports = {
   alignWindowsPointer,
   windowsTyping,
   waitForApprovalRelease,
+  waitForEnterRelease,
 };

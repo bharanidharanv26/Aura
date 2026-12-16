@@ -7,6 +7,7 @@ const {
   alignWindowsPointer,
   windowsTyping,
   waitForApprovalRelease,
+  waitForEnterRelease,
 } = require("../app/input-guard");
 
 const point = (x, y = 0) => ({ x, y });
@@ -27,7 +28,7 @@ test("Windows gamepad state cannot masquerade as typing or mask real keys", () =
   );
 });
 
-function approvalKeys(samples, { interruptAt, stopAt } = {}) {
+function keySamples(waitForRelease, samples, { interruptAt, stopAt } = {}) {
   const controller = new AbortController();
   let index = 0,
     elapsed = 0;
@@ -37,7 +38,7 @@ function approvalKeys(samples, { interruptAt, stopAt } = {}) {
     held,
     elapsed: () => elapsed,
     run: () =>
-      waitForApprovalRelease(held, {
+      waitForRelease(held, {
         signal: controller.signal,
         interrupted: () => index === interruptAt,
         now: () => elapsed,
@@ -48,6 +49,11 @@ function approvalKeys(samples, { interruptAt, stopAt } = {}) {
       }),
   };
 }
+
+const approvalKeys = (samples, options) =>
+  keySamples(waitForApprovalRelease, samples, options);
+const enterKeys = (samples, options) =>
+  keySamples(waitForEnterRelease, samples, options);
 
 test("Windows waits for the approval keys to lift before allowing input", async () => {
   const chord = [13, 16, 17, 0xa0, 0xa3];
@@ -76,6 +82,29 @@ test("Windows fails closed on a stuck approval shortcut or Stop", async () => {
   assert.equal(stuck.elapsed(), 600);
   const stopped = approvalKeys([[13], []], { stopAt: 1 });
   await assert.rejects(stopped.run(), { name: "AbortError" });
+});
+
+test("Windows waits for the submitting Enter to lift alone", async () => {
+  const keys = enterKeys([[13], [13], [13], []]);
+  await keys.run();
+  assert(keys.elapsed() > 0);
+  const released = enterKeys([[]]);
+  await released.run();
+  assert.equal(released.elapsed(), 0);
+});
+
+test("Windows pauses typed commands on another key, focus change, pointer input, Stop or a stuck Enter", async () => {
+  for (const key of [1, 2, 4, 5, 6, 16, 17, 18, 27, 65]) {
+    const keys = enterKeys([[13], [13, key], []]);
+    await assert.rejects(keys.run(), /You took control/);
+  }
+  const focus = enterKeys([[13], [13], []], { interruptAt: 2 });
+  await assert.rejects(focus.run(), /You took control/);
+  const stopped = enterKeys([[13], [13], []], { stopAt: 1 });
+  await assert.rejects(stopped.run(), { name: "AbortError" });
+  const stuck = enterKeys([[13]]);
+  await assert.rejects(stuck.run(), /You took control/);
+  assert.equal(stuck.elapsed(), 600);
 });
 
 test("pointer modes have bounded defaults even with malformed preferences", () => {
