@@ -359,6 +359,29 @@ test("Windows typing stops at the first pause if focus changes, on cancel or on 
   }
 });
 
+test("Windows rechecks keyboard focus after the final asynchronous verification", async () => {
+  for (const action of ["press", "type"]) {
+    for (const next of [null, "other"]) {
+      const d = desk();
+      d.state.window = "editor";
+      d.driver.active = () => d.state.window;
+      const step = { action, text: action === "press" ? "enter" : "hello" };
+      let verified = false;
+      await assert.rejects(
+        runner(d, { platform: "win32" }).act([step], {
+          verify: async () => {
+            verified = true;
+            d.state.window = next;
+          },
+        }),
+        /target changed/,
+      );
+      assert(verified);
+      assert.deepEqual(d.log, []);
+    }
+  }
+});
+
 test("Windows opens allowlisted apps with the app's launcher", async () => {
   const opened = [];
   const open = createOpen({
