@@ -1,8 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { createScreen, fit, region, run } = require("../app/headless/capture");
-const { credentials, withoutCredentials } = require("../app/headless/env");
+const { createScreen, fit, region } = require("../app/headless/capture");
 
 const image = Buffer.from("not really an image");
 const b64 = image.toString("base64");
@@ -268,40 +267,4 @@ test("Windows captures through one PowerShell call in physical pixels", async ()
     exec: async () => Buffer.from("Exception: access denied"),
   });
   await assert.rejects(broken.frame(), /No screen image/);
-});
-
-// Windows spells it Path, and treats names case-insensitively.
-const pathOf = (env) =>
-  env[Object.keys(env).find((name) => name.toUpperCase() === "PATH")];
-const leaked = (env) =>
-  Object.keys(env).filter((name) => credentials.includes(name.toUpperCase()));
-
-test("provider keys are matched case-insensitively", () => {
-  assert.deepEqual(
-    withoutCredentials({
-      Path: "/bin",
-      OpenAI_Api_Key: "dummy",
-      deepseek_api_key: "dummy",
-      OPENSKY_CUSTOM_BASE_URL: "http://127.0.0.1:8080/v1",
-    }),
-    { Path: "/bin", OPENSKY_CUSTOM_BASE_URL: "http://127.0.0.1:8080/v1" },
-  );
-});
-
-test("capture helpers start without provider keys", async () => {
-  const names = [...credentials.slice(1), "OpenAI_Api_Key"];
-  for (const name of names) process.env[name] = "dummy";
-  let seen;
-  try {
-    seen = JSON.parse(
-      await run(process.execPath, [
-        "-e",
-        "process.stdout.write(JSON.stringify(process.env))",
-      ]),
-    );
-  } finally {
-    for (const name of names) delete process.env[name];
-  }
-  assert.equal(pathOf(seen), pathOf(process.env));
-  assert.deepEqual(leaked(seen), []);
 });

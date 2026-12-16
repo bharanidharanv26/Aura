@@ -66,15 +66,17 @@ Before it asks, the CLI records what the batch applies to:
 - the display size and position,
 - where each click or scroll lands. A model click without a position uses the pointer's position at that moment, not where the pointer is after you answer,
 - a small screenshot around each click or scroll target,
-- the focused window, when the batch types or presses keys before any click.
+- the focused window, when the batch types or presses keys.
 
-Answering in the terminal moves focus there, and the terminal may cover the target. After you allow a batch, switch back to the window you were working in. The CLI waits up to 15 seconds for the focused window and the target screenshots to match what it recorded, then runs the batch. If they don't match by then, or the display changes, nothing is sent. The display and the focused window are checked again before every input, so typing stops if focus moves elsewhere partway through.
+Answering in the terminal moves focus there, and the terminal may cover the target. After you allow a batch, switch back to the window you were working in. The CLI waits up to 15 seconds for the focused window and the target screenshots to match what it recorded, then runs the batch. If they don't match by then, or the display changes, nothing is sent. The display and the focused window are checked again before every key, and each click target's screenshot is compared again after the pointer reaches it, right before the click.
+
+A click or an opened app can move focus or change the screen. If a later key or click no longer matches what was recorded, the batch stops before that step, and the CLI records the new target and asks about the remaining steps. Answering that prompt works the same way. Before any click or open, a mismatch stops the batch with nothing more sent.
 
 The window you want typed into can't be the terminal running the CLI. If the window that had focus before the prompt still has it when you answer, the typing would go to the CLI's own input, so the batch is rejected and nothing is sent. Run the CLI in one window and work in another.
 
 Screenshots must match exactly. A hover highlight or an animation near the target can keep them from matching until the wait runs out. Then nothing is sent, and you can ask again. A blinking caret usually matches again within the wait. To avoid this, answer the prompt with the keyboard and leave the mouse where it is.
 
-The focused window can be read on X11 (`xdotool getactivewindow`) and Hyprland (`hyprctl activewindow`). On macOS it can't be read yet, so a batch that types before clicking anything is rejected there before the prompt. Batches that click first still work. Windows has no `/dev/tty`, so batches that need approval never run there, as described above.
+The focused window can be read on X11 (`xdotool getactivewindow`) and Hyprland (`hyprctl activewindow`). On macOS it can't be read yet, so a batch that types or presses keys is rejected there before the prompt. Batches that only click still work. Windows has no `/dev/tty`, so batches that need approval never run there, as described above.
 
 ## Output
 

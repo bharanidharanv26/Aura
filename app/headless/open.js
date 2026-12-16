@@ -6,7 +6,6 @@ const os = require("node:os");
 const path = require("node:path");
 const { promisify } = require("node:util");
 const { folders, programs } = require("../commands");
-const { withoutCredentials } = require("./env");
 
 const folderNames = {
   desktop: "Desktop",
@@ -22,7 +21,6 @@ function detach(file, args, run = spawn) {
     const child = run(file, args, {
       detached: true,
       stdio: "ignore",
-      env: withoutCredentials(),
     });
     child.once("error", () =>
       reject(Error("Could not open " + path.basename(file) + ".")),
@@ -49,15 +47,14 @@ function createOpen({
       if (!fs.existsSync(dir))
         throw Error("Could not open the " + name + " folder.");
       // explorer.exe exits with 1 even on success, so don't wait on it.
-      if (mac) await exec(launcher, [dir], { env: withoutCredentials() });
+      if (mac) await exec(launcher, [dir]);
       else await detach(launcher, [dir], run);
       return;
     }
     if (!Object.hasOwn(programs, name)) throw Error("Unsupported app");
     if (platform === "linux") return driver.launch(name);
     const target = programs[name][mac ? 0 : 1];
-    if (mac)
-      await exec(launcher, ["-a", target], { env: withoutCredentials() });
+    if (mac) await exec(launcher, ["-a", target]);
     else if (target.endsWith(".exe")) await detach(target, [], run);
     else await detach(launcher, [target], run);
   };

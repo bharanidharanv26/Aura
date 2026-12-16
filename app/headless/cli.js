@@ -1,6 +1,6 @@
 const { parseArgs } = require("node:util");
 const { createInterface } = require("node:readline");
-const { defaults } = require("../providers");
+const { defaults, takeProviderEnvironment } = require("../providers");
 const { LocalCommands } = require("../commands");
 const { languageCode, languageInstructions } = require("../languages");
 const { watchMovement } = require("../input-guard");
@@ -8,7 +8,6 @@ const { needsReview } = require("../controls/guard");
 const { supported } = require("./runner");
 const { bindTarget } = require("./target");
 const { terminalApprover, printable } = require("./approve");
-const { isCredential } = require("./env");
 
 // Detected in this order. `env` both selects a provider and must be set to use
 // it. Providers without `env` run only when chosen with --provider.
@@ -249,18 +248,33 @@ function createSession({
       if (!localOnly) supported(steps);
       if (localOnly || !steps.some((s) => needsReview(s)))
         return runner.act(steps, { signal });
-      const target = await bindTarget(steps, screen);
-      await approve(target.steps, signal);
-      await target.ready({
-        signal,
-        patience,
-        interval,
-        onWait: () =>
+      // A click or open can change where later steps land. Then the rest of
+      // the batch is bound to the new screen and asked about again.
+      for (let rest = steps; ;) {
+        const target = await bindTarget(rest, screen);
+        await approve(target.steps, signal);
+        await target.ready({
+          signal,
+          patience,
+          interval,
+          onWait: () =>
+            callbacks.status(
+              "Allowed. Waiting until the target is visible and focused again…",
+            ),
+        });
+        try {
+          return await runner.act(target.steps, {
+            signal,
+            verify: target.verify,
+          });
+        } catch (e) {
+          if (!e.retarget || signal.aborted) throw e;
+          rest = target.steps.slice(target.steps.indexOf(e.retarget));
           callbacks.status(
-            "Allowed. Waiting until the target is visible and focused again…",
-          ),
-      });
-      return runner.act(target.steps, { signal, verify: target.verify });
+            "The target changed after a click. Asking about the rest…",
+          );
+        }
+      }
     },
     done: (text) => settle(current, { ok: true, text }),
     error(message) {
@@ -319,6 +333,9 @@ async function main({
   providers: table = providers,
   ...deps
 } = {}) {
+  // Read provider settings once, as the app does. Input helpers and launched
+  // apps inherit what is left, and none of them needs a key.
+  const settings = takeProviderEnvironment(env);
   let options, provider;
   try {
     options = parse(argv);
@@ -331,14 +348,11 @@ async function main({
     return 0;
   }
   try {
-    provider = selectProvider(options, env, table);
+    provider = selectProvider(options, settings, table);
   } catch (e) {
     stderr.write(e.message + "\n");
     return e.exit ?? 1;
   }
-  // The client already has its key. Input helpers and launched apps inherit
-  // this environment, and none of them needs it.
-  for (const name of Object.keys(env)) if (isCredential(name)) delete env[name];
   const emit = reporter({ json: options.json, stdout, stderr });
   const { approve = terminalApprover() } = deps;
   let session, input;

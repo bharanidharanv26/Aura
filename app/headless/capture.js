@@ -6,7 +6,6 @@ const fs = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { linux } = require("../linux");
-const { withoutCredentials } = require("./env");
 
 function run(file, args) {
   return new Promise((resolve, reject) => {
@@ -17,7 +16,6 @@ function run(file, args) {
         encoding: "buffer",
         timeout: 15000,
         maxBuffer: 64 * 1024 * 1024,
-        env: withoutCredentials(),
       },
       (error, out) => {
         if (!error) return resolve(out);

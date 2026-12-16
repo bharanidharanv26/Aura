@@ -28,13 +28,13 @@ async function bindTarget(steps, screen) {
       throw Error("Pointer outside the primary display.");
     return { ...s, x, y };
   });
-  // Keys sent before a click or open go to whichever window has focus now.
-  const end = bound.findIndex(
+  // A click or open can move focus or change what is on screen, so a later
+  // step whose target no longer matches stops the batch there, and the rest
+  // is bound and approved again. Before that, any mismatch stops the batch.
+  const first = bound.findIndex(
     (s) => s.action.includes("click") || s.action === "open",
   );
-  const focused = new Set(
-    bound.slice(0, end < 0 ? undefined : end).filter((s) => keyboard(s.action)),
-  );
+  const later = new Set(first < 0 ? [] : bound.slice(first + 1));
   const focus = async () => {
     try {
       return (await screen.focus?.()) || null;
@@ -42,29 +42,49 @@ async function bindTarget(steps, screen) {
       return null;
     }
   };
-  const window = focused.size ? await focus() : null;
-  if (focused.size && !window)
+  const typing = bound.some((s) => keyboard(s.action));
+  const window = typing ? await focus() : null;
+  if (typing && !window)
     throw Error(
       "Paused · Can’t check which window has focus here, so this typing can’t be approved.",
     );
-  const patches = bound
-    .filter((s) => pointer(s.action))
-    .map((s) => patch(s, bounds));
-  const look = () => Promise.all(patches.map((p) => screen.crop(p)));
-  const expected = await look();
+  const patches = new Map(
+    bound.filter((s) => pointer(s.action)).map((s) => [s, patch(s, bounds)]),
+  );
+  const look = (s) => screen.crop(patches.get(s));
+  const expected = new Map();
+  for (const s of patches.keys()) expected.set(s, await look(s));
+  const shown = async (s) => same(await look(s), expected.get(s));
 
   const display = async () => {
     if (!same(await screen.bounds(), bounds)) throw changed();
   };
   // Focus and occlusion come back once the user leaves the terminal.
-  const restored = async () =>
-    (!window || (await focus()) === window) && same(await look(), expected);
+  const restored = async () => {
+    if (window && (await focus()) !== window) return false;
+    for (const s of patches.keys()) if (!(await shown(s))) return false;
+    return true;
+  };
+  const started = new Set();
+  const mismatch = (step) => {
+    if (!later.has(step) || started.has(step)) return changed();
+    return Object.assign(
+      Error("Paused · The target changed after a click. Ask again."),
+      { retarget: step },
+    );
+  };
   return {
     steps: bound,
-    // Before every input of the approved batch.
-    async verify(step) {
+    // Before every input of the approved batch. A thrown error with
+    // `retarget` names the first step that needs a new approval.
+    async verify(step, method) {
       await display();
-      if (focused.has(step) && (await focus()) !== window) throw changed();
+      const ok = keyboard(step.action)
+        ? (await focus()) === window
+        : method !== "click" || (await shown(step));
+      if (!ok) throw mismatch(step);
+      // Moving onto a target sends nothing it could receive.
+      if (method !== "move") started.add(step);
     },
     async ready({ signal, patience = 15000, interval = 150, onWait }) {
       const deadline = Date.now() + patience;

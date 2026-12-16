@@ -63,9 +63,11 @@ function createRunner({
       if (signal?.aborted) throw Error("Cancelled");
     };
     // A cancel can land during any await, so check right before every input.
+    // verify() can take a while before a click, so look at the pointer again.
     const send = async (method, ...args) => {
-      await verify(step);
+      await verify(step, method);
       cancelled();
+      if (method === "click") await onTarget();
       await driver[method](...args);
       cancelled();
     };
@@ -87,6 +89,11 @@ function createRunner({
         throw Error("Paused · You took control");
       return current;
     };
+    const onTarget = async () => {
+      const p = await check();
+      if (windows && (p.x !== last.x || p.y !== last.y))
+        throw Error("Paused · The pointer moved off target");
+    };
     for (const s of steps) {
       step = s;
       const a = s.action;
@@ -100,7 +107,7 @@ function createRunner({
         continue;
       }
       if (a === "open") {
-        await verify(s);
+        await verify(s, "open");
         cancelled();
         await open(s.text);
         cancelled();
@@ -157,7 +164,7 @@ function createRunner({
     return "";
   }
 
-  // verify(step) runs before every input and throws to stop the batch.
+  // verify(step, method) runs before every input and throws to stop the batch.
   async function act(steps, { signal, verify } = {}) {
     supported(steps);
     if (busy) throw Error("Paused · Another action is pending.");

@@ -471,11 +471,11 @@ test("built-in commands and marks need no approval", async () => {
   assert.deepEqual([...run.approvals, ...builtIn.approvals], []);
 });
 
-test("provider keys are removed from the environment once read", async () => {
+test("provider keys are taken from the environment at startup", async () => {
   const env = {
-    FAKE_API_KEY: "fake-key",
-    OPENAI_API_KEY: "dummy-openai",
-    DEEPSEEK_API_KEY: "dummy-deepseek",
+    OPENROUTER_API_KEY: "fake-key",
+    OpenAI_Api_Key: "dummy-openai",
+    deepseek_api_key: "dummy-deepseek",
     OPENSKY_CUSTOM_API_KEY: "dummy-custom",
     PATH: "/usr/bin",
   };
@@ -484,11 +484,13 @@ test("provider keys are removed from the environment once read", async () => {
     argv: ["x"],
     async ask(client) {
       assert.equal(client.key, "fake-key");
+      // Gone before the session starts any helper.
+      assert.deepEqual(env, { PATH: "/usr/bin" });
       client.done("ok");
     },
   });
   assert.equal(await run.code, 0);
-  assert.deepEqual(env, { FAKE_API_KEY: "fake-key", PATH: "/usr/bin" });
+  assert.deepEqual(env, { PATH: "/usr/bin" });
 });
 
 // A desk whose display, focus and target patch the test can change while
@@ -498,7 +500,7 @@ function screenDesk() {
   const state = { bounds: { x: 0, y: 0, width: 1000, height: 1000 } };
   Object.assign(state, { focus: "editor", patch: "button" });
   d.driver.type = async (text) => {
-    d.log.push(["type", text]);
+    d.log.push(["type", text, state.focus]);
     if (state.typed) state.focus = state.typed;
   };
   return {
@@ -585,7 +587,7 @@ test("typing waits for focus to return from the terminal, or sends nothing", asy
     ask: model([{ action: "type", text: "hunter2" }]),
   });
   assert.equal(await returns.code, 0);
-  assert.deepEqual(back.log, [["type", "hunter2"]]);
+  assert.deepEqual(back.log, [["type", "hunter2", "editor"]]);
 });
 
 test("typing is blocked where focus can't be read, before any prompt", async () => {
@@ -662,8 +664,174 @@ test("focus moving away mid-batch stops the remaining typing", async () => {
     ]),
   });
   assert.equal(await run.code, 1);
-  assert.deepEqual(d.log, [["type", "first"]]);
+  assert.deepEqual(d.log, [["type", "first", "editor"]]);
   assert.match(run.stderr(), /The target changed/);
+});
+
+// Approves each prompt as the user would: the terminal takes focus while it
+// is answered, then the user goes back to the window they were in.
+function answering(d, answers = []) {
+  const shown = [];
+  return {
+    shown,
+    async approve(steps) {
+      shown.push(steps);
+      if (answers[shown.length - 1] === false) throw Error("Action cancelled");
+      const back = d.state.focus;
+      d.state.focus = "terminal";
+      setTimeout(() => (d.state.focus = back), 15);
+    },
+  };
+}
+const typedInto = (d) =>
+  d.log.filter(([kind]) => kind === "type").map(([, , into]) => into);
+
+test("a launcher that leaves the terminal focused gets no typing", async () => {
+  const d = screenDesk();
+  const launched = [];
+  // The launch happens while the user is back in the editor, but the app
+  // never takes focus, so the terminal that approved the batch keeps it.
+  d.driver.launch = async (name) => {
+    launched.push(name);
+    d.state.focus = "terminal";
+  };
+  const review = answering(d);
+  const run = harness({
+    ...d,
+    ...review,
+    argv: ["x"],
+    ask: model([
+      { action: "open", text: "notes" },
+      { action: "type", text: "hunter2" },
+    ]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(launched, ["notes"]);
+  assert.deepEqual(typedInto(d), []);
+  assert.deepEqual(review.shown[1], [{ action: "type", text: "hunter2" }]);
+  assert.match(run.stderr(), /type into the terminal running Opensky/);
+});
+
+test("a click that moves focus to another window asks before typing", async () => {
+  const refused = screenDesk();
+  refused.driver.click = async (p) => {
+    refused.log.push(["click", p.x, p.y]);
+    refused.state.focus = "dialog";
+  };
+  const review = answering(refused, [true, false]);
+  const steps = [
+    { action: "click", x: 500, y: 500 },
+    { action: "type", text: "hunter2" },
+  ];
+  const run = harness({
+    ...refused,
+    ...review,
+    argv: ["x"],
+    ask: model(steps),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(refused.log.at(-1), ["click", 500, 500]);
+  assert.deepEqual(typedInto(refused), []);
+  assert.deepEqual(review.shown, [steps, steps.slice(1)]);
+  assert.match(run.stderr(), /Asking about the rest…\nAction cancelled/);
+
+  // Allowed again, the typing goes to the window shown in that prompt.
+  const allowed = screenDesk();
+  allowed.driver.click = async () => (allowed.state.focus = "dialog");
+  const again = harness({
+    ...allowed,
+    ...answering(allowed),
+    argv: ["x"],
+    ask: model(steps),
+  });
+  assert.equal(await again.code, 0);
+  assert.deepEqual(typedInto(allowed), ["dialog"]);
+});
+
+test("a click in the focused window keeps one approval for the typing", async () => {
+  const d = screenDesk();
+  const review = answering(d);
+  const run = harness({
+    ...d,
+    ...review,
+    argv: ["x"],
+    ask: model([
+      { action: "click", x: 500, y: 500 },
+      { action: "type", text: "hunter2" },
+    ]),
+  });
+  assert.equal(await run.code, 0);
+  assert.equal(review.shown.length, 1);
+  assert.deepEqual(typedInto(d), ["editor"]);
+});
+
+test("a click that changes the next click target asks about it again", async () => {
+  const d = screenDesk();
+  d.driver.click = async (p) => {
+    d.log.push(["click", p.x, p.y]);
+    d.state.patch = "menu";
+  };
+  const review = answering(d);
+  const steps = [
+    { action: "click", x: 100, y: 100 },
+    { action: "click", x: 500, y: 500 },
+  ];
+  const run = harness({ ...d, ...review, argv: ["x"], ask: model(steps) });
+  assert.equal(await run.code, 0);
+  assert.deepEqual(review.shown, [steps, steps.slice(1)]);
+  assert.deepEqual(
+    d.log.filter(([kind]) => kind === "click"),
+    [
+      ["click", 100, 100],
+      ["click", 500, 500],
+    ],
+  );
+});
+
+test("a target replaced during the move gets no click", async () => {
+  const d = screenDesk();
+  let pointer = { x: 100, y: 100 };
+  d.cursor = async () => pointer;
+  d.driver.move = async (p) => {
+    d.log.push(["move", p.x, p.y]);
+    pointer = p;
+    d.state.patch = "lookalike";
+  };
+  const run = harness({
+    ...d,
+    ...answering(d),
+    argv: ["x"],
+    ask: model([{ action: "click", x: 500, y: 500 }]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(d.log, [["move", 500, 500]]);
+  assert.match(run.stderr(), /The target changed/);
+});
+
+test("the pointer is checked again after the last look at the target", async () => {
+  const d = screenDesk();
+  let pointer = { x: 100, y: 100 },
+    moved = false;
+  d.cursor = async () => pointer;
+  d.driver.move = async (p) => {
+    d.log.push(["move", p.x, p.y]);
+    pointer = p;
+    moved = true;
+  };
+  // The user grabs the mouse while the target is compared before the click.
+  d.screen.crop = async () => {
+    if (moved) pointer = { x: 900, y: 900 };
+    return d.state.patch;
+  };
+  const run = harness({
+    ...d,
+    ...answering(d),
+    argv: ["x"],
+    ask: model([{ action: "click", x: 500, y: 500 }]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(d.log, [["move", 500, 500]]);
+  assert.match(run.stderr(), /You took control/);
 });
 
 class FakeClient {
@@ -704,7 +872,7 @@ function sink() {
 
 function harness({
   argv = [],
-  env = { FAKE_API_KEY: "fake-key" },
+  env = { OPENROUTER_API_KEY: "fake-key" },
   stdin = "",
   ask,
   act = async () => "Executed",
@@ -732,7 +900,11 @@ function harness({
     }
   };
   table ??= {
-    fake: { env: "FAKE_API_KEY", model: "fake-model", Client: () => Client },
+    fake: {
+      env: "OPENROUTER_API_KEY",
+      model: "fake-model",
+      Client: () => Client,
+    },
   };
   const input = typeof stdin === "string" ? PassThrough.from([stdin]) : stdin;
   run.code = main({
