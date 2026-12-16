@@ -178,6 +178,7 @@ class LocalVision {
               ...this.history,
             ]);
       let rejected = false,
+        acted = false,
         retry;
       for (let i = 0; i < 20; i++) {
         this.arm();
@@ -250,6 +251,8 @@ class LocalVision {
         if (!Array.isArray(steps) || typeof answer !== "string")
           throw Error("Invalid model response.");
         if (!steps.length) {
+          if (!acted && !answer.trim())
+            throw Error("Missing local model response.");
           return this.answer(text, answer);
         }
         messages[messages.length - 1] = { role: "user", content: prompt };
@@ -270,6 +273,7 @@ class LocalVision {
         }
         const result = await this.act(checked);
         if (signal.aborted) return;
+        acted = true;
         if (result) messages.push({ role: "user", content: result });
       }
       throw Error("Paused after 20 steps. Ask to continue.");
