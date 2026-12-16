@@ -138,11 +138,11 @@ function saveConfig(config, prefs, storage, env = process.env) {
     throw Error("Select a supported Gemini Live model.");
   // Settings resubmits the previous approval level on every save. A new
   // connection or custom API root must not inherit it silently.
+  const customRoot = id === "custom" ? normalizeBaseUrl(prefs.baseUrl) : null;
   const connectionChanged =
     !!config.provider &&
     (id !== config.provider ||
-      (id === "custom" &&
-        normalizeBaseUrl(prefs.baseUrl) !== config.customBaseUrl));
+      (id === "custom" && customRoot !== config.customBaseUrl));
   const next = {
     ...config,
     provider: id,
@@ -171,7 +171,7 @@ function saveConfig(config, prefs, storage, env = process.env) {
   };
   if (connectionChanged) next.reviewMode = "all";
   if (id === "custom") {
-    next.customBaseUrl = normalizeBaseUrl(prefs.baseUrl);
+    next.customBaseUrl = customRoot;
     if (config.customBaseUrl !== next.customBaseUrl) {
       delete next[slots.custom];
       if (config.customBaseUrl) next.shareControls = false;

@@ -114,13 +114,15 @@ With **Language** set to Automatic or Chinese, try **指出静音按钮** for a 
 - **Windows** uses the built-in Windows PowerShell and UI Automation. Restricted systems, elevated windows and slow applications can prevent a match.
 - **Linux** uses AT-SPI on X11 at normal display scaling. It needs system Python 3 with the D-Bus and Xlib modules. On Debian or Ubuntu the packages are `python3-dbus` and `python3-xlib`. Hyprland keeps the existing screenshot and pointer path.
 
-When the model clicks the center of a supported button in the active window, Opensky asks for approval and can then invoke the button directly. The pointer stays where you left it. Changing windows or moving a control can cancel the action. This does not let Opensky drive an unrelated app in the background.
+When the model targets the center of a supported button in the active window, Opensky can invoke the button directly. By default it asks for approval first. The pointer stays where you left it. Changing windows or moving a control can cancel the action. This does not let Opensky drive an unrelated app in the background.
 
 ### Reviewing an action
 
 If a review appears, check the proposed input and the active app. **Allow once** applies to that action alone. The keyboard shortcut on the panel works only while it is visible. **Cancel**, **Stop** or waiting for the panel to close cancels the proposed action. On desktops that support global shortcuts, **Esc** cancels too. After an uncertain native button press, Opensky stops to avoid clicking twice.
 
-To change which actions show the panel, use **Settings → Preferences → Action approval**: **Ask for every action** (default), **Ask for clicks only** or **Never ask**. Numbered selections always show the review panel. Changing the connection resets the option to **Ask for every action**. Opensky still checks the target and pauses if you take control or an action has no visible effect. See [SECURITY.md](../SECURITY.md) before turning approval off.
+In **Settings → Preferences → Action approval**, the default is **Ask for every action**. With **Ask for clicks only**, the model can type, use shortcuts, record the screen and replace clipboard contents without asking. **Never ask** also lets it click. [Read the risks](../SECURITY.md) before reducing approval.
+
+Numbered selections always require approval. Switching providers or changing the custom API root restores the default. Opensky still checks the target and pauses if you take control or an action has no visible effect.
 
 After an input that should affect the screen, Opensky checks for a visible response. If the screen stays the same it samples again, skips dependent steps and asks the model to inspect the new image. A changed image alone cannot prove that a payment, save or other operation succeeded. Check the result in the app.
 

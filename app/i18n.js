@@ -195,8 +195,8 @@ const korean = {
   "Ask for every action": "모든 작업 전에 확인",
   "Ask for clicks only": "클릭만 확인",
   "Never ask": "묻지 않음",
-  "Without the approval panel, Opensky still pauses when the target changes, you take control, or an action has no visible effect.":
-    "승인 패널 없이도 Opensky는 대상이 바뀌거나, 직접 조작하거나, 작업의 변화가 보이지 않으면 계속 일시 중지합니다.",
+  "“Ask for clicks only” and “Never ask” let the model type, use keyboard shortcuts, record your screen and replace your clipboard without asking. “Never ask” also allows clicks. Numbered selections always require approval.":
+    "‘클릭만 확인’과 ‘묻지 않음’을 선택하면 모델이 승인 없이 텍스트를 입력하고, 단축키를 사용하고, 화면을 녹화하고, 클립보드 내용을 덮어쓸 수 있습니다. ‘묻지 않음’에서는 클릭도 허용됩니다. 번호로 선택할 때는 항상 승인이 필요합니다.",
   "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
     "작업 중에는 Opensky가 트레이로 이동합니다. 단축키로 다시 열거나 트레이에서 ‘중지’를 선택하세요.",
   "Local commands & shortcuts": "로컬 명령 및 단축키",
@@ -500,8 +500,8 @@ const simplifiedChinese = {
   "Ask for every action": "每次操作前询问",
   "Ask for clicks only": "仅点击前询问",
   "Never ask": "从不询问",
-  "Without the approval panel, Opensky still pauses when the target changes, you take control, or an action has no visible effect.":
-    "即使不显示审批面板，当目标发生变化、你接管操作或操作没有可见效果时，Opensky 仍会暂停。",
+  "“Ask for clicks only” and “Never ask” let the model type, use keyboard shortcuts, record your screen and replace your clipboard without asking. “Never ask” also allows clicks. Numbered selections always require approval.":
+    "选择“仅点击前询问”或“从不询问”后，模型可以直接输入文字、使用键盘快捷键、录制屏幕和覆盖剪贴板内容。“从不询问”还允许直接点击。按编号选择时始终需要确认。",
   "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
     "执行任务时，Opensky 会移到系统托盘。按快捷键可再次显示，或在托盘中选择“停止”。",
   "Local commands & shortcuts": "本地指令与快捷键",
@@ -903,8 +903,8 @@ const traditionalChinese = {
   "Ask for every action": "每次操作前詢問",
   "Ask for clicks only": "僅點擊前詢問",
   "Never ask": "從不詢問",
-  "Without the approval panel, Opensky still pauses when the target changes, you take control, or an action has no visible effect.":
-    "即使不顯示核准面板，當目標改變、你接手操作或操作沒有可見效果時，Opensky 仍會暫停。",
+  "“Ask for clicks only” and “Never ask” let the model type, use keyboard shortcuts, record your screen and replace your clipboard without asking. “Never ask” also allows clicks. Numbered selections always require approval.":
+    "選擇「僅點擊前詢問」或「從不詢問」後，模型可以直接輸入文字、使用鍵盤快速鍵、錄製螢幕和覆寫剪貼簿內容。「從不詢問」還允許直接點擊。以編號選取時一律需要確認。",
   "While working, Opensky moves to the tray. Use the shortcut to bring it back, or choose Stop from the tray.":
     "執行任務時，Opensky 會移至系統匣。按快速鍵可再次顯示，或在系統匣選擇「停止」。",
   "Local commands & shortcuts": "本機指令與快速鍵",
