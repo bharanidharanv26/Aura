@@ -57,7 +57,7 @@ const chordOnly = new RegExp("^" + chordPattern + "$", "i");
 function withoutCommandPrefix(input) {
   return input
     .replace(/^(?:hey,?\s+)?open\s*sky,?\s+/i, "")
-    .replace(/^(?:can|could)\s+you\s+/i, "")
+    .replace(/^(?:please,?\s+)?(?:can|could)\s+you\s+/i, "")
     .replace(/^please,?\s+/i, "");
 }
 function spoken(input) {
