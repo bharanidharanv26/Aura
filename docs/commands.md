@@ -125,11 +125,13 @@ If input goes to the wrong window, use **Stop**, refocus the app and try a singl
 
 ## Choose a control by number
 
-In a source build, try this in a window with several buttons on your primary display. Type the commands in English or say them with [local Whisper](local.md#add-voice-with-whisper) on a supported connection. Stop other live voice sessions first. Typed commands work without a model.
+In a source build, try this in a window with several buttons on your primary display. Type the commands or say them with [local Whisper](local.md#add-voice-with-whisper) on a supported connection. Stop other live voice sessions first. Typed commands work without a model.
 
 1. Enter `show numbers`. Opensky numbers up to 48 named controls in the active window for 20 seconds. It skips ambiguous targets and badges that would overlap.
 2. Enter `click 2` or say “click number two”. Check the number, name and picture in the review panel. Choose **Allow once** or use the keyboard shortcut shown there. **Cancel** dismisses the request.
 3. Use `hide numbers` to dismiss the badges without selecting anything. A selection uses up the list. If the window changes or a number expires, use `show numbers` again.
+
+With **Language** set to Automatic or Chinese, try `显示编号`, then `点击编号 2` or `隐藏编号`. In Traditional Chinese, use `顯示編號`, then `點擊編號二` or `隱藏編號`. Include `编号` or `編號` when selecting a control. Both scripts accept digits or Chinese numerals from 1 to 48.
 
 Numbering uses the [same desktop support as local pointing](#how-opensky-checks-a-target). On Linux it requires X11 at normal display scaling. GNOME Wayland and Hyprland do not support numbering. The review needs screen capture access. Recognized number commands stay local, including a selection that cannot be verified. Whisper can mishear a number, so always check the preview.
 

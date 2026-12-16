@@ -248,6 +248,7 @@ function validate(steps) {
   return steps;
 }
 module.exports = {
+  chineseCommands,
   spoken,
   withoutCommandPrefix,
   local,

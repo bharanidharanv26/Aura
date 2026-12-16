@@ -969,7 +969,7 @@ function connect() {
     point: (text) => guard.point(text, config.language),
     partial: (text) => ui("partial", text),
     numbers: (text) => {
-      const command = numberCommand(text, numbers.active);
+      const command = numberCommand(text, numbers.active, config.language);
       if (command !== undefined) return navigate(command);
       numbers.clear();
     },
@@ -1233,7 +1233,7 @@ async function waitInputRelease(token) {
 ipcMain.on("command", async (event, input) => {
   if (!input.trim()) return;
   if (waylandOnly) return waylandCommand(event, input);
-  const command = numberCommand(input, numbers.active);
+  const command = numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
   const step =
     command === undefined
