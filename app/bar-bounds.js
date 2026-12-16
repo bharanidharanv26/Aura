@@ -22,6 +22,11 @@ class BarBounds {
     return this.place(workArea, current, height, settings);
   }
 
+  // Where the bar hangs, for a sheet that should line up with it.
+  anchor() {
+    return this.last && { center: this.center, top: this.last.y };
+  }
+
   place(area, current, height, settings = false) {
     const width = Math.min(area.width, settings ? 480 : compact.width);
     height = Math.min(

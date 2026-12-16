@@ -66,11 +66,25 @@ For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky 
 
 **Settings → Preferences → Share control names with the model** is off by default. Turning it on adds up to 48 control names, roles and center points to supported model requests. Screen readers may see labels you can’t see in the app, including private text. Filtering can miss sensitive names. Treat the active connection and any upstream model provider as recipients. Changing the connection resets this option. The switch does not control text already visible in screenshots, audio, or previous requests.
 
-By default, Opensky asks for approval when a model proposes a click, text entry, screen recording, copying a screen region or most key combinations. **Allow once** authorizes one input. Cancel if the target, text or effect looks wrong. A trusted-looking label can be deceptive. Explicit built-in commands can run without a prompt. This review can’t guarantee that an app will handle an action safely.
+### When Opensky asks first
 
-In **Settings → Preferences → Action approval**, keep **Ask for sensitive actions** selected to review these requests. Opening apps, moving the pointer, scrolling and safe navigation keys do not prompt in this mode. **Ask for clicks only** lets the model type, use keyboard shortcuts, record the screen and replace your clipboard without asking. **Never ask** also allows clicks. A misread request or a malicious page could trigger an action you didn’t intend.
+**Only when it matters** is the default for new setups. Opensky asks before a step that could pay, order, send, post, share, delete, move, record, run a command, install something or accept terms. It doesn’t ask for other clicks, typing or shortcuts. If you set up an earlier version, you keep the level you had.
 
-Numbered selections always require approval. Opensky still checks for target changes, user input, repeated actions and cancellation in every mode. Changing providers or the custom API root restores **Ask for sensitive actions**. Model replies and tool results can’t change this setting.
+Opensky decides on this computer, using:
+
+- the name of the button or link, in 15 languages
+- the app in front. Return runs a command in a terminal and sends a message in a chat app
+- the key, such as Delete in File Explorer or Command + Delete
+
+A model must also say what each step causes. That can only add a question. If Opensky can’t name a button, doesn’t know which app is in front, or gets no answer from the model, it asks.
+
+**This can still miss something.** A page can give a button a harmless name, or draw one Opensky can’t read. If it can’t read the button, a model that was tricked by the page could call the click harmless. **Every click and keystroke** asks before each click, text entry, recording, copied screen region and most shortcuts. Use it for anything sensitive. **Never** turns the questions off. A misread request or malicious page could then trigger an action you didn’t intend.
+
+A question shows the action, the app, and the exact text with hidden characters made visible. It never shows the model’s description of its own plan. You can’t allow long text until you scroll to its end. Clicks in the first 400 ms are ignored, and no answer within 24 seconds means no.
+
+While voice is on, you can say **Allow** or the other button. Speech is recognized on this computer, even with a live model, and nothing said during a question reaches the AI. Only the whole word counts, and only if you say it after the question appears. **A video or another person could say it too**, so paying, deleting, running a command and clicking something Opensky can’t read need a click or <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Return</kbd> (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd>).
+
+Numbered selections and sensitive workflow steps ask at every level. Checks for target changes, your own input, repeated actions and cancellation also run at every level. Switching to another connection changes **Never** back to **Only when it matters**. Model replies and tool results can’t change this setting. Built-in commands that you say or type yourself run without a question.
 
 For a request such as “point to the pause button”, Opensky can check for an exact English text match in a frame it has already shared. The text reader runs locally with bundled files. A match can reposition a visual label. It cannot trigger a click. Treat the marker as a suggestion, especially on a changing screen.
 

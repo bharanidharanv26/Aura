@@ -171,7 +171,7 @@ app
     );
     // Exercise the native height limit with a Preferences page that must scroll.
     await run('$("tabOptions").click()');
-    assert.equal(await run('$("reviewMode").value'), "all");
+    assert.equal(await run('$("reviewMode").value'), "matters");
     assert(
       await run(`(() => {
         const select = $("reviewMode");

@@ -53,6 +53,7 @@ const {
   ready,
   discover,
   localSetup,
+  transcribe,
   endpoint,
   usePackagedWhisper,
   WhisperUnavailable,
@@ -77,6 +78,8 @@ const { permissions, requestMicrophone } = require("./permissions");
 const { compact, BarBounds } = require("./bar-bounds");
 const { Visibility, watchActiveWindow } = require("./visibility");
 const { Guard, needsReview } = require("./controls/guard");
+const { Answer } = require("./controls/answer");
+const { frontApp } = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
@@ -229,12 +232,20 @@ const guard = new Guard({
   },
   showLabel: mark,
   read: () => media("frame"),
+  front: frontApp,
   approve: async (proposal) => {
     let keyboard = false;
+    const spoken = await canHearAnswer(proposal.signal);
     const allowed = await approve(proposal, tr, {
       locale,
       display: shared(),
+      anchor: driver.gnome ? undefined : layout.anchor(),
       globalKeys: !driver.gnome,
+      listen: spoken && listenForAnswer,
+      onEnd: (why, question) => {
+        answered = { why, question };
+      },
+      onStop: () => stop(),
       onVisible: (visible) => {
         ui("review", visible);
         visibility.review(visible);
@@ -265,9 +276,44 @@ const guard = new Guard({
       await driver.reviewed();
     return allowed;
   },
-  reviewMode: () => config.reviewMode || "all",
+  reviewMode,
   patchMatches,
 });
+// People who set up an earlier version keep the questions they chose then.
+function reviewMode() {
+  return config.reviewMode || (config.onboarded ? "all" : "matters");
+}
+// The answer to a question is always recognized on this computer. Without a
+// speech server here, people click or use the keys. It never goes to an AI.
+let answer, answered;
+async function canHearAnswer(signal) {
+  if (!voice || !whisperLanguage(config.language)) return false;
+  return Promise.race([
+    ready("whisper", fetch, signal).then(
+      () => true,
+      () => false,
+    ),
+    delay(600).then(() => false),
+  ]);
+}
+function listenForAnswer({ words, answer: reply, level }) {
+  const language = languageCode(config.language);
+  const heard = new Answer({
+    rate: live?.rate || 24000,
+    words,
+    level,
+    answer: reply,
+    transcribe: (audio, signal) =>
+      transcribe(audio, fetch, signal, language, tr),
+  });
+  answer = heard;
+  return {
+    close() {
+      heard.close();
+      if (answer === heard) answer = null;
+    },
+  };
+}
 const numbers = new Numbers({
   guard,
   size: () => primary().bounds,
@@ -360,7 +406,7 @@ function settings() {
     languages: languageCatalog(),
     preferences: config.preferences || "",
     slow: !!config.slow,
-    reviewMode: config.reviewMode || "all",
+    reviewMode: reviewMode(),
     shareControls: config.shareControls === true,
     pointerMode: pointerMode(config.pointerMode),
     speed: config.speed || "",
@@ -930,6 +976,7 @@ async function execute(steps, localOnly, resolveStep) {
         await delay(12);
       }
     }
+    if (a === "type") guard.wrote(s.text);
     if (!localOnly) await delay(config.slow ? 250 : 55);
     await verify();
     if (guard.unverified) break;
@@ -1120,7 +1167,10 @@ ipcMain.on("hide", () => {
   if (!bar.isDestroyed()) bar.hide();
 });
 ipcMain.on("audio", (_, bytes) => {
-  if (voice && !reviewing()) live?.audio(bytes);
+  if (!voice) return;
+  // While a question is open, nothing said reaches the AI.
+  if (reviewing()) answer?.audio(bytes);
+  else live?.audio(bytes);
 });
 ipcMain.handle("voice", async (_, automatic = false) => {
   if (waylandOnly) throw Error(tr(localOnlyMessage));

@@ -56,17 +56,17 @@ test("Chinese privacy and review prompts preserve recipients, consent and diagno
     [
       "zh-Hans",
       /麦克风音频和主屏幕画面.*OpenRouter 和 Google.*直到你停止监听.*API 费用/,
-      "仅允许一次",
+      "允许",
     ],
     [
       "zh-Hant",
       /麥克風音訊和主螢幕畫面.*OpenRouter 和 Google.*直到你停止聆聽.*API 費用/,
-      "僅允許一次",
+      "允許",
     ],
   ]) {
     const provider = translate(locale, "OpenRouter and Google");
     assert.match(translate(locale, notice, { provider }), privacy);
-    assert.equal(translate(locale, "Allow once"), allow);
+    assert.equal(translate(locale, "Allow"), allow);
     assert.match(
       translate(locale, "{permission} access failed. {error}", {
         permission: translate(locale, "Screen"),

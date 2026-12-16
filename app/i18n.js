@@ -1,4 +1,48 @@
 const korean = {
+  "Only when it matters": "중요할 때만",
+  "Click “{name}”?": "“{name}”을(를) 클릭할까요?",
+  "Double-click “{name}”?": "“{name}”을(를) 두 번 클릭할까요?",
+  "Right-click “{name}”?": "“{name}”을(를) 마우스 오른쪽 버튼으로 클릭할까요?",
+  "Opensky will press {keys} in {app}.":
+    "Opensky가 {app}에서 {keys} 키를 누릅니다.",
+  "Opensky will press {keys}.": "Opensky가 {keys} 키를 누릅니다.",
+  "Opensky will click “{name}” in {app}.":
+    "Opensky가 {app}에서 “{name}”을(를) 클릭합니다.",
+  "Opensky will click “{name}”.": "Opensky가 “{name}”을(를) 클릭합니다.",
+  "Opensky can’t read what this button does. Check the picture first.":
+    "Opensky가 이 버튼의 기능을 읽을 수 없습니다. 먼저 그림을 확인하세요.",
+  "Pay for this?": "결제할까요?",
+  "Don’t pay": "결제 안 함",
+  "Delete this?": "삭제할까요?",
+  "Keep it": "유지",
+  "Send this?": "보낼까요?",
+  "Don’t send": "보내지 않음",
+  "Run this command?": "이 명령을 실행할까요?",
+  "Don’t run": "실행 안 함",
+  "Move or rename this?": "이동하거나 이름을 바꿀까요?",
+  "Record your screen for {seconds} seconds?":
+    "화면을 {seconds}초 동안 녹화할까요?",
+  "Video only, no sound. It saves to your Movies folder.":
+    "소리 없이 영상만 녹화해 ‘동영상’ 폴더에 저장합니다.",
+  "Video only, no sound. It saves to your Videos folder.":
+    "소리 없이 영상만 녹화해 ‘비디오’ 폴더에 저장합니다.",
+  "Copy a picture of your screen?": "화면 사진을 복사할까요?",
+  "It replaces what’s on your clipboard.": "클립보드에 있던 내용을 대체합니다.",
+  "Type this?": "입력할까요?",
+  "Press {keys}?": "{keys} 키를 누를까요?",
+  "In {app}.": "{app}에서 실행됩니다.",
+  "This can give access or accept terms.":
+    "권한을 주거나 약관에 동의하게 될 수 있습니다.",
+  "Click here?": "여기를 클릭할까요?",
+  Allow: "허용",
+  "Click Allow or press {keys}. Voice can’t approve this.":
+    "‘허용’을 클릭하거나 {keys} 키를 누르세요. 이 작업은 음성으로 승인할 수 없습니다.",
+  "Click Allow to continue. Voice can’t approve this.":
+    "계속하려면 ‘허용’을 클릭하세요. 이 작업은 음성으로 승인할 수 없습니다.",
+  "Say “Allow” or “{no}”": "“허용” 또는 “{no}”이라고 말하세요",
+  "{keys} allows. Esc cancels.": "{keys} 키로 허용하고 Esc 키로 취소합니다.",
+  "Waiting for you": "응답을 기다리는 중",
+  "Scroll to the end first": "먼저 끝까지 스크롤하세요",
   "Starting voice…": "음성 인식 시작 중…",
   "Voice ready · On this computer": "음성 준비됨 · 이 컴퓨터에서 처리",
   "Text only · Voice couldn’t start":
@@ -413,6 +457,47 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Only when it matters": "仅在重要时",
+  "Click “{name}”?": "点按“{name}”？",
+  "Double-click “{name}”?": "双击“{name}”？",
+  "Right-click “{name}”?": "右键点按“{name}”？",
+  "Opensky will press {keys} in {app}.": "Opensky 将在 {app} 中按下 {keys}。",
+  "Opensky will press {keys}.": "Opensky 将按下 {keys}。",
+  "Opensky will click “{name}” in {app}.":
+    "Opensky 将在 {app} 中点按“{name}”。",
+  "Opensky will click “{name}”.": "Opensky 将点按“{name}”。",
+  "Opensky can’t read what this button does. Check the picture first.":
+    "Opensky 无法识别这个按钮的作用。请先查看图片。",
+  "Pay for this?": "要付款吗？",
+  "Don’t pay": "不付款",
+  "Delete this?": "要删除吗？",
+  "Keep it": "保留",
+  "Send this?": "要发送吗？",
+  "Don’t send": "不发送",
+  "Run this command?": "要运行此命令吗？",
+  "Don’t run": "不运行",
+  "Move or rename this?": "要移动或重命名吗？",
+  "Record your screen for {seconds} seconds?": "要录制屏幕 {seconds} 秒吗？",
+  "Video only, no sound. It saves to your Movies folder.":
+    "仅录制画面，没有声音。视频会保存到“影片”文件夹。",
+  "Video only, no sound. It saves to your Videos folder.":
+    "仅录制画面，没有声音。视频会保存到“视频”文件夹。",
+  "Copy a picture of your screen?": "要复制屏幕截图吗？",
+  "It replaces what’s on your clipboard.": "它会替换剪贴板中的内容。",
+  "Type this?": "要输入吗？",
+  "Press {keys}?": "按下 {keys}？",
+  "In {app}.": "在 {app} 中。",
+  "This can give access or accept terms.": "这可能会授予权限或接受条款。",
+  "Click here?": "点按这里？",
+  Allow: "允许",
+  "Click Allow or press {keys}. Voice can’t approve this.":
+    "点按“允许”或按下 {keys}。此操作无法用语音批准。",
+  "Click Allow to continue. Voice can’t approve this.":
+    "点按“允许”以继续。此操作无法用语音批准。",
+  "Say “Allow” or “{no}”": "说“允许”或“{no}”",
+  "{keys} allows. Esc cancels.": "按 {keys} 允许，按 Esc 取消。",
+  "Waiting for you": "等待你的回应",
+  "Scroll to the end first": "请先滚动到末尾",
   "Starting voice…": "正在启动语音识别…",
   "Voice ready · On this computer": "语音已就绪 · 在本机处理",
   "Text only · Voice couldn’t start": "仅限文字 · 无法启动语音识别",
@@ -905,6 +990,47 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Only when it matters": "只在重要時",
+  "Click “{name}”?": "要按一下「{name}」嗎？",
+  "Double-click “{name}”?": "要按兩下「{name}」嗎？",
+  "Right-click “{name}”?": "要在「{name}」上按右鍵嗎？",
+  "Opensky will press {keys} in {app}.": "Opensky 會在 {app} 中按下 {keys}。",
+  "Opensky will press {keys}.": "Opensky 會按下 {keys}。",
+  "Opensky will click “{name}” in {app}.":
+    "Opensky 會在 {app} 中按一下「{name}」。",
+  "Opensky will click “{name}”.": "Opensky 會按一下「{name}」。",
+  "Opensky can’t read what this button does. Check the picture first.":
+    "Opensky 無法辨識這個按鈕的作用。請先查看圖片。",
+  "Pay for this?": "要付款嗎？",
+  "Don’t pay": "不付款",
+  "Delete this?": "要刪除嗎？",
+  "Keep it": "保留",
+  "Send this?": "要傳送嗎？",
+  "Don’t send": "不傳送",
+  "Run this command?": "要執行此指令嗎？",
+  "Don’t run": "不執行",
+  "Move or rename this?": "要移動或重新命名嗎？",
+  "Record your screen for {seconds} seconds?": "要錄製螢幕 {seconds} 秒嗎？",
+  "Video only, no sound. It saves to your Movies folder.":
+    "只錄製畫面，沒有聲音。影片會儲存到「影片」檔案夾。",
+  "Video only, no sound. It saves to your Videos folder.":
+    "只錄製畫面，沒有聲音。影片會儲存到「影片」資料夾。",
+  "Copy a picture of your screen?": "要拷貝螢幕截圖嗎？",
+  "It replaces what’s on your clipboard.": "它會取代剪貼簿中的內容。",
+  "Type this?": "要輸入嗎？",
+  "Press {keys}?": "要按下 {keys} 嗎？",
+  "In {app}.": "在 {app} 中。",
+  "This can give access or accept terms.": "這可能會授予權限或接受條款。",
+  "Click here?": "要按一下這裡嗎？",
+  Allow: "允許",
+  "Click Allow or press {keys}. Voice can’t approve this.":
+    "按一下「允許」或按下 {keys}。這項操作無法用語音核准。",
+  "Click Allow to continue. Voice can’t approve this.":
+    "按一下「允許」以繼續。這項操作無法用語音核准。",
+  "Say “Allow” or “{no}”": "說「允許」或「{no}」",
+  "{keys} allows. Esc cancels.": "按 {keys} 允許，按 Esc 取消。",
+  "Waiting for you": "正在等你回應",
+  "Scroll to the end first": "請先捲動到最後",
   "Starting voice…": "正在啟動語音辨識…",
   "Voice ready · On this computer": "語音已就緒 · 在本機處理",
   "Text only · Voice couldn’t start": "僅限文字 · 無法啟動語音辨識",

@@ -1,7 +1,8 @@
 const { languageCode } = require("./languages");
 const { localModel, studioId } = require("./local-services");
 const { normalizeBaseUrl } = require("./gateway-url");
-const reviewModes = ["all", "clicks", "never"];
+// “clicks” is from earlier versions. Settings no longer offers it.
+const reviewModes = ["matters", "all", "clicks", "never"];
 const names = {
   api: "OpenAI",
   vercel: "Vercel AI Gateway",
@@ -161,7 +162,9 @@ function saveConfig(config, prefs, storage, env = process.env) {
       ? prefs.reviewMode
       : reviewModes.includes(config.reviewMode)
         ? config.reviewMode
-        : "all",
+        : config.onboarded
+          ? "all"
+          : "matters",
     shareControls: id !== "minicpm" && prefs.shareControls === true,
     localVoice:
       id === "chatgpt" && typeof prefs.localVoice === "boolean"
@@ -178,7 +181,8 @@ function saveConfig(config, prefs, storage, env = process.env) {
     onboarded: true,
     autoListen: !!prefs.autoListen,
   };
-  if (connectionChanged) next.reviewMode = "all";
+  if (connectionChanged && ["clicks", "never"].includes(next.reviewMode))
+    next.reviewMode = "matters";
   if (id === "custom") {
     next.customBaseUrl = customRoot;
     if (config.customBaseUrl !== next.customBaseUrl) {
