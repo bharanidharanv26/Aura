@@ -1,5 +1,9 @@
 const { Worker } = require("node:worker_threads");
 
+const READ_TIMEOUT = 700;
+const IDLE_TIMEOUT = 120000;
+const MAX_PIXELS = 4_000_000;
+
 // Accept only an unambiguous, complete label. Never turn a match into input.
 function matchLabel(words, target, width, height) {
   const clean = (text) =>
@@ -44,44 +48,160 @@ function matchLabel(words, target, width, height) {
   return matches.length === 1 ? matches[0] : null;
 }
 
+function decodeFrame(frame) {
+  const { nativeImage } = require("electron");
+  const img = nativeImage.createFromDataURL(frame);
+  const { width, height } = img.getSize();
+  if (!width || !height || width * height > MAX_PIXELS) return null;
+  return { width, height, data: img.toBitmap() };
+}
+
+// Keep one OCR worker and its engine alive across requests. Requests carry an
+// id so a timed-out or aborted response can never resolve a later request.
+class LabelPool {
+  constructor(options = {}) {
+    this.timeout = options.timeout ?? READ_TIMEOUT;
+    this.idleMs = options.idleMs ?? IDLE_TIMEOUT;
+    this.decode = options.decode ?? decodeFrame;
+    this.createWorker =
+      options.createWorker ??
+      (() =>
+        new Worker(require.resolve("./label-worker"), {
+          stdout: true,
+          stderr: true,
+          env: {},
+        }));
+    this.worker = null;
+    this.pending = new Map();
+    this.nextId = 0;
+    this.idleTimer = null;
+  }
+
+  ensureWorker() {
+    clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    if (this.worker) return this.worker;
+    const worker = (this.worker = this.createWorker());
+    worker.on("message", (message) => this.receive(worker, message));
+    worker.on("error", () => this.fail(worker));
+    worker.on("exit", () => this.fail(worker));
+    worker.unref?.();
+    return worker;
+  }
+
+  receive(worker, message) {
+    if (worker !== this.worker) return;
+    const request = this.pending.get(message?.id);
+    if (!request) return;
+    this.settle(message.id, {
+      words: message.words,
+      width: request.width,
+      height: request.height,
+    });
+  }
+
+  settle(id, value) {
+    const request = this.pending.get(id);
+    if (!request) return;
+    this.pending.delete(id);
+    clearTimeout(request.timer);
+    request.signal?.removeEventListener("abort", request.abort);
+    request.resolve(value);
+    this.afterSettle();
+  }
+
+  afterSettle() {
+    if (this.pending.size) return;
+    this.worker?.unref?.();
+    if (!this.worker) return;
+    clearTimeout(this.idleTimer);
+    this.idleTimer = setTimeout(() => {
+      if (!this.worker || this.pending.size) return;
+      const worker = this.worker;
+      this.worker = null;
+      this.idleTimer = null;
+      worker.terminate();
+    }, this.idleMs);
+    this.idleTimer.unref?.();
+  }
+
+  fail(worker) {
+    if (worker !== this.worker) return;
+    this.worker = null;
+    clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    for (const id of [...this.pending.keys()]) this.settle(id, null);
+  }
+
+  read(frame, signal) {
+    if (!frame || signal?.aborted) return Promise.resolve(null);
+    let image;
+    try {
+      image = this.decode(frame);
+    } catch {
+      return Promise.resolve(null);
+    }
+    if (!image) return Promise.resolve(null);
+    const { width, height, data } = image;
+    if (!width || !height || width * height > MAX_PIXELS)
+      return Promise.resolve(null);
+    let worker;
+    try {
+      worker = this.ensureWorker();
+    } catch {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      const id = ++this.nextId;
+      const request = { resolve, width, height, signal };
+      request.abort = () => this.settle(id, null);
+      request.timer = setTimeout(() => this.settle(id, null), this.timeout);
+      this.pending.set(id, request);
+      worker.ref?.();
+      signal?.addEventListener("abort", request.abort, { once: true });
+      try {
+        worker.postMessage({ id, width, height, data });
+      } catch {
+        this.fail(worker);
+      }
+    });
+  }
+
+  close() {
+    clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    const worker = this.worker;
+    this.worker = null;
+    for (const id of [...this.pending.keys()]) this.settle(id, null);
+    worker?.terminate();
+  }
+}
+
+let pool;
+
 // Resolve the OCR words of one frame, or null.
 function readWords(frame, signal) {
   if (!frame || signal?.aborted) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    let worker, timer;
-    const finish = (point = null) => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", cancel);
-      worker?.removeAllListeners("exit");
-      worker?.terminate();
-      resolve(point);
-    };
-    const cancel = () => finish();
-    try {
-      const { nativeImage } = require("electron");
-      const img = nativeImage.createFromDataURL(frame);
-      const { width, height } = img.getSize();
-      if (!width || !height || width * height > 4_000_000) return finish();
-      worker = new Worker(require.resolve("./label-worker"), {
-        workerData: { width, height, data: img.toBitmap() },
-        stdout: true,
-        stderr: true,
-        env: {},
-      });
-      timer = setTimeout(cancel, 700);
-      signal?.addEventListener("abort", cancel, { once: true });
-      worker.once("message", (words) => finish({ words, width, height }));
-      worker.once("error", cancel);
-      worker.once("exit", cancel);
-    } catch {
-      finish();
-    }
-  });
+  if (!pool) pool = new LabelPool();
+  return pool.read(frame, signal);
 }
+
+function closeLabelWorker() {
+  pool?.close();
+  pool = null;
+}
+
 // Find one target on a frame. The demo recorder uses this directly.
 function readLabel(frame, target, signal, read = readWords) {
   return read(frame, signal).then(
     (r) => r && matchLabel(r.words, target, r.width, r.height),
   );
 }
-module.exports = { matchLabel, readWords, readLabel };
+
+module.exports = {
+  matchLabel,
+  readWords,
+  readLabel,
+  LabelPool,
+  closeLabelWorker,
+};

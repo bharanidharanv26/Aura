@@ -1,6 +1,6 @@
-// Look for white UI text on a colored surface. Runs only on an already
-// acquired frame, in an isolated worker. Never download the engine or model.
-const { workerData, parentPort } = require("node:worker_threads");
+// Look for white UI text on a colored surface. Runs in an isolated worker that
+// stays alive between requests. Never download the engine or model.
+const { parentPort } = require("node:worker_threads");
 const { readFileSync } = require("node:fs");
 const { dirname, join } = require("node:path");
 const { gunzipSync } = require("node:zlib");
@@ -40,33 +40,84 @@ function mask({ data, width: w, height: h }) {
   }
 }
 
-async function locate() {
+let engine;
+let loading;
+
+async function createEngine() {
   const { createOCREngine, supportsFastBuild } = await import("tesseract-wasm");
   const wasm = supportsFastBuild()
     ? "tesseract-core.wasm"
     : "tesseract-core-fallback.wasm";
-  const engine = await createOCREngine({
+  const instance = await createOCREngine({
     wasmBinary: readFileSync(
       join(dirname(require.resolve("tesseract-wasm")), wasm),
     ),
   });
   try {
-    engine.loadModel(
+    instance.loadModel(
       gunzipSync(
         readFileSync(
           require.resolve("@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"),
         ),
       ),
     );
-    engine.setVariable("tessedit_pageseg_mode", "11");
-    mask(workerData);
-    engine.loadImage(workerData);
-    return engine.getTextBoxes("word");
-  } finally {
-    engine.destroy();
+    instance.setVariable("tessedit_pageseg_mode", "11");
+    return instance;
+  } catch (error) {
+    instance.destroy();
+    throw error;
   }
 }
-locate().then(
-  (words) => parentPort.postMessage(words),
-  () => parentPort.postMessage([]),
-);
+
+function getEngine() {
+  if (engine) return Promise.resolve(engine);
+  if (!loading) {
+    loading = createEngine().then(
+      (instance) => {
+        engine = instance;
+        loading = null;
+        return instance;
+      },
+      (error) => {
+        loading = null;
+        throw error;
+      },
+    );
+  }
+  return loading;
+}
+
+function resetEngine() {
+  const instance = engine;
+  engine = null;
+  try {
+    instance?.destroy();
+  } catch {}
+}
+
+async function locate({ data, width, height }) {
+  const instance = await getEngine();
+  try {
+    mask({ data, width, height });
+    instance.loadImage({ data, width, height });
+    return instance.getTextBoxes("word");
+  } catch (error) {
+    resetEngine();
+    throw error;
+  }
+}
+
+async function handle(job) {
+  let words = [];
+  try {
+    words = await locate(job);
+  } catch {
+    words = [];
+  }
+  parentPort.postMessage({ id: job.id, words });
+}
+
+let queue = Promise.resolve();
+parentPort.on("message", (job) => {
+  queue = queue.then(() => handle(job)).catch(() => {});
+});

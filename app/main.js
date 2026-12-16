@@ -71,6 +71,7 @@ const { Guard, needsReview } = require("./controls/guard");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
+const { closeLabelWorker } = require("./pointing");
 const { isWorkflow, workflow } = require("./workflows");
 const {
   approve,
@@ -1345,6 +1346,7 @@ function cleanup() {
   clearTimeout(clearMarks);
   updates.schedule(false);
   driver.close?.();
+  closeLabelWorker();
   live?.close();
   live = null;
   auth?.close();
