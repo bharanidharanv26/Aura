@@ -28,7 +28,7 @@ test("Windows gamepad state cannot masquerade as typing or mask real keys", () =
   );
 });
 
-function approvalKeys(samples, { interruptAt, stopAt } = {}) {
+function keySamples(waitForRelease, samples, { interruptAt, stopAt } = {}) {
   const controller = new AbortController();
   let index = 0,
     elapsed = 0;
@@ -38,7 +38,7 @@ function approvalKeys(samples, { interruptAt, stopAt } = {}) {
     held,
     elapsed: () => elapsed,
     run: () =>
-      waitForApprovalRelease(held, {
+      waitForRelease(held, {
         signal: controller.signal,
         interrupted: () => index === interruptAt,
         now: () => elapsed,
@@ -49,6 +49,11 @@ function approvalKeys(samples, { interruptAt, stopAt } = {}) {
       }),
   };
 }
+
+const approvalKeys = (samples, options) =>
+  keySamples(waitForApprovalRelease, samples, options);
+const enterKeys = (samples, options) =>
+  keySamples(waitForEnterRelease, samples, options);
 
 test("Windows waits for the approval keys to lift before allowing input", async () => {
   const chord = [13, 16, 17, 0xa0, 0xa3];
@@ -78,28 +83,6 @@ test("Windows fails closed on a stuck approval shortcut or Stop", async () => {
   const stopped = approvalKeys([[13], []], { stopAt: 1 });
   await assert.rejects(stopped.run(), { name: "AbortError" });
 });
-
-function enterKeys(samples, { interruptAt, stopAt } = {}) {
-  const controller = new AbortController();
-  let index = 0,
-    elapsed = 0;
-  const held = (key) =>
-    samples[Math.min(index, samples.length - 1)].includes(key) ? -32768 : 0;
-  return {
-    held,
-    elapsed: () => elapsed,
-    run: () =>
-      waitForEnterRelease(held, {
-        signal: controller.signal,
-        interrupted: () => index === interruptAt,
-        now: () => elapsed,
-        delay: async (ms) => {
-          elapsed += ms;
-          if (++index === stopAt) controller.abort();
-        },
-      }),
-  };
-}
 
 test("Windows waits for the submitting Enter to lift alone", async () => {
   const keys = enterKeys([[13], [13], [13], []]);

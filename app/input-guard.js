@@ -70,10 +70,11 @@ function windowsTyping(held) {
   return !windowsKeys(held).next().done;
 }
 
-// Windows fires the global shortcut on key down. Only the keys already
-// held for Ctrl+Shift+Enter may remain down, and only until released.
-async function waitForApprovalRelease(
+// Windows fires on key down. Only keys held at the first sample may
+// remain down, and each loses its exception as soon as it's released.
+async function waitForRelease(
   held,
+  allowed,
   {
     signal,
     interrupted,
@@ -81,7 +82,7 @@ async function waitForApprovalRelease(
     now = () => performance.now(),
   },
 ) {
-  let remaining = new Set([13, 16, 17, 0xa0, 0xa1, 0xa2, 0xa3]);
+  let remaining = new Set(allowed);
   const deadline = now() + 600;
   for (;;) {
     signal.throwIfAborted();
@@ -99,33 +100,13 @@ async function waitForApprovalRelease(
   }
 }
 
-// A typed command is submitted by pressing Enter in the bar. After the bar
-// releases focus, that same Enter can still be down. Allow only Enter until
-// its first release; any other key, pointer, focus change or timeout pauses.
-async function waitForEnterRelease(
-  held,
-  {
-    signal,
-    interrupted,
-    delay = require("node:timers/promises").setTimeout,
-    now = () => performance.now(),
-    timeout = 600,
-  },
-) {
-  const deadline = now() + timeout;
-  for (;;) {
-    signal.throwIfAborted();
-    const down = [...windowsKeys(held)];
-    if (
-      now() >= deadline ||
-      interrupted() ||
-      [1, 2, 4, 5, 6].some((button) => held(button) < 0) ||
-      down.some((key) => key !== 13)
-    )
-      throw Error("Paused · You took control");
-    if (!down.length) return;
-    await delay(12);
-  }
+function waitForApprovalRelease(held, options) {
+  // Ctrl+Shift+Enter including the left and right modifier variants.
+  return waitForRelease(held, [13, 16, 17, 0xa0, 0xa1, 0xa2, 0xa3], options);
+}
+
+function waitForEnterRelease(held, options) {
+  return waitForRelease(held, [13], options);
 }
 
 module.exports = {

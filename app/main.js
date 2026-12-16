@@ -1161,7 +1161,6 @@ async function waylandCommand(event, input) {
   }
 }
 async function waitInputRelease(token) {
-  if (!driver.waitForEnterRelease) return;
   const origin = screen.getCursorScreenPoint();
   const window = driver.active?.();
   await driver.waitForEnterRelease({
@@ -1201,12 +1200,17 @@ ipcMain.on("command", async (event, input) => {
   busy = true;
   ui("busy", true);
   try {
+    // Only grant a release window to Enter already held at submission.
+    // A button submit or a later keypress must use the normal input guard.
+    const enterHeld = driver.enterHeld?.();
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
     if (command === undefined || !compositor) await release();
     if (token !== epoch) return;
-    await waitInputRelease(token);
-    if (token !== epoch) return;
+    if (enterHeld) {
+      await waitInputRelease(token);
+      if (token !== epoch) return;
+    }
 
     if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);

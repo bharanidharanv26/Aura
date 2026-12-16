@@ -132,6 +132,7 @@ function windows() {
     active,
     focus,
     typing: () => windowsTyping(held),
+    enterHeld: () => held(13) < 0,
     waitForApprovalRelease: (options) => waitForApprovalRelease(held, options),
     waitForEnterRelease: (options) => waitForEnterRelease(held, options),
     move: (p) => {
