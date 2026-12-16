@@ -760,30 +760,62 @@ app
           Array(3).fill(endpoint("whisper") + "/health"),
         );
         if (process.platform === "win32") {
-          // Simulate Windows retaining focus even after blur and refocus.
-          // Invoke the main-process handoff without opening any media devices.
-          const focused = bar.isFocused;
+          const target = new BrowserWindow({ width: 240, height: 120 });
+          const active = driver.active;
           const blur = bar.blur;
           const focus = driver.focus;
-          let retained = true;
-          const onHide = () => {
-            retained = false;
-          };
+          const typing = driver.typing;
+          const cursor = screen.getCursorScreenPoint;
+          const transcript = Promise.withResolvers();
           try {
-            global.fetch = async () => Response.json({ status: "ok" });
-            bar.isFocused = () => retained;
+            global.fetch = async (url) =>
+              url.endsWith("/health")
+                ? Response.json({ status: "ok" })
+                : transcript.promise;
+            target.focus();
+            assert(target.isFocused());
+            // Windows can deny foreground activation to a background test
+            // process. Restrict the native adapter to our two real windows.
+            const handle = target.getNativeWindowHandle().readBigUInt64LE();
+            driver.active = () => (target.isFocused() ? handle : null);
+            driver.focus = (win) => {
+              assert.equal(win, handle);
+              target.focus();
+            };
+            secondLaunch([], false);
+            assert(bar.isFocused());
+            assert(await run('sky.invoke("voice")'));
+            assert(target.isFocused(), "Voice did not return to the target");
+            await run('sky.send("stop")');
+
+            // Simulate only the failed first handoff. Observe real bar focus.
+            secondLaunch([], false);
+            assert(bar.isFocused());
             bar.blur = () => {};
             driver.focus = () => 0;
-            bar.on("hide", onHide);
-            await run('sky.invoke("voice")');
-            assert.equal(retained, false, "Voice left the bar focused");
-            assert(bar.isVisible());
+            assert(await run('sky.invoke("voice")'));
+            assert(bar.isVisible() && !bar.isFocused());
+
+            // Hold transcription open while the user returns to the bar.
+            driver.typing = () => false;
+            screen.getCursorScreenPoint = () => ({ x: 1, y: 1 });
+            for (let i = 0; i < 17; i++)
+              ipcMain.emit("audio", {}, Buffer.alloc(640, i < 4 ? 8 : 0));
+            await check('$("answer").textContent==="Transcribing locally…"');
+            secondLaunch([], false);
+            assert(bar.isFocused());
+            await check(
+              '$("answer").textContent==="Paused · You took control"',
+            );
           } finally {
-            bar.off("hide", onHide);
-            bar.isFocused = focused;
             bar.blur = blur;
+            driver.active = active;
             driver.focus = focus;
+            driver.typing = typing;
+            screen.getCursorScreenPoint = cursor;
             await run('sky.send("stop")');
+            transcript.resolve(Response.json({ text: "" }));
+            target.destroy();
           }
         }
       } finally {
