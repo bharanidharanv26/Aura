@@ -53,6 +53,7 @@ function syncResponse() {
 }
 function refresh() {
   const text = !!input.value.trim();
+  $("go").hidden = !!prefs?.wayland && !text;
   $("go").classList.toggle("text", text);
   $("go").classList.toggle("voice", voice);
   $("go").title = text
@@ -97,7 +98,8 @@ function fail(e) {
 }
 input.oninput = () => {
   refresh();
-  if (input.value.length === 1 && $("settings").hidden) sky.send("warm");
+  if (!prefs?.wayland && input.value.length === 1 && $("settings").hidden)
+    sky.send("warm");
 };
 $("dismiss").onclick = () => status("");
 function release() {
@@ -160,7 +162,8 @@ $("command").onsubmit = async (e) => {
     sky.send("command", input.value);
     input.value = "";
     refresh();
-  } else if (voice) sky.send("stop");
+  } else if (prefs?.wayland) return;
+  else if (voice) sky.send("stop");
   else await beginVoice();
 };
 async function beginVoice(automatic = false) {

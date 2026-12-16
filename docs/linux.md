@@ -1,6 +1,6 @@
 # Linux and Omarchy
 
-The 0.7.0 Linux x64 downloads support **X11** and **Omarchy with Hyprland** on one active display. **GNOME on Wayland** currently requires [building from source](#gnome-on-wayland). Opensky can’t control other Wayland desktops yet. Run it as your regular user.
+The 0.7.0 Linux x64 downloads support **X11** and **Omarchy with Hyprland** on one active display. The source build adds [GNOME on Wayland](#gnome-on-wayland) support and an opt-in mode for [niri and Sway](#niri-and-sway). Run it as your regular user.
 
 ## 1. Install the desktop tools
 
@@ -86,9 +86,28 @@ Opensky waits for GNOME to confirm the pointer position before clicking. Recordi
 
 **If Electron reports a sandbox error**, keep the sandbox enabled. Ask your system administrator to check the sandbox policy for your installation.
 
+## niri and Sway
+
+This experimental mode accepts `scroll`, `screenshot`, `open` and `label` in the bar on **one active display**. It skips connection setup, automatic listening and model requests. Quit any running copy of Opensky first.
+
+Use Node.js 24 and npm in a source checkout. Check that `XDG_CURRENT_DESKTOP` includes `niri` or `sway` and that `niri msg` or `swaymsg` works in the current session. Install `wlrctl` for scrolling and `grim` and `wl-clipboard` for screenshots.
+
+```sh
+npm ci
+OPENSKY_WAYLAND_LOCAL=1 npm start -- . --ozone-platform=wayland
+```
+
+1. From the tray, choose **Show Opensky** and check for **Wayland · Local commands only**. Try `label Hello` or `open calculator`. Esc hides the focused bar. Use **Stop** in the tray or run `npm start -- . --ozone-platform=wayland --stop` from the checkout. Global Esc is unavailable.
+2. Focus a scrollable page and summon the bar again from the tray or a compositor shortcut bound to the launch command. Type `scroll down` and place the pointer on the visible part of the page outside the bar before pressing Enter. Opensky waits for focus to return to the original window. **Scrolling goes to the pointer**, which can be over a different window.
+3. Hide private content before trying `screenshot`. It copies the whole display to the clipboard without a portal prompt. Clipboard history may keep the image. At fractional scales, the image from `grim` can differ from the display mode by a pixel.
+
+Opensky exits if you request this mode without an identifiable niri or Sway Wayland session. Check `WAYLAND_DISPLAY`, the compositor socket and any stale Hyprland environment variables. Quit and relaunch without `OPENSKY_WAYLAND_LOCAL` to return to normal setup.
+
+Keyboard commands including `type` and `press` are disabled because a focus change could send a key to another window. The helpers cannot verify the global pointer position or detect all physical input. Clicks, pointer movement, recording and numbered controls are unavailable.
+
 ## 4. Open Opensky from a launcher
 
-**Start at login** is optional in **Settings → Preferences**. It writes `~/.config/autostart/opensky.desktop`, or uses `$XDG_CONFIG_HOME` if you set it. The entry runs the AppImage when Opensky is an AppImage, otherwise the installed executable, and adds `--login`. A login start waits in the tray without the bar, microphone or screen sharing. Press the shortcut or choose **Show Opensky** to begin. Turning the setting off removes the file.
+In a regular session, **Start at login** is optional in **Settings → Preferences**. It writes `~/.config/autostart/opensky.desktop`, or uses `$XDG_CONFIG_HOME` if you set it. The entry runs the AppImage when Opensky is an AppImage, otherwise the installed executable, and adds `--login`. A login start waits in the tray without the bar, microphone or screen sharing. Press the shortcut or choose **Show Opensky** to begin. Turning the setting off removes the file.
 
 Each entry Opensky writes carries `X-Opensky-Managed=true`. Opensky only changes or removes a regular file with that marker. A file you or another program created, and any symlink at that path, is left alone: Opensky reports the setting as off and asks you to move the file before it will write its own. An entry you disabled with `Hidden=true` or `X-GNOME-Autostart-enabled=false` counts as off, and turning the setting off removes it.
 
@@ -110,9 +129,11 @@ Terminal=false
 
 Most desktops then list **Opensky** in their launcher and let you pin it. With the Omarchy bindings from step 3, **Super + Alt + O** already runs `opensky`, which launches it when it isn’t running and shows the bar when it is.
 
+The experimental niri and Sway mode skips login settings. If you use that mode, disable regular autostart first and bind the command [above](#niri-and-sway) in your compositor. A second launch in a different mode will leave the running session alone.
+
 ## 5. Check your setup
 
-Close private windows and open a blank document. Try these commands in the Opensky bar.
+For niri or Sway, use the four commands [above](#niri-and-sway). On other supported desktops, close private windows and open a blank document. Try these commands in the Opensky bar.
 
 | Type in the bar | What to check |
 | --- | --- |

@@ -35,6 +35,21 @@ delete process.env.GEMINI_API_KEY;
 delete process.env.HYPRLAND_INSTANCE_SIGNATURE;
 // The screen is simulated here. Don’t ask GNOME to share the real one.
 delete process.env.WAYLAND_DISPLAY;
+delete process.env.OPENSKY_WAYLAND_LOCAL;
+if (process.platform === "linux") {
+  const probe = require("node:path").join(__dirname, "smoke-wayland.js");
+  for (const scenario of ["stale-hyprland", "no-display", "niri"]) {
+    const { status, stderr, stdout } = require("node:child_process").spawnSync(
+      process.execPath,
+      [probe, dir, scenario],
+      { encoding: "utf8", timeout: 8000 },
+    );
+    assert.equal(status, scenario === "niri" ? 0 : 1, scenario + "\n" + stderr);
+    if (scenario === "niri") assert.match(stdout, /Local commands only/);
+    else assert.match(stderr, /OPENSKY_WAYLAND_LOCAL requires/);
+  }
+  console.log("Wayland local-only startup passed");
+}
 require("../app/codex").Server = class {
   async account() {
     return false;
@@ -104,6 +119,19 @@ app
       await wait(50);
     }
     assert(bar, "Command window did not appear");
+    // A login launch or a request for a different mode must leave this
+    // session hidden. An explicit second launch in the same mode reveals it.
+    bar.hide();
+    const secondLaunch = (args, waylandOnly) =>
+      app.emit("second-instance", {}, ["opensky", ...args], dir, {
+        waylandOnly,
+      });
+    secondLaunch(["--login"], false);
+    assert(!bar.isVisible());
+    secondLaunch([], true);
+    assert(!bar.isVisible());
+    secondLaunch([], false);
+    assert(bar.isVisible());
     await require("./smoke-controls")(bar);
     const run = (code) => bar.webContents.executeJavaScript(code);
     const check = async (code) => {
