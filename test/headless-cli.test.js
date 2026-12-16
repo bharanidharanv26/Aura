@@ -712,6 +712,143 @@ test("a launcher that leaves the terminal focused gets no typing", async () => {
   assert.match(run.stderr(), /type into the terminal running Opensky/);
 });
 
+test("an unreadable focus after approval sends no typing", async () => {
+  const d = screenDesk();
+  d.driver.launch = async () => (d.state.focus = "terminal");
+  const review = answering(d);
+  // Only the first read after the second prompt fails.
+  let fail = false;
+  const approve = review.approve;
+  review.approve = async (steps) => {
+    await approve(steps);
+    fail = review.shown.length === 2;
+  };
+  d.screen.focus = async () => {
+    if (fail) {
+      fail = false;
+      throw Error("No active window");
+    }
+    return d.state.focus;
+  };
+  const run = harness({
+    ...d,
+    ...review,
+    argv: ["x"],
+    ask: model([
+      { action: "open", text: "notes" },
+      { action: "type", text: "hunter2" },
+    ]),
+  });
+  assert.equal(await run.code, 1);
+  assert.equal(review.shown.length, 2);
+  assert.deepEqual(typedInto(d), []);
+  assert.match(run.stderr(), /Can’t check which window answered/);
+});
+
+// Keys that need no prompt are still bound to the window they were meant for.
+function keyDesk(focus = "editor") {
+  const d = screenDesk();
+  d.state.focus = focus;
+  const launched = [];
+  d.driver.launch = async (name) => {
+    launched.push(name);
+    if (d.state.focus) d.state.focus = "terminal";
+  };
+  d.driver.press = async (key) => d.log.push(["press", key, d.state.focus]);
+  return { ...d, launched };
+}
+const pressed = (d) => d.log.filter(([kind]) => kind === "press");
+
+test("a model key after an open stops if focus moved, without a prompt", async () => {
+  const d = keyDesk();
+  const run = harness({
+    ...d,
+    argv: ["x"],
+    ask: model([
+      { action: "open", text: "notes" },
+      { action: "press", text: "tab" },
+    ]),
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(run.approvals, []);
+  assert.deepEqual(d.launched, ["notes"]);
+  assert.deepEqual(pressed(d), []);
+  assert.match(run.stderr(), /The target changed/);
+
+  // Where focus can't be read, such a batch sends nothing at all.
+  const blind = keyDesk(null);
+  const stopped = harness({
+    ...blind,
+    argv: ["x"],
+    ask: model([
+      { action: "open", text: "notes" },
+      { action: "press", text: "tab" },
+    ]),
+  });
+  assert.equal(await stopped.code, 1);
+  assert.deepEqual(blind.launched, []);
+  assert.match(stopped.stderr(), /Can’t check which window has focus/);
+});
+
+test("a model key that nothing could redirect runs without a prompt", async () => {
+  for (const focus of ["editor", null]) {
+    const d = keyDesk(focus);
+    const run = harness({
+      ...d,
+      argv: ["x"],
+      ask: model([
+        { action: "move", x: 300, y: 300 },
+        { action: "press", text: "escape" },
+      ]),
+    });
+    assert.equal(await run.code, 0);
+    assert.deepEqual(run.approvals, []);
+    assert.deepEqual(pressed(d), [["press", "escape", focus]]);
+  }
+});
+
+test("a batch cancelled during a capture takes no other capture or prompt", async () => {
+  const stdin = new PassThrough();
+  const d = screenDesk();
+  let crops = 0,
+    release;
+  d.screen.crop = async () => {
+    if (++crops === 1) await new Promise((resolve) => (release = resolve));
+    return d.state.patch;
+  };
+  const opened = [];
+  const run = harness({
+    ...d,
+    stdin,
+    approve: terminalApprover({
+      open: () => {
+        opened.push(true);
+        return null;
+      },
+    }),
+    async ask(client, text) {
+      if (text === "A")
+        return model([
+          { action: "click", x: 100, y: 100 },
+          { action: "click", x: 500, y: 500 },
+        ])(client);
+      release();
+      await delay(10);
+      client.done("B");
+    },
+  });
+  stdin.write("A\n");
+  while (!release) await delay(1);
+  run.signals.emit("SIGINT");
+  await delay(10);
+  stdin.end("B\n");
+  assert.equal(await run.code, 1);
+  assert.equal(crops, 1);
+  assert.deepEqual(opened, []);
+  assert.deepEqual(d.log, []);
+  assert.equal(run.stdout(), "B\n");
+});
+
 test("a click that moves focus to another window asks before typing", async () => {
   const refused = screenDesk();
   refused.driver.click = async (p) => {

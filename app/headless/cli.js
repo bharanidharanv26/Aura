@@ -6,7 +6,7 @@ const { languageCode, languageInstructions } = require("../languages");
 const { watchMovement } = require("../input-guard");
 const { needsReview } = require("../controls/guard");
 const { supported } = require("./runner");
-const { bindTarget } = require("./target");
+const { bindTarget, keyboard } = require("./target");
 const { terminalApprover, printable } = require("./approve");
 
 // Detected in this order. `env` both selects a provider and must be set to use
@@ -245,16 +245,23 @@ function createSession({
       const { signal } = request.controller;
       // Same review rule as the desktop, applied to the whole batch before any
       // step runs. Built-in commands skip it there too.
-      if (!localOnly) supported(steps);
-      if (localOnly || !steps.some((s) => needsReview(s)))
-        return runner.act(steps, { signal });
+      if (localOnly) return runner.act(steps, { signal });
+      supported(steps);
+      const review = steps.some((s) => needsReview(s));
+      // Model keys that need no prompt still must reach the window they were
+      // meant for. If focus moves before one, stop there instead of asking.
+      if (!review) {
+        if (!steps.some((s) => keyboard(s.action)))
+          return runner.act(steps, { signal });
+        const target = await bindTarget(steps, screen, { signal, review });
+        return runner.act(target.steps, { signal, verify: target.verify });
+      }
       // A click or open can change where later steps land. Then the rest of
       // the batch is bound to the new screen and asked about again.
       for (let rest = steps; ;) {
-        const target = await bindTarget(rest, screen);
+        const target = await bindTarget(rest, screen, { signal });
         await approve(target.steps, signal);
         await target.ready({
-          signal,
           patience,
           interval,
           onWait: () =>

@@ -7,6 +7,9 @@ const pointer = (a) => a.includes("click") || a === "scroll";
 const keyboard = (a) => a === "type" || a === "press";
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const changed = () => Error("Paused · The target changed. Ask again.");
+const cancelled = (signal) => {
+  if (signal?.aborted) throw Error("Cancelled");
+};
 
 // About the patch main.js compares around a click, in the 0–1000 grid.
 function patch({ x, y }, bounds) {
@@ -16,12 +19,22 @@ function patch({ x, y }, bounds) {
   return { x: start(x, w), y: start(y, h), w, h };
 }
 
-async function bindTarget(steps, screen) {
-  const bounds = await screen.bounds();
-  const at = await screen.cursor();
+// `review` is whether the batch will be approved. Without a prompt, keys are
+// still bound to the focused window, but where focus can't be read only a key
+// that nothing earlier in the batch could have redirected is let through.
+async function bindTarget(steps, screen, { signal, review = true } = {}) {
+  // Every capture can be slow, and a cancelled batch must not take another.
+  const read = async (promise) => {
+    const value = await promise;
+    cancelled(signal);
+    return value;
+  };
+  cancelled(signal);
+  const bounds = await read(screen.bounds());
+  const at = await read(screen.cursor());
   // Model clicks and scrolls without a position use the pointer as it was.
   const bound = steps.map((s) => {
-    if (!pointer(s.action) || s.x != null) return s;
+    if (!review || !pointer(s.action) || s.x != null) return s;
     const x = ((at.x - bounds.x) * 1000) / bounds.width,
       y = ((at.y - bounds.y) * 1000) / bounds.height;
     if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000))
@@ -36,28 +49,33 @@ async function bindTarget(steps, screen) {
   );
   const later = new Set(first < 0 ? [] : bound.slice(first + 1));
   const focus = async () => {
+    let id = null;
     try {
-      return (await screen.focus?.()) || null;
-    } catch {
-      return null;
-    }
+      id = (await screen.focus?.()) || null;
+    } catch {}
+    cancelled(signal);
+    return id;
   };
   const typing = bound.some((s) => keyboard(s.action));
   const window = typing ? await focus() : null;
-  if (typing && !window)
+  const movers = bound.filter((s) => keyboard(s.action) || s.action === "open");
+  const required = review || movers.slice(1).some((s) => keyboard(s.action));
+  if (typing && !window && required)
     throw Error(
-      "Paused · Can’t check which window has focus here, so this typing can’t be approved.",
+      "Paused · Can’t check which window has focus here, so this typing can’t be checked.",
     );
   const patches = new Map(
-    bound.filter((s) => pointer(s.action)).map((s) => [s, patch(s, bounds)]),
+    bound
+      .filter((s) => review && pointer(s.action))
+      .map((s) => [s, patch(s, bounds)]),
   );
-  const look = (s) => screen.crop(patches.get(s));
+  const look = (s) => read(screen.crop(patches.get(s)));
   const expected = new Map();
   for (const s of patches.keys()) expected.set(s, await look(s));
   const shown = async (s) => same(await look(s), expected.get(s));
 
   const display = async () => {
-    if (!same(await screen.bounds(), bounds)) throw changed();
+    if (!same(await read(screen.bounds()), bounds)) throw changed();
   };
   // Focus and occlusion come back once the user leaves the terminal.
   const restored = async () => {
@@ -86,27 +104,32 @@ async function bindTarget(steps, screen) {
       // Moving onto a target sends nothing it could receive.
       if (method !== "move") started.add(step);
     },
-    async ready({ signal, patience = 15000, interval = 150, onWait }) {
+    async ready({ patience = 15000, interval = 150, onWait }) {
       const deadline = Date.now() + patience;
-      const cancelled = () => {
-        if (signal?.aborted) throw Error("Cancelled");
-      };
       // Answering needs the terminal focused. If the typing would go to that
-      // same window, it would reach the CLI's own input.
-      if (window && (await focus()) === window)
-        throw Error(
-          "Paused · This would type into the terminal running Opensky. Nothing was sent.",
-        );
+      // same window, it would reach the CLI's own input. If the answering
+      // window can't be read, it may be that one.
+      if (window) {
+        const answered = await focus();
+        if (!answered)
+          throw Error(
+            "Paused · Can’t check which window answered the prompt. Nothing was sent.",
+          );
+        if (answered === window)
+          throw Error(
+            "Paused · This would type into the terminal running Opensky. Nothing was sent.",
+          );
+      }
       for (let waited = false; ; waited = true) {
-        cancelled();
+        cancelled(signal);
         await display();
-        if (await restored()) return cancelled();
+        if (await restored()) return cancelled(signal);
         if (Date.now() >= deadline) throw changed();
         if (!waited) onWait?.();
-        await sleep(interval).then(cancelled);
+        await sleep(interval);
       }
     },
   };
 }
 
-module.exports = { bindTarget, patch };
+module.exports = { bindTarget, patch, keyboard };

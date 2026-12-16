@@ -40,6 +40,8 @@ function createRunner({
 }) {
   const mode = pointerMode(pointer, platform);
   const windows = platform === "win32";
+  // These drivers click wherever the pointer is, not at the point passed in.
+  const exact = windows || platform === "linux";
   let busy = false;
 
   // Same policy as alignWindowsPointer, without Electron's DIP conversion:
@@ -91,7 +93,7 @@ function createRunner({
     };
     const onTarget = async () => {
       const p = await check();
-      if (windows && (p.x !== last.x || p.y !== last.y))
+      if (exact && (p.x !== last.x || p.y !== last.y))
         throw Error("Paused · The pointer moved off target");
     };
     for (const s of steps) {
@@ -138,7 +140,7 @@ function createRunner({
       if (pointerInput && windows) await align(last, observed, { send, read });
       if (a.includes("click")) {
         const current = await check();
-        if (windows) await align(last, current, { send, read });
+        if (exact) await align(last, current, { send, read });
         await send(
           "click",
           last,

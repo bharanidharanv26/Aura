@@ -61,6 +61,8 @@ function terminalApprover({
   code = () => String(randomInt(1000, 10000)),
 } = {}) {
   return async function approve(steps, signal) {
+    // A cancelled batch must not show its prompt over the next request's.
+    if (signal?.aborted) throw Error("Cancelled");
     const terminal = open();
     if (!terminal)
       throw Error(

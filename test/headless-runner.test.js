@@ -87,8 +87,49 @@ test("a user moving the pointer pauses before the click", async () => {
 test("small jitter within the pointer tolerance is not a takeover", async () => {
   const d = desk();
   d.state.drift = (p) => ({ x: p.x + 3, y: p.y });
-  await runner(d).act([{ action: "click", x: 500, y: 500 }]);
+  // macOS clicks at the point it is given.
+  await runner(d, { platform: "darwin" }).act([
+    { action: "click", x: 500, y: 500 },
+  ]);
   assert.deepEqual(input(d.log), [["click", 740, 450, "left", 1]]);
+});
+
+test("Linux clicks only with the pointer exactly on target", async () => {
+  // The Linux drivers click at the pointer, so record where it really is.
+  const at = (d) => {
+    d.driver.click = async () =>
+      d.log.push(["click", d.state.pointer.x, d.state.pointer.y]);
+    return d;
+  };
+  // Nudged during the last look at the target, after any realignment.
+  const late = at(desk());
+  await assert.rejects(
+    runner(late).act([{ action: "click", x: 500, y: 500 }], {
+      verify: async (s, method) => {
+        if (method === "click") late.state.pointer = { x: 743, y: 450 };
+      },
+    }),
+    /moved off target/,
+  );
+  assert.deepEqual(input(late.log), []);
+
+  // Nudged on the way, it is put back and checked again before the click.
+  const early = at(desk());
+  const checked = [];
+  const move = early.driver.move;
+  early.driver.move = async (p) => {
+    await move(p);
+    if (early.log.length === 1) early.state.pointer = { x: 743, y: 450 };
+  };
+  await runner(early).act([{ action: "click", x: 500, y: 500 }], {
+    verify: async (s, method) => checked.push(method),
+  });
+  assert.deepEqual(early.log, [
+    ["move", 740, 450],
+    ["move", 740, 450],
+    ["click", 740, 450],
+  ]);
+  assert.deepEqual(checked, ["move", "move", "click"]);
 });
 
 test("typing on the keyboard pauses before any input", async () => {
