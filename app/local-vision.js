@@ -10,7 +10,9 @@ const {
   studioModel,
   verifyOllama,
   transcribe,
+  timeoutError,
 } = require("./local-services");
+const modelTimeout = 120000;
 const format = {
   type: "object",
   properties: {
@@ -58,7 +60,8 @@ class LocalVision {
       this.rate,
     );
     this.speech.useLocalTranscription(
-      (audio, signal) => transcribe(audio, this.request, signal, this.language),
+      (audio, signal) =>
+        transcribe(audio, this.request, signal, this.language, this.tr),
       this.partial && ((text) => this.partial(text)),
     );
   }
@@ -93,9 +96,17 @@ class LocalVision {
     const response = await this.request(url, {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(modelTimeout)]),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+    }).catch((error) => {
+      throw timeoutError(
+        error,
+        signal,
+        modelTimeout,
+        "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.",
+        this.tr,
+      );
     });
     if (!response.ok)
       throw Error(

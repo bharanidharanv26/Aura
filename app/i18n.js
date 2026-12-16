@@ -326,6 +326,10 @@ const korean = {
     "Gemini Live 연결에 실패했습니다. 다시 시도하세요.",
   "Preparing OpenRouter…": "OpenRouter 연결 준비 중…",
   "Loading MiniCPM Live…": "MiniCPM Live 불러오는 중…",
+  "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
+    "로컬 Whisper가 {seconds}초 안에 응답하지 않았습니다. 더 짧은 명령이나 더 작은 Whisper 모델을 사용하세요.",
+  "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
+    "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
 };
 
 const simplifiedChinese = {
@@ -739,6 +743,10 @@ const simplifiedChinese = {
   "Add an OpenAI API key in Settings for voice and screen requests.":
     "要使用语音和屏幕功能，请在设置中添加 OpenAI API 密钥。",
   "Saved {file}": "已保存至 {file}",
+  "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
+    "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短命令或换用更小的 Whisper 模型。",
+  "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
+    "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
 };
 
 const traditionalChinese = {
@@ -1153,6 +1161,10 @@ const traditionalChinese = {
   "Add an OpenAI API key in Settings for voice and screen requests.":
     "若要使用語音和螢幕功能，請在設定中新增 OpenAI API 金鑰。",
   "Saved {file}": "已儲存至 {file}",
+  "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
+    "本機 Whisper 超過 {seconds} 秒仍未完成辨識。請縮短指令或改用較小的 Whisper 模型。",
+  "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
+    "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
 };
 
 const translations = {
