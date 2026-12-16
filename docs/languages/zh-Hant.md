@@ -57,13 +57,17 @@ Mac 與 Windows 下載檔均已簽署，Apple 也已對 Mac 應用程式及磁�
 無須帳號即可試用。選擇 **Skip for now**，輸入 `label 你好`，按下 <kbd>Enter</kbd>，螢幕上就會短暫出現標籤。輸入 `open downloads` 即可開啟下載資料夾。
 
 1. 若要使用語音或詢問螢幕內容，請開啟設定精靈中的 **Connection**。有 Google AI Studio 金鑰時，預設是 **Gemini 4 Live**。Opensky 也能偵測已設定的服務或在 Codex 中登入的 ChatGPT，兩者皆未設定時會優先提供 Gemini 4 Live。語音需選有 **Voice** 或 **Live audio + video** 標記的模型。
-2. 選擇 **Continue → Check all permissions**。Mac 需允許 **Accessibility** 和 **Screen Recording**，並依提示重新開啟應用程式。Windows 無法控制以提升權限執行的視窗。Linux 會檢查桌面工具；使用語音需允許 **Microphone**。
+2. 選擇 **Continue → Check all permissions**。Mac 需允許 **Accessibility** 和 **Screen Recording**，並依提示重新開啟應用程式。在 Windows 上，Opensky 無法控制以系統管理員身分執行的視窗。Linux 會檢查桌面工具；使用語音需允許 **Microphone**。
 3. 選擇 **Start listening** 或 **Use text only**，文字模型選 **Save changes**。輸入欄下顯示供應商與模型，可在 **Settings → Connection** 更改。按 <kbd>Ctrl</kbd> + <kbd>Space</kbd>，或在系統匣選 **Show Opensky**。處理作業時指令列會讓出畫面。快速鍵衝突時請查看 **Preferences**。
 
 在 Mac 上選擇 **Settings → Permissions → Microphone → Allow**。如果先前拒絕存取，請在 macOS 的 **Privacy & Security → Microphone** 開啟 Opensky 的權限，完整結束應用程式後重新開啟。
 
+開啟 **Settings → Preferences → Start Opensky at login** 後，Opensky 會在登入系統時於系統匣靜默啟動。即使開啟了 **Listen automatically on launch**，開機啟動也不會開啟麥克風或螢幕分享，要等你開啟指令列並提出要求後才會開始聆聽。
+
+需要核准的操作會先跳出確認提示，你可以檢視 Opensky 準備執行的操作，再選擇 **Allow once** 或 **Cancel**。
+
 > [!IMPORTANT]
-> 使用指令列或系統匣的 **Stop** 結束工作階段。若支援全域快速鍵，按 <kbd>Esc</kbd> 停止工作，一秒內再按一次可隱藏指令列。Hyprland 可為 `opensky --stop` 設定 <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>。**Gemini Live 與 MiniCPM Live 在安靜時也持續共享麥克風與主螢幕。** MiniCPM 在本機處理。啟用 **Listen automatically on launch** 時，一開啟應用程式就開始共享。請關閉包含私人資料的視窗、留意每個動作。已發出的點按或按鍵無法用停止功能復原。
+> 使用指令列或系統匣的 **Stop** 結束工作階段。若支援全域快速鍵，按 <kbd>Esc</kbd> 停止工作，一秒內再按一次可隱藏指令列。Hyprland 可為 `opensky --stop` 設定 <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>。**即使你沒有說話，Gemini Live 與 MiniCPM Live 也會持續分享麥克風與主螢幕。** MiniCPM 在本機處理。啟用 **Listen automatically on launch** 時，一開啟應用程式就開始分享。請關閉包含私人資料的視窗、留意每個動作。已發出的點按或按鍵無法用停止功能復原。
 
 [Opensky · Security](../../SECURITY.md)
 
@@ -181,7 +185,7 @@ MiniCPM Live 在六次預熱測試都辨識出新的顏色，文字回覆中位�
 
 ## 使用費用
 
-Opensky 免費。內建指令與本機模型沒有 API 費用。ChatGPT 使用 Codex 額度。下表以每小時 30 條、每條 6 秒的一次動作與一次後續回覆、每三條重開一個工作階段估算美元費用。兩種 Gemini Live 情境執行一樣多的指令，費用差異在共享時間。
+Opensky 免費。內建指令與本機模型沒有 API 費用。ChatGPT 使用 Codex 額度。下表以每小時 30 條、每條 6 秒的一次動作與一次後續回覆、每三條重開一個工作階段估算美元費用。兩種 Gemini Live 情境執行一樣多的指令，費用差異在分享時間。
 
 | API | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -196,7 +200,7 @@ Opensky 免費。內建指令與本機模型沒有 API 費用。ChatGPT 使用 C
 
 ## 內建指令
 
-如果仍在共享音訊或畫面，先按 **Stop**，再將指令輸入指令列。`open calculator`、`open files`、`open browser` 可開啟環境中對應的應用程式。`scroll down`、`scroll up 400` 與 `scroll down a little` 捲動游標下方區域。
+如果正在分享螢幕或麥克風，請先按 **Stop** 結束分享，再在指令列輸入指令。`open calculator`、`open files`、`open browser` 可開啟環境中對應的應用程式。`scroll down`、`scroll up 400` 與 `scroll down a little` 捲動游標下方區域。
 
 也可試 `next tab`、`zoom in`、`open downloads`、`select all` 和 `bold the selection`。`click` 用 <kbd>Enter</kbd> 送出，在指標所在處點按。`type Hello` 輸入到使用中的應用程式。`press primary+a` 在 Mac 是 Command+A，在 Windows 與 Linux 是 Ctrl+A。`label Look here` 可短暫顯示標籤。
 

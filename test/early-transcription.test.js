@@ -110,7 +110,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       assert.equal(signals.length, 1);
       assert.deepEqual(actions, []);
       assert.deepEqual(errors, [
-        "本地 Whisper 超过 30 秒未完成识别。请缩短命令或换用更小的 Whisper 模型。",
+        "本地 Whisper 超过 30 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
       ]);
     },
   );
