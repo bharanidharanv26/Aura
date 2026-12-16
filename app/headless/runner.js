@@ -69,11 +69,12 @@ function createRunner({
       if (signal?.aborted) throw Error("Cancelled");
     };
     // A cancel can land during any await, so check right before every input.
-    // verify() can take a while before a click, so look at the pointer again.
+    // verify() can take a while, so look at the pointer again after it.
     const send = async (method, ...args) => {
       await verify(step, method);
       cancelled();
       if (method === "click") await onTarget();
+      else if (method !== "move") await check();
       await driver[method](...args);
       cancelled();
     };
@@ -168,10 +169,12 @@ function createRunner({
           pause,
         );
       else if (a === "type") {
+        // One code point per helper on Linux, so focus, takeover and cancel
+        // are checked before each one, and a cancel stops the running helper.
         const linux = platform === "linux";
-        for (const chunk of linux ? [s.text] : s.text.match(/.{1,60}/gsu)) {
+        for (const chunk of linux ? [...s.text] : s.text.match(/.{1,60}/gsu)) {
           await check();
-          await send("type", chunk);
+          await send("type", chunk, signal);
           await pause(12);
         }
       }

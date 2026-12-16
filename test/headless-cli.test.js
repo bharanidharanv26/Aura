@@ -12,6 +12,7 @@ const path = require("node:path");
 const { createRunner } = require("../app/headless/runner");
 const { terminalApprover } = require("../app/headless/approve");
 const { createScreen } = require("../app/headless/capture");
+const { linux } = require("../app/linux");
 
 // Record any attempt to load Electron before the CLI or a client is required.
 const loaded = [];
@@ -352,6 +353,9 @@ test("Ctrl+C cancels a one-shot request, stops input and exits 130", async () =>
 
 // Runs one request and exits the way bin/opensky-cli.js does, on a fake macOS
 // screen whose capture helper writes its file and then runs until stopped.
+// Once cancelled, the helper keeps running until the parent sends "finish",
+// so the parent can interrupt again during cleanup. Windows has no SIGINT
+// to send, so there the parent asks over IPC and the CLI's handler runs.
 // The model asks for a frame, or for a click that crops its target, and
 // never answers. Inline, since node --test runs every file under test/.
 const interruptible = (cli, capture) => `
@@ -359,15 +363,18 @@ const fs = require("node:fs");
 const { main } = require(${JSON.stringify(cli)});
 const { createScreen } = require(${JSON.stringify(capture)});
 const mode = process.argv[1];
+let finish;
+process.on("message", (message) => {
+  if (message === "interrupt") process.emit("SIGINT");
+  if (message === "finish") finish();
+});
 const exec = (file, args, signal) => {
   fs.writeFileSync(args.at(-1), "placeholder");
   process.stderr.write("helper running\\n");
-  // A real helper process keeps the event loop alive until it ends.
-  const alive = setInterval(() => {}, 1000);
   return new Promise((resolve, reject) =>
     signal.addEventListener("abort", () => {
-      clearInterval(alive);
-      reject(Error("Cancelled"));
+      finish = () => reject(Error("Cancelled"));
+      process.stderr.write("helper stopping\\n");
     }),
   );
 };
@@ -399,38 +406,56 @@ main({
 
 test(
   "Ctrl+C during a capture removes its temporary files before exiting",
-  {
-    timeout: 20000,
-  },
+  { timeout: 30000 },
   async () => {
     const script = interruptible(
       require.resolve("../app/headless/cli"),
       require.resolve("../app/headless/capture"),
     );
-    for (const mode of ["frame", "crop"]) {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-interrupt-"));
-      let child;
-      try {
-        child = spawn(process.execPath, ["-e", script, mode], {
-          env: { ...process.env, TMPDIR: dir },
-          stdio: ["ignore", "ignore", "pipe"],
-        });
-        const exited = once(child, "exit");
-        let err = "";
-        child.stderr.on("data", (chunk) => (err += chunk));
-        while (!err.includes("helper running") && child.exitCode === null)
-          await delay(5);
-        assert.match(err, /helper running/, mode);
-        assert.equal(fs.readdirSync(dir).length, 1, mode);
-        child.kill("SIGINT");
-        const [code] = await exited;
-        assert.equal(code, 130, mode);
-        assert.deepEqual(fs.readdirSync(dir), [], mode);
-      } finally {
-        child?.kill("SIGKILL");
-        fs.rmSync(dir, { recursive: true, force: true });
+    const send = (child, message) => child.send(message, () => {});
+    const interrupt = (child) =>
+      process.platform === "win32"
+        ? send(child, "interrupt")
+        : child.kill("SIGINT");
+    // A second press while the capture is cleaned up must not cut it short.
+    for (const mode of ["frame", "crop"])
+      for (const presses of [1, 2]) {
+        const label = mode + " × " + presses;
+        const dir = fs.mkdtempSync(
+          path.join(os.tmpdir(), "opensky-interrupt-"),
+        );
+        let child;
+        try {
+          child = spawn(process.execPath, ["-e", script, mode], {
+            env: { ...process.env, TMPDIR: dir, TEMP: dir, TMP: dir },
+            stdio: ["ignore", "ignore", "pipe", "ipc"],
+          });
+          child.on("error", () => {});
+          const exited = once(child, "exit");
+          let err = "";
+          child.stderr.on("data", (chunk) => (err += chunk));
+          const until = async (text) => {
+            while (!err.includes(text) && child.exitCode === null)
+              await delay(5);
+            assert.match(err, new RegExp(text), label);
+          };
+          await until("helper running");
+          assert.equal(fs.readdirSync(dir).length, 1, label);
+          interrupt(child);
+          await until("helper stopping");
+          if (presses === 2) {
+            interrupt(child);
+            await delay(100);
+          }
+          send(child, "finish");
+          const [code, signal] = await exited;
+          assert.deepEqual([code, signal], [130, null], label);
+          assert.deepEqual(fs.readdirSync(dir), [], label);
+        } finally {
+          child?.kill("SIGKILL");
+          fs.rmSync(dir, { recursive: true, force: true });
+        }
       }
-    }
   },
 );
 
@@ -536,6 +561,14 @@ test("--slow reaches the runner", async () => {
   assert.equal(run.runnerOptions.slow, true);
 });
 
+// Linux types one code point at a time. Characters that reach the same
+// window one after another are logged as one entry.
+function typed(log, entry) {
+  const last = log.at(-1);
+  if (last?.[0] === "type" && last[2] === entry[2]) last[1] += entry[1];
+  else log.push(entry);
+}
+
 // A real runner on a fake desk, so the log is every input that was sent.
 function desk() {
   const log = [];
@@ -544,7 +577,7 @@ function desk() {
     typing: () => false,
     move: async (p) => log.push(["move", p.x, p.y]) && (pointer = p),
     click: async (p) => log.push(["click", p.x, p.y]),
-    type: async (text) => log.push(["type", text]),
+    type: async (text) => typed(log, ["type", text]),
   };
   return {
     log,
@@ -659,7 +692,7 @@ function screenDesk() {
   const state = { bounds: { x: 0, y: 0, width: 1000, height: 1000 } };
   Object.assign(state, { focus: "editor", patch: "button" });
   d.driver.type = async (text) => {
-    d.log.push(["type", text, state.focus]);
+    typed(d.log, ["type", text, state.focus]);
     if (state.typed) state.focus = state.typed;
   };
   return {
@@ -842,7 +875,8 @@ test("focus moving away mid-batch stops the remaining typing", async () => {
     ]),
   });
   assert.equal(await run.code, 1);
-  assert.deepEqual(d.log, [["type", "first", "editor"]]);
+  // Linux checks focus before each character.
+  assert.deepEqual(d.log, [["type", "f", "editor"]]);
   assert.match(run.stderr(), /The target changed/);
 });
 
@@ -1208,6 +1242,185 @@ test("a click that changes the next click target asks about it again", async () 
       ["click", 500, 500],
     ],
   );
+});
+
+// The real Linux driver and screen over fake X11 or Hyprland helpers. The
+// window that has focus answers the prompt while it is open; `onFocus` runs
+// during each later focus read and `onType` during each typing helper.
+const linuxIds = {
+  x11: { window: "4194311", terminal: "4194312", other: "4194399" },
+  hyprland: { window: "0x5a01", terminal: "0x5a02", other: "0x5a03" },
+};
+function linuxDesk(backend, { onFocus = () => {}, onType = () => {} } = {}) {
+  const hypr = backend === "hyprland";
+  const env = hypr ? { HYPRLAND_INSTANCE_SIGNATURE: "t" } : { DISPLAY: ":1" };
+  const state = {
+    ids: linuxIds[backend],
+    focus: linuxIds[backend].window,
+    pointer: { x: 100, y: 100 },
+    answering: false,
+    reads: 0,
+    typed: [],
+    keys: [],
+  };
+  const out = (value) => Buffer.from(value);
+  const exec = async (file, args, stdin, signal) => {
+    const command = [file, ...args].join(" ");
+    const { x, y } = state.pointer;
+    if (command === "xdotool getmouselocation --shell")
+      return out(`X=${x}\nY=${y}\n`);
+    if (command === "xdotool getdisplaygeometry") return out("1000 1000\n");
+    if (command === "hyprctl -j cursorpos")
+      return out(JSON.stringify({ x, y }));
+    if (command === "hyprctl -j monitors")
+      return out(
+        JSON.stringify([
+          { name: "A", x: 0, y: 0, width: 1000, height: 1000, scale: 1 },
+        ]),
+      );
+    if (command === "xdotool getactivewindow" || command.endsWith("window")) {
+      let id = state.focus;
+      if (state.answering) {
+        state.answering = false;
+        id = state.ids.terminal;
+      } else await onFocus(++state.reads, state);
+      if (state.raw !== undefined) id = state.raw;
+      return out(hypr ? JSON.stringify({ address: id }) : id + "\n");
+    }
+    if (command === "wtype -" || command.startsWith("xdotool type")) {
+      state.typed.push([String(stdin), state.focus]);
+      await onType(state, signal);
+      return out("");
+    }
+    state.keys.push(command);
+    return out("ok");
+  };
+  return {
+    state,
+    driver: linux(env, exec),
+    screen: createScreen({ platform: "linux", env, exec }),
+    approve: async () => {
+      state.answering = true;
+    },
+    createRunner: (options) =>
+      createRunner({ ...options, platform: "linux", delay: async () => {} }),
+  };
+}
+
+test("Linux typing stops after the character that lost focus or was cancelled", async () => {
+  for (const backend of ["x11", "hyprland"]) {
+    const moved = linuxDesk(backend, {
+      onType: (state) => (state.focus = state.ids.other),
+    });
+    const lost = harness({
+      ...moved,
+      argv: ["x"],
+      ask: model([{ action: "type", text: "a😀c" }]),
+    });
+    assert.equal(await lost.code, 1, backend);
+    assert.deepEqual(
+      moved.state.typed,
+      [["a", moved.state.ids.window]],
+      backend,
+    );
+    assert.match(lost.stderr(), /The target changed/, backend);
+
+    let run, received;
+    const cancelled = linuxDesk(backend, {
+      async onType(state, signal) {
+        received = signal;
+        run.signals.emit("SIGINT");
+        // The cancel reaches the helper that is still typing.
+        await new Promise((resolve) =>
+          signal.addEventListener("abort", resolve),
+        );
+      },
+    });
+    run = harness({
+      ...cancelled,
+      argv: ["x"],
+      ask: model([{ action: "type", text: "abc" }]),
+    });
+    assert.equal(await run.code, 130, backend);
+    assert.equal(received.aborted, true, backend);
+    assert.deepEqual(
+      cancelled.state.typed,
+      [["a", cancelled.state.ids.window]],
+      backend,
+    );
+  }
+});
+
+test("a takeover during the last focus read sends no key", async () => {
+  for (const backend of ["x11", "hyprland"]) {
+    // The last focus read: after binding, and for typing after the prompt.
+    for (const [step, last] of [
+      [{ action: "press", text: "escape" }, 2],
+      [{ action: "type", text: "a" }, 3],
+    ]) {
+      const d = linuxDesk(backend, {
+        // The focus stays the same while the user moves the pointer.
+        onFocus: async (reads, state) => {
+          if (reads === last) state.pointer = { x: 400, y: 400 };
+        },
+      });
+      const run = harness({ ...d, argv: ["x"], ask: model([step]) });
+      assert.equal(await run.code, 1, backend);
+      assert.deepEqual(d.state.keys, [], backend);
+      assert.deepEqual(d.state.typed, [], backend);
+      assert.match(run.stderr(), /You took control/, backend);
+    }
+  }
+});
+
+test("a scroll is not sent after a takeover during verification", async () => {
+  for (const backend of ["x11", "hyprland"]) {
+    const d = linuxDesk(backend);
+    let reads = 0;
+    const bounds = d.screen.bounds;
+    // Bounds are read to bind the batch, after the prompt, then to verify
+    // the typing, the move onto the scroll target and the scroll itself.
+    d.screen.bounds = async () => {
+      if (++reads === 5) d.state.pointer = { x: 400, y: 400 };
+      return bounds();
+    };
+    const run = harness({
+      ...d,
+      argv: ["x"],
+      ask: model([
+        { action: "type", text: "a" },
+        { action: "scroll", dy: 300 },
+      ]),
+    });
+    assert.equal(await run.code, 1, backend);
+    assert.deepEqual(d.state.typed, [["a", d.state.ids.window]], backend);
+    const scrolls = d.state.keys.filter((k) => /scroll|click/.test(k));
+    assert.deepEqual(scrolls, [], backend);
+    assert.match(run.stderr(), /You took control/, backend);
+  }
+});
+
+test("a zero or malformed focused window stops the batch before any input", async () => {
+  const bad = {
+    x11: ["0", "0x0", "", "abc", "12ab", "-1"],
+    hyprland: ["0x0", "0x000", "0", "", "zz", "5a01", null],
+  };
+  for (const [backend, values] of Object.entries(bad))
+    for (const raw of values)
+      for (const step of [
+        { action: "press", text: "escape" },
+        { action: "type", text: "a" },
+      ]) {
+        const d = linuxDesk(backend);
+        d.state.raw = raw;
+        const run = harness({ ...d, argv: ["x"], ask: model([step]) });
+        const label = backend + " " + JSON.stringify(raw);
+        assert.equal(await run.code, 1, label);
+        assert.deepEqual(d.state.keys, [], label);
+        assert.deepEqual(d.state.typed, [], label);
+        assert.equal(run.approvals.length, 0, label);
+        assert.match(run.stderr(), /focus/, label);
+      }
 });
 
 test("a target replaced during the move gets no click", async () => {

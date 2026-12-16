@@ -73,6 +73,11 @@ function region({ x, y, w, h }, width, height) {
   };
 }
 
+// A window ID in the backend's format, or null when no window has focus or
+// the answer can't be read. Zero means no window on both backends.
+const windowId = (value, format) =>
+  format.test(value) && !/^(0x)?0+$/i.test(value) ? value : null;
+
 function x11(exec, env) {
   if (env.WAYLAND_DISPLAY)
     throw Error("Screen capture requires Hyprland or an X11 session.");
@@ -104,9 +109,12 @@ function x11(exec, env) {
   ];
   return {
     bounds,
-    // The focused window's ID. Fails when no window has focus.
+    // The focused window's ID, as a decimal X11 window ID.
     focus: async () =>
-      String(await exec("xdotool", ["getactivewindow"])).trim(),
+      windowId(
+        String(await exec("xdotool", ["getactivewindow"])).trim(),
+        /^\d+$/,
+      ),
     async cursor() {
       const out = String(
         await exec("xdotool", ["getmouselocation", "--shell"]),
@@ -160,7 +168,12 @@ function hyprland(exec, env) {
     },
     cursor: () => driver.cursor(),
     focus: async () =>
-      JSON.parse(await exec("hyprctl", ["-j", "activewindow"])).address,
+      windowId(
+        String(
+          JSON.parse(await exec("hyprctl", ["-j", "activewindow"])).address,
+        ),
+        /^0x[0-9a-f]+$/i,
+      ),
     async frame(signal) {
       const m = await driver.monitor();
       const scale = Math.min(1, 1440 / Math.max(m.width, m.height));

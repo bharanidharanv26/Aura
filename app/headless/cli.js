@@ -466,8 +466,9 @@ async function main({
         code = result.exit ?? (result.cancelled && oneShot ? 130 : 1);
     }
   } finally {
-    signals.off("SIGINT", interrupt);
+    // A second Ctrl+C during cleanup must not kill the process before it.
     await session.close();
+    signals.off("SIGINT", interrupt);
   }
   return exiting ? 130 : code;
 }

@@ -189,10 +189,10 @@ test("slow mode glides in 16 steps and pauses longer", async () => {
   assert.equal(waits.at(-1), 250);
 });
 
-test("typing is chunked on macOS and paced per character on Windows", async () => {
+test("typing is chunked on macOS and sent per character elsewhere", async () => {
   const text = "a".repeat(130);
   for (const [platform, sizes] of [
-    ["linux", [130]],
+    ["linux", Array(130).fill(1)],
     ["darwin", [60, 60, 10]],
     ["win32", Array(130).fill(1)],
   ]) {

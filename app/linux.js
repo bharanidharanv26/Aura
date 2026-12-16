@@ -220,10 +220,16 @@ function linux(env = process.env, exec = run) {
           [...mods, key].join("+"),
         ]);
     },
-    async type(text) {
+    async type(text, signal) {
       supported();
-      if (hypr) await exec("wtype", ["-"], text);
-      else await exec("xdotool", ["type", "--delay", "0", "--file", "-"], text);
+      if (hypr) await exec("wtype", ["-"], text, signal);
+      else
+        await exec(
+          "xdotool",
+          ["type", "--delay", "0", "--file", "-"],
+          text,
+          signal,
+        );
     },
   };
 }
