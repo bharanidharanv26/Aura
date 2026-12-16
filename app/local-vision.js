@@ -57,8 +57,9 @@ class LocalVision {
       this.prepare,
       this.rate,
     );
-    this.speech.useLocalTranscription((audio, signal) =>
-      transcribe(audio, this.request, signal, this.language),
+    this.speech.useLocalTranscription(
+      (audio, signal) => transcribe(audio, this.request, signal, this.language),
+      this.partial && ((text) => this.partial(text)),
     );
   }
   voiceReady() {
@@ -134,6 +135,7 @@ class LocalVision {
         this.status("Transcribing locally…");
         text = await this.speech.transcript(audio, signal, pending);
         if (signal.aborted) return;
+        if (text) this.partial?.(text);
         if (!text) return this.done("Listening…");
         const step = this.shortcuts.match(text, this.language);
         const numbered = this.numbers?.(text);

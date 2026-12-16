@@ -29,13 +29,37 @@ class Speech {
     this.submit = submit;
     this.reset();
   }
-  useLocalTranscription(recognize) {
+  useLocalTranscription(recognize, onPartial) {
     this.pauseBlocks = 13;
     this.recognize = recognize;
+    this.onPartial = onPartial;
   }
   discardTranscript() {
     this.pending?.controller.abort();
     this.pending = null;
+  }
+  discardPartial() {
+    this.partialRequest?.controller.abort();
+    this.partialRequest = null;
+  }
+  startPartial() {
+    if (!this.onPartial || this.parts.length < 12 || this.parts.length > 150)
+      return;
+    const controller = new AbortController();
+    const request = { controller };
+    this.partialRequest = request;
+    this.recognize(
+      wave(Buffer.concat(this.parts), this.rate),
+      controller.signal,
+    )
+      .then((text) => {
+        if (this.partialRequest === request && text && text.trim())
+          this.onPartial(text.trim());
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (this.partialRequest === request) this.partialRequest = null;
+      });
   }
   async transcript(audio, signal, pending) {
     if (pending) {
@@ -47,6 +71,8 @@ class Speech {
   }
   reset() {
     this.discardTranscript();
+    this.discardPartial();
+    this.partialBlocks = 0;
     this.attempts = 0;
     this.parts = [];
     this.loud = 0;
@@ -66,9 +92,18 @@ class Speech {
         this.start();
         this.parts = prefix;
         this.active = true;
+        this.partialBlocks = 0;
       }
     } else {
       if (loud && this.pending) this.discardTranscript();
+      if (!loud) this.discardPartial();
+      if (loud && !this.partialRequest) {
+        this.partialBlocks++;
+        if (this.partialBlocks >= 15) {
+          this.partialBlocks = 0;
+          this.startPartial();
+        }
+      }
       this.quiet = loud ? 0 : this.quiet + 1;
       // Hide the bar while waiting for the end of speech. The screenshot itself
       // is still acquired at submission so a resumed sentence gets a fresh view.
