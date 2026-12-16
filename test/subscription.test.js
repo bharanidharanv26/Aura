@@ -239,6 +239,20 @@ function withWhisper(recognize, Transport = VisionOnly) {
   };
   return { bot, events, signals, push };
 }
+test("ChatGPT reports a local Whisper deadline without starting another request", async () => {
+  const { bot, events, signals, push } = withWhisper(() => {
+    throw new DOMException("deadline", "TimeoutError");
+  });
+  await bot.voiceReady();
+  bot.tr = (_, { seconds }) => "Whisper: " + seconds;
+  push(10, true);
+  push(13);
+  await tick();
+  assert.equal(signals.length, 1);
+  assert.deepEqual(events, ["Whisper: 30"]);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+});
+
 test("a locally transcribed workflow bypasses the model turn", async () => {
   const { bot, events } = withWhisper(() => "List workflows.");
   bot.workflow = async (text) => {

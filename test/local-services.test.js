@@ -89,6 +89,19 @@ test("transcribe explains a Whisper timeout instead of the abort message", async
   );
 });
 
+test("Whisper can time out while reading the response body", async () => {
+  const request = async () => ({
+    ok: true,
+    async json() {
+      throw new DOMException("deadline", "TimeoutError");
+    },
+  });
+  await assert.rejects(
+    transcribe(wav, request, new AbortController().signal, "en"),
+    /Local Whisper took more than 30 seconds/,
+  );
+});
+
 test("transcribe keeps the original error when the caller cancelled", async () => {
   const controller = new AbortController();
   controller.abort();

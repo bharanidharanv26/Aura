@@ -173,7 +173,9 @@ const vocabulary = {
 function timeoutError(error, signal, ms, text, tr) {
   if (error?.name !== "TimeoutError" || signal?.aborted) return error;
   const values = { seconds: ms / 1000 };
-  return Error(tr ? tr(text, values) : translate("en", text, values));
+  return Error(tr ? tr(text, values) : translate("en", text, values), {
+    cause: error,
+  });
 }
 const whisperTimeout = 30000;
 async function transcribe(wav, request, signal, language, tr) {
@@ -194,27 +196,35 @@ async function transcribe(wav, request, signal, language, tr) {
   form.append("translate", "false");
   const hint = vocabulary[token];
   if (hint) form.append("prompt", hint);
-  const res = await request(endpoint("whisper") + "/inference", {
-    method: "POST",
-    body: form,
-    redirect: "error",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(whisperTimeout)]),
-  }).catch((error) => {
-    if (error.message === "fetch failed")
-      throw Error(
-        "Local Whisper disconnected. Restart whisper-server and try again.",
-      );
-    throw timeoutError(
+  const requestSignal = AbortSignal.any([
+    signal,
+    AbortSignal.timeout(whisperTimeout),
+  ]);
+  const timeout = (error) =>
+    timeoutError(
       error,
       signal,
       whisperTimeout,
       "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.",
       tr,
     );
+  const res = await request(endpoint("whisper") + "/inference", {
+    method: "POST",
+    body: form,
+    redirect: "error",
+    signal: requestSignal,
+  }).catch((error) => {
+    if (error.message === "fetch failed")
+      throw Error(
+        "Local Whisper disconnected. Restart whisper-server and try again.",
+      );
+    throw timeout(error);
   });
   if (!res.ok)
     throw Error("Local speech recognition failed. Check whisper-server.");
-  const data = await res.json().catch(() => {
+  const data = await res.json().catch((error) => {
+    if (requestSignal.aborted || error?.name === "TimeoutError")
+      throw timeout(requestSignal.reason ?? error);
     throw Error("Local speech recognition failed. Check whisper-server.");
   });
   const text = data?.text;

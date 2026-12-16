@@ -65,6 +65,7 @@ class Speech {
     if (pending) {
       const text = await pending.result;
       signal.throwIfAborted();
+      if (pending.timeout) throw pending.timeout;
       if (text) return text;
     }
     return this.recognize(audio, signal);
@@ -116,10 +117,16 @@ class Speech {
           this.attempts++;
           const controller = new AbortController();
           const clip = wave(Buffer.concat(this.parts), this.rate);
-          const result = this.recognize(clip, controller.signal).catch(
-            () => null,
+          // A timed-out clip already used the full Whisper budget. Report it
+          // only if this pause ends the sentence. Other failures can retry.
+          const pending = { controller };
+          pending.result = this.recognize(clip, controller.signal).catch(
+            (error) => {
+              if (error?.cause?.name === "TimeoutError")
+                pending.timeout = error;
+            },
           );
-          this.pending = { controller, result };
+          this.pending = pending;
         }
       }
       if (this.quiet >= this.pauseBlocks || this.parts.length >= 1500) {
