@@ -1,14 +1,22 @@
-[← Sprachen](README.md) · [English](../../README.md)
+[← Sprachen](README.md) · Deutsch · [English](../../README.md)
 
-[![Opensky](../banner.png)](https://saadkamal.github.io/opensky/)
+<p align="center">
+  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+</p>
 
-# Opensky · Deutsch
+# Opensky — Die beste Open-Source-Alternative zu OpenAI Skydive
 
-Mit Opensky steuerst du deinen Desktop per Sprache oder Text. Opensky ist die beste Open-Source-Alternative zu [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+**Opensky ist ein kostenloser KI-Agent für macOS, Windows und Linux.** Sag oder schreib ihm, welche Apps er öffnen, wo er klicken und was er in einzelne Fenster eingeben soll. Nutze [ChatGPT](#models) über Codex oder [Gemini Live](#models). Mit [Ollama](#local) und [Whisper](#local) kannst du offline arbeiten.
 
-Bitte Opensky, dir im Videoanruf die Schaltfläche zum Stummschalten zu zeigen oder das Bild mit den Ringen herunterzuladen. Unter macOS, Windows und Linux kann die App Programme öffnen, klicken, tippen und zwischen Fenstern wechseln. Das Projekt entstand aus der Frage, wie nah öffentliche APIs an die Geschwindigkeit der Skydive-Demo herankommen. Die App, Tests und Installationspakete wurden mit [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) in Codex erstellt. Welches Modell deine Anfragen verarbeitet, entscheidest du selbst.
+**[Download](#install)** · [Einkaufen per Sprache · 33 s](https://saadkamal.github.io/opensky/#demo) · [Erste Schritte](#start) · [Opensky und OpenAI Skydive im Vergleich](#compare)
 
-[Download](#install) · [Erste Schritte](#start) · [Lokale Befehle](#commands) · [Anbieter und Modelle](#models) · [Offline arbeiten](#local) · [Wie schnell reagiert Opensky?](#latency) · [Kosten](#cost) · [Aus dem Quellcode starten](#build-from-source)
+<p align="center">
+  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Einkaufen per Sprache · 33 s"></a>
+</p>
+
+**„Kannst du mir die Bewertungen zeigen?“** Opensky findet auf der Seite der rosa Kamera eine einzige Bewertung und weist darauf hin, dass sie sich auf das weiße Modell bezieht.
+
+[Lokale Befehle](#commands) · [Anbieter und Modelle](#models) · [Offline arbeiten](#local) · [Wie schnell reagiert Opensky?](#latency) · [Kosten](#cost) · [Aus dem Quellcode starten](#build-from-source)
 
 <a id="install"></a>
 
@@ -23,6 +31,8 @@ Bitte Opensky, dir im Videoanruf die Schaltfläche zum Stummschalten zu zeigen o
 | Linux · x64 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.7.0/Opensky-0.7.0-linux-x64.tar.gz) | **AppImage** · `chmod +x Opensky-0.7.0-linux-x64.AppImage` → `./Opensky-0.7.0-linux-x64.AppImage` · **tar.gz** · Unter Linux installierst du die Werkzeuge, entpackst das Archiv und startest `./opensky`. |
 
 Wir haben die Downloads für Mac und Windows signiert. Apple hat die Mac-App und das Festplattenimage notarisiert. Für X11 brauchst du `xdotool`. Für Hyprland darf nur ein Monitor aktiv sein. [Omarchy / Hyprland](../linux.md)
+
+[GNOME / Wayland · Aus dem Quellcode starten](../linux.md#gnome-on-wayland)
 
 Unter Windows, auf dem Mac und im Linux-AppImage findest du **Check for Updates** im Infobereich oder in **Settings → Preferences**. Auf Wunsch prüft Opensky GitHub täglich. Das tar.gz-Archiv aktualisierst du selbst.
 
@@ -46,7 +56,7 @@ In der Demo findet Opensky eine rosa Instax Mini 13 bei JB Hi-Fi, öffnet eine R
 
 ## Erste Schritte
 
-Wähle zum Testen ohne Konto **Skip for now**, tippe `label Hallo` ein und drücke <kbd>Enter</kbd>. Der Gruß erscheint kurz.
+Wähle zum Testen ohne Konto **Skip for now**, tippe `label Hallo` ein und drücke <kbd>Enter</kbd>. Der Gruß erscheint kurz. Mit `open downloads` öffnest du deinen Download-Ordner.
 
 1. **Settings → Connection**. Mit einem Schlüssel für Google AI Studio schlägt Opensky Gemini 4 Live vor. Auch eine bestehende ChatGPT-Anmeldung über Codex wird erkannt. Für Sprache achte auf **Voice** oder **Live audio + video**.
 2. **Continue → Check all permissions**. Prüfe unter **Permissions** die Einträge **Desktop control** (auf dem Mac **Accessibility**) und **Screen capture**. **Microphone** brauchst du nur zur Sprachsteuerung. Cloud-Dienste können Bildschirminhalte und Ton empfangen. Starte die App auf dem Mac neu, wenn du dazu aufgefordert wirst. Windows sperrt den Zugriff auf Fenster mit Administratorrechten. Unter Linux prüft Opensky die installierten Werkzeuge.
@@ -90,6 +100,24 @@ Beende laufende Freigaben mit **Stop**. Gib jeweils einen Befehl ein. Erkannte B
 | `record 3` | Speichert ein stummes WebM in Videos oder Filme. Möglich sind 1 bis 15 Sekunden. |
 
 Du kannst auch diese englischen Kurzbefehle nutzen. [`open downloads` · `next tab` · `zoom in` · `a little more`](../commands.md)
+
+<a id="compare"></a>
+
+## Opensky und OpenAI Skydive im Vergleich
+
+| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| --- | --- | --- |
+| Download | [macOS · Windows · Linux](#install) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
+| Anbieter und Modelle | [ChatGPT · Gemini Live · OpenRouter](#models) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
+| [Kosten](#cost) | $0 · [MIT](../../LICENSE) | [ChatGPT Pro · Business Premium](https://learn.chatgpt.com/docs/features/skydive) |
+
+**Brauche ich ChatGPT?** Nein. Die integrierten Befehle funktionieren ohne Konto. Für Cloud-Dienste können zusätzliche Kosten anfallen.
+
+**Funktioniert die Sprachsteuerung offline?** Ja. Lade ein Bildanalysemodell und die mehrsprachige Version von Whisper herunter. Starte beide auf deinem Rechner und schalte die Cloud-Funktionen von Ollama aus. [Offline arbeiten](#local)
+
+**Was kann ich Opensky sagen?** „Zeig mir die Taste zum Stummschalten.“
+
+[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="models"></a>
 
@@ -197,6 +225,8 @@ Bei Gemini Live unterscheidet sich nur die Dauer der Bildschirm- und Mikrofonfre
 <a id="build-from-source"></a>
 
 ## Aus dem Quellcode starten
+
+Die App, Tests und Installationspakete wurden mit [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) in Codex erstellt.
 
 Nutze Node.js 24 und npm. Installiere unter Linux zuerst die Desktop-Werkzeuge.
 
