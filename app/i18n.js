@@ -1,4 +1,17 @@
 const korean = {
+  "Don’t switch windows or type secrets.":
+    "창을 전환하거나 민감한 정보를 입력하지 마세요.",
+  "Try type, press, scroll, screenshot, open or label.":
+    "type, press, scroll, screenshot, open 또는 label을 사용하세요.",
+  "Paused · The target changed. Ask again.":
+    "일시 중지 · 대상이 변경되었습니다. 다시 요청하세요.",
+  "Wayland · Built-in text commands only": "Wayland · 내장 텍스트 명령만 사용",
+  "Focus a window before opening Opensky.":
+    "Opensky를 열기 전에 대상 창을 선택하세요.",
+  "Use one active display on niri or Sway.":
+    "niri 또는 Sway에서는 디스플레이 하나만 활성화하세요.",
+  "Check your niri or Sway session.": "niri 또는 Sway 세션을 확인하세요.",
+  "Cannot read the Wayland session.": "Wayland 세션을 읽을 수 없습니다.",
   "Couldn’t match a control in the active window.":
     "활성 창에서 일치하는 컨트롤을 찾지 못했습니다.",
   "No visible change. Check the result before continuing.":
@@ -297,6 +310,18 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Don’t switch windows or type secrets.": "输入时请勿切换窗口或输入敏感信息。",
+  "Try type, press, scroll, screenshot, open or label.":
+    "请使用 type、press、scroll、screenshot、open 或 label。",
+  "Paused · The target changed. Ask again.":
+    "已暂停 · 目标已改变，请重新发出命令。",
+  "Wayland · Built-in text commands only": "Wayland · 仅支持内置文字命令",
+  "Focus a window before opening Opensky.":
+    "打开 Opensky 前，请先选中目标窗口。",
+  "Use one active display on niri or Sway.":
+    "在 niri 或 Sway 中，请只启用一台显示器。",
+  "Check your niri or Sway session.": "请检查 niri 或 Sway 会话。",
+  "Cannot read the Wayland session.": "无法读取 Wayland 会话。",
   "Couldn’t match a control in the active window.":
     "在当前窗口中找不到匹配的控件。",
   "No visible change. Check the result before continuing.":
@@ -674,6 +699,18 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Don’t switch windows or type secrets.": "輸入時請勿切換視窗或輸入敏感資訊。",
+  "Try type, press, scroll, screenshot, open or label.":
+    "請使用 type、press、scroll、screenshot、open 或 label。",
+  "Paused · The target changed. Ask again.":
+    "已暫停 · 目標已變更，請重新發出指令。",
+  "Wayland · Built-in text commands only": "Wayland · 僅支援內建文字指令",
+  "Focus a window before opening Opensky.":
+    "開啟 Opensky 前，請先選取目標視窗。",
+  "Use one active display on niri or Sway.":
+    "在 niri 或 Sway 中，請只啟用一台顯示器。",
+  "Check your niri or Sway session.": "請檢查 niri 或 Sway 工作階段。",
+  "Cannot read the Wayland session.": "無法讀取 Wayland 工作階段。",
   "Couldn’t match a control in the active window.":
     "在目前的視窗中找不到相符的控制項。",
   "No visible change. Check the result before continuing.":

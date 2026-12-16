@@ -41,6 +41,8 @@
 
 **Using GNOME on Wayland?** [Build from source and set up the desktop portal](docs/linux.md#gnome-on-wayland). Approve GNOME’s permission dialog when it opens.
 
+**Using niri or Sway?** The source build has an [experimental mode for built-in text commands](docs/linux.md#niri-and-sway). It requires one active display and disables voice and model requests.
+
 ### Updates
 
 If you’re on Windows 0.6.0, quit Opensky from the tray and run the latest installer once. On Windows, Mac and Linux AppImage, choose **Check for Updates** from the tray or **Settings → Preferences**. Opensky asks before downloading and again before restarting. To hear about new releases automatically, turn on **Check GitHub daily for updates**.

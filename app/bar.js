@@ -53,6 +53,13 @@ function syncResponse() {
 }
 function refresh() {
   const text = !!input.value.trim();
+  $("go").hidden = !!prefs?.wayland && !text;
+  if (prefs?.wayland)
+    $("activeModel").textContent = tr(
+      text
+        ? "Don’t switch windows or type secrets."
+        : "Wayland · Built-in text commands only",
+    );
   $("go").classList.toggle("text", text);
   $("go").classList.toggle("voice", voice);
   $("go").title = text
@@ -160,7 +167,8 @@ $("command").onsubmit = async (e) => {
     sky.send("command", input.value);
     input.value = "";
     refresh();
-  } else if (voice) sky.send("stop");
+  } else if (prefs?.wayland) return;
+  else if (voice) sky.send("stop");
   else await beginVoice();
 };
 async function beginVoice(automatic = false) {

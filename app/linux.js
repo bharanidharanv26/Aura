@@ -2,14 +2,22 @@
 const { execFile, spawn } = require("node:child_process");
 const { homedir } = require("node:os");
 const { gnome, isGnomeWayland } = require("./gnome");
+const { waylandCommands, scrollSteps } = require("./wayland");
 
-function run(file, args, stdin) {
+function run(file, args, stdin, signal) {
+  signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const child = execFile(
       file,
       args,
-      { encoding: "buffer", timeout: 6000, maxBuffer: 48 * 1024 * 1024 },
+      {
+        encoding: "buffer",
+        timeout: 6000,
+        maxBuffer: 48 * 1024 * 1024,
+        signal,
+      },
       (error, out) => {
+        if (signal?.aborted) return reject(signal.reason);
         if (error)
           return reject(
             Error(
@@ -21,6 +29,8 @@ function run(file, args, stdin) {
         resolve(out);
       },
     );
+    // The clipboard owner outlives wl-copy and inherits its stderr pipe.
+    if (file === "wl-copy") child.stderr.destroy();
     child.stdin.on("error", () => {});
     child.stdin.end(stdin);
   });
@@ -69,6 +79,15 @@ function chord(value) {
     throw Error("Unsupported shortcut");
   return { mods: parts.map((k) => modifiers[k]), key: symbols[key] || key };
 }
+function wtypeKeys({ mods, key }) {
+  const names = mods.map((m) => (m === "super" ? "logo" : m));
+  return [
+    ...names.flatMap((m) => ["-M", m]),
+    "-k",
+    key,
+    ...names.reverse().flatMap((m) => ["-m", m]),
+  ];
+}
 const apps = {
   files: ["xdg-open", homedir()],
   browser: ["xdg-open", "https://www.google.com"],
@@ -100,7 +119,7 @@ function launch(name, list = apps) {
     });
   });
 }
-function linux(env = process.env, exec = run) {
+function linux(env = process.env, exec = run, start = spawn) {
   if (isGnomeWayland(env)) {
     const driver = gnome();
     return {
@@ -129,6 +148,9 @@ function linux(env = process.env, exec = run) {
   }
   return {
     hypr,
+    wayland:
+      !hypr &&
+      waylandCommands(env, exec, (text) => wtypeKeys(chord(text)), start),
     launch,
     typing: () => false,
     async release() {
@@ -183,7 +205,7 @@ function linux(env = process.env, exec = run) {
     async scroll(dy) {
       supported();
       if (!dy) return;
-      const steps = Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy) / 100));
+      const steps = scrollSteps(dy);
       if (hypr) await exec("wlrctl", ["pointer", "scroll", String(steps), "0"]);
       else
         await exec("xdotool", [
@@ -198,15 +220,8 @@ function linux(env = process.env, exec = run) {
     async press(value) {
       supported();
       const { mods, key } = chord(value);
-      if (hypr) {
-        const wtypeMods = mods.map((m) => (m === "super" ? "logo" : m));
-        await exec("wtype", [
-          ...wtypeMods.flatMap((m) => ["-M", m]),
-          "-k",
-          key,
-          ...wtypeMods.reverse().flatMap((m) => ["-m", m]),
-        ]);
-      } else
+      if (hypr) await exec("wtype", wtypeKeys({ mods, key }));
+      else
         await exec("xdotool", [
           "key",
           "--clearmodifiers",

@@ -82,4 +82,6 @@ On GNOME with Wayland, Opensky uses the desktop portal. GNOME asks first and sho
 
 On Hyprland, `grim` can capture a display without a portal prompt. Input tools run as the current user. Never start Opensky as root or disable the Chromium sandbox to fix a launch failure.
 
+The [niri and Sway experiment](docs/linux.md#niri-and-sway) accepts built-in commands typed in the bar. Compositor replies can include window titles. Opensky checks focus locally and keeps only the target window and process IDs and output name. It watches focus changes during typing and stops on a lost subscription. **Avoid sensitive text.** A key already in flight can reach a different window before a focus change is reported. Scroll goes to the pointer, which may be over another window. `screenshot` uses `grim` without a portal prompt and `wl-copy` to replace the clipboard. Clipboard history tools may keep the image.
+
 See the [MIT license](LICENSE) for warranty terms.

@@ -122,6 +122,8 @@ ipcMain.handle("account", (_, login) => account(login));
 const shortcuts = new LocalCommands();
 const linux = process.platform === "linux";
 const driver = linux ? require("./linux").linux() : require("./native");
+const { wayland } = driver;
+const localOnlyMessage = "Try type, press, scroll, screenshot, open or label.";
 // Keep overlay bounds and input transparency under XWayland. Hyprland handles
 // actual input and capture, including native Wayland clients.
 // GNOME does the same through its desktop portal.
@@ -275,6 +277,13 @@ ipcMain.handle("automaticUpdates", (_, enabled) => {
   updates.schedule(next.automaticUpdates);
 });
 function settings() {
+  if (wayland)
+    return {
+      wayland: true,
+      locale,
+      language: languageCode(config.language),
+      languages: languageCatalog(),
+    };
   return {
     version: app.getVersion(),
     packaged: app.isPackaged,
@@ -360,10 +369,18 @@ function position(height) {
   if (Object.keys(next).some((key) => next[key] !== bounds[key]))
     bar.setBounds(next);
 }
-function show() {
+async function show() {
   if (!bar || bar.isDestroyed()) return;
   if (visibility) visibility.parked = false;
-  if (!bar.isFocused()) previous = driver.active?.();
+  if (!bar.isFocused()) {
+    if (wayland) {
+      if (busy) stop();
+      const { signal } = guard;
+      const target = await wayland.target(signal).catch((error) => ({ error }));
+      if (signal.aborted || bar.isDestroyed()) return;
+      previous = target;
+    } else previous = driver.active?.();
+  }
   bar.show();
   bar.focus();
   ui("focus");
@@ -972,6 +989,7 @@ ipcMain.on("audio", (_, bytes) => {
   if (voice && !reviewing()) live?.audio(bytes);
 });
 ipcMain.handle("voice", async (_, automatic = false) => {
+  if (wayland) throw Error(tr(localOnlyMessage));
   const requested = epoch;
   if (
     (["studio", "ollama", "vercel", "custom"].includes(provider()) ||
@@ -1031,7 +1049,14 @@ ipcMain.handle("voice", async (_, automatic = false) => {
 });
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
 ipcMain.on("warm", () => {
-  if (!configured() || provider() !== "chatgpt" || live || busy || voice)
+  if (
+    wayland ||
+    !configured() ||
+    provider() !== "chatgpt" ||
+    live ||
+    busy ||
+    voice
+  )
     return;
   try {
     const candidate = connect();
@@ -1058,14 +1083,41 @@ ipcMain.on("warm", () => {
     if (/Codex CLI/.test(e.message)) ui("reconnect");
   }
 });
-ipcMain.on("command", async (_, input) => {
+// Provider callbacks can also request local shortcuts. Only a command
+// submitted directly by the bar can reach the niri/Sway helpers.
+async function waylandCommand(step) {
+  if (
+    !step ||
+    !["type", "press", "scroll", "copy_region", "open", "label"].includes(
+      step.action,
+    )
+  )
+    throw Error(localOnlyMessage);
+  validate([step]);
+  if (step.action === "open" || step.action === "label") {
+    bar.hide();
+    return step.action === "open" ? openProgram(step.text) : mark(step);
+  }
+  if (previous?.error) throw previous.error;
+  if (!previous) throw Error("Focus a window before opening Opensky.");
+  await wayland.send(step, previous, guard.signal, () => {
+    if (!bar.isFocused() || !previous)
+      throw Error("Paused · The target changed. Ask again.");
+    // Remapping even an inactive window can take focus on Wayland.
+    bar.hide();
+  });
+  if (step.action === "copy_region") return tr("Screenshot copied");
+}
+ipcMain.on("command", async (event, input) => {
   if (!input.trim()) return;
+  if (wayland && (event.sender !== bar.webContents || !bar.isFocused())) return;
   const command = numberCommand(input, numbers.active);
   if (command === undefined) numbers.clear();
   const step =
     command === undefined
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
+  if (wayland && !step) return status(tr(localOnlyMessage));
   const target = !step && pointTarget(input, config.language);
   if (!step && !configured() && !target) {
     ui("setup", input);
@@ -1073,7 +1125,7 @@ ipcMain.on("command", async (_, input) => {
   }
   if (live) live.interrupt();
   else cancel();
-  watchEscape();
+  if (!wayland) watchEscape();
   clearTimeout(idleTimer);
   const token = epoch;
   busy = true;
@@ -1081,14 +1133,16 @@ ipcMain.on("command", async (_, input) => {
   try {
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
-    if (command === undefined || !compositor) await release();
+    if (!wayland && (command === undefined || !compositor)) await release();
     if (token !== epoch) return;
 
     if (step) {
-      if (!["label", "open", "record"].includes(step.action)) await delay(35);
+      if (!wayland && !["label", "open", "record"].includes(step.action))
+        await delay(35);
       if (token !== epoch) return;
-      const result =
-        step.action === "numbers"
+      const result = wayland
+        ? await waylandCommand(step)
+        : step.action === "numbers"
           ? await navigate(step.command)
           : await act([step], true);
       if (token === epoch) {
@@ -1119,7 +1173,7 @@ ipcMain.on("command", async (_, input) => {
       });
     }
   } catch (e) {
-    if (token === epoch) stop(e.message);
+    if (token === epoch) stop(wayland ? tr(e.message) : e.message);
   }
 });
 function windowFor(file, options) {
@@ -1242,6 +1296,10 @@ else
       ...(mac ? { type: "panel" } : type),
     });
     visibility = new Visibility(bar);
+    if (wayland)
+      bar.on("blur", () => {
+        previous = undefined;
+      });
     bar.setBounds(layout.place(primary().workArea, null, compact.height));
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
@@ -1255,13 +1313,14 @@ else
     };
     // XWayland only sees keys while one of its own windows has focus, so a
     // shortcut registered here would look set up and then do nothing.
-    shortcut = driver.gnome
-      ? tr("Tray only")
-      : globalShortcut.register("Control+Space", toggle)
-        ? "Ctrl + Space"
-        : globalShortcut.register("Alt+Space", toggle)
-          ? "Alt + Space"
-          : tr("Tray only");
+    shortcut =
+      driver.gnome || wayland
+        ? tr("Tray only")
+        : globalShortcut.register("Control+Space", toggle)
+          ? "Ctrl + Space"
+          : globalShortcut.register("Alt+Space", toggle)
+            ? "Alt + Space"
+            : tr("Tray only");
     tray = new Tray(
       nativeImage
         .createFromPath(path.join(__dirname, "../assets/tray.png"))
@@ -1294,6 +1353,7 @@ else
     }
     screen.on("display-metrics-changed", displayChanged);
     screen.on("display-removed", displayChanged);
+    if (wayland) screen.on("display-added", displayChanged);
     bar.once("ready-to-show", show);
     bar.on("closed", () => {
       cleanup();

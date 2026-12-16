@@ -1,6 +1,6 @@
 # Linux and Omarchy
 
-The 0.7.0 Linux x64 downloads support **X11** and **Omarchy with Hyprland** on one active display. **GNOME on Wayland** currently requires [building from source](#gnome-on-wayland). Opensky can’t control other Wayland desktops yet. Run it as your regular user.
+The 0.7.0 Linux x64 downloads support **X11** and **Omarchy with Hyprland** on one active display. The source build adds [GNOME on Wayland](#gnome-on-wayland) support and an opt-in mode for [niri and Sway](#niri-and-sway). Run it as your regular user.
 
 ## 1. Install the desktop tools
 
@@ -85,6 +85,23 @@ Opensky waits for GNOME to confirm the pointer position before clicking. Recordi
 **Typing in other languages.** GNOME can only press keys on your active keyboard layout. For other characters, Opensky pastes the text and then puts your clipboard back. If you copy something in the meantime, it keeps your new copy. If it can’t save what’s on the clipboard first, it doesn’t paste.
 
 **If Electron reports a sandbox error**, keep the sandbox enabled. Ask your system administrator to check the sandbox policy for your installation.
+
+## niri and Sway
+
+This experiment runs built-in text commands on **one active display**. It skips connection setup, automatic listening and model requests. Quit any running copy of Opensky first. The first instance sets the mode for the whole session.
+
+Use Node.js 24 and npm in a source checkout. Check that `XDG_CURRENT_DESKTOP` includes `niri` or `sway` and that the corresponding `niri msg` or `swaymsg` works in your session. Install `wtype` for typing and shortcuts, `wlrctl` for scrolling, and `grim` and `wl-clipboard` for screenshots.
+
+```sh
+npm ci
+OPENSKY_WAYLAND_LOCAL=1 npm start -- . --ozone-platform=wayland
+```
+
+1. Bind a compositor shortcut to run the launch command from the checkout and another to run `npm start -- . --ozone-platform=wayland --stop`. If you built a package, use `env OPENSKY_WAYLAND_LOCAL=1 opensky --ozone-platform=wayland` and `opensky --stop`. Test Stop first. Esc hides the focused bar. Global Esc is unavailable.
+2. Focus an empty document and summon the bar with your shortcut or the tray. Check for **Wayland · Built-in text commands only**. Enter `type Hello`. The bar hides and Opensky waits for the compositor to return focus to the original window. Summon the bar again for each command and to see the last result.
+3. Try `press primary+a`, `scroll down`, `label Hello`, `open calculator` or `screenshot`. Point at the visible part of the page outside the bar before pressing Enter to scroll. A screenshot replaces the clipboard with the entire display, without a portal prompt. At fractional scales, the image from `grim` can differ from the display mode by a pixel.
+
+**Don’t switch windows during typing or enter sensitive text.** Stop cancels pending work once Opensky receives it. Launching `--stop` takes time. Changing focus interrupts typing, but a key already in flight can still reach the next window. The helper cannot detect all physical input or verify the global pointer position. Clicks, pointer movement, recording and numbered controls are unavailable. Quit and relaunch without `OPENSKY_WAYLAND_LOCAL` to return to normal setup.
 
 ## 4. Check your setup
 

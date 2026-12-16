@@ -763,6 +763,12 @@ sky
     prefs = saved;
     setUiLanguage(saved.locale);
     applyLanguage(saved);
+    if (saved.wayland) {
+      $("gear").hidden = true;
+      $("identity").hidden = false;
+      input.placeholder = "type Hello";
+      return;
+    }
     if (!saved.onboarded) {
       await openSettings(saved);
       return;
