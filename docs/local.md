@@ -22,6 +22,12 @@ I’d try [Qwen3-VL 2B Instruct](https://ollama.com/library/qwen3-vl:2b-instruct
 
 For fast responses, keep Qwen4 in memory if it fits. In the latest Studio source the 10 GB Memory Saver preset can also read screenshots with compatible Qwen4 weights. It was much slower on my Mac. The 5 GB preset is for text. With Studio 0.6.0, switch Memory Saver off for images.
 
+## Follow-up questions about the conversation
+
+After an answer, try “What did I just ask?” or “No, I meant the second suggestion. Why is it faster?” In English, Opensky can answer explicit questions about the conversation and corrections using the recent dialogue without adding a new screenshot or control labels. It keeps up to four exchanges while the same client is open. A question like “Which button is selected?” still uses a fresh screen.
+
+This applies to text in Ollama, MonstarX Studio, Vercel AI Gateway, OpenRouter API and compatible gateways, including speech transcribed locally by Whisper. It does not change live video or native audio connections. The selected provider still receives the question and conversation history.
+
 ## Add voice with Whisper
 
 I added two optional servers to the [Studio source tree](https://github.com/saadkamal/monstarx-studio/blob/main/docs/opensky.md). You can run either from a terminal without installing the Studio desktop app. They’re separate from the Studio 0.6.0 downloads. For the setup scripts you’ll need Node.js 22.18+ or 24, CMake, a C++ toolchain, curl and tar. I tested the builds on Apple silicon. Windows and Linux builds of these helpers are experimental.
