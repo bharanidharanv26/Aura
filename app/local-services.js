@@ -11,6 +11,14 @@ function endpoint(name, env = process.env) {
     throw Error("Invalid local port for " + name + ".");
   return "http://127.0.0.1:" + port;
 }
+class WhisperUnavailable extends Error {
+  constructor(
+    text = "The service at {url} did not report ready. Check the whisper-server port and model.",
+  ) {
+    super(translate("en", text, { url: endpoint("whisper") }));
+    this.text = text;
+  }
+}
 async function get(service, path, request = fetch, signal, data) {
   const url = endpoint(service) + path;
   const res = await request(url, {
@@ -27,7 +35,10 @@ async function get(service, path, request = fetch, signal, data) {
       ...(signal ? [signal] : []),
     ]),
   });
-  if (!res.ok) throw Error(service + " returned " + res.status);
+  if (!res.ok) {
+    if (service === "whisper") throw new WhisperUnavailable();
+    throw Error(service + " returned " + res.status);
+  }
   return res.json();
 }
 function localModel(model) {
@@ -79,18 +90,28 @@ async function verifyOllama(model, request = fetch, signal) {
     throw Error("Choose an installed Ollama model with vision support.");
 }
 async function ready(name, request = fetch, signal) {
-  const health = await get(name, "/health", request, signal).catch(() => null);
+  const health = await get(name, "/health", request, signal).catch((error) => {
+    if (name !== "whisper") return null;
+    signal?.throwIfAborted();
+    if (error instanceof WhisperUnavailable) throw error;
+    if (error instanceof SyntaxError) throw new WhisperUnavailable();
+    throw new WhisperUnavailable(
+      error.name === "TimeoutError"
+        ? "whisper-server at {url} timed out. Wait for the model to load, then refresh."
+        : "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.",
+    );
+  });
+  if (name === "whisper") {
+    if (health?.status !== "ok") throw new WhisperUnavailable();
+    return;
+  }
   if (
     health?.status !== "ok" ||
     (name === "minicpm" &&
       (health.engine !== "comni" || health.opensky_local !== true))
   ) {
     throw Error(
-      "Start " +
-        (name === "minicpm"
-          ? "Studio’s loopback-only MiniCPM server"
-          : "whisper-server") +
-        " on " +
+      "Start Studio’s loopback-only MiniCPM server on " +
         endpoint(name) +
         " first. See the local setup guide.",
     );
@@ -241,6 +262,7 @@ async function transcribe(wav, request, signal, language, tr) {
     : trimmed;
 }
 module.exports = {
+  WhisperUnavailable,
   studioId,
   endpoint,
   localModel,

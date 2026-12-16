@@ -49,7 +49,13 @@ const LocalVision = require("./local-vision");
 const MiniCPM = require("./minicpm");
 const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
 const { DeepSeek, deepseekModels } = require("./deepseek");
-const { ready, discover, localSetup } = require("./local-services");
+const {
+  ready,
+  discover,
+  localSetup,
+  endpoint,
+  WhisperUnavailable,
+} = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
 const { TrustedRouter, trustedRouterModels } = require("./trustedrouter");
@@ -1020,9 +1026,17 @@ function connect() {
 ipcMain.handle("settings", settings);
 setupHandler("localModels", (_, id) => discover(id));
 setupHandler("localSetup", () => localSetup());
-setupHandler("localGuide", () =>
+function whisperMessage(error) {
+  if (!(error instanceof WhisperUnavailable)) throw error;
+  return tr(error.text, { url: endpoint("whisper") });
+}
+setupHandler("checkWhisper", () =>
+  ready("whisper").then(() => null, whisperMessage),
+);
+setupHandler("localGuide", (_, section) =>
   shell.openExternal(
-    "https://github.com/saadkamal/opensky/blob/main/docs/local.md",
+    "https://github.com/saadkamal/opensky/blob/main/docs/local.md" +
+      (section === "whisper" ? "#add-voice-with-whisper" : ""),
   ),
 );
 setupHandler("getKey", (_, id) => {
@@ -1125,9 +1139,18 @@ ipcMain.handle("voice", async (_, automatic = false) => {
               ? tr("Loading MiniCPM Live…")
               : tr("Checking local Whisper…"),
     );
-    await client.voiceReady();
+    try {
+      await client.voiceReady();
+    } catch (error) {
+      if (requested !== epoch) return;
+      const message = whisperMessage(error);
+      stop();
+      ui("whisperUnavailable", message);
+      return;
+    }
   }
   if (requested !== epoch) return;
+  const target = previous;
   try {
     await release();
   } catch (e) {
@@ -1135,6 +1158,22 @@ ipcMain.handle("voice", async (_, automatic = false) => {
     if (requested === epoch) throw e;
   }
   if (requested !== epoch) return;
+  // Windows can leave the bar focused after blur and SetForegroundWindow.
+  // Yield once before listening; a later refocus must still interrupt the turn.
+  if (
+    process.platform === "win32" &&
+    !bar.isDestroyed() &&
+    bar.isVisible() &&
+    bar.isFocused()
+  ) {
+    bar.hide();
+    if (requested !== epoch || bar.isDestroyed()) return;
+    bar.showInactive();
+    if (!target || bar.isFocused() || driver.active() !== target) {
+      stop(tr("Paused · Focus the intended window and try voice again."));
+      return;
+    }
+  }
   voice = true;
   ui("busy", false);
   tray.setToolTip(listeningTip());

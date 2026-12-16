@@ -719,6 +719,157 @@ app
     );
     console.log("Language selection and RTL labels passed");
     console.log("Settings, overlay and offline error passed");
+    // macOS asks for microphone permission before checking the voice service.
+    if (process.platform !== "darwin") {
+      const originalFetch = global.fetch;
+      const { shell } = require("electron");
+      const originalOpen = shell.openExternal;
+      let guide;
+      const requests = [];
+      try {
+        shell.openExternal = async (url) => {
+          guide = url;
+        };
+        assert.notEqual(shell.openExternal, originalOpen);
+        global.fetch = async (url) => {
+          requests.push(url);
+          if (requests.length === 1) throw new TypeError("offline");
+          return Response.json({
+            status: requests.length === 3 ? "ok" : "loading",
+          });
+        };
+        await run("beginVoice()");
+        await check(
+          '!$("whisperHelp").hidden && $("answer").textContent.includes("Cannot reach") && $("whisperGuide").offsetWidth > 0 && $("whisperCheck").getBoundingClientRect().bottom <= innerHeight',
+        );
+        await run('$("whisperGuide").onclick()');
+        assert.equal(
+          guide,
+          "https://github.com/saadkamal/opensky/blob/main/docs/local.md#add-voice-with-whisper",
+        );
+        guide = null;
+        await run('$("whisperCheck").click()');
+        await check('$("answer").textContent.includes("did not report ready")');
+        await run('$("whisperCheck").click()');
+        await check(
+          '$("whisperHelp").hidden && $("answer").textContent.includes("Whisper ready")',
+        );
+        assert(await run("!voice && !stream && !busy && !display"));
+        assert.equal(guide, null, "Refresh must not open a browser");
+        const { endpoint } = require("../app/local-services");
+        assert.deepEqual(
+          requests,
+          Array(3).fill(endpoint("whisper") + "/health"),
+        );
+        if (process.platform === "win32") {
+          const target = new BrowserWindow({ width: 240, height: 120 });
+          const dialog = new BrowserWindow({ show: false });
+          const active = driver.active;
+          const press = driver.press;
+          const blur = bar.blur;
+          const focus = driver.focus;
+          const typing = driver.typing;
+          const cursor = screen.getCursorScreenPoint;
+          const transcript = Promise.withResolvers();
+          const keys = [];
+          const speak = () => {
+            for (let i = 0; i < 17; i++)
+              ipcMain.emit("audio", {}, Buffer.alloc(640, i < 4 ? 8 : 0));
+          };
+          try {
+            driver.press = (key) => keys.push(key);
+            const ready = async (url) =>
+              url.endsWith("/health")
+                ? Response.json({ status: "ok" })
+                : transcript.promise;
+            global.fetch = ready;
+            target.focus();
+            assert(target.isFocused());
+            // Restrict the foreground adapter to our test windows.
+            const handle = target.getNativeWindowHandle().readBigUInt64LE();
+            const other = dialog.getNativeWindowHandle().readBigUInt64LE();
+            driver.active = () =>
+              target.isFocused() ? handle : dialog.isFocused() ? other : null;
+            driver.focus = (win) => {
+              assert.equal(win, handle);
+              target.focus();
+            };
+            secondLaunch([], false);
+            assert(bar.isFocused());
+            assert(await run('sky.invoke("voice")'));
+            assert(target.isFocused(), "Voice did not return to the target");
+            await run('sky.send("stop")');
+
+            // Simulate a failed first handoff and different OS fallback targets.
+            bar.blur = () => {};
+            driver.focus = () => 0;
+            let transcriptions = 0;
+            global.fetch = async (url) => {
+              if (url.endsWith("/health"))
+                return Response.json({ status: "ok" });
+              transcriptions++;
+              return Response.json({ text: "Press down" });
+            };
+            for (const next of [dialog, null]) {
+              target.focus();
+              secondLaunch([], false);
+              assert(bar.isFocused());
+              bar.once("hide", () => {
+                if (next) next.show();
+                else driver.active = () => null;
+              });
+              const session = await run('sky.invoke("voice")');
+              assert.equal(driver.active(), next ? other : null);
+              speak();
+              assert.equal(session, undefined);
+              await check(
+                '$("answer").textContent.startsWith("Paused · Focus") && !busy',
+              );
+              assert.equal(transcriptions, 0);
+              assert.deepEqual(keys, []);
+              if (next) dialog.hide();
+            }
+
+            global.fetch = ready;
+            driver.active = () => (target.isFocused() ? handle : null);
+            target.focus();
+            secondLaunch([], false);
+            bar.once("hide", () => target.focus());
+            assert(await run('sky.invoke("voice")'));
+            assert(bar.isVisible() && !bar.isFocused());
+            assert(target.isFocused());
+
+            // Hold transcription open while the user returns to the bar.
+            driver.typing = () => false;
+            screen.getCursorScreenPoint = () => ({ x: 1, y: 1 });
+            speak();
+            await check('$("answer").textContent==="Transcribing locally…"');
+            secondLaunch([], false);
+            assert(bar.isFocused());
+            await check(
+              '$("answer").textContent==="Paused · You took control"',
+            );
+          } finally {
+            bar.blur = blur;
+            driver.press = press;
+            driver.active = active;
+            driver.focus = focus;
+            driver.typing = typing;
+            screen.getCursorScreenPoint = cursor;
+            await run('sky.send("stop")');
+            transcript.resolve(Response.json({ text: "" }));
+            dialog.destroy();
+            target.destroy();
+          }
+        }
+      } finally {
+        shell.openExternal = originalOpen;
+        global.fetch = originalFetch;
+      }
+      console.log(
+        "Whisper recovery checks only local health and leaves voice off",
+      );
+    }
     // Use real settings IPC in this isolated profile. No custom server is contacted.
     await run("openSettings()");
     await run('$("provider").value="custom";loadProvider()');

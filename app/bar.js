@@ -81,7 +81,11 @@ function refresh() {
   $("identity").classList.toggle("listening", voice);
   syncResponse();
 }
-function status(text) {
+let whisperAttempt = 0;
+function status(text, whisperHelp = false) {
+  whisperAttempt++;
+  $("whisperHelp").hidden = !whisperHelp;
+  $("whisperCheck").disabled = false;
   const answer = $("answer");
   const { scrollTop, scrollHeight, clientHeight, textContent } = answer;
   const atBottom = scrollHeight - clientHeight - scrollTop <= 1;
@@ -110,6 +114,27 @@ input.oninput = () => {
     sky.send("warm");
 };
 $("dismiss").onclick = () => status("");
+$("whisperGuide").onclick = async () => {
+  const attempt = whisperAttempt;
+  try {
+    await sky.invoke("localGuide", "whisper");
+  } catch (error) {
+    if (attempt === whisperAttempt) fail(error);
+  }
+};
+$("whisperCheck").onclick = async () => {
+  status(tr("Checking local Whisper…"), true);
+  $("whisperCheck").disabled = true;
+  const attempt = whisperAttempt;
+  try {
+    const problem = await sky.invoke("checkWhisper");
+    if (attempt !== whisperAttempt) return;
+    if (problem) status(problem, true);
+    else status(tr("Whisper ready. Press the microphone to start."));
+  } catch (error) {
+    if (attempt === whisperAttempt) fail(error);
+  }
+};
 function release() {
   version++;
   releaseDisplay();
@@ -306,10 +331,14 @@ sky.on("ui", async (name, data) => {
     case "status":
       status(data);
       break;
+    case "whisperUnavailable":
+      status(data, true);
+      break;
     case "partial":
       preview(data);
       break;
     case "busy":
+      if (data && !$("whisperHelp").hidden) status("");
       busy = data;
       refresh();
       break;

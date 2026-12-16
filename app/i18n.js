@@ -14,6 +14,8 @@ const korean = {
   "Wayland · Local commands only": "Wayland · 로컬 명령만 사용",
   "Focus a window before opening Opensky.":
     "Opensky를 열기 전에 대상 창을 선택하세요.",
+  "Paused · Focus the intended window and try voice again.":
+    "일시 정지됨 · 대상 창을 선택하고 음성 입력을 다시 시도하세요.",
   "Use one active display on niri or Sway.":
     "niri 또는 Sway에서는 디스플레이 하나만 활성화하세요.",
   "Check your niri or Sway session.": "niri 또는 Sway 세션을 확인하세요.",
@@ -273,6 +275,14 @@ const korean = {
   "Checking local Whisper…": "로컬 Whisper 확인 중…",
   "Loading vision models…": "비전 모델 불러오는 중…",
   "Whisper ready": "Whisper 준비됨",
+  "Whisper ready. Press the microphone to start.":
+    "Whisper가 준비되었습니다. 마이크를 눌러 시작하세요.",
+  "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
+    "{url}의 whisper-server 응답 시간이 초과되었습니다. 모델이 로드되면 새로고침하세요.",
+  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
+    "{url}의 whisper-server에 연결할 수 없습니다. 이 컴퓨터에서 서버를 시작하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "The service at {url} did not report ready. Check the whisper-server port and model.":
+    "{url}의 서비스가 준비 상태를 보고하지 않았습니다. whisper-server 포트와 모델을 확인하세요.",
   "Whisper ready · Voice enabled": "Whisper 준비됨 · 음성 사용 가능",
   "Text only · Start Whisper to use voice":
     "텍스트만 사용 가능 · 음성을 사용하려면 Whisper를 시작하세요",
@@ -391,6 +401,8 @@ const simplifiedChinese = {
   "Wayland · Local commands only": "Wayland · 仅限本地命令",
   "Focus a window before opening Opensky.":
     "打开 Opensky 前，请先选中目标窗口。",
+  "Paused · Focus the intended window and try voice again.":
+    "已暂停 · 请选中目标窗口，再次尝试语音输入。",
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，请只启用一台显示器。",
   "Check your niri or Sway session.": "请检查 niri 或 Sway 会话。",
@@ -636,6 +648,14 @@ const simplifiedChinese = {
   "Checking local Whisper…": "正在检查本地 Whisper…",
   "Loading vision models…": "正在加载视觉模型…",
   "Whisper ready": "Whisper 已就绪",
+  "Whisper ready. Press the microphone to start.":
+    "Whisper 已就绪。点击麦克风开始说话。",
+  "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
+    "本机 whisper-server（{url}）响应超时。请等待模型加载完成后再刷新。",
+  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
+    "无法连接本机的 whisper-server（{url}）。请先在这台电脑上启动服务。仍可输入文字。",
+  "The service at {url} did not report ready. Check the whisper-server port and model.":
+    "本机服务（{url}）未报告就绪状态。请检查 whisper-server 的端口和模型。",
   "Whisper ready · Voice enabled": "Whisper 已就绪 · 已启用语音",
   "Text only · Start Whisper to use voice":
     "仅限文字 · 启动 Whisper 以使用语音",
@@ -849,6 +869,8 @@ const traditionalChinese = {
   "Wayland · Local commands only": "Wayland · 僅限本機指令",
   "Focus a window before opening Opensky.":
     "開啟 Opensky 前，請先選取目標視窗。",
+  "Paused · Focus the intended window and try voice again.":
+    "已暫停 · 請選取目標視窗，再次嘗試語音輸入。",
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，請只啟用一台顯示器。",
   "Check your niri or Sway session.": "請檢查 niri 或 Sway 工作階段。",
@@ -1095,6 +1117,14 @@ const traditionalChinese = {
   "Checking local Whisper…": "正在檢查本機 Whisper…",
   "Loading vision models…": "正在載入視覺模型…",
   "Whisper ready": "Whisper 已就緒",
+  "Whisper ready. Press the microphone to start.":
+    "Whisper 已就緒。按一下麥克風開始說話。",
+  "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
+    "本機 whisper-server（{url}）回應逾時。請等模型載入完成後再重新整理。",
+  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
+    "無法連線至本機的 whisper-server（{url}）。請先在這台電腦上啟動服務。仍可輸入文字。",
+  "The service at {url} did not report ready. Check the whisper-server port and model.":
+    "本機服務（{url}）未回報就緒狀態。請檢查 whisper-server 的連接埠和模型。",
   "Whisper ready · Voice enabled": "Whisper 已就緒 · 已啟用語音",
   "Text only · Start Whisper to use voice":
     "僅限文字 · 啟動 Whisper 以使用語音",
