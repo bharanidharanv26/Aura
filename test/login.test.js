@@ -8,6 +8,40 @@ const { Login, LOGIN_FLAG } = require("../app/login");
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "opensky-login-"));
 const desktop = (xdg) => path.join(xdg, "autostart", "opensky.desktop");
 
+// Read an Exec line the way a session does: unescape the desktop entry string
+// first, then split and unquote the arguments, then resolve field codes.
+const execValue = (xdg) =>
+  fs
+    .readFileSync(desktop(xdg), "utf8")
+    .split("\n")
+    .find((line) => line.startsWith("Exec="))
+    .slice("Exec=".length);
+const execArgs = (value) => {
+  const text = value.replace(/\\(.)/g, (_, c) => ({ s: " " })[c] ?? c);
+  const out = [];
+  let current = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\\") {
+      current += text[++i];
+      continue;
+    }
+    if (c === '"') {
+      quoted = !quoted;
+      continue;
+    }
+    if (c === " " && !quoted) {
+      out.push(current);
+      current = "";
+      continue;
+    }
+    current += c;
+  }
+  if (current) out.push(current);
+  return out.map((arg) => arg.replaceAll("%%", "%"));
+};
+
 test("Linux writes an XDG autostart entry for the AppImage and removes it", () => {
   const xdg = temp();
   const appimage = "/home/u/Apps/Opensky-0.6.3-linux-x64.AppImage";
@@ -43,44 +77,59 @@ test("Linux resolves unpackaged Electron, quoting and default XDG home", () => {
     argv: ["electron", "/home/u/My Repo/scripts/start.js"],
   });
   login.set(true);
-  const text = fs.readFileSync(desktop(path.join(home, ".config")), "utf8");
-  assert.match(
-    text,
-    new RegExp(
-      '^Exec="/opt/My Electron/electron" "/home/u/My Repo/scripts/start.js" ' +
-        LOGIN_FLAG +
-        "$",
-      "m",
-    ),
-  );
-  for (const [bad, escaped] of [
-    ['/tmp/a"b', '/tmp/a\\"b'],
-    ["/tmp/a\\b", "/tmp/a\\\\b"],
-    ["/tmp/a$b", "/tmp/a\\$b"],
-    ["/tmp/a`b", "/tmp/a\\`b"],
-  ]) {
+  const xdg = path.join(home, ".config");
+  assert.deepEqual(execArgs(execValue(xdg)), [
+    "/opt/My Electron/electron",
+    "/home/u/My Repo/scripts/start.js",
+    LOGIN_FLAG,
+  ]);
+  for (const path of ['/tmp/a"b', "/tmp/a\\b", "/tmp/a$b", "/tmp/a`b"]) {
     const other = new Login({
       platform: "linux",
       env: { XDG_CONFIG_HOME: temp() },
-      execPath: bad,
+      execPath: path,
     });
     other.set(true);
-    const line = fs
-      .readFileSync(desktop(other.env.XDG_CONFIG_HOME), "utf8")
-      .split("\n")
-      .find((l) => l.startsWith("Exec="));
-    assert.equal(line, 'Exec="' + escaped + '" ' + LOGIN_FLAG, bad);
+    assert.deepEqual(
+      execArgs(execValue(other.env.XDG_CONFIG_HOME)),
+      [path, LOGIN_FLAG],
+      path,
+    );
   }
+  // A literal backslash and dollar sign each carry their argument escape plus
+  // the desktop entry level, so the file holds two of each.
+  const slash = new Login({
+    platform: "linux",
+    env: { XDG_CONFIG_HOME: temp() },
+    execPath: "/tmp/a\\b",
+  });
+  slash.set(true);
+  assert.ok(
+    fs
+      .readFileSync(desktop(slash.env.XDG_CONFIG_HOME), "utf8")
+      .includes(String.raw`Exec="/tmp/a\\\\b"`),
+  );
+  const dollar = new Login({
+    platform: "linux",
+    env: { XDG_CONFIG_HOME: temp() },
+    execPath: "/tmp/a$b",
+  });
+  dollar.set(true);
+  assert.ok(
+    fs
+      .readFileSync(desktop(dollar.env.XDG_CONFIG_HOME), "utf8")
+      .includes(String.raw`Exec="/tmp/a\\$b"`),
+  );
   const percent = new Login({
     platform: "linux",
     env: { XDG_CONFIG_HOME: temp() },
     execPath: "/tmp/a%sb",
   });
   percent.set(true);
-  assert.match(
-    fs.readFileSync(desktop(percent.env.XDG_CONFIG_HOME), "utf8"),
-    /^Exec="\/tmp\/a%%sb" --login$/m,
-  );
+  assert.deepEqual(execArgs(execValue(percent.env.XDG_CONFIG_HOME)), [
+    "/tmp/a%sb",
+    LOGIN_FLAG,
+  ]);
   for (const bad of ["/tmp/a\nb", "/tmp/a\0b", "/tmp/a\tb"])
     assert.throws(() => {
       new Login({
@@ -129,6 +178,22 @@ test("a symlinked autostart entry is left alone", (t) => {
   login.set(false);
   assert.equal(fs.lstatSync(file).isSymbolicLink(), true);
   assert.equal(fs.existsSync(target), true);
+});
+
+test("a broken autostart path reports an error and stays untouched", () => {
+  const xdg = temp();
+  const wrong = path.join(xdg, "autostart");
+  fs.mkdirSync(xdg, { recursive: true });
+  fs.writeFileSync(wrong, "not a folder");
+  const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
+  const status = login.status();
+  assert.equal(status.available, true);
+  assert.equal(status.enabled, false);
+  assert.match(status.error, /autostart/);
+  // The strict writes still fail, and never replace what is in the way.
+  assert.throws(() => login.set(true));
+  assert.throws(() => login.set(false));
+  assert.equal(fs.readFileSync(wrong, "utf8"), "not a folder");
 });
 
 test("a disabled Opensky entry reports off and turning it off removes it", () => {

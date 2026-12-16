@@ -16,6 +16,12 @@ function quote(value) {
   );
 }
 
+// A desktop entry string removes backslash escapes before Exec unquotes each
+// argument, so the argument escapes need one more level on disk.
+function entryValue(value) {
+  return value.replaceAll("\\", "\\\\");
+}
+
 // The autostart entry starts Opensky the same way a launcher would. An
 // AppImage runs from its temporary mount, so prefer the file the user keeps.
 function command(execPath, defaultApp, argv, env) {
@@ -105,6 +111,26 @@ class Login {
       !!settings.openAtLogin && settings.executableWillLaunchAtLogin !== false
     );
   }
+  // Reading the entry can fail when the path is unreadable or not a folder.
+  // Settings must still load, so report the problem instead of throwing.
+  status() {
+    const available = this.available();
+    if (!available) return { available, enabled: false, error: "" };
+    try {
+      return { available, enabled: this.enabled(), error: "" };
+    } catch (e) {
+      return {
+        available,
+        enabled: false,
+        error:
+          "Could not read " +
+          this.file +
+          " (" +
+          (e.code || e.message) +
+          "). Fix or move that path to use start at login.",
+      };
+    }
+  }
   set(enabled) {
     if (typeof enabled !== "boolean")
       throw Error("Choose true or false for start at login.");
@@ -127,7 +153,9 @@ class Login {
             "Name=Opensky",
             "Comment=Control your desktop by voice or text",
             "Exec=" +
-              command(this.execPath, this.defaultApp, this.argv, this.env),
+              entryValue(
+                command(this.execPath, this.defaultApp, this.argv, this.env),
+              ),
             "Icon=opensky",
             "Terminal=false",
             "X-GNOME-Autostart-enabled=true",

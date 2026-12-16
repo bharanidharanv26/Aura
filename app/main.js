@@ -285,6 +285,8 @@ ipcMain.handle("automaticUpdates", (_, enabled) => {
   updates.schedule(next.automaticUpdates);
 });
 function settings() {
+  // A broken autostart path must not stop the rest of Settings from loading.
+  const loginStatus = login.status();
   return {
     version: app.getVersion(),
     packaged: app.isPackaged,
@@ -305,8 +307,9 @@ function settings() {
     pointerMode: pointerMode(config.pointerMode),
     speed: config.speed || "",
     shortcut,
-    startAtLogin: login.enabled(),
-    startAtLoginAvailable: login.available(),
+    startAtLogin: loginStatus.enabled,
+    startAtLoginAvailable: loginStatus.available,
+    startAtLoginError: loginStatus.error,
     startedAtLogin,
     autoListen: !!config.autoListen,
     localVoice: !!config.localVoice,

@@ -682,8 +682,11 @@ async function openSettings(saved, reconnect = false) {
   $("settings").hidden = false;
   $("shortcut").textContent = prefs.shortcut;
   $("startAtLogin").checked = !!prefs.startAtLogin;
-  $("startAtLogin").disabled = !prefs.startAtLoginAvailable;
+  $("startAtLogin").disabled =
+    !prefs.startAtLoginAvailable || !!prefs.startAtLoginError;
   $("loginUnavailable").hidden = !!prefs.startAtLoginAvailable;
+  $("loginError").hidden = !prefs.startAtLoginError;
+  $("loginError").textContent = prefs.startAtLoginError || "";
   $("pointerMode").value = prefs.pointerMode;
   $("appVersion").textContent = "Opensky " + prefs.version;
   $("updateRow").hidden = !prefs.packaged;

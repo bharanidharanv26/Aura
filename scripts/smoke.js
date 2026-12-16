@@ -12,6 +12,7 @@ const {
   clipboard,
   ipcMain,
   nativeImage,
+  session,
 } = require("electron");
 const { setTimeout: wait } = require("node:timers/promises");
 const assert = require("node:assert/strict");
@@ -45,6 +46,24 @@ const start = performance.now();
 const logTiming = (...args) => {
   if (!process.env.CI) console.log(...args);
 };
+// Deny display capture during the login-start check and count the requests.
+// Wrapping here, before app/main registers its handler, keeps the real screen
+// out of reach until a manual launch is expected to share it.
+let denyDisplay = false;
+let displayRequests = 0;
+let displayWrapped = false;
+app.whenReady().then(() => {
+  const target = session.defaultSession;
+  const register = target.setDisplayMediaRequestHandler.bind(target);
+  target.setDisplayMediaRequestHandler = (handler) => {
+    displayWrapped = true;
+    return register((request, callback) => {
+      if (!denyDisplay) return handler(request, callback);
+      displayRequests++;
+      callback({});
+    });
+  };
+});
 require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
 let whisperReady = true;
@@ -186,7 +205,24 @@ app
         false,
       );
       assert.equal(fs.existsSync(entry), false);
+      // A path that is not a folder must not stop the rest of Settings loading.
+      const blocking = require("node:path").join(xdg, "autostart");
+      fs.rmSync(blocking, { recursive: true, force: true });
+      fs.writeFileSync(blocking, "not a folder");
+      const broken = await run('sky.invoke("settings")');
+      assert.equal(broken.startAtLogin, false);
+      assert.match(broken.startAtLoginError, /autostart/);
+      await run("openSettings()");
+      assert.equal(await run('$("startAtLogin").disabled'), true);
+      assert.match(await run('$("loginError").textContent'), /autostart/);
+      await run('$("back").click()');
+      fs.rmSync(blocking);
+      const healed = await run('sky.invoke("settings")');
+      assert.equal(healed.startAtLoginError, "");
+      await run("openSettings()");
+      assert.equal(await run('$("startAtLogin").disabled'), false);
       console.log("Start at login entry written and removed");
+      console.log("Unreadable start at login status keeps settings usable");
     } else {
       assert.equal(await run('$("startAtLogin").disabled'), true);
       console.log("Start at login needs an installed app on this platform");
@@ -712,7 +748,9 @@ app
     // Test launch and teardown with a synthetic microphone and no external provider.
     ipcMain.removeHandler("voice");
     let rate = 24000;
+    let voiceCalls = 0;
     ipcMain.handle("voice", async () => {
+      voiceCalls++;
       await run(`(()=>{
         const source=new AudioContext()
         const dest=source.createMediaStreamDestination()
@@ -734,11 +772,13 @@ app
       settingsCalls++;
       return { ...saved, startedAtLogin: true };
     });
-    // Count the microphone and display requests main.js answers. These survive
-    // the reload, unlike renderer instrumentation.
-    const requests = [];
-    for (const name of ["voice", "media", "warm"])
-      ipcMain.once(name, () => requests.push(name));
+    // Count voice calls in the handler and deny display requests until the
+    // manual launch. Both survive the reload, unlike renderer instrumentation.
+    let warmCalls = 0;
+    ipcMain.once("warm", () => warmCalls++);
+    denyDisplay = true;
+    displayRequests = 0;
+    const voiceBefore = voiceCalls;
     let loaded = new Promise((resolve) =>
       bar.webContents.once("did-finish-load", resolve),
     );
@@ -746,10 +786,17 @@ app
     await loaded;
     await wait(1200);
     assert.equal(settingsCalls, 1);
-    assert.deepEqual(requests, []);
+    assert.equal(warmCalls, 0);
+    assert.equal(voiceCalls, voiceBefore);
+    // displayWrapped proves the deny handler is installed, so a zero count
+    // below means the login launch never asked for the screen.
+    assert.equal(displayWrapped, true);
+    assert.equal(displayRequests, 0);
     assert.equal(await run("!voice && !stream && !context"), true);
     assert.equal(await run('$("state").textContent'), "");
-    // Answering the shortcut after a quiet start still offers voice.
+    // Answering the shortcut after a quiet start still offers voice, and a
+    // manual launch keeps honoring automatic listening.
+    denyDisplay = false;
     ipcMain.removeHandler("settings");
     ipcMain.handle("settings", () => saved);
     console.log("Login launch stays quiet with automatic listening saved");
@@ -759,6 +806,7 @@ app
     bar.reload();
     await loaded;
     await check('voice && $("state").textContent==="Listening"');
+    assert.ok(voiceCalls > voiceBefore, "manual launch should call voice");
     await run('$("stop").click()');
     await check("!voice && !stream && !context");
     console.log("Automatic listening with synthetic audio and Stop passed");
