@@ -83,20 +83,20 @@ function local(input, language, platform = process.platform) {
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
   const text = spoken(input);
-  if (platform === "win32") {
-    const request = /^open (?:up )?(?:(?:my|the) )?([a-z ]+?)(?: app)?$/.exec(
-      text,
-    );
-    const name = request && appName(request[1]);
-    if (windowsApps.includes(name)) return { action: "open", text: name };
+  // "Open up Safari", "open the calculator app" and "open my pictures folder".
+  const open =
+    /^open (?:up )?(?:(?:my|the) )?([a-z ]+?)(?: (app|folder))?$/.exec(text);
+  if (open) {
+    const name = appName(open[1]);
+    const kind = open[2];
+    if (
+      (kind !== "app" && folders.includes(name)) ||
+      (kind !== "folder" &&
+        (Object.hasOwn(programs, name) ||
+          (platform === "win32" && windowsApps.includes(name))))
+    )
+      return { action: "open", text: name };
   }
-  const open = /^open (?:(?:my|the) )?([a-z]+)( folder)?$/.exec(text);
-  if (
-    open &&
-    (folders.includes(open[1]) ||
-      (!open[2] && Object.hasOwn(programs, open[1])))
-  )
-    return { action: "open", text: open[1] };
   const step = shortcut(text, platform);
   if (step) return step;
   // Keep punctuation keys (press primary+.) intact.
