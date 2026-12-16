@@ -28,6 +28,9 @@ test("allow only named folders and apps, including polite spoken requests", () =
     "open constructor",
     "click and scroll down",
     "press enter then click",
+    "Please don't press primary+.",
+    "Please press primary+. then click",
+    "Could you press primary+",
     "scroll more",
     "scroll up if needed",
     "open downloads and erase them",
@@ -117,6 +120,10 @@ test("navigation, selection and formatting send chords supported by each platfor
     ["bold selected text", "primary+b"],
     ["press the right arrow key", "right"],
     ["press primary+.", "primary+."],
+    ["Please press primary+.", "primary+."],
+    ["Hey Opensky, could you press ctrl+.", "ctrl+."],
+    ["press  .", "."],
+    ["Please press enter.", "enter"],
   ]) {
     for (const platform of ["linux", "win32", "darwin"]) {
       const step = local(input, "en", platform);
