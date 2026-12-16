@@ -413,6 +413,39 @@ test("no progress stops a dependent batch and blocks even a slightly shifted rep
   guard.reset();
   assert.equal(guard.unverified, false);
 });
+test("an unverified coordinate click cannot cross a rounding boundary to retry", async () => {
+  const { guard, events } = setup({ snapshot: () => view() });
+  const first = { ...click, x: 502, y: 502 };
+  await guard.observe("before");
+  await guard.before(first, noop);
+  await guard.after(first, false);
+  await guard.observe("before");
+  for (const point of [
+    { x: 503, y: 502 },
+    { x: 502, y: 503 },
+    { x: 498, y: 498 },
+  ]) {
+    await assert.rejects(
+      guard.before({ ...click, ...point }, noop),
+      /no visible effect/,
+    );
+  }
+  assert.deepEqual(events, ["ask"]);
+  await guard.before({ ...first, x: 507 }, noop);
+  assert.deepEqual(events, ["ask", "ask"]);
+});
+test("coordinate retry protection respects the gesture and ends with the command", async () => {
+  const { guard, events } = setup({ snapshot: () => view() });
+  await guard.observe("before");
+  await guard.before(click, noop);
+  await guard.after(click, false);
+  await guard.observe("before");
+  await guard.before({ ...click, action: "right_click" }, noop);
+  guard.reset();
+  await guard.observe("before");
+  await guard.before(click, noop);
+  assert.deepEqual(events, ["ask", "ask", "ask"]);
+});
 test("a late screen update is sampled once without sending more input", async () => {
   const { guard, events } = setup({
     screen: ["before", "before", "after", "after", "next"],
