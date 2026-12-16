@@ -70,6 +70,19 @@ function windowsTyping(held) {
   return !windowsKeys(held).next().done;
 }
 
+// Notepad can repeat the last VK_PACKET character in a burst. Give the
+// receiving window time to process each code point, including surrogate pairs.
+async function typeWindowsText(text, driver, check, delay) {
+  const target = driver.active();
+  for (const character of text) {
+    await check();
+    if (!target || driver.active() !== target)
+      throw Error("Paused · The target changed. Ask again.");
+    await driver.type(character);
+    await delay(15);
+  }
+}
+
 // Windows fires on key down. Only keys held at the first sample may
 // remain down, and each loses its exception as soon as it's released.
 async function waitForRelease(
@@ -115,6 +128,7 @@ module.exports = {
   watchMovement,
   alignWindowsPointer,
   windowsTyping,
+  typeWindowsText,
   waitForApprovalRelease,
   waitForEnterRelease,
 };
