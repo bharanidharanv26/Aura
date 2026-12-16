@@ -156,6 +156,6 @@ In **Settings → Preferences → Action approval**, the default is **Ask for ev
 
 Numbered selections always require approval. Switching providers or changing the custom API root restores the default. Opensky still checks the target and pauses if you take control or an action has no visible effect.
 
-After an input that should affect the screen, Opensky checks for a visible response. If the screen stays the same it samples again, skips dependent steps and asks the model to inspect the new image. A changed image alone cannot prove that a payment, save or other operation succeeded. Check the result in the app.
+After an input that should affect the screen, Opensky checks for a visible response. For a click with coordinates it checks the area around the click, so an animation elsewhere doesn't count as feedback. If that area stays the same after a second sample, Opensky skips dependent steps and asks the model to inspect the new image. The click may have worked elsewhere on the screen. A changed image alone cannot prove that a payment, save or other operation succeeded. Check the result in the app.
 
 **Share control names with the model** in **Settings → Preferences** is optional. It can help distinguish similar targets. Check [what gets shared](../SECURITY.md#active-window-controls) before turning it on.

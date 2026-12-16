@@ -22,6 +22,8 @@ const korean = {
     "활성 창에서 일치하는 컨트롤을 찾지 못했습니다.",
   "No visible change. Check the result before continuing.":
     "화면에 변화가 없습니다. 계속하기 전에 결과를 확인하세요.",
+  "No visible change near the click. Check the result before continuing.":
+    "클릭한 위치 주변에 눈에 띄는 변화가 없습니다. 계속하기 전에 결과를 확인하세요.",
   "Display changed. Ask again.":
     "디스플레이가 변경되었습니다. 다시 요청해 주세요.",
   Marked: "표시됨",
@@ -399,6 +401,8 @@ const simplifiedChinese = {
     "在当前窗口中找不到匹配的控件。",
   "No visible change. Check the result before continuing.":
     "画面没有明显变化。请确认操作结果后再继续。",
+  "No visible change near the click. Check the result before continuing.":
+    "点击位置附近没有明显变化。请先核对结果再继续。",
   "Display changed. Ask again.": "显示设置已更改。请重新发出指令。",
   Marked: "已标记",
   "Say or type “click 1” or “hide numbers”.":
@@ -857,6 +861,8 @@ const traditionalChinese = {
     "在目前的視窗中找不到相符的控制項。",
   "No visible change. Check the result before continuing.":
     "畫面沒有明顯變化。請確認操作結果後再繼續。",
+  "No visible change near the click. Check the result before continuing.":
+    "點擊位置附近沒有明顯變化。請先確認結果再繼續。",
   "Display changed. Ask again.": "顯示設定已變更。請重新下達指令。",
   Marked: "已標記",
   "Say or type “click 1” or “hide numbers”.":
