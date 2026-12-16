@@ -54,7 +54,7 @@ async function save(place, limit = LIMIT) {
 // A newer copy, even of the same text, doesn't carry our mark.
 async function owns(place, token) {
   // Our own contents read back at once. A slow answer comes from another app.
-  const items = await prompt(() => place.read(), LIMIT).catch(() => []);
+  const items = await prompt(() => place.read(), LIMIT);
   for (const item of items)
     if (item.types.includes(MARK))
       return (await (await item.getType(MARK)).text()) === token;
@@ -96,7 +96,10 @@ async function paste(
     signal?.throwIfAborted();
     // Shift+Insert can use either selection. A new copy invalidates the
     // proposed paste even when its text happens to match.
-    const held = await Promise.all(places.map((place) => owns(place, token)));
+    // Before sending, an unreadable clipboard must also cancel the paste.
+    const held = await Promise.all(
+      places.map((place) => owns(place, token).catch(() => false)),
+    );
     signal?.throwIfAborted();
     if (!held.every(Boolean))
       throw Error("Clipboard changed. Nothing was pasted.");

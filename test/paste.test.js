@@ -211,6 +211,21 @@ test("restore after Stop or a takeover, and keep that reason", async () => {
   assert.deepEqual(await clipboard.contents(), { "text/plain": "old" });
 });
 
+test("report a failed ownership check after paste and restore the other selection", async () => {
+  const clipboard = place({ "text/plain": "old" });
+  const selection = place({ "text/plain": "selected" });
+  await assert.rejects(
+    run([clipboard, selection], async () => {
+      clipboard.read = async () => {
+        throw Error("unavailable");
+      };
+    }),
+    /put your clipboard back/,
+  );
+  assert.deepEqual(clipboard.log, ["write"]);
+  assert.deepEqual(await selection.contents(), { "text/plain": "selected" });
+});
+
 test("say so if the clipboard can't be put back", async () => {
   const clipboard = place({ "text/plain": "old" });
   const { write } = clipboard;
