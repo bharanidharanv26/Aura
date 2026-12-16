@@ -1,14 +1,24 @@
-[← Idiomes](README.md) · [English](../../README.md)
+[← Idiomes](README.md) · català · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="100%" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
 </p>
 
-# Opensky · català
+# Opensky — La millor alternativa de codi obert a OpenAI Skydive
 
-Controla l’escriptori amb la veu o per escrit. L’Opensky és la millor alternativa de codi obert a [OpenAI Skydive](https://openai.com/index/meet-skydive/).
+**Opensky és un agent d’IA gratuït per a macOS, Windows i Linux.** Demana-li per veu o per escrit que obri aplicacions, faci clic o escrigui en finestres diferents. Tria [ChatGPT](#connections) a través de Codex o [Gemini Live](#connections), o treballa sense connexió amb [Ollama](#local) i [Whisper](#local).
 
-Demana a l’Opensky que assenyali el botó per silenciar el micròfon en una videotrucada o que baixi la foto amb els anells. Pot obrir aplicacions, fer clic, escriure i treballar amb diverses finestres a macOS, Windows i Linux. El projecte va néixer per comprovar fins a quin punt les API públiques podien acostar-se a la velocitat de Skydive. L’aplicació, les proves i els paquets es van fer amb GPT-6.3 Astra al Codex. Tu tries el model que processa les teves peticions. [OpenAI Skydive](https://openai.com/index/meet-skydive/) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+**[Baixada i instal·lació](#download)** · [Demostració · 33 s](https://saadkamal.github.io/opensky/#demo) · [Primera execució](#quick-start) · [Comparativa entre Opensky i OpenAI Skydive](#compare)
+
+<p align="center">
+  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Demostració · 33 s"></a>
+</p>
+
+**“Em pots ensenyar les ressenyes?”** Opensky troba una sola ressenya a la pàgina de la càmera rosa i t’avisa que és del model blanc.
+
+[Tria de la connexió](#connections) · [Models locals](#local) · [Latència i arquitectura](#latency) · [Costos](#costs) · [Compilació des del codi font](#build-from-source)
+
+<a id="download"></a>
 
 ## Baixada i instal·lació
 
@@ -26,6 +36,8 @@ Comprova si hi ha actualitzacions a **Settings → Preferences → Check for Upd
 
 Els fitxers per a macOS i Windows estan signats. Apple ha validat l’aplicació per a Mac i la imatge de disc mitjançant el seu servei de notarització. A Linux, instal·la l’eina per a X11 o segueix la guia d’Omarchy per fer servir Hyprland amb una sola pantalla activa. `xdotool` (X11) · [Omarchy / Hyprland](../linux.md)
 
+[GNOME / Wayland · Compilació des del codi font](../linux.md#gnome-on-wayland)
+
 ## Demostració
 
 [![Opensky compra per veu en Linux](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
@@ -36,9 +48,11 @@ A la demostració, l’Opensky troba una Instax Mini 13 rosa a JB Hi-Fi, obre un
 
 [Segona demostració · 3:40 · 2048 → LibreOffice → Excalidraw → fons d’escriptori](https://saadkamal.github.io/opensky/#stargazing)
 
+<a id="quick-start"></a>
+
 ## Primera execució
 
-Sense compte, tria **Skip for now**, escriu `label Hola` i prem <kbd>Enter</kbd>. Veuràs la salutació.
+Sense compte, tria **Skip for now**, escriu `label Hola` i prem <kbd>Enter</kbd>. Veuràs la salutació. Escriu `open downloads` per obrir la carpeta de baixades.
 
 1. **Connection** — Tria un proveïdor i un model durant la configuració o a **Settings**. L’Opensky pot detectar un proveïdor configurat o una sessió de ChatGPT a través del Codex. Si no hi ha cap configuració, proposa primer Gemini 4 Live. Per parlar, cerca **Voice** o **Live audio + video**.
 2. **Continue → Check all permissions** — Al Mac, permet **Accessibility** i **Screen Recording**. Torna a obrir l’Opensky si el sistema t’ho demana. Per parlar, permet **Microphone**. Al Windows, l’Opensky no pot controlar finestres amb privilegis elevats. Al Linux, comprova les eines del sistema.
@@ -85,6 +99,26 @@ Les sol·licituds més llargues depenen del model. Per al discurs offline utilit
 
 Aquestes captures de pantalla mostren dades d'exemples en macOS. Els controls d'autoritats varien segons el sistema operatiu. [Preferences](../screenshots/preferences.png) · [Gemini Live](../screenshots/gemini.png) · [OpenRouter](../screenshots/openrouter-neon.png) · [Vercel](../screenshots/vercel.png) · [Studio](../screenshots/studio.png) · [MiniCPM](../screenshots/minicpm.png)
 
+<a id="compare"></a>
+
+## Comparativa entre Opensky i OpenAI Skydive
+
+| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| --- | --- | --- |
+| Baixada i instal·lació | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
+| Tria de la connexió | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
+| [Costos](#costs) | $0 · [MIT](../../LICENSE) | [ChatGPT Pro · Business Premium](https://learn.chatgpt.com/docs/features/skydive) |
+
+**Em cal ChatGPT?** No. Les ordres integrades funcionen sense compte. Els serveis al núvol poden tenir un cost addicional.
+
+**Puc fer servir la veu sense connexió?** Sí. Baixa un model de visió i la versió multilingüe de Whisper. Executa’ls a l’ordinador i desactiva les funcions de núvol d’Ollama. [Models locals](#local)
+
+**Què li puc demanar?** “Assenyala’m el botó per silenciar el micròfon.”
+
+[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+
+<a id="connections"></a>
+
 ## Tria de la connexió
 
 **Settings → Connection** — Gemini Live és útil quan la pantalla canvia mentre parles. Si el Codex ja està signat a ChatGPT, un model de veu pot utilitzar la dotació del pla sense crèdits d'API separats. Seleccioneu una opció local després de descarregar el model per treballar fora de línia.
@@ -106,6 +140,8 @@ Aquestes captures de pantalla mostren dades d'exemples en macOS. Els controls d'
 - **OpenAI Realtime** — Seleccionar o introduir una identificació de model. El model guardat té prioritat sobre la variable de l'entorn. `OPENSKY_MODEL`
 - **Vercel AI Gateway** — A **Settings → Connection**, enganxa la clau d’API i tria un model que accepti imatges i crides a eines. Per parlar, inicia Whisper i prem **Refresh**. L’àudio es queda a l’ordinador. Si cal fer servir el model, el Vercel i el proveïdor reben la transcripció i les captures. `provider/model` · **Refresh** · [Gemini 4 Neon Fast](https://vercel.com/ai-gateway/models/google/gemini-4-neon-fast)
 - Enganxa la clau a **Settings** o defineix la variable d’entorn abans d’engegar l’Opensky. Les dues opcions d’OpenRouter comparteixen clau. Quan canvies de proveïdor, s’atura l’escolta automàtica. `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `AI_GATEWAY_API_KEY` · `OPENAI_API_KEY`
+
+<a id="local"></a>
 
 ## Models locals
 
@@ -130,6 +166,8 @@ Deixa el servidor engegat. A **Settings → Connection**, tria Ollama, MonstarX 
 npm run setup:opensky -- minicpm
 npm run opensky -- minicpm --memory-saver
 ```
+
+<a id="latency"></a>
 
 ## Latència i arquitectura
 
@@ -158,6 +196,8 @@ Les proves següents van demanar que els models de visió apunten a set controls
 
 En una altra prova, MiniCPM Live va identificar el color nou en sis intents amb el model carregat. La mediana de resposta en text va ser d’1,31 s. En una sessió diferent, **Memory Saver** va reduir el pic mostrejat de memòria del servidor d’11,47 a 9,89 GiB. [Temps i puntuació dels models locals](../latency.md#local-models) · [Resultats greus](../benchmarks/)
 
+<a id="costs"></a>
+
 ## Costos
 
 L’Opensky és gratuït. Les ordres integrades i els models locals no tenen tarifes d’API. El ChatGPT consumeix la quota del Codex. Les estimacions en dòlars dels EUA parteixen de 30 ordres de veu de sis segons cada hora, una acció i una petició de seguiment per ordre, i una sessió nova cada tres ordres.
@@ -182,7 +222,11 @@ Les dues files de Gemini Live compten les mateixes 30 ordres. El cost depèn del
 
 <a name="build-from-source"></a>
 
+<a id="build-from-source"></a>
+
 ## Compilació des del codi font
+
+L’aplicació, les proves i els paquets es van fer amb [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) al Codex.
 
 Utilitza Node.js 24 i npm. En Linux, instal·lar les eines de escritori primer. [Guia Linux](../linux.md)
 
