@@ -1,8 +1,8 @@
 # Run Opensky locally
 
-If you want to say “scroll down” or point to a button without a cloud account, start with **Ollama and Whisper**. If you already use [MonstarX Studio](https://github.com/saadkamal/monstarx-studio), load a vision model there and skip Ollama. For live questions about a changing screen, try **MiniCPM Live**.
+If you want to say “scroll down” or point to a button without a cloud account, start with **Ollama and Whisper**. If you already use [MonstarX Studio](https://github.com/saadkamal/monstarx-studio), load a vision model there and skip Ollama. On Apple silicon you can also serve one with **Rapid-MLX** and connect through the OpenAI-compatible API. For live questions about a changing screen, try **MiniCPM Live**.
 
-Once the models are downloaded, all three routes can run with the internet disconnected. There’s no API key or per-minute charge. The local servers run separately from Opensky. Choose one route and follow its setup below.
+Once the models are downloaded, all of these routes can run with the internet disconnected. There’s no API key or per-minute charge. The local servers run separately from Opensky. Choose one route and follow its setup below.
 
 ## Ollama
 
@@ -21,6 +21,12 @@ I’d try [Qwen3-VL 2B Instruct](https://ollama.com/library/qwen3-vl:2b-instruct
 3. Save and try `highlight the Save button`. For a first test, use a window with sample data.
 
 For fast responses, keep Qwen4 in memory if it fits. In the latest Studio source the 10 GB Memory Saver preset can also read screenshots with compatible Qwen4 weights. It was much slower on my Mac. The 5 GB preset is for text. With Studio 0.6.0, switch Memory Saver off for images.
+
+## Rapid-MLX
+
+1. On a Mac with Apple silicon, install [Rapid-MLX](https://github.com/raullenchai/Rapid-MLX) with `pip install rapid-mlx` and run `rapid-mlx --no-telemetry serve qwen3.5-4b-4bit --port 8000`. Official Rapid-MLX builds send anonymous usage metadata by default; `--no-telemetry` turns that off for this run only, without changing your saved preference, so screenshots and requests stay on your Mac. This Qwen3.5 model reads screenshots and returns tool calls. With `--port` set, the server exits instead of moving to another port when 8000 is busy, so check that startup succeeded and that `http://127.0.0.1:8000/v1/models` lists the model before you continue. If you pick another port, use it in the base URL and the models URL below.
+2. In Opensky open **Settings → Connection** and choose **OpenAI-compatible API**. Set the base URL to `http://127.0.0.1:8000/v1` and the model to `mlx-community/Qwen3.5-4B-MLX-4bit`, the ID listed at `http://127.0.0.1:8000/v1/models`. Leave the key blank.
+3. Save and try `highlight the Save button`. For a first test, use a window with sample data.
 
 ## Follow-up questions about the conversation
 
