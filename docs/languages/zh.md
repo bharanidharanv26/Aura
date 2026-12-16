@@ -38,7 +38,9 @@
 
 Mac 和 Windows 下载文件均已签名，Apple 已对 Mac 应用和磁盘映像完成公证。X11 使用 `xdotool`。使用 Omarchy / Hyprland 时，请只启用一台显示器。
 
-[GNOME / Wayland](../linux.md#gnome-on-wayland)
+在 [GNOME / Wayland](../linux.md#gnome-on-wayland) 上，Opensky 通过桌面门户请求屏幕共享和桌面控制权限。在授权窗口中选择要共享的显示器，启用 **Allow Remote Interaction**，再点 **Share**。点击 Opensky 的 **Stop** 可结束共享。
+
+在 niri 或 Sway 上试用[实验性本地模式](../linux.md#niri-and-sway)时，请只启用一台显示器。指令栏只支持四类本地指令，例如 `label Hello`、`open calculator`、`scroll down` 和 `screenshot`。此模式不支持点击、键盘操作、语音或模型请求。执行 `screenshot` 前请先隐藏隐私内容。全屏截图会直接复制到剪贴板，不会弹出授权窗口。
 
 ## 用语音购物
 
@@ -221,7 +223,7 @@ DeepSeek 的估算采用非高峰费率。周一至周五（中国法定节假�
 
 **Windows 上响应慢？** 打开一个能向下滚动的长网页，把鼠标指针放在正文上，在指令栏输入 `scroll down`，按 <kbd>Enter</kbd>。这一步无需语音识别或模型。如果这一步也慢，反馈时请注明。若只有使用模型时慢，请附上连接方式、模型、输入方式（文字或语音）以及等到第一个动作的大致时间。
 
-若点击偏离，先用空白文档检查显示比例和焦点。Hyprland 依赖 XWayland、`grim`、`wtype`、`wlrctl`，其他 Wayland 桌面尚无法控制。Linux 托盘需要状态通知服务，保存密钥要解锁 Secret Service 或 KWallet。模型列表为空就启动本机服务并点 **Refresh**，看到 **Text only** 就检查 Whisper。Omarchy 应先测试停止快捷键。用普通用户身份运行。
+若点击偏离，先用空白文档检查显示比例和焦点。Hyprland 依赖 XWayland、`grim`、`wtype`、`wlrctl`。Linux 托盘需要状态通知服务，保存密钥要解锁 Secret Service 或 KWallet。模型列表为空就启动本机服务并点 **Refresh**，看到 **Text only** 就检查 Whisper。Omarchy 应先测试停止快捷键。用普通用户身份运行。
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 
