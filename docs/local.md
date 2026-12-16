@@ -53,7 +53,9 @@ Allow microphone access and try “scroll down” in a test window. With Ollama 
 
 Whisper can mishear you. A spoken command can click or type as soon as it’s recognized. Stay at the keyboard and use **Stop** to end listening.
 
-If starting voice fails, the bar distinguishes an unreachable Whisper server, a timeout and a service that did not report ready. The `127.0.0.1` address is on your computer, not a download link. Choose **Local setup guide** for installation instructions or **Refresh** to check only Whisper’s `/health` endpoint. Refresh does not start listening or capture your screen. When Whisper is ready, press the microphone to start, or keep typing.
+`http://127.0.0.1:8178/` is the default address of the server on your computer, not a download link. If the connection is refused, choose **Local setup guide**, start `whisper-server`, then click **Refresh** in the bar. This checks only `/health` without starting the microphone or capturing the screen.
+
+Once ready, click the address in the bar or **Open Whisper** in Connection settings. Opensky checks the service again before opening its page in your default browser. The address follows `OPENSKY_WHISPER_PORT`. The page is provided by the server, not Opensky. Press the microphone separately to start listening.
 
 On Windows, if the command bar keeps focus when voice starts, Opensky briefly hides it and shows it again without activating it. Clicking back into the bar while a command is running still pauses the command.
 

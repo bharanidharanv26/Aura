@@ -1030,9 +1030,20 @@ function whisperMessage(error) {
   if (!(error instanceof WhisperUnavailable)) throw error;
   return tr(error.text, { url: endpoint("whisper") });
 }
-setupHandler("checkWhisper", () =>
-  ready("whisper").then(() => null, whisperMessage),
-);
+async function checkWhisper() {
+  try {
+    await ready("whisper");
+    return { url: endpoint("whisper") + "/" };
+  } catch (error) {
+    return { problem: whisperMessage(error) };
+  }
+}
+setupHandler("checkWhisper", checkWhisper);
+setupHandler("openWhisper", async () => {
+  const { url, problem } = await checkWhisper();
+  if (problem) return problem;
+  await shell.openExternal(url);
+});
 setupHandler("localGuide", (_, section) =>
   shell.openExternal(
     "https://github.com/saadkamal/opensky/blob/main/docs/local.md" +

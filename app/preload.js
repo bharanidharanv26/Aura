@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld("sky", {
         "localSetup",
         "localGuide",
         "checkWhisper",
+        "openWhisper",
         "permissions",
         "testScreen",
         "getKey",

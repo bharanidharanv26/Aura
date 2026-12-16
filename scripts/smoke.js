@@ -622,6 +622,7 @@ app
         '!$("localPanel").hidden && $("api").hidden && !$("save").disabled',
       );
       assert.equal(await run("canSpeak()"), id !== "ollama");
+      assert.equal(await run('$("localWhisper").hidden'), id !== "studio");
       if (id === "ollama") {
         await run(
           '$("modelList").value="custom";$("modelList").onchange();$("model").value="local";const scan=$("rescan").onclick();$("model").value="local:vision";scan',
@@ -735,7 +736,7 @@ app
           requests.push(url);
           if (requests.length === 1) throw new TypeError("offline");
           return Response.json({
-            status: requests.length === 3 ? "ok" : "loading",
+            status: [3, 4].includes(requests.length) ? "ok" : "loading",
           });
         };
         await run("beginVoice()");
@@ -751,14 +752,24 @@ app
         await check('$("answer").textContent.includes("did not report ready")');
         await run('$("whisperCheck").click()');
         await check(
-          '$("whisperHelp").hidden && $("answer").textContent.includes("Whisper ready")',
+          '$("whisperOpen").offsetWidth > 0 && $("answer").textContent.includes("Whisper ready")',
         );
-        assert(await run("!voice && !stream && !busy && !display"));
         const { endpoint } = require("../app/local-services");
-        assert.deepEqual(
-          requests,
-          Array(3).fill(endpoint("whisper") + "/health"),
+        const url = endpoint("whisper") + "/";
+        assert.equal(await run('$("whisperOpen").textContent'), url + " ↗");
+        assert(guide.endsWith("#add-voice-with-whisper"));
+        await run('$("whisperOpen").onclick()');
+        assert.equal(guide, url);
+        guide = null;
+        await run('$("whisperOpen").onclick()');
+        assert.equal(
+          guide,
+          null,
+          "Do not open a server that stopped responding",
         );
+        await check('$("whisperOpen").hidden && !$("whisperCheck").hidden');
+        assert(await run("!voice && !stream && !busy && !display"));
+        assert.deepEqual(requests, Array(5).fill(url + "health"));
         if (process.platform === "win32") {
           const target = new BrowserWindow({ width: 240, height: 120 });
           const active = driver.active;
