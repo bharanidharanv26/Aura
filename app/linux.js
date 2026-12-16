@@ -1,6 +1,7 @@
 // Linux input is deliberately unprivileged. Never interpolate a prompt into a shell.
 const { execFile, spawn } = require("node:child_process");
 const { homedir } = require("node:os");
+const { gnome, isGnomeWayland } = require("./gnome");
 
 function run(file, args, stdin) {
   return new Promise((resolve, reject) => {
@@ -84,9 +85,10 @@ const apps = {
   textedit: ["gnome-text-editor"],
   notepad: ["gnome-text-editor"],
 };
-function launch(name) {
-  if (!Object.hasOwn(apps, name)) throw Error("Unknown Linux application");
-  const [bin, ...args] = apps[name];
+const gnomeApps = { ...apps, settings: ["gnome-control-center"] };
+function launch(name, list = apps) {
+  if (!Object.hasOwn(list, name)) throw Error("Unknown Linux application");
+  const [bin, ...args] = list[name];
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { stdio: "ignore", detached: true });
     child.once("error", () =>
@@ -99,10 +101,26 @@ function launch(name) {
   });
 }
 function linux(env = process.env, exec = run) {
+  if (isGnomeWayland(env)) {
+    const driver = gnome();
+    return {
+      ...driver,
+      launch: (name) => launch(name, gnomeApps),
+      async press(value) {
+        chord(value);
+        await driver.press(
+          value
+            .toLowerCase()
+            .split("+")
+            .map((s) => s.trim()),
+        );
+      },
+    };
+  }
   const hypr = Boolean(env.HYPRLAND_INSTANCE_SIGNATURE);
   function supported() {
     if (!hypr && env.WAYLAND_DISPLAY)
-      throw Error("Input requires Hyprland or an X11 session.");
+      throw Error("Input requires GNOME, Hyprland or an X11 session.");
   }
   async function dispatch(expr) {
     const output = await exec("hyprctl", ["dispatch", expr]);

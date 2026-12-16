@@ -53,7 +53,13 @@ module.exports = async ({
     if (!entries.includes(file))
       throw Error("Missing application file: " + file);
   }
-  if (electronPlatformName === "linux") return;
+  if (electronPlatformName === "linux") {
+    if (!existsSync(join(root, "app.asar.unpacked", "app", "gnome-portal.py")))
+      throw Error(
+        "The GNOME desktop portal helper must be available to Python.",
+      );
+    return;
+  }
   const name = "koffi-" + electronPlatformName + "-" + cpu;
   if (
     !existsSync(
