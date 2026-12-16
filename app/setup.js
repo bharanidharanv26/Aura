@@ -790,6 +790,13 @@ sky
     prefs = saved;
     setUiLanguage(saved.locale);
     applyLanguage(saved);
+    if (saved.wayland) {
+      $("gear").hidden = true;
+      $("identity").hidden = false;
+      $("activeModel").textContent = tr("Wayland · Local commands only");
+      input.placeholder = "label Hello";
+      return;
+    }
     if (!saved.onboarded) {
       await openSettings(saved);
       return;

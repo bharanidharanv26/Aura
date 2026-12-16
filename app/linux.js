@@ -2,14 +2,22 @@
 const { execFile, spawn } = require("node:child_process");
 const { homedir } = require("node:os");
 const { gnome, isGnomeWayland } = require("./gnome");
+const { waylandCommands, scrollSteps } = require("./wayland");
 
-function run(file, args, stdin) {
+function run(file, args, stdin, signal) {
+  signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const child = execFile(
       file,
       args,
-      { encoding: "buffer", timeout: 6000, maxBuffer: 48 * 1024 * 1024 },
+      {
+        encoding: "buffer",
+        timeout: 6000,
+        maxBuffer: 48 * 1024 * 1024,
+        signal,
+      },
       (error, out) => {
+        if (signal?.aborted) return reject(signal.reason);
         if (error)
           return reject(
             Error(
@@ -21,6 +29,8 @@ function run(file, args, stdin) {
         resolve(out);
       },
     );
+    // The clipboard owner outlives wl-copy and inherits its stderr pipe.
+    if (file === "wl-copy") child.stderr.destroy();
     child.stdin.on("error", () => {});
     child.stdin.end(stdin);
   });
@@ -129,6 +139,7 @@ function linux(env = process.env, exec = run) {
   }
   return {
     hypr,
+    wayland: waylandCommands(env, exec),
     launch,
     typing: () => false,
     async release() {
@@ -183,7 +194,7 @@ function linux(env = process.env, exec = run) {
     async scroll(dy) {
       supported();
       if (!dy) return;
-      const steps = Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy) / 100));
+      const steps = scrollSteps(dy);
       if (hypr) await exec("wlrctl", ["pointer", "scroll", String(steps), "0"]);
       else
         await exec("xdotool", [
