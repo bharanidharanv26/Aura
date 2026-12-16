@@ -350,6 +350,42 @@ test("voice reports a lost track or mismatched PCM without forwarding it", async
   }
 });
 
+test("only the current voice startup error reaches the bar after reset", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  for (const [next, expected] of [
+    ["none", "Failed to start"],
+    ["retry", ""],
+    ["typed", ""],
+    ["reply", "New reply"],
+  ]) {
+    let starts = 0;
+    const { elements, sent, submit, ui, processors } = loadBar({
+      invoke: async () => {
+        if (++starts === 1) throw Error("Failed to start");
+        return { rate: 24000, capture: false };
+      },
+    });
+    await submit();
+    assert.deepEqual(sent, [["stop", undefined]]);
+    await ui("reset");
+    await ui("status", "");
+    if (next === "retry") {
+      await submit();
+      processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+    }
+    if (next === "typed") {
+      elements.get("prompt").value = "List workflows";
+      await submit();
+    }
+    if (next === "reply") await ui("status", "New reply");
+    t.mock.timers.tick(60);
+    assert.equal(elements.get("answer").textContent, expected);
+    if (next === "retry")
+      assert.equal(elements.get("state").textContent, "Listening");
+    await ui("reset");
+  }
+});
+
 test("a second press while voice connects opens no extra microphone", async () => {
   let resolveVoice;
   const connecting = new Promise((resolve) => (resolveVoice = resolve));
