@@ -939,7 +939,7 @@ async function execute(steps, localOnly, resolveStep) {
         ? [s.text]
         : s.text.match(/.{1,60}/gsu)) {
         await checkKeys();
-        await driver.type(chunk);
+        await driver.type(chunk, signal);
         await delay(12);
       }
     }

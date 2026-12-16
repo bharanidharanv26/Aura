@@ -128,6 +128,23 @@ for (const platform of ["win32", "linux"]) {
   );
 }
 
+test("Stop aborts a running X11 typing helper before any later step", async () => {
+  const desk = desktop("linux");
+  const started = Promise.withResolvers();
+  const helper = Promise.withResolvers();
+  desk.driver.type = (_text, signal) => {
+    started.resolve(signal);
+    return helper.promise;
+  };
+  const pending = desk.act([type, press]);
+  const signal = await Promise.race([started.promise, pending]);
+  desk.cancel();
+  helper.resolve();
+  await assert.rejects(pending, /aborted|Cancelled/);
+  assert.equal(signal?.aborted, true);
+  assert.deepEqual(desk.keys, []);
+});
+
 test("Stop and pointer takeover during a pending focus lookup prevent dispatch", async () => {
   for (const stop of [true, false]) {
     const desk = desktop("linux");
