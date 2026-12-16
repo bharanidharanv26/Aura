@@ -14,6 +14,11 @@ test("allow only named folders and apps, including polite spoken requests", () =
     ["Open the desktop", "desktop"],
     ["Open my documents", "documents"],
     ["Could you open pictures, please?", "pictures"],
+    ["Please can you open Chrome?", "chrome"],
+    [
+      "Hey Opensky, please could you please open my Downloads folder",
+      "downloads",
+    ],
     ["open videos", "videos"],
   ]) {
     const step = local(input);
@@ -29,6 +34,7 @@ test("allow only named folders and apps, including polite spoken requests", () =
     "click and scroll down",
     "press enter then click",
     "Please don't press primary+.",
+    "Please can you not open Chrome",
     "Please press primary+. then click",
     "Could you press primary+",
     "scroll more",
