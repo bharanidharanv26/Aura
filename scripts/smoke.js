@@ -407,6 +407,27 @@ app
         return inside && visible;
       })`),
     );
+    // Level and upright lines are thinner than their stroke. Don't clip them.
+    const line = { action: "line", x: 300, y: 300 };
+    overlay.webContents.send("mark", { ...line, w: 400, h: 1 });
+    overlay.webContents.send("mark", { ...line, w: 1, h: 400 });
+    assert(
+      await overlay.webContents.executeJavaScript(`new Promise((resolve) => {
+        function check() {
+          const lines = [...document.querySelectorAll(".line line")];
+          if (lines.length < 2) return setTimeout(check, 25);
+          resolve(lines.every((line) => {
+            const b = line.ownerSVGElement.getBoundingClientRect();
+            const x = b.left + b.width / 2, y = b.top + b.height / 2;
+            const level = b.width > b.height;
+            return [-2, 2].every((d) => line ===
+              document.elementFromPoint(level ? x : x + d, level ? y + d : y));
+          }));
+        }
+        check();
+      })`),
+    );
+    overlay.webContents.send("clear");
     const times = [];
     for (let i = 0; i < 20; i++) {
       const begin = performance.now();
