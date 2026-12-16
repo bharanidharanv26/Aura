@@ -38,6 +38,7 @@ class ChatCompletions {
         this.status("Transcribing locally…");
         text = await this.speech.transcript(audio, turn.signal, pending);
         if (turn.signal.aborted) return;
+        if (text) this.partial?.(text);
         if (!text) return this.done("Listening…");
         const step = this.shortcuts.match(text, this.language);
         const numbered = this.numbers?.(text);

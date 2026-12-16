@@ -148,6 +148,25 @@ test("long speech and repeated pauses bound the amount of early local work", asy
   }
 });
 
+test("speech reports partial text while the user speaks", async () => {
+  const { Speech } = require("../app/speech");
+  const partials = [];
+  const speech = new Speech(
+    () => {},
+    () => {},
+    undefined,
+    16000,
+  );
+  speech.useLocalTranscription(
+    async () => "open discord",
+    (text) => partials.push(text),
+  );
+  const loud = Buffer.alloc(16000 / 25, 20);
+  for (let i = 0; i < 20; i++) speech.push(loud);
+  await tick();
+  assert.deepEqual(partials, ["open discord"]);
+});
+
 test("a remote audio provider gets no speculative request", async () => {
   const { client, input, signals, actions } = setup(OpenRouter, assert.fail);
   input(client.speech.pauseBlocks - 1);

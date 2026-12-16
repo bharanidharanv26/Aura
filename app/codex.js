@@ -204,8 +204,10 @@ class Subscription {
     if (this.localVoice) {
       this.shortcuts ??= new LocalCommands();
       this.request ??= fetch;
-      this.speech.useLocalTranscription((audio, signal) =>
-        transcribe(audio, this.request, signal, this.language),
+      this.speech.useLocalTranscription(
+        (audio, signal) =>
+          transcribe(audio, this.request, signal, this.language),
+        this.partial && ((text) => this.partial(text)),
       );
     }
     this.ready = this.start();
@@ -282,6 +284,7 @@ class Subscription {
       );
       if (this.closed || g !== this.generation) return;
       this.voiceTurn = null;
+      if (text) this.partial?.(text);
       if (!text) return this.done("Listening…");
       const step = this.shortcuts.match(text, this.language);
       const numbered = this.numbers?.(text);

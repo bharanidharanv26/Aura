@@ -2,14 +2,21 @@ const $ = (id) => document.getElementById(id);
 const input = $("prompt");
 const defaultPrompt = input.placeholder;
 let wording;
+let spoken = "";
+let hint = defaultPrompt;
+function preview(text) {
+  spoken = text;
+  input.placeholder = spoken || hint;
+}
 function applyLanguage(settings) {
   const entry = settings.languages.find((l) => l.id === settings.language);
   wording = entry?.status;
   input.lang = $("answer").lang = entry?.id || "";
-  input.placeholder =
+  hint =
     entry?.examples && entry.id !== "en"
       ? "“" + entry.examples[0] + "”"
       : tr(defaultPrompt);
+  preview(spoken);
   refresh();
 }
 let voice = false,
@@ -122,6 +129,7 @@ function reset() {
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   voice = busy = false;
+  preview("");
   refresh();
 }
 async function startVoice(automatic) {
@@ -159,6 +167,7 @@ $("command").onsubmit = async (e) => {
   e.preventDefault();
   if (!$("settings").hidden) return;
   if (input.value.trim()) {
+    preview("");
     sky.send("command", input.value);
     input.value = "";
     refresh();
@@ -284,6 +293,9 @@ sky.on("ui", async (name, data) => {
       break;
     case "status":
       status(data);
+      break;
+    case "partial":
+      preview(data);
       break;
     case "busy":
       busy = data;
