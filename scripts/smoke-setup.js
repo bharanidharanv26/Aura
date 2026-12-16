@@ -1,7 +1,7 @@
 // Walk through first-run setup in the real windows. The microphone, the key
 // check and every permission are simulated. No page or settings app opens.
 const assert = require("node:assert/strict");
-const { BrowserWindow, app, shell } = require("electron");
+const { BrowserWindow, app, ipcMain, shell } = require("electron");
 
 module.exports = async function checkSetup({ bar, access, until, keys }) {
   const mac = process.platform === "darwin";
@@ -29,6 +29,21 @@ module.exports = async function checkSetup({ bar, access, until, keys }) {
   // Opening Opensky again leads back here, not to a bar that can't do much.
   app.emit("second-instance", {}, ["opensky"], "", { waylandOnly: false });
   assert(win.isVisible() && !bar.isVisible());
+
+  // Only setup's own page can move it, start listening or draw the guide.
+  const foreign = {
+    sender: bar.webContents,
+    senderFrame: bar.webContents.mainFrame,
+  };
+  for (const [name, value] of [
+    ["step", "practice"],
+    ["guide", { title: "Fake", text: "" }],
+    ["close"],
+    ["drag"],
+  ])
+    ipcMain.emit("setup:" + name, foreign, value);
+  assert(win.isVisible() && !find("coach"));
+  assert.equal(await run("step"), "welcome");
 
   // Voice. A “no” keeps typing available and never traps anyone.
   await next();

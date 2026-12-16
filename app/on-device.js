@@ -9,7 +9,7 @@ const { download } = require("./download");
 const program = (platform) =>
   platform === "win32" ? "llama-server.exe" : "llama-server";
 const source =
-  "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/main/";
+  "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/";
 const model = {
   id: "qwen3-vl-2b",
   files: [
