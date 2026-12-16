@@ -55,6 +55,7 @@ for (const child of $("settings").children) barObserver.observe(child);
 let listeningMessage = false;
 function syncResponse() {
   $("response").hidden =
+    !$("approval").hidden ||
     !$("answer").textContent ||
     (listeningMessage && voice && !$("identity").hidden);
 }
@@ -129,6 +130,7 @@ function reset() {
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   voice = busy = false;
+  $("approval").hidden = true;
   preview("");
   refresh();
 }
@@ -290,6 +292,10 @@ sky.on("ui", async (name, data) => {
       break;
     case "focus":
       input.focus();
+      break;
+    case "review":
+      $("approval").hidden = !data;
+      syncResponse();
       break;
     case "status":
       status(data);

@@ -204,10 +204,16 @@ svg {
     transform: scaleY(0.3);
   }
 }
+#approval,
 #response,
 #settings {
   border-top: 1px solid var(--line);
   margin: 0 14px;
+}
+#approval {
+  padding: 8px 0;
+  color: var(--blue);
+  font-weight: 600;
 }
 #response {
   align-items: flex-start;

@@ -20,6 +20,13 @@ class Visibility {
     this.win.hide();
     return true;
   }
+  // Temporarily reveal a bar we hid for capture. Hide it again before
+  // rechecking the target, unless the user has taken focus.
+  review(visible) {
+    if (!this.parked || this.win.isDestroyed()) return;
+    if (visible) this.win.showInactive();
+    else if (!this.win.isFocused()) this.win.hide();
+  }
   restore() {
     if (!this.parked) return;
     this.parked = false;

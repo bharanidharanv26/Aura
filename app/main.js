@@ -206,6 +206,10 @@ const guard = new Guard({
       locale,
       display: shared(),
       globalKeys: !driver.gnome,
+      onVisible: (visible) => {
+        ui("review", visible);
+        visibility.review(visible);
+      },
       onShortcut: () => {
         keyboard = true;
       },
@@ -928,7 +932,7 @@ function connect() {
   }[mode];
   let settled;
   function prepare() {
-    if (visibility.park()) {
+    if (!reviewing() && visibility.park()) {
       tray.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
       settled = delay(55);
     }

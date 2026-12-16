@@ -41,6 +41,30 @@ function fakeWindow() {
   };
 }
 
+test("review reveals only a parked bar and preserves focus takeover", () => {
+  const win = fakeWindow();
+  const visibility = new Visibility(win);
+  win.hide();
+  visibility.review(true);
+  assert.equal(win.isVisible(), false);
+  win.showInactive();
+  visibility.review(false);
+  assert.equal(win.isVisible(), true);
+  assert(visibility.park());
+  visibility.review(true);
+  assert(win.isVisible());
+  assert(!win.isFocused());
+  visibility.review(false);
+  assert(!win.isVisible());
+  visibility.review(true);
+  win.setFocused(true);
+  visibility.review(false);
+  assert(win.isVisible());
+  assert(win.isFocused());
+  win.destroy();
+  assert.doesNotThrow(() => visibility.review(false));
+});
+
 test("Visibility.park ignores a destroyed window instead of throwing", () => {
   const win = fakeWindow();
   const visibility = new Visibility(win);
