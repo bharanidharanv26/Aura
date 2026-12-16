@@ -309,7 +309,7 @@ ipcMain.handle("gatewayModels", async (_, id) => {
   const list = {
     vercel: gatewayModels,
     deepseek: async () =>
-      deepseekModels(readKey("deepseek", config, safeStorage)),
+      deepseekModels(readKey("deepseek", config, safeStorage, providerEnv)),
   }[id];
   const [models, speech] = await Promise.all([
     list ? list().catch(() => []) : [],
