@@ -86,7 +86,12 @@ function local(input, language, platform = process.platform) {
   if (step) return step;
   // Keep punctuation keys (press primary+.) intact.
   const key = new RegExp("^press (" + chordPattern + ")$", "i");
-  const chord = key.exec(input.trim()) || key.exec(text);
+  const chord =
+    key.exec(input.trim()) ||
+    key.exec(text) ||
+    // A prefix or extra space can hide a literal period from the raw match.
+    (input.trimEnd().endsWith(".") &&
+      key.exec(withoutCommandPrefix(input.trim().replace(/\s+/g, " "))));
   if (chord) return { action: "press", text: chord[1] };
   if (text === "click") return { action: "click" };
   const record = /^record (\d+)(?: seconds?)?$/.exec(text);
