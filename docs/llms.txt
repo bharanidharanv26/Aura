@@ -16,7 +16,7 @@ Opensky is an independent project maintained at [saadkamal/opensky](https://gith
 - [Offline voice control](https://github.com/saadkamal/opensky/blob/main/docs/local.md) — Pair Whisper with a local vision model in Ollama or MonstarX Studio. After setup, speech and screen processing can work without internet access. MiniCPM Live answers screen questions in text.
 - [ChatGPT through Codex](https://github.com/saadkamal/opensky/blob/main/docs/local.md#using-whisper-with-a-chatgpt-subscription) — Sign in with ChatGPT. Optional local Whisper keeps microphone audio on the computer. Requests that need vision can still send transcripts and screenshots to ChatGPT.
 - [Live voice and screen sharing](https://github.com/saadkamal/opensky/blob/main/docs/fast-voice.md) — Gemini Live receives microphone audio and primary-screen updates while listening, including during silence.
-- [All connections](https://github.com/saadkamal/opensky#choose-a-connection) — Includes OpenAI Realtime, OpenRouter, Vercel AI Gateway and OpenAI-compatible endpoints.
+- [All connections](https://github.com/saadkamal/opensky#choose-a-connection) — Includes OpenAI Realtime, OpenRouter, Vercel AI Gateway, DeepSeek and OpenAI-compatible endpoints.
 - [Action review](https://github.com/saadkamal/opensky/blob/main/docs/commands.md#reviewing-an-action) — Check proposed inputs before choosing Allow once. Built-in commands can act immediately. Supervise the session and use Stop in the bar or tray to end sharing.
 
 ## Demos and tests

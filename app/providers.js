@@ -4,6 +4,7 @@ const { normalizeBaseUrl } = require("./gateway-url");
 const names = {
   api: "OpenAI",
   vercel: "Vercel AI Gateway",
+  deepseek: "DeepSeek",
   custom: "OpenAI-compatible API",
   openrouter: "OpenRouter",
   routerlive: "OpenRouter",
@@ -12,6 +13,7 @@ const names = {
 const slots = {
   api: "secret",
   vercel: "gatewaySecret",
+  deepseek: "deepseekSecret",
   custom: "customSecret",
   openrouter: "routerSecret",
   routerlive: "routerSecret",
@@ -20,6 +22,7 @@ const slots = {
 const variables = {
   api: "OPENAI_API_KEY",
   vercel: "AI_GATEWAY_API_KEY",
+  deepseek: "DEEPSEEK_API_KEY",
   custom: "OPENSKY_CUSTOM_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
   routerlive: "OPENROUTER_API_KEY",
@@ -47,6 +50,7 @@ const liveModels = {
 const defaults = {
   api: "gpt-realtime-2.1",
   vercel: "google/gemini-4-neon-fast",
+  deepseek: "deepseek-flash",
   custom: "",
   openrouter: "google/gemini-4-neon",
   gemini: liveModels.gemini[0],
@@ -59,7 +63,7 @@ const defaults = {
 
 // Keep an explicit choice, including a subscription or local model, across launches.
 function availableKey(config, env = process.env) {
-  return ["gemini", "api", "openrouter", "vercel"].find(
+  return ["gemini", "api", "openrouter", "vercel", "deepseek"].find(
     (id) => env[variables[id]] || config[slots[id]],
   );
 }
@@ -170,13 +174,15 @@ function saveConfig(config, prefs, storage, env = process.env) {
         throw Error("Choose Vercel AI Gateway for this key.");
       if (id === "vercel" && /^(sk-|AIza|AQ\.|vcp_)/.test(key))
         throw Error("Use a Vercel AI Gateway API key.");
-      if (id === "api" && key.startsWith("sk-or-"))
+      if ((id === "api" || id === "deepseek") && key.startsWith("sk-or-"))
         throw Error("Choose OpenRouter for this key.");
+      if (id === "deepseek" && key.startsWith("sk-proj-"))
+        throw Error("Choose OpenAI API · Realtime for this key.");
       if (slot === "routerSecret" && !key.startsWith("sk-or-"))
         throw Error("Use an OpenRouter key beginning with sk-or-.");
       if (id === "gemini" && key.startsWith("sk-"))
         throw Error("Use a Gemini API key from Google AI Studio.");
-      if (id === "api" && /^(AIza|AQ\.)/.test(key))
+      if ((id === "api" || id === "deepseek") && /^(AIza|AQ\.)/.test(key))
         throw Error("Choose Gemini Live · Google for this key.");
       if (
         !storage.isEncryptionAvailable() ||
