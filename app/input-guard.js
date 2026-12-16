@@ -58,14 +58,45 @@ function alignWindowsPointer(target, current, screen, move, mode) {
   throw Error("Paused · The pointer moved off target");
 }
 
-function windowsTyping(held) {
+function* windowsKeys(held) {
   for (let vk = 8; vk < 223; vk++) {
     // VK_GAMEPAD_A through VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT are controller
     // states. A separately mapped keyboard key still counts as typing.
     if (vk >= 0xc3 && vk <= 0xda) continue;
-    if (held(vk) < 0) return true;
+    if (held(vk) < 0) yield vk;
   }
-  return false;
+}
+function windowsTyping(held) {
+  return !windowsKeys(held).next().done;
+}
+
+// Windows fires the global shortcut on key down. Only the keys already
+// held for Ctrl+Shift+Enter may remain down, and only until released.
+async function waitForApprovalRelease(
+  held,
+  {
+    signal,
+    interrupted,
+    delay = require("node:timers/promises").setTimeout,
+    now = () => performance.now(),
+  },
+) {
+  let remaining = new Set([13, 16, 17, 0xa0, 0xa1, 0xa2, 0xa3]);
+  const deadline = now() + 600;
+  for (;;) {
+    signal.throwIfAborted();
+    const down = [...windowsKeys(held)];
+    if (
+      now() >= deadline ||
+      interrupted() ||
+      [1, 2, 4, 5, 6].some((button) => held(button) < 0) ||
+      down.some((key) => !remaining.has(key))
+    )
+      throw Error("Paused · You took control");
+    if (!down.length) return;
+    remaining = new Set(down);
+    await delay(12);
+  }
 }
 
 module.exports = {
@@ -74,4 +105,5 @@ module.exports = {
   watchMovement,
   alignWindowsPointer,
   windowsTyping,
+  waitForApprovalRelease,
 };

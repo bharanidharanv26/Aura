@@ -1,6 +1,6 @@
 // Bind once. No shell or helper process on the input path.
 const ffi = require("koffi");
-const { windowsTyping } = require("./input-guard");
+const { windowsTyping, waitForApprovalRelease } = require("./input-guard");
 const mac = process.platform === "darwin";
 const keys = {
   enter: [36, 13],
@@ -128,6 +128,7 @@ function windows() {
     active,
     focus,
     typing: () => windowsTyping(held),
+    waitForApprovalRelease: (options) => waitForApprovalRelease(held, options),
     move: (p) => {
       if (!move(p.x, p.y)) throw Error("Windows could not move the pointer.");
     },
