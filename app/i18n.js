@@ -316,6 +316,14 @@ const korean = {
   "Screenshot copied": "화면 캡처를 복사했습니다",
   "Connecting to ChatGPT…": "ChatGPT 연결 중…",
   "Connecting to Gemini Live…": "Gemini Live 연결 중…",
+  "The Gemini Live connection was refused. Check your network or proxy settings.":
+    "Gemini Live 연결이 거부되었습니다. 네트워크 또는 프록시 설정을 확인하세요.",
+  "Could not reach Gemini Live. Check your network or proxy settings.":
+    "Gemini Live에 연결할 수 없습니다. 네트워크 또는 프록시 설정을 확인하세요.",
+  "Could not verify the Gemini Live server certificate. Check your device clock or contact your network administrator.":
+    "Gemini Live 서버 인증서를 확인할 수 없습니다. 기기의 날짜와 시간을 확인하거나 네트워크 관리자에게 문의하세요.",
+  "Gemini Live connection failed. Try again.":
+    "Gemini Live 연결에 실패했습니다. 다시 시도하세요.",
   "Preparing OpenRouter…": "OpenRouter 연결 준비 중…",
   "Loading MiniCPM Live…": "MiniCPM Live 불러오는 중…",
 };
@@ -619,6 +627,14 @@ const simplifiedChinese = {
   "Screenshot copied": "已复制截图",
   "Connecting to ChatGPT…": "正在连接 ChatGPT…",
   "Connecting to Gemini Live…": "正在连接 Gemini Live…",
+  "The Gemini Live connection was refused. Check your network or proxy settings.":
+    "连接 Gemini Live 的请求被拒绝。请检查网络或代理设置。",
+  "Could not reach Gemini Live. Check your network or proxy settings.":
+    "无法连接到 Gemini Live。请检查网络或代理设置。",
+  "Could not verify the Gemini Live server certificate. Check your device clock or contact your network administrator.":
+    "无法验证 Gemini Live 服务器证书。请检查设备的日期和时间，或联系网络管理员。",
+  "Gemini Live connection failed. Try again.":
+    "连接 Gemini Live 失败。请重试。",
   "Preparing OpenRouter…": "正在准备 OpenRouter…",
   "Loading MiniCPM Live…": "正在加载 MiniCPM Live…",
   "Automatic · Match my request": "自动 · 跟随指令语言",
@@ -1025,6 +1041,14 @@ const traditionalChinese = {
   "Screenshot copied": "已複製螢幕截圖",
   "Connecting to ChatGPT…": "正在連線至 ChatGPT…",
   "Connecting to Gemini Live…": "正在連線至 Gemini Live…",
+  "The Gemini Live connection was refused. Check your network or proxy settings.":
+    "連線至 Gemini Live 的要求遭拒。請檢查網路或 Proxy 設定。",
+  "Could not reach Gemini Live. Check your network or proxy settings.":
+    "無法連線至 Gemini Live。請檢查網路或 Proxy 設定。",
+  "Could not verify the Gemini Live server certificate. Check your device clock or contact your network administrator.":
+    "無法驗證 Gemini Live 伺服器憑證。請檢查裝置的日期和時間，或聯絡網路管理員。",
+  "Gemini Live connection failed. Try again.":
+    "連線至 Gemini Live 失敗。請重試。",
   "Preparing OpenRouter…": "正在準備 OpenRouter…",
   "Loading MiniCPM Live…": "正在載入 MiniCPM Live…",
   "Automatic · Match my request": "自動 · 跟隨指令語言",
