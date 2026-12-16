@@ -389,6 +389,78 @@ test("Google refreshes only an idle session and ignores old socket messages", as
   ws.message({ toolCall: { functionCalls: [call] } });
   assert.deepEqual(actions, []);
 });
+test("Gemini Live retries a reset before the socket opens, without replaying input", async (t) => {
+  const { bot } = setup(t);
+  const ready = bot.voiceReady();
+  const first = bot.ws;
+  bot.Socket = class extends Socket {
+    constructor(...args) {
+      super(...args);
+      queueMicrotask(() => {
+        this.open();
+        this.message({ setupComplete: {} });
+      });
+    }
+  };
+  first.emit("error", Object.assign(Error(first.url), { code: "ECONNRESET" }));
+  await ready;
+  assert.deepEqual(first.sent, []);
+  assert.equal(bot.ws.sent.length, 1);
+  assert.ok(bot.ws.sent[0].setup);
+});
+test("a 503 and a connection reset share one retry", async (t) => {
+  const { bot } = setup(t);
+  const ready = bot.voiceReady();
+  let attempts = 0;
+  bot.Socket = class extends Socket {
+    constructor(...args) {
+      super(...args);
+      attempts++;
+      queueMicrotask(() =>
+        this.emit(
+          "error",
+          Object.assign(Error(this.url), { code: "ECONNRESET" }),
+        ),
+      );
+    }
+  };
+  bot.ws.emit("unexpected-response", null, { statusCode: 503, resume() {} });
+  await assert.rejects(ready, /connection was reset/);
+  assert.equal(attempts, 1);
+});
+test("Stop cancels a pending handshake retry", async (t) => {
+  const { bot } = setup(t);
+  const ready = bot.voiceReady();
+  bot.ws.emit(
+    "error",
+    Object.assign(Error(bot.ws.url), { code: "ECONNRESET" }),
+  );
+  bot.close();
+  await ready;
+  assert.equal(bot.ws, null);
+});
+test("a reset after opening does not retry and never echoes the key", async (t) => {
+  const { bot } = setup(t);
+  const ready = bot.voiceReady();
+  bot.ws.open();
+  bot.ws.emit(
+    "error",
+    Object.assign(Error(bot.ws.url), { code: "ECONNRESET" }),
+  );
+  await assert.rejects(ready, {
+    message:
+      "Gemini Live connection was reset. Check your network and try again.",
+  });
+});
+test("a DNS failure does not suggest changing the API key", async (t) => {
+  const { bot } = setup(t);
+  const ready = bot.voiceReady();
+  bot.ws.emit("error", Object.assign(Error(bot.ws.url), { code: "ENOTFOUND" }));
+  await assert.rejects(ready, {
+    message:
+      "Could not resolve the Gemini Live server. Check your network and DNS.",
+  });
+});
 test("connection errors never echo upstream data or API keys", async (t) => {
   const { bot } = setup(t);
   const p = bot.voiceReady();
