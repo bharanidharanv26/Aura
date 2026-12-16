@@ -471,7 +471,8 @@ button:disabled {
 }
 #automaticUpdates,
 #localVoice,
-#autoListen {
+#autoListen,
+#startAtLogin {
   width: 17px;
   height: 17px;
   accent-color: #2369f2;

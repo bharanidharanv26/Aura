@@ -86,7 +86,31 @@ Opensky waits for GNOME to confirm the pointer position before clicking. Recordi
 
 **If Electron reports a sandbox error**, keep the sandbox enabled. Ask your system administrator to check the sandbox policy for your installation.
 
-## 4. Check your setup
+## 4. Open Opensky from a launcher
+
+**Start at login** is optional in **Settings → Preferences**. It writes `~/.config/autostart/opensky.desktop`, or uses `$XDG_CONFIG_HOME` if you set it. The entry runs the AppImage when Opensky is an AppImage, otherwise the installed executable, and adds `--login`. A login start waits in the tray without the bar, microphone or screen sharing. Press the shortcut or choose **Show Opensky** to begin. Turning the setting off removes the file.
+
+Each entry Opensky writes carries `X-Opensky-Managed=true`. Opensky only changes or removes a regular file with that marker. A file you or another program created, and any symlink at that path, is left alone: Opensky reports the setting as off and asks you to move the file before it will write its own. An entry you disabled with `Hidden=true` or `X-GNOME-Autostart-enabled=false` counts as off, and turning the setting off removes it.
+
+If the entry cannot be read, for example because something that is not a folder sits at `~/.config/autostart`, Settings still opens. The toggle is disabled and shows the path to fix, and turning the setting on or off never replaces what is in the way.
+
+**Quit Opensky** from the tray ends the process, so the shortcut stops working until the next login. An `autostart` entry starts it again at login; the Omarchy binding below starts it at any time.
+
+For a desktop launcher that works while Opensky is closed, save `~/.local/share/applications/opensky.desktop` and point `Exec` at your AppImage or `opensky` binary:
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=Opensky
+Comment=Control your desktop by voice or text
+Exec=/home/you/Applications/Opensky-0.6.2-linux-x64.AppImage
+Icon=opensky
+Terminal=false
+```
+
+Most desktops then list **Opensky** in their launcher and let you pin it. With the Omarchy bindings from step 3, **Super + Alt + O** already runs `opensky`, which launches it when it isn’t running and shows the bar when it is.
+
+## 5. Check your setup
 
 Close private windows and open a blank document. Try these commands in the Opensky bar.
 

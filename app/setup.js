@@ -681,6 +681,12 @@ async function openSettings(saved, reconnect = false) {
   $("command").hidden = $("identity").hidden = true;
   $("settings").hidden = false;
   $("shortcut").textContent = prefs.shortcut;
+  $("startAtLogin").checked = !!prefs.startAtLogin;
+  $("startAtLogin").disabled =
+    !prefs.startAtLoginAvailable || !!prefs.startAtLoginError;
+  $("loginUnavailable").hidden = !!prefs.startAtLoginAvailable;
+  $("loginError").hidden = !prefs.startAtLoginError;
+  $("loginError").textContent = prefs.startAtLoginError || "";
   $("pointerMode").value = prefs.pointerMode;
   $("appVersion").textContent = "Opensky " + prefs.version;
   $("updateRow").hidden = !prefs.packaged;
@@ -789,6 +795,9 @@ sky
       return;
     }
     displayModel(saved.provider, saved.models[saved.provider]);
+    // A login launch stays quiet: no microphone, screen or Codex process until
+    // the bar is opened and the person asks.
+    if (saved.startedAtLogin) return;
     if (saved.autoListen) await beginVoice(true);
     else if (saved.provider === "chatgpt") sky.send("warm");
   })
@@ -812,6 +821,19 @@ $("pointerMode").onchange = async () => {
     warning(message(e));
   } finally {
     select.disabled = false;
+  }
+};
+$("startAtLogin").onchange = async () => {
+  const toggle = $("startAtLogin");
+  toggle.disabled = true;
+  try {
+    toggle.checked = await sky.invoke("startAtLogin", toggle.checked);
+    prefs.startAtLogin = toggle.checked;
+  } catch (e) {
+    toggle.checked = !toggle.checked;
+    warning(message(e));
+  } finally {
+    toggle.disabled = false;
   }
 };
 $("automaticUpdates").onchange = async () => {
