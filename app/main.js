@@ -1022,6 +1022,9 @@ ipcMain.on("resize", (event, height, settings) => {
   position(height);
 });
 ipcMain.on("stop", () => stop());
+ipcMain.on("quit", (event) => {
+  if (event.sender === bar?.webContents) app.quit();
+});
 ipcMain.on("hide", () => {
   stop();
   if (!bar.isDestroyed()) bar.hide();
