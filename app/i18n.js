@@ -1,11 +1,9 @@
 const korean = {
-  "Don’t switch windows or type secrets.":
-    "창을 전환하거나 민감한 정보를 입력하지 마세요.",
-  "Try type, press, scroll, screenshot, open or label.":
-    "type, press, scroll, screenshot, open 또는 label을 사용하세요.",
+  "Try scroll, screenshot, open or label.":
+    "scroll, screenshot, open 또는 label을 사용하세요.",
   "Paused · The target changed. Ask again.":
     "일시 중지 · 대상이 변경되었습니다. 다시 요청하세요.",
-  "Wayland · Built-in text commands only": "Wayland · 내장 텍스트 명령만 사용",
+  "Wayland · Local commands only": "Wayland · 로컬 명령만 사용",
   "Focus a window before opening Opensky.":
     "Opensky를 열기 전에 대상 창을 선택하세요.",
   "Use one active display on niri or Sway.":
@@ -310,12 +308,11 @@ const korean = {
 };
 
 const simplifiedChinese = {
-  "Don’t switch windows or type secrets.": "输入时请勿切换窗口或输入敏感信息。",
-  "Try type, press, scroll, screenshot, open or label.":
-    "请使用 type、press、scroll、screenshot、open 或 label。",
+  "Try scroll, screenshot, open or label.":
+    "请使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
     "已暂停 · 目标已改变，请重新发出命令。",
-  "Wayland · Built-in text commands only": "Wayland · 仅支持内置文字命令",
+  "Wayland · Local commands only": "Wayland · 仅限本地命令",
   "Focus a window before opening Opensky.":
     "打开 Opensky 前，请先选中目标窗口。",
   "Use one active display on niri or Sway.":
@@ -699,12 +696,11 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
-  "Don’t switch windows or type secrets.": "輸入時請勿切換視窗或輸入敏感資訊。",
-  "Try type, press, scroll, screenshot, open or label.":
-    "請使用 type、press、scroll、screenshot、open 或 label。",
+  "Try scroll, screenshot, open or label.":
+    "請使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
     "已暫停 · 目標已變更，請重新發出指令。",
-  "Wayland · Built-in text commands only": "Wayland · 僅支援內建文字指令",
+  "Wayland · Local commands only": "Wayland · 僅限本機指令",
   "Focus a window before opening Opensky.":
     "開啟 Opensky 前，請先選取目標視窗。",
   "Use one active display on niri or Sway.":

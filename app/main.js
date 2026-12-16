@@ -17,6 +17,19 @@ const {
   Menu,
   Tray,
 } = require("electron");
+// The request must survive failed session detection. Exit before registering
+// provider handlers or loading saved auto-listen preferences on any fallback.
+const waylandOnly = process.env.OPENSKY_WAYLAND_LOCAL === "1";
+const linux = process.platform === "linux";
+const driver = linux ? require("./linux").linux() : require("./native");
+const { wayland } = driver;
+if (waylandOnly && !wayland) {
+  console.error(
+    "OPENSKY_WAYLAND_LOCAL requires a niri or Sway Wayland session.",
+  );
+  return app.exit(1);
+}
+
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
@@ -118,12 +131,12 @@ async function account(login) {
     if (auth === client) auth = null;
   }
 }
-ipcMain.handle("account", (_, login) => account(login));
+const localOnlyMessage = "Try scroll, screenshot, open or label.";
+function setupHandler(name, fn) {
+  if (!waylandOnly) ipcMain.handle(name, fn);
+}
+setupHandler("account", (_, login) => account(login));
 const shortcuts = new LocalCommands();
-const linux = process.platform === "linux";
-const driver = linux ? require("./linux").linux() : require("./native");
-const { wayland } = driver;
-const localOnlyMessage = "Try type, press, scroll, screenshot, open or label.";
 // Keep overlay bounds and input transparency under XWayland. Hyprland handles
 // actual input and capture, including native Wayland clients.
 // GNOME does the same through its desktop portal.
@@ -262,22 +275,22 @@ const updates = new Updates({
     ui("updateProgress", text);
   },
 });
-ipcMain.handle("checkUpdates", () => updates.check());
+setupHandler("checkUpdates", () => updates.check());
 // Like update checks, pointer tolerance is available without a provider.
-ipcMain.handle("pointerMode", (_, mode) => {
+setupHandler("pointerMode", (_, mode) => {
   if (mode !== pointerMode(mode)) throw Error("Unknown pointer tolerance.");
   const next = { ...config, pointerMode: mode };
   fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
   config = next;
 });
-ipcMain.handle("automaticUpdates", (_, enabled) => {
+setupHandler("automaticUpdates", (_, enabled) => {
   const next = { ...config, automaticUpdates: enabled === true };
   fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
   config = next;
   updates.schedule(next.automaticUpdates);
 });
 function settings() {
-  if (wayland)
+  if (waylandOnly)
     return {
       wayland: true,
       locale,
@@ -313,7 +326,7 @@ function settings() {
     permissions: permissionState(),
   };
 }
-ipcMain.handle("gatewayModels", async (_, id) => {
+setupHandler("gatewayModels", async (_, id) => {
   const [models, speech] = await Promise.all([
     id === "vercel" ? gatewayModels().catch(() => []) : [],
     ready("whisper").then(
@@ -324,7 +337,7 @@ ipcMain.handle("gatewayModels", async (_, id) => {
   return { models, speech };
 });
 let routerList;
-ipcMain.handle("routerModels", async () => {
+setupHandler("routerModels", async () => {
   routerList = await catalog();
   return routerList;
 });
@@ -332,7 +345,7 @@ const openMicrophone = () =>
   shell.openExternal(
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
   );
-ipcMain.handle("permissions", async (_, action) => {
+setupHandler("permissions", async (_, action) => {
   if (action === "input" && mac) {
     systemPreferences.isTrustedAccessibilityClient(true);
     if (!systemPreferences.isTrustedAccessibilityClient(false))
@@ -355,7 +368,7 @@ ipcMain.handle("permissions", async (_, action) => {
     );
   return permissionState();
 });
-ipcMain.handle("testScreen", async () => {
+setupHandler("testScreen", async () => {
   if (driver.gnome) await testSharing();
   else if (driver.hypr) await capture();
   else return false;
@@ -373,7 +386,7 @@ async function show() {
   if (!bar || bar.isDestroyed()) return;
   if (visibility) visibility.parked = false;
   if (!bar.isFocused()) {
-    if (wayland) {
+    if (waylandOnly) {
       if (busy) stop();
       const { signal } = guard;
       const target = await wayland.target(signal).catch((error) => ({ error }));
@@ -384,6 +397,7 @@ async function show() {
   bar.show();
   bar.focus();
   ui("focus");
+  if (waylandOnly && previous?.error) status(tr(previous.error.message));
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
 async function share() {
@@ -840,6 +854,7 @@ function configured() {
   return Boolean(config.provider || availableKey(config, providerEnv));
 }
 function connect() {
+  if (waylandOnly) throw Error(tr(localOnlyMessage));
   if (!configured())
     throw Error(
       tr(
@@ -937,14 +952,14 @@ function connect() {
   }));
 }
 ipcMain.handle("settings", settings);
-ipcMain.handle("localModels", (_, id) => discover(id));
-ipcMain.handle("localSetup", () => localSetup());
-ipcMain.handle("localGuide", () =>
+setupHandler("localModels", (_, id) => discover(id));
+setupHandler("localSetup", () => localSetup());
+setupHandler("localGuide", () =>
   shell.openExternal(
     "https://github.com/saadkamal/opensky/blob/main/docs/local.md",
   ),
 );
-ipcMain.handle("getKey", (_, id) => {
+setupHandler("getKey", (_, id) => {
   if (id === "vercel")
     return shell.openExternal(
       "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
@@ -956,7 +971,7 @@ ipcMain.handle("getKey", (_, id) => {
   if (id === "api")
     return shell.openExternal("https://platform.openai.com/api-keys");
 });
-ipcMain.handle("save", (_, prefs) => {
+setupHandler("save", (_, prefs) => {
   const next = saveConfig(config, prefs, safeStorage, providerEnv);
   if (prefs.provider === "openrouter") {
     const entry = routerList?.find((m) => m.id === prefs.model);
@@ -989,7 +1004,7 @@ ipcMain.on("audio", (_, bytes) => {
   if (voice && !reviewing()) live?.audio(bytes);
 });
 ipcMain.handle("voice", async (_, automatic = false) => {
-  if (wayland) throw Error(tr(localOnlyMessage));
+  if (waylandOnly) throw Error(tr(localOnlyMessage));
   const requested = epoch;
   if (
     (["studio", "ollama", "vercel", "custom"].includes(provider()) ||
@@ -1050,7 +1065,7 @@ ipcMain.handle("voice", async (_, automatic = false) => {
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
 ipcMain.on("warm", () => {
   if (
-    wayland ||
+    waylandOnly ||
     !configured() ||
     provider() !== "chatgpt" ||
     live ||
@@ -1083,41 +1098,48 @@ ipcMain.on("warm", () => {
     if (/Codex CLI/.test(e.message)) ui("reconnect");
   }
 });
-// Provider callbacks can also request local shortcuts. Only a command
-// submitted directly by the bar can reach the niri/Sway helpers.
-async function waylandCommand(step) {
-  if (
-    !step ||
-    !["type", "press", "scroll", "copy_region", "open", "label"].includes(
-      step.action,
-    )
-  )
-    throw Error(localOnlyMessage);
-  validate([step]);
-  if (step.action === "open" || step.action === "label") {
-    bar.hide();
-    return step.action === "open" ? openProgram(step.text) : mark(step);
+// Only direct bar submissions can run these commands. Never fall through
+// to model requests, numbered controls or the normal desktop driver.
+async function waylandCommand(event, input) {
+  if (!bar?.isFocused() || event.sender !== bar.webContents) return;
+  const step = shortcuts.match(input, config.language);
+  if (!["scroll", "copy_region", "open", "label"].includes(step?.action))
+    return status(tr(localOnlyMessage));
+  cancel();
+  const token = epoch;
+  busy = true;
+  ui("busy", true);
+  try {
+    validate([step]);
+    if (step.action === "open" || step.action === "label") {
+      bar.hide();
+      if (step.action === "open") await openProgram(step.text);
+      else mark(step);
+    } else {
+      if (previous?.error) throw previous.error;
+      if (!previous) throw Error("Focus a window before opening Opensky.");
+      await wayland.send(step, previous, guard.signal, () => {
+        if (!bar.isFocused() || !previous)
+          throw Error("Paused · The target changed. Ask again.");
+        bar.hide();
+      });
+    }
+    if (token !== epoch) return;
+    shortcuts.completed(step);
+    finish(tr(step.action === "copy_region" ? "Screenshot copied" : "Done"));
+  } catch (e) {
+    if (token === epoch) stop(tr(e.message));
   }
-  if (previous?.error) throw previous.error;
-  if (!previous) throw Error("Focus a window before opening Opensky.");
-  await wayland.send(step, previous, guard.signal, () => {
-    if (!bar.isFocused() || !previous)
-      throw Error("Paused · The target changed. Ask again.");
-    // Remapping even an inactive window can take focus on Wayland.
-    bar.hide();
-  });
-  if (step.action === "copy_region") return tr("Screenshot copied");
 }
 ipcMain.on("command", async (event, input) => {
   if (!input.trim()) return;
-  if (wayland && (event.sender !== bar.webContents || !bar.isFocused())) return;
+  if (waylandOnly) return waylandCommand(event, input);
   const command = numberCommand(input, numbers.active);
   if (command === undefined) numbers.clear();
   const step =
     command === undefined
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
-  if (wayland && !step) return status(tr(localOnlyMessage));
   const target = !step && pointTarget(input, config.language);
   if (!step && !configured() && !target) {
     ui("setup", input);
@@ -1125,7 +1147,7 @@ ipcMain.on("command", async (event, input) => {
   }
   if (live) live.interrupt();
   else cancel();
-  if (!wayland) watchEscape();
+  watchEscape();
   clearTimeout(idleTimer);
   const token = epoch;
   busy = true;
@@ -1133,16 +1155,14 @@ ipcMain.on("command", async (event, input) => {
   try {
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
-    if (!wayland && (command === undefined || !compositor)) await release();
+    if (command === undefined || !compositor) await release();
     if (token !== epoch) return;
 
     if (step) {
-      if (!wayland && !["label", "open", "record"].includes(step.action))
-        await delay(35);
+      if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
-      const result = wayland
-        ? await waylandCommand(step)
-        : step.action === "numbers"
+      const result =
+        step.action === "numbers"
           ? await navigate(step.command)
           : await act([step], true);
       if (token === epoch) {
@@ -1173,7 +1193,7 @@ ipcMain.on("command", async (event, input) => {
       });
     }
   } catch (e) {
-    if (token === epoch) stop(wayland ? tr(e.message) : e.message);
+    if (token === epoch) stop(e.message);
   }
 });
 function windowFor(file, options) {
@@ -1224,7 +1244,10 @@ if (relaunch) {
     args: [...process.argv.slice(1), "--ozone-platform=x11"],
   });
   app.exit();
-} else if (!app.requestSingleInstanceLock() || process.argv.includes("--stop"))
+} else if (
+  !app.requestSingleInstanceLock({ waylandOnly }) ||
+  process.argv.includes("--stop")
+)
   app.quit();
 else
   app.whenReady().then(() => {
@@ -1250,14 +1273,16 @@ else
     if (fs.existsSync(configPath)) {
       try {
         const saved = JSON.parse(fs.readFileSync(configPath, "utf8"));
-        if (saved && typeof saved === "object") config = saved;
+        if (saved && typeof saved === "object")
+          config = waylandOnly ? { language: saved.language } : saved;
       } catch {
         console.warn("Could not read preferences. Using defaults.");
       }
     }
     session.defaultSession.setDisplayMediaRequestHandler(
       async (req, callback) => {
-        if (req.frame !== bar.webContents.mainFrame) return callback({});
+        if (waylandOnly || req.frame !== bar.webContents.mainFrame)
+          return callback({});
         const token = epoch;
         const selected = driver.gnome && driver.portal.bounds;
         if (driver.gnome && !selected) return callback({});
@@ -1296,7 +1321,7 @@ else
       ...(mac ? { type: "panel" } : type),
     });
     visibility = new Visibility(bar);
-    if (wayland)
+    if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;
       });
@@ -1314,7 +1339,7 @@ else
     // XWayland only sees keys while one of its own windows has focus, so a
     // shortcut registered here would look set up and then do nothing.
     shortcut =
-      driver.gnome || wayland
+      driver.gnome || waylandOnly
         ? tr("Tray only")
         : globalShortcut.register("Control+Space", toggle)
           ? "Ctrl + Space"
@@ -1331,19 +1356,23 @@ else
       Menu.buildFromTemplate([
         { label: tr("Show Opensky"), click: show },
         { label: tr("Stop"), click: () => stop() },
-        { label: tr("Check for Updates…"), click: () => updates.check() },
+        {
+          label: tr("Check for Updates…"),
+          visible: !waylandOnly,
+          click: () => updates.check(),
+        },
         { type: "separator" },
         { label: tr("Quit Opensky"), click: () => app.quit() },
       ]),
     );
     tray.on("click", show);
-    updates.schedule(config.automaticUpdates);
+    if (!waylandOnly) updates.schedule(config.automaticUpdates);
     app.on("activate", show);
-    app.on("second-instance", (_, argv) => {
+    app.on("second-instance", (_, argv, _cwd, data) => {
       if (argv.includes("--stop")) {
         stop();
         if (!bar.isDestroyed()) bar.hide();
-      } else show();
+      } else if (Boolean(data?.waylandOnly) === waylandOnly) show();
     });
     function displayChanged() {
       if (bar.isDestroyed()) return;
@@ -1353,7 +1382,7 @@ else
     }
     screen.on("display-metrics-changed", displayChanged);
     screen.on("display-removed", displayChanged);
-    if (wayland) screen.on("display-added", displayChanged);
+    if (waylandOnly) screen.on("display-added", displayChanged);
     bar.once("ready-to-show", show);
     bar.on("closed", () => {
       cleanup();

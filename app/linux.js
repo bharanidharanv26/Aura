@@ -79,15 +79,6 @@ function chord(value) {
     throw Error("Unsupported shortcut");
   return { mods: parts.map((k) => modifiers[k]), key: symbols[key] || key };
 }
-function wtypeKeys({ mods, key }) {
-  const names = mods.map((m) => (m === "super" ? "logo" : m));
-  return [
-    ...names.flatMap((m) => ["-M", m]),
-    "-k",
-    key,
-    ...names.reverse().flatMap((m) => ["-m", m]),
-  ];
-}
 const apps = {
   files: ["xdg-open", homedir()],
   browser: ["xdg-open", "https://www.google.com"],
@@ -119,7 +110,7 @@ function launch(name, list = apps) {
     });
   });
 }
-function linux(env = process.env, exec = run, start = spawn) {
+function linux(env = process.env, exec = run) {
   if (isGnomeWayland(env)) {
     const driver = gnome();
     return {
@@ -148,9 +139,7 @@ function linux(env = process.env, exec = run, start = spawn) {
   }
   return {
     hypr,
-    wayland:
-      !hypr &&
-      waylandCommands(env, exec, (text) => wtypeKeys(chord(text)), start),
+    wayland: waylandCommands(env, exec),
     launch,
     typing: () => false,
     async release() {
@@ -220,8 +209,15 @@ function linux(env = process.env, exec = run, start = spawn) {
     async press(value) {
       supported();
       const { mods, key } = chord(value);
-      if (hypr) await exec("wtype", wtypeKeys({ mods, key }));
-      else
+      if (hypr) {
+        const wtypeMods = mods.map((m) => (m === "super" ? "logo" : m));
+        await exec("wtype", [
+          ...wtypeMods.flatMap((m) => ["-M", m]),
+          "-k",
+          key,
+          ...wtypeMods.reverse().flatMap((m) => ["-m", m]),
+        ]);
+      } else
         await exec("xdotool", [
           "key",
           "--clearmodifiers",

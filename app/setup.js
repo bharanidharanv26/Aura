@@ -766,7 +766,8 @@ sky
     if (saved.wayland) {
       $("gear").hidden = true;
       $("identity").hidden = false;
-      input.placeholder = "type Hello";
+      $("activeModel").textContent = tr("Wayland · Local commands only");
+      input.placeholder = "label Hello";
       return;
     }
     if (!saved.onboarded) {

@@ -88,24 +88,26 @@ Opensky waits for GNOME to confirm the pointer position before clicking. Recordi
 
 ## niri and Sway
 
-This experiment runs built-in text commands on **one active display**. It skips connection setup, automatic listening and model requests. Quit any running copy of Opensky first. The first instance sets the mode for the whole session.
+This experimental mode accepts `scroll`, `screenshot`, `open` and `label` in the bar on **one active display**. It skips connection setup, automatic listening and model requests. Quit any running copy of Opensky first.
 
-Use Node.js 24 and npm in a source checkout. Check that `XDG_CURRENT_DESKTOP` includes `niri` or `sway` and that the corresponding `niri msg` or `swaymsg` works in your session. Install `wtype` for typing and shortcuts, `wlrctl` for scrolling, and `grim` and `wl-clipboard` for screenshots.
+Use Node.js 24 and npm in a source checkout. Check that `XDG_CURRENT_DESKTOP` includes `niri` or `sway` and that `niri msg` or `swaymsg` works in the current session. Install `wlrctl` for scrolling and `grim` and `wl-clipboard` for screenshots.
 
 ```sh
 npm ci
 OPENSKY_WAYLAND_LOCAL=1 npm start -- . --ozone-platform=wayland
 ```
 
-1. Bind a compositor shortcut to run the launch command from the checkout and another to run `npm start -- . --ozone-platform=wayland --stop`. If you built a package, use `env OPENSKY_WAYLAND_LOCAL=1 opensky --ozone-platform=wayland` and `opensky --stop`. Test Stop first. Esc hides the focused bar. Global Esc is unavailable.
-2. Focus an empty document and summon the bar with your shortcut or the tray. Check for **Wayland · Built-in text commands only**. Enter `type Hello`. The bar hides and Opensky waits for the compositor to return focus to the original window. Summon the bar again for each command and to see the last result.
-3. Try `press primary+a`, `scroll down`, `label Hello`, `open calculator` or `screenshot`. Point at the visible part of the page outside the bar before pressing Enter to scroll. A screenshot replaces the clipboard with the entire display, without a portal prompt. At fractional scales, the image from `grim` can differ from the display mode by a pixel.
+1. From the tray, choose **Show Opensky** and check for **Wayland · Local commands only**. Try `label Hello` or `open calculator`. Esc hides the focused bar. Use **Stop** in the tray or run `npm start -- . --ozone-platform=wayland --stop` from the checkout. Global Esc is unavailable.
+2. Focus a scrollable page and summon the bar again from the tray or a compositor shortcut bound to the launch command. Type `scroll down` and place the pointer on the visible part of the page outside the bar before pressing Enter. Opensky waits for focus to return to the original window. **Scrolling goes to the pointer**, which can be over a different window.
+3. Hide private content before trying `screenshot`. It copies the whole display to the clipboard without a portal prompt. Clipboard history may keep the image. At fractional scales, the image from `grim` can differ from the display mode by a pixel.
 
-**Don’t switch windows during typing or enter sensitive text.** Stop cancels pending work once Opensky receives it. Launching `--stop` takes time. Changing focus interrupts typing, but a key already in flight can still reach the next window. The helper cannot detect all physical input or verify the global pointer position. Clicks, pointer movement, recording and numbered controls are unavailable. Quit and relaunch without `OPENSKY_WAYLAND_LOCAL` to return to normal setup.
+Opensky exits if you request this mode without an identifiable niri or Sway Wayland session. Check `WAYLAND_DISPLAY`, the compositor socket and any stale Hyprland environment variables. Quit and relaunch without `OPENSKY_WAYLAND_LOCAL` to return to normal setup.
+
+Keyboard commands including `type` and `press` are disabled because a focus change could send a key to another window. The helpers cannot verify the global pointer position or detect all physical input. Clicks, pointer movement, recording and numbered controls are unavailable.
 
 ## 4. Check your setup
 
-Close private windows and open a blank document. Try these commands in the Opensky bar.
+For niri or Sway, use the four commands [above](#niri-and-sway). On other supported desktops, close private windows and open a blank document. Try these commands in the Opensky bar.
 
 | Type in the bar | What to check |
 | --- | --- |

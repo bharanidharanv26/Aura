@@ -54,12 +54,6 @@ function syncResponse() {
 function refresh() {
   const text = !!input.value.trim();
   $("go").hidden = !!prefs?.wayland && !text;
-  if (prefs?.wayland)
-    $("activeModel").textContent = tr(
-      text
-        ? "Don’t switch windows or type secrets."
-        : "Wayland · Built-in text commands only",
-    );
   $("go").classList.toggle("text", text);
   $("go").classList.toggle("voice", voice);
   $("go").title = text
@@ -104,7 +98,8 @@ function fail(e) {
 }
 input.oninput = () => {
   refresh();
-  if (input.value.length === 1 && $("settings").hidden) sky.send("warm");
+  if (!prefs?.wayland && input.value.length === 1 && $("settings").hidden)
+    sky.send("warm");
 };
 $("dismiss").onclick = () => status("");
 function release() {

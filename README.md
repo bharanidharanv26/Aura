@@ -41,7 +41,7 @@
 
 **Using GNOME on Wayland?** [Build from source and set up the desktop portal](docs/linux.md#gnome-on-wayland). Approve GNOME’s permission dialog when it opens.
 
-**Using niri or Sway?** The source build has an [experimental mode for built-in text commands](docs/linux.md#niri-and-sway). It requires one active display and disables voice and model requests.
+**Using niri or Sway?** The source build has an [experimental mode](docs/linux.md#niri-and-sway) for `scroll`, `screenshot`, `open` and `label` on one active display. Keyboard commands, voice and model requests are disabled.
 
 ### Updates
 
