@@ -63,7 +63,7 @@ const shortcut = "CommandOrControl+Shift+Enter";
 function approve(
   { step, item, frame, signal },
   tr,
-  { locale = "en", display, globalKeys = true, onShortcut } = {},
+  { locale = "en", display, globalKeys = true, onShortcut, onVisible } = {},
 ) {
   if (signal.aborted || pending) return Promise.resolve(false);
   const click = step.action.includes("click");
@@ -139,6 +139,7 @@ function approve(
     };
     const painted = (event) => {
       if (!trusted(event) || ready || pending !== panel) return;
+      onVisible?.(true);
       panel.showInactive();
       ready = true;
       registered =
@@ -165,6 +166,7 @@ function approve(
       ipcMain.off("opensky:painted", painted);
       if (registered) globalShortcut.unregister(shortcut);
       if (!panel.isDestroyed()) panel.destroy();
+      if (ready) onVisible?.(false);
       resolve(answer && ready && !signal.aborted);
     };
     const cancel = () => finish(false);

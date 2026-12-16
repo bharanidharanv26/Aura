@@ -37,10 +37,14 @@ module.exports = async function checkControls(bar) {
       AbortSignal.timeout(10000),
     ]);
     const painted = once(ipcMain, "opensky:painted", { signal });
+    const visibility = [];
     const approval = approve(
       { ...request, signal: controller.signal },
       (text) => (allow ? translate("zh-Hans", text) : text),
-      allow ? { display, globalKeys: false, locale: "zh-Hans" } : {},
+      {
+        ...(allow ? { display, globalKeys: false, locale: "zh-Hans" } : {}),
+        onVisible: (visible) => visibility.push(visible),
+      },
     );
     try {
       // Wait for the same ready message as the app. A closed panel should
@@ -64,6 +68,7 @@ module.exports = async function checkControls(bar) {
         });
       }
       assert(panel.isVisible());
+      assert.deepEqual(visibility, [true]);
       if (allow) {
         const area = selected.workArea;
         assert(
@@ -118,6 +123,7 @@ module.exports = async function checkControls(bar) {
       } else controller.abort();
       assert.equal(await approval, allow);
       assert.equal(reviewing(), false);
+      assert.deepEqual(visibility, [true, false]);
     } finally {
       controller.abort();
     }

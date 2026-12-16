@@ -42,6 +42,7 @@ function loadBar() {
     "stop",
     "state",
     "identity",
+    "approval",
     "response",
     "dismiss",
     "command",
@@ -51,7 +52,13 @@ function loadBar() {
     elements.set(
       id,
       element(id, {
-        hidden: ["identity", "response", "stop", "settings"].includes(id),
+        hidden: [
+          "identity",
+          "approval",
+          "response",
+          "stop",
+          "settings",
+        ].includes(id),
       }),
     );
   }
@@ -77,6 +84,7 @@ function loadBar() {
       return { connect: () => ({ connect: () => ({}) }) };
     }
     async resume() {}
+    async close() {}
   }
   class AudioWorkletNode {
     constructor() {
@@ -121,6 +129,30 @@ function loadBar() {
     submit: () => elements.get("command").onsubmit({ preventDefault() {} }),
   };
 }
+
+test("the approval notice survives voice updates and clears on dismissal or Stop", async () => {
+  const { elements, ui, submit } = loadBar();
+  const approval = elements.get("approval");
+  const response = elements.get("response");
+  elements.get("identity").hidden = false;
+  await submit();
+  await ui("status", "click…");
+  assert.equal(response.hidden, false);
+  await ui("review", true);
+  await ui("status", "Listening…");
+  await ui("busy", false);
+  assert.equal(approval.hidden, false);
+  assert.equal(response.hidden, true);
+  assert.equal(elements.get("stop").hidden, false);
+  await ui("review", false);
+  assert.equal(approval.hidden, true);
+  assert.equal(response.hidden, true);
+  await ui("status", "Done");
+  assert.equal(response.hidden, false);
+  await ui("review", true);
+  await ui("reset");
+  assert.equal(approval.hidden, true);
+});
 
 test("spoken preview stays out of the input draft and submitting it ends voice", async () => {
   const { elements, sent, ui, submit } = loadBar();
