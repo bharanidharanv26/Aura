@@ -119,6 +119,8 @@ function approve({ step, item, frame, signal }, tr, locale = "en") {
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
+        // The hidden panel must decode the preview before it can be shown.
+        backgroundThrottling: false,
         preload: path.join(__dirname, "review-preload.js"),
       },
     });
