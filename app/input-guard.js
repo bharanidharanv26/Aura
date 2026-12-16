@@ -99,6 +99,35 @@ async function waitForApprovalRelease(
   }
 }
 
+// A typed command is submitted by pressing Enter in the bar. After the bar
+// releases focus, that same Enter can still be down. Allow only Enter until
+// its first release; any other key, pointer, focus change or timeout pauses.
+async function waitForEnterRelease(
+  held,
+  {
+    signal,
+    interrupted,
+    delay = require("node:timers/promises").setTimeout,
+    now = () => performance.now(),
+    timeout = 600,
+  },
+) {
+  const deadline = now() + timeout;
+  for (;;) {
+    signal.throwIfAborted();
+    const down = [...windowsKeys(held)];
+    if (
+      now() >= deadline ||
+      interrupted() ||
+      [1, 2, 4, 5, 6].some((button) => held(button) < 0) ||
+      down.some((key) => key !== 13)
+    )
+      throw Error("Paused · You took control");
+    if (!down.length) return;
+    await delay(12);
+  }
+}
+
 module.exports = {
   pointerMode,
   movedDuringAction,
@@ -106,4 +135,5 @@ module.exports = {
   alignWindowsPointer,
   windowsTyping,
   waitForApprovalRelease,
+  waitForEnterRelease,
 };
