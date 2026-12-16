@@ -70,6 +70,7 @@ Opensky asks before downloading a package and before restarting. The updater che
 ## Where keys and settings live
 
 - Opensky ships without provider keys. It encrypts saved keys with Electron’s `safeStorage`. On Linux, it won’t save a key if the only available backend is `basic_text`. You can also use [environment variables](README.md#choose-a-connection).
+- On startup, Opensky keeps its provider credentials in the main process and removes variables ending in `_API_KEY` from the environment it passes to other apps. This leaves your shell unchanged. If an app needs its own key, launch it separately.
 - Both OpenRouter connections use the same key. Removing it affects both. Vercel AI Gateway, Google and OpenAI each have their own key.
 - Opensky stores custom instructions and connection preferences in plain text in Electron’s user data directory. Keep secrets out of custom instructions.
 

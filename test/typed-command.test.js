@@ -43,6 +43,7 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   stub("../app/linux", { linux: () => ({}) });
   stub("../app/controls/platform", { platformAccess: () => ({ close() {} }) });
   stub("../app/providers", {
+    takeProviderEnvironment: () => ({}),
     availableKey: () => "chatgpt",
     readKey: () => "",
     modelSettings: () => ({}),

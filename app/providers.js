@@ -25,6 +25,21 @@ const variables = {
   routerlive: "OPENROUTER_API_KEY",
   gemini: "GEMINI_API_KEY",
 };
+// Read only the provider settings we use. Keep credentials out of the
+// environment inherited by helpers, browsers and other apps we start.
+function takeProviderEnvironment(env) {
+  const settings = Object.create(null);
+  const names = new Set(Object.values(variables));
+  for (const name of [...names, "OPENSKY_CUSTOM_BASE_URL", "OPENSKY_MODEL"]) {
+    if (env[name] !== undefined) settings[name] = env[name];
+  }
+  // Windows names are case-insensitive. A spread copy of process.env isn't.
+  for (const name of Object.keys(env)) {
+    if (names.has(name.toUpperCase()) || /_API_KEY$/i.test(name))
+      delete env[name];
+  }
+  return settings;
+}
 const liveModels = {
   gemini: ["gemini-4-live", "gemini-3.8-live"],
   routerlive: ["google/gemini-3.8-live"],
@@ -216,6 +231,7 @@ function routerModels(data) {
     );
 }
 module.exports = {
+  takeProviderEnvironment,
   availableKey,
   modelSettings,
   credentials,
