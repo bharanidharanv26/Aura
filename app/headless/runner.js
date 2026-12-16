@@ -172,7 +172,7 @@ function createRunner({
         await check();
         await send("scroll", s.dy);
       }
-      if (a === "press") await send("press", s.text);
+      if (a === "press") await send("press", s.text, signal);
       // Paced like the app, stopping once the foreground window changes. Each
       // character still goes through send(), so cancel and verify apply.
       if (a === "type" && windows)

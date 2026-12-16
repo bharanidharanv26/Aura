@@ -18,6 +18,10 @@ function run(file, args, stdin, signal) {
         signal,
       },
       (error, out) => {
+        // execFile reports an abort before the helper exits. Its key events
+        // must finish before the caller can safely release a partial chord.
+        if (signal?.aborted && error?.code === "ABORT_ERR")
+          return child.once("close", () => reject(signal.reason));
         if (signal?.aborted) return reject(signal.reason);
         if (error)
           return reject(
@@ -220,8 +224,9 @@ function linux(env = process.env, exec = run) {
           dy > 0 ? "5" : "4",
         ]);
     },
-    async press(value) {
+    async press(value, signal) {
       supported();
+      signal?.throwIfAborted();
       const { mods, key } = chord(value);
       if (hypr) {
         const wtypeMods = mods.map((m) => (m === "super" ? "logo" : m));
@@ -231,12 +236,22 @@ function linux(env = process.env, exec = run) {
           key,
           ...wtypeMods.reverse().flatMap((m) => ["-m", m]),
         ]);
-      } else
-        await exec("xdotool", [
-          "key",
-          "--clearmodifiers",
-          [...mods, key].join("+"),
-        ]);
+        return;
+      }
+      try {
+        await exec(
+          "xdotool",
+          ["key", "--clearmodifiers", [...mods, key].join("+")],
+          undefined,
+          signal,
+        );
+      } catch (error) {
+        // Stop can land between key down and key up. Only release keys in
+        // this shortcut, in reverse order, without the cancelled signal.
+        if (signal?.aborted)
+          await exec("xdotool", ["keyup", key, ...mods.reverse()]);
+        throw error;
+      }
     },
     async type(text, signal) {
       supported();

@@ -903,7 +903,7 @@ async function execute(steps, localOnly, resolveStep) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
-        await driver.press(s.text);
+        await driver.press(s.text, signal);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
       }

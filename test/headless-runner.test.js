@@ -334,6 +334,27 @@ test("aborting while Windows rereads the pointer sends no click", async () => {
   assert.deepEqual(input(d.log), []);
 });
 
+test("CLI cancellation reaches the running shortcut and stops the next step", async () => {
+  const d = desk();
+  const controller = new AbortController();
+  d.driver.press = async (text, signal) => {
+    controller.abort();
+    signal?.throwIfAborted();
+    d.log.push(["press", text]);
+  };
+  await assert.rejects(
+    runner(d).act(
+      [
+        { action: "press", text: "enter" },
+        { action: "type", text: "later" },
+      ],
+      { signal: controller.signal },
+    ),
+    /aborted|Cancelled/,
+  );
+  assert.deepEqual(d.log, []);
+});
+
 test("Windows typing stops at the first pause if focus changes, on cancel or on takeover", async () => {
   const controller = new AbortController();
   for (const [interrupt, error, signal] of [

@@ -4,6 +4,7 @@ const { readFileSync } = require("node:fs");
 const { createRequire } = require("node:module");
 const { compileFunction } = require("node:vm");
 const { EventEmitter } = require("node:events");
+const { linux } = require("../app/linux");
 
 // Run the real batch dispatcher and Guard on a desktop with two windows.
 // The screen image is identical when only the keyboard focus changes.
@@ -29,6 +30,7 @@ function desktop(platform) {
     electron: {
       app: { requestSingleInstanceLock: () => false, quit() {}, on() {} },
       ipcMain,
+      globalShortcut: { unregister() {} },
       screen: {
         getPrimaryDisplay: () => ({ bounds }),
         getCursorScreenPoint: () => ({ x: state.x, y: 500 }),
@@ -56,10 +58,10 @@ function desktop(platform) {
   const boot = compileFunction(
     readFileSync(filename, "utf8") +
       `\nbar = { isDestroyed: () => false, isFocused: () => false, webContents: { send() {} } };
-      visibility = { park: () => false };
+      visibility = { park: () => false, restore() {} };
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
-      return { act, cancel };`,
+      return { act, cancel, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
   );
@@ -127,6 +129,44 @@ for (const platform of ["win32", "linux"]) {
     },
   );
 }
+
+test("Stop interrupts an X11 shortcut and releases its keys before the batch ends", async () => {
+  const desk = desktop("linux");
+  const started = Promise.withResolvers();
+  const pendingKey = Promise.withResolvers();
+  const held = new Set();
+  const calls = [];
+  desk.driver.press = linux({}, async (file, args, input, signal) => {
+    assert.equal(file, "xdotool");
+    calls.push(args);
+    if (args[0] === "keyup") {
+      assert.equal(signal, undefined);
+      for (const key of args.slice(1)) held.delete(key);
+      return;
+    }
+    for (const key of args.at(-1).split("+")) held.add(key);
+    started.resolve();
+    await pendingKey.promise;
+    signal?.throwIfAborted();
+    desk.keys.push(args.at(-1));
+    held.clear();
+  }).press;
+  const pending = desk.act([
+    { action: "press", text: "primary+shift+v" },
+    type,
+  ]);
+  await Promise.race([started.promise, pending]);
+  desk.stop();
+  pendingKey.resolve();
+  await assert.rejects(pending, /aborted|Cancelled/);
+  assert.deepEqual(desk.keys, []);
+  assert.deepEqual([...held], []);
+  assert.deepEqual(desk.approvals, ["press"]);
+  assert.deepEqual(calls, [
+    ["key", "--clearmodifiers", "ctrl+shift+v"],
+    ["keyup", "v", "shift", "ctrl"],
+  ]);
+});
 
 test("Stop aborts a running X11 typing helper before any later step", async () => {
   const desk = desktop("linux");
