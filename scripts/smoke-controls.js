@@ -2,6 +2,7 @@
 // input to a real app, or contacting a model.
 const { BrowserWindow, ipcMain, nativeImage } = require("electron");
 const assert = require("node:assert/strict");
+const { once } = require("node:events");
 const { setTimeout: wait } = require("node:timers/promises");
 const { approve, patchMatches, reviewing } = require("../app/controls/review");
 
@@ -21,22 +22,37 @@ module.exports = async function checkControls(bar) {
   const request = { frame, step, item: { name: "Test button" } };
   for (const allow of [false, true]) {
     const controller = new AbortController();
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(10000),
+    ]);
+    const painted = once(ipcMain, "opensky:painted", { signal });
     const approval = approve(
       { ...request, signal: controller.signal },
       (text) => text,
     );
     try {
-      let panel;
-      for (let i = 0; i < 120; i++) {
-        panel = BrowserWindow.getAllWindows().find(
-          (win) =>
-            win.webContents.getURL().endsWith("/review.html") &&
-            win.isVisible(),
-        );
-        if (panel) break;
-        await wait(25);
+      // Wait for the same ready message as the app. A closed panel should
+      // fail immediately, even when the renderer never sent that message.
+      const result = await Promise.race([
+        painted,
+        approval.then(() => null),
+      ]).catch((error) => {
+        throw Error("Approval preview did not finish rendering", {
+          cause: error,
+        });
+      });
+      assert(result, "Approval panel closed before rendering");
+      const panel = BrowserWindow.fromWebContents(result[0].sender);
+      assert(panel?.webContents.getURL().endsWith("/review.html"));
+      if (!panel.isVisible()) {
+        await once(panel, "show", { signal }).catch((error) => {
+          throw Error("Approval panel rendered but stayed hidden", {
+            cause: error,
+          });
+        });
       }
-      assert(panel, "Approval panel did not appear");
+      assert(panel.isVisible());
       assert.equal(
         await panel.webContents.executeJavaScript(
           '!!(document.getElementById("preview").naturalWidth && document.getElementById("details").textContent.includes("Test button") && !window.sky)',
