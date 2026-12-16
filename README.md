@@ -8,6 +8,8 @@
 
 **[Download Opensky](#download)** · [33-second demo](https://saadkamal.github.io/opensky/#demo) · [Quick start](#quick-start) · [Compare with Skydive](#opensky-vs-openai-skydive) · [FAQ](#frequently-asked-questions) · [74 languages](docs/languages/README.md)
 
+[Community discussions](https://github.com/saadkamal/opensky/discussions) · [Roadmap and where to help](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security and privacy](SECURITY.md) · [How decisions are made](GOVERNANCE.md)
+
 <p align="center">
   <a href="https://saadkamal.github.io/opensky/#demo"><img src="docs/demo/opensky.gif" width="640" alt="Asked to pull up reviews for a pink camera, Opensky opens the review and spots that it covers the white version."></a>
 </p>
@@ -111,6 +113,8 @@ For Chinese, an explicit script (`zh-Hans` or `zh-Hant`) takes priority. Otherwi
 The **Language** menu controls commands and replies independently. Changing the interface language does not change built-in command syntax or which languages a model understands.
 
 [Read Opensky’s README in 74 languages](docs/languages/README.md). Each guide covers installation, permissions, choosing a model, local voice control, latency, costs and troubleshooting. I kept the setting names in English so you can find them in the app.
+
+Does a sentence sound awkward in your language? [Suggest a correction in a comment](https://github.com/saadkamal/opensky/discussions/176). You can reply in your own language.
 
 Open **Settings → Connection → Language**. Leave it on **Automatic** to switch languages, or pick one for short voice commands and replies. [See the picker](docs/screenshots/languages.png).
 
@@ -327,7 +331,8 @@ Use Node.js 24 and npm. On Linux, install the [desktop tools](docs/linux.md) fir
 ```sh
 git clone https://github.com/saadkamal/opensky.git
 cd opensky
-npm ci
+node scripts/check-lockfile.js
+npm ci --ignore-scripts
 npm start
 ```
 
