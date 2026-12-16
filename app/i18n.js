@@ -120,6 +120,8 @@ const korean = {
   "Save the new API URL first. You can then turn on automatic listening here.":
     "먼저 새 API URL을 저장하세요. 그다음 여기서 자동 듣기를 켤 수 있습니다.",
   "Leave blank if no key is required": "키가 필요 없으면 비워 두세요",
+  "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
+    "이 단계는 텍스트로 반환되어 실행되지 않았습니다. 도구 호출을 기본 지원하는 모델을 선택하세요.",
   "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.":
     "이미지와 도구 호출을 지원하는 모델을 선택하세요. 필요할 때만 서버로 프롬프트와 화면 캡처를 보냅니다. Whisper는 이 컴퓨터에서만 마이크 음성을 처리합니다.",
   "Audio stays on this computer. If Whisper stops, you can still type. ChatGPT plan limits apply to model requests.":
@@ -432,6 +434,8 @@ const simplifiedChinese = {
   "Save the new API URL first. You can then turn on automatic listening here.":
     "请先保存新的 API 地址，再在此开启自动监听。",
   "Leave blank if no key is required": "无需密钥时留空",
+  "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
+    "模型以文本形式返回了这些步骤，因此未执行。请选择原生支持工具调用的模型。",
   "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.":
     "请选择支持图像输入和工具调用的模型。提示词和截图会按需发送到你的服务器。Whisper 在本机处理麦克风音频。",
   "Audio stays on this computer. If Whisper stops, you can still type. ChatGPT plan limits apply to model requests.":
@@ -834,6 +838,8 @@ const traditionalChinese = {
   "Save the new API URL first. You can then turn on automatic listening here.":
     "請先儲存新的 API 網址，再於此處開啟自動聆聽。",
   "Leave blank if no key is required": "不需要金鑰時請留空",
+  "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
+    "模型以文字形式傳回這些步驟，因此未執行。請選擇原生支援工具呼叫的模型。",
   "Choose a model that accepts images and tool calls. Your server receives prompts and screenshots on demand. Whisper keeps microphone audio on this computer.":
     "請選擇支援影像輸入和工具呼叫的模型。提示詞和螢幕截圖會視需要傳送至你的伺服器。Whisper 在本機處理麥克風音訊。",
   "Audio stays on this computer. If Whisper stops, you can still type. ChatGPT plan limits apply to model requests.":
