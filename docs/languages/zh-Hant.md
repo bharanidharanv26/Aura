@@ -62,7 +62,7 @@ Mac 與 Windows 下載檔均已簽署，Apple 也已對 Mac 應用程式及磁�
 
 在 Mac 上選擇 **Settings → Permissions → Microphone → Allow**。如果先前拒絕存取，請在 macOS 的 **Privacy & Security → Microphone** 開啟 Opensky 的權限，完整結束應用程式後重新開啟。
 
-開啟 **Settings → Preferences → Start Opensky at login** 後，Opensky 會在登入系統時於系統匣靜默啟動。即使開啟了 **Listen automatically on launch**，開機啟動也不會開啟麥克風或螢幕分享，要等你開啟指令列並提出要求後才會開始聆聽。
+開啟 **Settings → Preferences → Start Opensky at login** 後，Opensky 會在登入系統時於系統匣靜默啟動。即使開啟了 **Listen automatically on launch**，開機啟動也不會開啟麥克風或螢幕分享。如要使用語音，請開啟指令列，在指令列為空白時點選麥克風按鈕，Opensky 才會開始聆聽。輸入文字不會開啟麥克風。
 
 需要核准的操作會先跳出確認提示，你可以檢視 Opensky 準備執行的操作，再選擇 **Allow once** 或 **Cancel**。
 
