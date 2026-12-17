@@ -2,10 +2,10 @@
 
 # Every screen
 
-100 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+101 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
-- [Choose your AI](#choose-your-ai) (15)
+- [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (10)
@@ -152,6 +152,12 @@
 `server-done` · Lists its models and marks the ones that can’t see.
 
 <img src="screens/server-done.jpg" width="500" alt="Your own server: connected" />
+
+### Your own server: type the model
+
+`server-name` · Some services list models under names that don’t work.
+
+<img src="screens/server-name.jpg" width="500" alt="Your own server: type the model" />
 
 ### Your own server: no answer
 

@@ -190,16 +190,22 @@ const korean = {
     "아직 이 컴퓨터에서 이 언어를 텍스트로 변환할 수 없습니다. 대신 입력하거나 다른 언어를 선택하세요.",
   "Your plan has no model that can see the screen yet.":
     "현재 요금제에는 화면을 볼 수 있는 모델이 없습니다.",
-  "None of its models can see pictures. Load one that can.":
-    "이미지를 볼 수 있는 모델이 없습니다. 가능한 모델을 불러오세요.",
+  "None of its models can see pictures. Load one that can, or type its name.":
+    "이미지를 볼 수 있는 모델이 없습니다. 볼 수 있는 모델을 불러오거나 이름을 입력하세요.",
   "Couldn’t reach {service}. Check your internet connection, then try again.":
     "{service}에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.",
   "This key can’t use that model. Choose another one.":
     "이 키로는 해당 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.",
   "This server needs a key, or didn’t accept the one you entered.":
     "이 서버에는 키가 필요하거나 입력한 키가 승인되지 않았습니다.",
-  "This server didn’t list any models. Load one first.":
-    "이 서버에 모델이 없습니다. 먼저 모델을 불러오세요.",
+  "This server didn’t list any models. Load one, or type its name.":
+    "이 서버에 표시할 모델이 없습니다. 모델을 불러오거나 이름을 입력하세요.",
+  "Model name, if it isn’t listed": "목록에 없다면 모델 이름 입력",
+  "The server didn’t accept “{name}”. Check the name.":
+    "서버가 “{name}”을(를) 받아들이지 않았습니다. 이름을 확인하세요.",
+  "That model name can’t be used.": "사용할 수 없는 모델 이름입니다.",
+  "It answers, but may not see pictures.":
+    "응답하지만 이미지를 보지 못할 수 있습니다.",
   "Sees your screen well, and answers quickly.":
     "화면을 잘 보고 빠르게 답합니다.",
   "Sees your screen well. Billed separately from ChatGPT.":
@@ -915,16 +921,21 @@ const simplifiedChinese = {
     "Opensky 目前无法在这台电脑上将此语言转成文字。请改用打字，或选择其他语言。",
   "Your plan has no model that can see the screen yet.":
     "你的套餐中还没有能查看屏幕的模型。",
-  "None of its models can see pictures. Load one that can.":
-    "它的模型都无法查看图片。请加载一个可以看图的模型。",
+  "None of its models can see pictures. Load one that can, or type its name.":
+    "它的模型都看不了图片。请加载一个能看图片的，或输入模型名称。",
   "Couldn’t reach {service}. Check your internet connection, then try again.":
     "无法连接到 {service}。请检查网络连接，然后重试。",
   "This key can’t use that model. Choose another one.":
     "此密钥无法使用该模型。请选择其他模型。",
   "This server needs a key, or didn’t accept the one you entered.":
     "此服务器需要密钥，或未接受你输入的密钥。",
-  "This server didn’t list any models. Load one first.":
-    "此服务器没有列出任何模型。请先加载一个。",
+  "This server didn’t list any models. Load one, or type its name.":
+    "这台服务器没有列出任何模型。请加载一个，或输入模型名称。",
+  "Model name, if it isn’t listed": "没有列出时，输入模型名称",
+  "The server didn’t accept “{name}”. Check the name.":
+    "服务器不接受“{name}”。请检查名称。",
+  "That model name can’t be used.": "这个模型名称不能使用。",
+  "It answers, but may not see pictures.": "它能回应，但可能看不了图片。",
   "Sees your screen well, and answers quickly.": "能很好地查看屏幕，回答迅速。",
   "Sees your screen well. Billed separately from ChatGPT.":
     "能很好地查看屏幕。与 ChatGPT 分开计费。",
@@ -1675,16 +1686,21 @@ const traditionalChinese = {
     "Opensky 目前無法在這台電腦上將此語言轉成文字。請改用打字，或選擇其他語言。",
   "Your plan has no model that can see the screen yet.":
     "你的方案中還沒有能查看螢幕的模型。",
-  "None of its models can see pictures. Load one that can.":
-    "它的模型都無法查看圖片。請載入一個可以看圖的模型。",
+  "None of its models can see pictures. Load one that can, or type its name.":
+    "它的模型都看不了圖片。請載入一個能看圖片的，或輸入模型名稱。",
   "Couldn’t reach {service}. Check your internet connection, then try again.":
     "無法連接到 {service}。請檢查網路連線，然後重試。",
   "This key can’t use that model. Choose another one.":
     "此金鑰無法使用該模型。請選擇其他模型。",
   "This server needs a key, or didn’t accept the one you entered.":
     "此伺服器需要金鑰，或未接受你輸入的金鑰。",
-  "This server didn’t list any models. Load one first.":
-    "此伺服器沒有列出任何模型。請先載入一個。",
+  "This server didn’t list any models. Load one, or type its name.":
+    "這台伺服器沒有列出任何模型。請載入一個，或輸入模型名稱。",
+  "Model name, if it isn’t listed": "沒有列出時，輸入模型名稱",
+  "The server didn’t accept “{name}”. Check the name.":
+    "伺服器不接受「{name}」。請檢查名稱。",
+  "That model name can’t be used.": "這個模型名稱不能使用。",
+  "It answers, but may not see pictures.": "它會回應，但可能看不了圖片。",
   "Sees your screen well, and answers quickly.": "能很好地查看螢幕，回答迅速。",
   "Sees your screen well. Billed separately from ChatGPT.":
     "能很好地查看螢幕。與 ChatGPT 分開計費。",

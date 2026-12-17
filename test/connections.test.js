@@ -142,6 +142,58 @@ test("a server’s models are offered only after seeing a test picture", async (
   );
 });
 
+test("a typed model name is tested by itself, whatever the server lists", async () => {
+  const asked = [];
+  const server = (answer) => async (url, init) => {
+    const path = new URL(url).pathname;
+    const body = init.body && JSON.parse(init.body);
+    asked.push(body ? [path, body.model, body.max_tokens] : [path]);
+    return answer(path, body);
+  };
+  const says = (content) =>
+    Response.json({ choices: [{ message: { content } }] });
+  const inspect = (name, answer) => {
+    asked.length = 0;
+    return inspectServer(
+      "https://work.openai.azure.com",
+      "synthetic-key",
+      server(answer),
+      name,
+    );
+  };
+  // Azure refuses max_tokens for newer models, and never lists deployments.
+  const result = await inspect(" my-desk ", (path, body) =>
+    body.max_tokens ? Response.json({}, { status: 400 }) : says("Red, blue"),
+  );
+  assert.deepEqual(result.models, [{ id: "my-desk", sees: true, named: true }]);
+  const chat = "/openai/v1/chat/completions";
+  assert.deepEqual(asked, [
+    [chat, "my-desk", 300],
+    [chat, "my-desk", undefined],
+  ]);
+  // It answered, so the person may know better than one small test.
+  const unsure = await inspect("my-desk", () => says("Hello"));
+  assert.equal(unsure.models[0].sees, null);
+  await assert.rejects(
+    inspect("wrong", () => Response.json({}, { status: 404 })),
+    /didn’t accept “wrong”/,
+  );
+  await assert.rejects(
+    inspect("my-desk", () => Response.json({}, { status: 401 })),
+    /needs a key/,
+  );
+  for (const name of ["a\nb", "x".repeat(257), 7, {}])
+    await assert.rejects(
+      inspect(name, () => assert.fail("sent")),
+      /can’t be used/,
+    );
+  // A server without a list leads to the name, not to “no answer”.
+  await assert.rejects(
+    inspect("", () => Response.json({}, { status: 404 })),
+    /type its name/,
+  );
+});
+
 test("only real private IPv6 ranges work without encryption", async () => {
   const reached = [];
   const inspect = (host) =>

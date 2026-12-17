@@ -3488,7 +3488,7 @@
         server() {
           S.srv = "";
           view(
-            `${copy("Connect your own server", "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="u" aria-label="Server address" placeholder="http://192.168.1.20:11434/v1" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><input class="key" id="uk" style="height:44px;margin:10px 0 0" type="password" aria-label="API key, if your server needs one" placeholder="Key, only if your server needs one" autocomplete="off"><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button><button class="proto" data-u="http://192.168.1.20:11434/v1">Mock: home server</button><button class="proto" data-u="http://192.168.1.99:1234/v1">Mock: wrong address</button><span class="sp"></span><button class="btn pri" id="nx" data-a="conn" disabled>Connect</button></div>`,
+            `${copy("Connect your own server", "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="u" aria-label="Server address" placeholder="http://192.168.1.20:11434/v1" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><input class="key" id="uk" style="height:44px;margin:10px 0 0" type="password" aria-label="API key, if your server needs one" placeholder="Key, only if your server needs one" autocomplete="off"><input class="key" id="um" hidden style="height:44px;margin:10px 0 0" aria-label="Model name, if it isn’t listed" placeholder="Model name, if it isn’t listed" autocomplete="off" spellcheck="false"><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button><button class="proto" data-u="http://192.168.1.20:11434/v1">Mock: home server</button><button class="proto" data-u="https://work.example.com/v1">Mock: nothing listed</button><button class="proto" data-u="http://192.168.1.99:1234/v1">Mock: wrong address</button><span class="sp"></span><button class="btn pri" id="nx" data-a="conn" disabled>Connect</button></div>`,
           );
           $("#u").oninput = () => addr();
           addr();
@@ -3509,19 +3509,31 @@
           }
           $("#tag").innerHTML = '<i class="st go"></i>Testing';
           await sleep(900);
+          const named = $("#um").value.trim();
+          $("#um").hidden = false;
+          if (/example/.test(u) && !named) {
+            $("#tag").innerHTML = '<i class="st no"></i>Not connected';
+            $("#kb").innerHTML =
+              '<div class="from">None of its models can see pictures. Load one that can, or type its name.</div>';
+            b.disabled = false;
+            return;
+          }
           $("#tag").innerHTML = '<i class="st ok"></i>Connected';
           $("#uk").hidden = true;
           S.prov = "Your server";
-          models([
-            ["qwen3-vl:8b", "Can see your screen. Passed a quick test."],
-            ["gemma3:12b", "Can see your screen, slower to answer."],
-            [
-              "llama3.2:3b",
-              "Can’t see pictures, so it can’t help on screen.",
-              0,
-              1,
-            ],
-          ]);
+          if (named)
+            models([[named, "Can see your screen. Passed a quick test."]]);
+          else
+            models([
+              ["qwen3-vl:8b", "Can see your screen. Passed a quick test."],
+              ["gemma3:12b", "Can see your screen, slower to answer."],
+              [
+                "llama3.2:3b",
+                "Can’t see pictures, so it can’t help on screen.",
+                0,
+                1,
+              ],
+            ]);
           b.textContent = "Continue";
           b.dataset.a = "next";
         },
@@ -5444,6 +5456,18 @@
                 press('[data-u*="20:"]');
                 press("#nx");
                 await until(".md");
+              },
+            ],
+            [
+              "server-name",
+              "Your own server: type the model",
+              "Some services list models under names that don’t work.",
+              async () => {
+                at("ai");
+                A.server();
+                press('[data-u*="example"]');
+                press("#nx");
+                await until("#tag .st.no");
               },
             ],
             [

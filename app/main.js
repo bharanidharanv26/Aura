@@ -732,10 +732,12 @@ handle("forgetKey", () => {
   refreshSettings();
   return settings();
 });
-handle("inspectServer", (address, key) =>
+handle("inspectServer", (address, key, name) =>
   inspectServer(
     address,
     typeof key === "string" && key ? key.trim() : readSavedServerKey(address),
+    fetch,
+    name,
   ).catch((error) => {
     throw error.text ? Error(tr(error.text, error.values)) : error;
   }),

@@ -89,6 +89,8 @@ const likelySighted = (id) =>
 const unlikely = (id) =>
   /embed|whisper|tts|rerank|moderation|dall-e|speech|guard/i.test(id);
 
+const modelId = /^[^\p{Cc}]{1,256}$/u;
+
 async function serverRequest(root, path, key, request, data, ms = 8000) {
   const response = await request(root + path, {
     ...(data ? { method: "POST", body: JSON.stringify(data) } : {}),
@@ -103,19 +105,22 @@ async function serverRequest(root, path, key, request, data, ms = 8000) {
     throw new Refused(
       "This server needs a key, or didn’t accept the one you entered.",
     );
-  if (!response.ok) throw Error("The server returned " + response.status);
+  if (!response.ok)
+    throw Object.assign(Error("The server returned " + response.status), {
+      status: response.status,
+    });
   return response.json();
 }
-async function sees(root, model, key, request) {
-  try {
-    const reply = await serverRequest(
+async function look(root, model, key, request) {
+  const ask = (limit) =>
+    serverRequest(
       root,
       chatCompletionsPath(root),
       key,
       request,
       {
         model,
-        max_tokens: 300,
+        ...limit,
         messages: [
           {
             role: "user",
@@ -131,8 +136,17 @@ async function sees(root, model, key, request) {
       },
       60000,
     );
-    const text = reply?.choices?.[0]?.message?.content;
-    return typeof text === "string" && /red\b[\s\S]*\bblue/i.test(text);
+  // Newer OpenAI and Azure models refuse this way of limiting a reply.
+  const reply = await ask({ max_tokens: 300 }).catch((error) => {
+    if (error.status === 400) return ask();
+    throw error;
+  });
+  const text = reply?.choices?.[0]?.message?.content;
+  return typeof text === "string" && /red\b[\s\S]*\bblue/i.test(text);
+}
+async function sees(root, model, key, request) {
+  try {
+    return await look(root, model, key, request);
   } catch (error) {
     if (error instanceof Refused) throw error;
     return false;
@@ -140,8 +154,32 @@ async function sees(root, model, key, request) {
 }
 // Find out what a server has and which models can see. Sends only a tiny test
 // picture, one model at a time, since loading one can fill the memory.
-async function inspectServer(address, key, request = fetch) {
+// Azure lists its base models, not the names people gave their own copies, so
+// a typed name is tested by itself.
+async function inspectServer(address, key, request = fetch, name = "") {
   const root = normalizeBaseUrl(address);
+  const open = root.startsWith("http:") && !isLoopback(new URL(root).hostname);
+  if (name) {
+    if (typeof name !== "string" || !modelId.test(name.trim()))
+      throw new Refused("That model name can’t be used.");
+    const id = name.trim();
+    try {
+      const passed = await look(root, id, key, request);
+      return {
+        root,
+        open,
+        models: [{ id, sees: passed || null, named: true }],
+      };
+    } catch (error) {
+      if (error instanceof Refused) throw error;
+      throw new Refused(
+        error.status
+          ? "The server didn’t accept “{name}”. Check the name."
+          : "No answer from this address.",
+        { name: id },
+      );
+    }
+  }
   const listPath = chatCompletionsPath(root).replace(
     "/chat/completions",
     "/models",
@@ -149,15 +187,18 @@ async function inspectServer(address, key, request = fetch) {
   const list = await serverRequest(root, listPath, key, request).catch(
     (error) => {
       if (error instanceof Refused) throw error;
+      if ([404, 405, 501].includes(error.status)) return {};
       throw new Refused("No answer from this address.");
     },
   );
   const ids = (Array.isArray(list?.data) ? list.data : [])
     .map((m) => m?.id)
-    .filter((id) => typeof id === "string" && /^[^\p{Cc}]{1,256}$/u.test(id))
+    .filter((id) => typeof id === "string" && modelId.test(id))
     .filter((id) => !unlikely(id));
   if (!ids.length)
-    throw new Refused("This server didn’t list any models. Load one first.");
+    throw new Refused(
+      "This server didn’t list any models. Load one, or type its name.",
+    );
   ids.sort((a, b) => Number(likelySighted(b)) - Number(likelySighted(a)));
   // A hosted catalogue can have hundreds. Test a few and leave the rest open.
   const test = ids.slice(0, 4);
@@ -169,10 +210,6 @@ async function inspectServer(address, key, request = fetch) {
     (a, b) =>
       Number(b.sees ?? 0.5) - Number(a.sees ?? 0.5) || a.id.localeCompare(b.id),
   );
-  return {
-    root,
-    models,
-    open: root.startsWith("http:") && !isLoopback(new URL(root).hostname),
-  };
+  return { root, models, open };
 }
 module.exports = { checkKey, inspectServer, Refused, testPicture };
