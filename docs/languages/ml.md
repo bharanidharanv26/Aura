@@ -1,7 +1,7 @@
 [← ഭാഷകൾ](README.md) · മലയാളം · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
 </p>
 
 # Opensky — OpenAI Skydive-നുള്ള ഏറ്റവും മികച്ച ഓപ്പൺ സോഴ്സ് ബദൽ
