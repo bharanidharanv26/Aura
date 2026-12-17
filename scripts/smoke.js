@@ -1365,8 +1365,9 @@ app
       entries({ tr: (text) => text, keys: [], settings: true }).at(-1).id,
       "quit",
     );
+    // Every window has to close first. One that refuses keeps Opensky running.
     const quitting = new Promise((resolve) =>
-      app.once("before-quit", (event) => {
+      app.once("will-quit", (event) => {
         event.preventDefault();
         resolve();
       }),
