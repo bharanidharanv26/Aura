@@ -2984,6 +2984,9 @@
       <div id="modes"></div>
     </div>
     <script>
+      // What someone typed shows as it is, never as markup.
+      const plain = (value) =>
+        String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
       const $ = (s) => document.querySelector(s),
         $$ = (s) => [...document.querySelectorAll(s)];
       const ICON =
@@ -4170,7 +4173,7 @@
       const PAGES = {
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
-          return `<div class="glass sheet">${bar("idle", "", { gear: 1 })}<div class="set in">${link("Your AI", S.ai + ", " + S.model, "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
+          return `<div class="glass sheet">${bar("idle", "", { gear: 1 })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
             "Show Opensky in",
             "",
             `<span class="where" role="group" aria-label="Show Opensky in">${[
@@ -4205,7 +4208,7 @@
                 ]
               : (
                   PROV.find((x) => x[1] === S.ai)?.[2] || [
-                    [S.model, "Runs on " + here() + "."],
+                    [plain(S.model), "Runs on " + here() + "."],
                   ]
                 ).map((m, i) => [m[0], m[1], i ? "" : "Suggested"]);
           return page(
@@ -4522,7 +4525,7 @@
       function models(l) {
         mlist = l;
         $("#kb").innerHTML =
-          `<div class="mds" role="group" aria-label="Model">${l.map((m, i) => `<button class="md" data-md="${i}" ${m[3] ? "disabled" : ""}><i></i><span>${m[0]}<small>${m[1]}</small></span>${i ? "" : "<em>Suggested</em>"}</button>`).join("")}</div>`;
+          `<div class="mds" role="group" aria-label="Model">${l.map((m, i) => `<button class="md" data-md="${i}" ${m[3] ? "disabled" : ""}><i></i><span>${plain(m[0])}<small>${m[1]}</small></span>${i ? "" : "<em>Suggested</em>"}</button>`).join("")}</div>`;
         pickModel(0);
       }
       function pickModel(i) {
