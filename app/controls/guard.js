@@ -247,7 +247,15 @@ class Guard {
   // The same, for a picture that was just taken.
   async focusedIn(hands = this.hands()) {
     const asked = performance.now();
-    const at = await this.focused().catch(() => null);
+    const ask = () => this.focused().catch(() => null);
+    let at = await ask();
+    // A browser can name only its window the first time somebody asks. Another
+    // window by then says nothing about this picture.
+    for (let i = 0; i < 2 && at && !at.field; i++) {
+      await this.delay(80);
+      const again = await ask();
+      if (again?.window === at.window) at = again;
+    }
     if (!at || performance.now() - asked <= late) return at;
     // It still counts if the person did nothing meanwhile.
     const now = this.hands();

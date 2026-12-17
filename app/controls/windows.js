@@ -250,6 +250,9 @@ if ($request.follow) {
     $request = ConvertFrom-Json -InputObject $line
     $focus = $null
     if ($request.self) { try { $focus = [ActiveWindow]::Focus($request.self) } catch {} }
+    # The first question takes longest and can come back without the control.
+    # Getting ready asks it once and reads nothing from the answer.
+    else { try { [void][Windows.Automation.AutomationElement]::FocusedElement } catch {} }
     $writer.WriteLine((ConvertTo-Json -InputObject @{ id = $request.id; focus = $focus } -Depth 4 -Compress))
     $line = [Console]::ReadLine()
   }
@@ -355,7 +358,10 @@ function openHelper(start) {
   );
 }
 
-function createAdapter(start = process.platform === "win32" && spawn) {
+function createAdapter(
+  start = process.platform === "win32" && spawn,
+  { timeout = 1850 } = {},
+) {
   function run(method, options) {
     const { window, control, signal, check } = options ?? {};
     const reading = method === "snapshot",
@@ -395,8 +401,7 @@ function createAdapter(start = process.platform === "win32" && spawn) {
       // apart. That's only safe while nothing can have been pressed.
       const late = () =>
         finish(confirmed || checking ? failure : press ? "unsent" : null);
-      const timeout = 1850,
-        deadline = performance.now() + timeout;
+      const deadline = performance.now() + timeout;
       const timer = setTimeout(late, timeout);
       try {
         child = openHelper(start);
@@ -432,8 +437,10 @@ function createAdapter(start = process.platform === "win32" && spawn) {
               if ((await check()) === false) return cancel();
               checking = false;
             }
-            if (done || signal?.aborted || performance.now() >= deadline)
-              return cancel();
+            if (done || signal?.aborted) return cancel();
+            // Too little time left to hear how the press went. Nothing was
+            // pressed yet, so say that instead.
+            if (performance.now() >= deadline - 400) return late();
             confirmed = true;
             child.stdin.end("invoke\n");
           } catch {

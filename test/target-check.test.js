@@ -605,6 +605,25 @@ test("an app that is busy for a moment is asked again", async () => {
   await desk.guard.before(type, fine);
 });
 
+test("an app that names the control a moment later is asked again", async () => {
+  // A browser can name only its window the first time somebody asks.
+  const desk = desktop();
+  const { field } = desk.focus;
+  desk.focus = { ...desk.focus, field: null };
+  desk.onWait = () => (desk.focus = { ...desk.focus, field });
+  await desk.look();
+  desk.draw("video", 20);
+  await desk.guard.before(type, fine);
+  // Another window by then says nothing about the one in the picture.
+  const gone = desktop();
+  gone.focus = { ...gone.focus, field: null };
+  gone.onWait = () =>
+    (gone.focus = { window: "chat", frame: places.browser, field });
+  await gone.look();
+  const seen = await gone.guard.observation.focus;
+  assert.deepEqual([seen.window, seen.field], ["browser", null]);
+});
+
 test("an old picture never borrows the focus from now", async () => {
   // A live model can act on a picture from seconds ago. Somebody may have
   // chosen another box since, and that box has not changed.

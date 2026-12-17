@@ -19,7 +19,7 @@ const target = { window, control };
 const snapshot = { window, controls: [control] };
 
 // No UI Automation calls. The test drives both sides of the helper handshake.
-function bridge() {
+function bridge(limits) {
   const child = new EventEmitter();
   child.exitCode = null;
   child.stdin = new PassThrough();
@@ -42,7 +42,7 @@ function bridge() {
   child.adapter = createAdapter((file, args, options) => {
     child.command = { file, args, options };
     return child;
-  });
+  }, limits);
   return child;
 }
 
@@ -212,6 +212,14 @@ test("Windows bounds unresponsive helpers and doesn't take silence for a no", as
     assert.equal(await result, answer);
     assert.equal(child.lines.length, 1);
   }
+  // An answer with too little time left to hear how the press went: don't
+  // press, and say so.
+  const tight = bridge({ timeout: 300 });
+  const pressed = tight.adapter.press(target);
+  tight.send(snapshot);
+  await new Promise(setImmediate);
+  assert.equal(await pressed, "unsent");
+  assert.equal(tight.lines.length, 1);
   // Once the press may have gone out, or while somebody is taking over, silence
   // is never an invitation to click again.
   for (const check of [async () => true, () => new Promise(() => {})]) {
@@ -348,8 +356,14 @@ test("Windows says which control gets the keys from one helper", async () => {
   await turn();
   const [child] = children;
   assert.equal(child.options.env.OPENAI_API_KEY, undefined);
-  // Getting ready looks at nothing.
+  // Getting ready reads nothing about any window.
   assert.deepEqual(child.asked, [{ follow: true, id: 1 }]);
+  const script = child.args.at(-1);
+  assert.match(script, /if \(\$request\.self\) \{ try \{ \$focus = /);
+  assert.match(
+    script,
+    /else \{ try \{ \[void\]\[Windows\.Automation\.AutomationElement\]::FocusedElement \} catch \{\} \}/,
+  );
   // Until then the answer is unknown, and nobody waits for it.
   assert.equal(await adapter.focus(), null);
   assert.equal(child.asked.length, 1);
