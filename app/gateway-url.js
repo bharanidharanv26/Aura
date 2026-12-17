@@ -9,7 +9,12 @@ function isPrivateHost(host) {
       a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
     );
   }
-  return /^\[(?:f[cd]|fe[89ab])/.test(host) || /^[a-z0-9-]+\.local$/.test(host);
+  // fc00::/7 and fe80::/10. URL drops leading zeros, so a shorter first group
+  // like fd:: is 00fd:: and belongs to the internet.
+  return (
+    /^\[(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/.test(host) ||
+    /^[a-z0-9-]+\.local$/.test(host)
+  );
 }
 // Use the same URL for the settings preview, credential lookup and requests.
 function normalizeBaseUrl(value) {
