@@ -488,7 +488,7 @@ Your AI needs to see the screen to help with it. Opensky takes a picture of your
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
 | **SEE-5** | While a question is open, no new picture goes to the AI. |
 | **SEE-6** | Opensky’s own pointer isn’t in the pictures. |
-| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It never reads what’s inside text or password fields. |
+| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside text or password fields. |
 
 **Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
 
@@ -500,13 +500,17 @@ On Linux there’s only one pointer, so Opensky moves yours.
 
 **Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
 
+**Before it types or presses a key**, Opensky checks where the keys would go: the same window, the same box in the same place, and nothing in that box has changed. A video or a clock elsewhere doesn’t matter. If it can’t tell which box has the keyboard, or that box fills most of the window, the whole window has to look the same. If it can’t tell that either, the whole screen does. If you clicked something yourself since Opensky last looked, such as another chat in the same app, the whole window has to look the same too. Keys that only move around, such as Tab and the arrows, skip this picture check.
+
+**After its own clicks, keys and opening an app**, it gives the screen up to about a second, or two for an app, to finish drawing. What it sees then is what the next step is compared with.
+
 ### Rules
 
 | Rule | What must stay true |
 | --- | --- |
 | **ACT-1** | A click or key press is sent at most once. Opensky never repeats one by itself, even if it can’t tell whether it worked. |
-| **ACT-2** | The target is checked again right before the click. If it moved or changed, Opensky stops. |
-| **ACT-3** | Typing and keys only go to the window they were meant for. If another window is in front, or none for longer than a moment, Opensky stops. It can check this on a Mac, on Windows and on X11, but not on Wayland. |
+| **ACT-2** | The target is checked again right before the click, and before Opensky’s own pointer gets there. If it moved or changed, Opensky stops. |
+| **ACT-3** | Typing and keys only go to the window they were meant for, and to the box in it that had the keyboard. If another window is in front, or none for longer than a moment, or another box has the keyboard, or the words in the box were changed by someone else, Opensky stops. It can check this on a Mac, on Windows and on X11. On Wayland, the whole screen has to look the same. If an app doesn’t say which box has the keyboard, the check gets stricter, never weaker. |
 | **ACT-4** | If nothing visibly changed, Opensky says that it isn’t sure. It never claims that something worked just because it clicked. |
 | **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. It never clicks in the middle of your drag. |
 | **ACT-6** | If it needs the clipboard to type something, it puts back what you had there. |
@@ -523,7 +527,7 @@ On Linux there’s only one pointer, so Opensky moves yours.
 </tr>
 </table>
 
-**Code and tests.** [guard.js](app/controls/guard.js) holds the checks around every step, and [pointer.js](app/pointer.js) borrows the mouse. [native.js](app/native.js) sends the input on a Mac and on Windows, [linux.js](app/linux.js) and [gnome.js](app/gnome.js) on Linux. [paste.js](app/paste.js) types through the clipboard, and [front.js](app/controls/front.js) knows which app is in front. Tests: [control guard](test/control-guard.test.js), [pointer](test/pointer.test.js), [input guard](test/input-guard.test.js), [paste](test/paste.test.js), [keyboard approval](test/keyboard-approval.test.js).
+**Code and tests.** [guard.js](app/controls/guard.js) holds the checks around every step, and [pointer.js](app/pointer.js) borrows the mouse. [native.js](app/native.js) sends the input on a Mac and on Windows, [linux.js](app/linux.js) and [gnome.js](app/gnome.js) on Linux. [paste.js](app/paste.js) types through the clipboard, and [front.js](app/controls/front.js) knows which app is in front. Tests: [control guard](test/control-guard.test.js), [pointer](test/pointer.test.js), [input guard](test/input-guard.test.js), [paste](test/paste.test.js), [keyboard approval](test/keyboard-approval.test.js), [target check](test/target-check.test.js).
 
 ## Asking first
 
@@ -565,7 +569,7 @@ This is how Opensky earns trust. It doesn’t ask about every click, because peo
 | **ASK-7** | Saying no is easier than saying yes. “No”, “Stop”, “Cancel” and the words on the other button all work. |
 | **ASK-8** | What the AI says about a step can add a question. It can’t take away one that Opensky has its own reason for. |
 | **ASK-9** | A click in the first 400 milliseconds is ignored, because it was probably meant for something else. Long text has to be scrolled to the end first. |
-| **ASK-10** | After “Allow”, Opensky checks the app and the target once more. If they changed, it doesn’t act. |
+| **ASK-10** | After “Allow”, Opensky checks the app and the target once more. For typing and keys, the target is the box that gets them. If they changed, it doesn’t act. Something moving elsewhere on the screen doesn’t count. |
 | **ASK-11** | Clicking a number always asks, and so do the sensitive steps of a workflow, even with **Never**. |
 | **ASK-12** | If you say no or don’t answer, nothing is done, and you can ask for it again with one button. |
 

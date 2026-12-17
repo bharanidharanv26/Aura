@@ -4,6 +4,7 @@ const {
   windowsKeys,
   windowsTyping,
   windowsClick,
+  countPresses,
   waitForApprovalRelease,
   waitForEnterRelease,
 } = require("./input-guard");
@@ -75,6 +76,9 @@ function quartz() {
     "double CGEventSourceSecondsSinceLastEventType(int, uint32_t)",
   );
   const held = lib.func("bool CGEventSourceButtonState(int, uint32_t)");
+  const counter = lib.func(
+    "uint32_t CGEventSourceCounterForEventType(int, uint32_t)",
+  );
   const emit = (e) => {
     post(0, e);
     release(e);
@@ -82,6 +86,8 @@ function quartz() {
   return {
     typing: () => idle(1, 10) < 0.032,
     pressing: () => [0, 1, 2].some((button) => held(1, button)),
+    // How often a mouse button has gone down. Only the difference means something.
+    clicks: () => [1, 3, 25].reduce((sum, type) => sum + counter(1, type), 0),
     move: (p) => emit(mouse(null, 5, p, 0)),
     click(p, button, count) {
       const right = button === "right";
@@ -119,7 +125,7 @@ function windows() {
   const send = lib.func("uint32_t SendInput(uint32_t, const void *, int)");
   const active = lib.func("void *GetForegroundWindow()");
   const focus = lib.func("int SetForegroundWindow(void *)");
-  const held = lib.func("int16_t GetAsyncKeyState(int)");
+  const held = countPresses(lib.func("int16_t GetAsyncKeyState(int)"));
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
   const affinity = lib.func(
@@ -146,6 +152,7 @@ function windows() {
     focus,
     typing: () => windowsTyping(held),
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
+    clicks: () => held.clicks(),
     enterHeld: () => held(13) < 0,
     heldKeys: () => [...windowsKeys(held)],
     // The number Windows gives the main display, or null if that's unclear.

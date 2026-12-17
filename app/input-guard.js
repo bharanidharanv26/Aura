@@ -88,6 +88,27 @@ function windowsClick({ x, y }, [left, top, width, height], flag, count) {
   return events;
 }
 
+// Counts how often a mouse button went down, whoever asks about it. Windows says
+// once if a button was pressed since the last look, even if it's up again.
+function countPresses(read) {
+  const buttons = [1, 2, 4, 5, 6];
+  const down = new Set();
+  let count = 0;
+  function held(key) {
+    const state = read(key);
+    if (!buttons.includes(key)) return state;
+    if (state & 1 || (state < 0 && !down.has(key))) count++;
+    if (state < 0) down.add(key);
+    else down.delete(key);
+    return state;
+  }
+  held.clicks = () => {
+    buttons.forEach(held);
+    return count;
+  };
+  return held;
+}
+
 // While the keyboard moves from one app to another, Windows names no window in
 // front. That usually takes less than 10 ms and isn't a person taking over, so
 // look again for a moment. Nothing may be sent until a window is back, and the
@@ -169,6 +190,7 @@ module.exports = {
   windowsKeys,
   windowsTyping,
   windowsClick,
+  countPresses,
   foreground,
   typeWindowsText,
   waitForApprovalRelease,

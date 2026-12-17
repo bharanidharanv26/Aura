@@ -7,6 +7,7 @@ const {
   alignWindowsPointer,
   windowsTyping,
   windowsClick,
+  countPresses,
   typeWindowsText,
   waitForApprovalRelease,
   waitForEnterRelease,
@@ -313,4 +314,32 @@ test("Windows retries transient stick drift once and requires an exact final cur
     else assert.throws(click, /off target/);
     assert.deepEqual(moves, Array(attempts).fill(point(-1000, 600)));
   }
+});
+
+test("mouse presses are counted once each, however they're noticed", () => {
+  const state = new Map();
+  const held = countPresses((key) => {
+    const value = state.get(key) ?? 0;
+    // Windows forgets "pressed since the last look" once it has said so.
+    if (value & 1) state.set(key, value & ~1);
+    return value;
+  });
+  assert.equal(held.clicks(), 0);
+  // Pressed and released between two looks.
+  state.set(1, 1);
+  assert.equal(held.clicks(), 1);
+  assert.equal(held.clicks(), 1);
+  // Seen by another check first, and held down for a while.
+  state.set(2, -32767);
+  assert.equal(held(2) < 0, true);
+  assert.equal(held.clicks(), 2);
+  // Another app already asked, so only the button itself still says so.
+  state.set(2, 0);
+  held.clicks();
+  state.set(2, -32768);
+  assert.equal(held.clicks(), 3);
+  // Keys don't count.
+  state.set(13, -32767);
+  held(13);
+  assert.equal(held.clicks(), 3);
 });
