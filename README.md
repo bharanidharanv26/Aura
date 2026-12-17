@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="docs/banner.png" width="600" alt="Opensky — Your desktop, by voice or text."></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="docs/banner.png" width="600" alt="Opensky — Your computer, by voice. Free and open source."></a>
 </p>
 
 # The best open-source alternative to OpenAI Skydive
