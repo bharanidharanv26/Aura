@@ -568,6 +568,41 @@ test("a click that arrived lets typing follow, but is never sent twice", async (
   await guard.before({ action: "type", text: "hi" }, noop);
   assert.deepEqual(events, ["ask", "ask"]);
 });
+test("typing waits until the effect of the click has finished drawing", async () => {
+  // A slow computer is still fading in the ring around the box.
+  for (const drawing of [
+    ["before", "before", "before", "ring 1", "ring 2"],
+    ["ring 1", "ring 2"],
+  ]) {
+    const screen = [...drawing];
+    const { guard } = setup({ snapshot: () => view(), screen });
+    const read = guard.read;
+    guard.read = async () => (screen.length ? read() : "ring");
+    await guard.observe("before");
+    const said = await guard.after(click, true, {
+      arrived: true,
+      settle: true,
+    });
+    assert.match(said, /screen changed/);
+    await guard.before({ action: "type", text: "hi" }, noop);
+  }
+});
+test("waiting for a click to finish drawing ends on a screen that always moves", async () => {
+  const { guard } = setup({ snapshot: () => view() });
+  let reads = 0;
+  guard.read = async () => "video " + ++reads;
+  await guard.observe("before");
+  await guard.after(click, true, {
+    arrived: true,
+    settle: true,
+  });
+  assert(reads <= 8, String(reads));
+  // The next action still compares with the latest picture, and stops.
+  await assert.rejects(
+    guard.before({ action: "type", text: "hi" }, noop),
+    /target changed/,
+  );
+});
 test("delayed local feedback counts and unrelated actions keep whole-frame checks", async () => {
   const { guard } = setup({ screen: ["clock", "local", "scrolled"] });
   guard.patchMatches = (baseline, current, step) => {

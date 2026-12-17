@@ -1421,6 +1421,7 @@ async function execute(steps, localOnly, resolveStep) {
       if (token !== epoch) throw Error("Cancelled");
       const feedback = await guard.after(s, index < steps.length - 1, {
         arrived,
+        settle: true,
       });
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
