@@ -106,6 +106,17 @@ function frontWindow() {
   window ??= macWindow();
   return app.pid + ":" + window(app.pid);
 }
+// An app that is busy, often just after a click, can fail to name its window for
+// a moment. That doesn't mean another window took over, so ask again briefly.
+// This only reads. `expected` is the answer the caller compares with.
+async function settledWindow(read, expected, delay) {
+  let now = read();
+  for (let i = 0; i < 6 && now?.endsWith(":0") && now !== expected; i++) {
+    await delay(50);
+    now = read();
+  }
+  return now;
+}
 // Null means unknown. The caller asks first in that case.
 function frontApp(platform = process.platform) {
   try {
@@ -120,4 +131,4 @@ function frontApp(platform = process.platform) {
     return null;
   }
 }
-module.exports = { frontApp, frontWindow };
+module.exports = { frontApp, frontWindow, settledWindow };

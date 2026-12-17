@@ -52,8 +52,9 @@ function desktop(platform) {
     "./updates": { Updates: class {} },
     "./controls/platform": { platformAccess: () => ({ close() {} }) },
     "./controls/front": {
+      ...require("../app/controls/front"),
       frontApp: () => null,
-      frontWindow: () => state.focus,
+      frontWindow: () => state.answers?.shift() ?? state.focus,
     },
     "./controls/review": {
       reviewing: () => false,
@@ -247,6 +248,35 @@ test("typing by hand, or a click into another window, still stops it", async () 
     await assert.rejects(other.act([type]), /target changed/);
     assert.deepEqual(other.keys, []);
   }
+});
+// A busy app can fail to name its window for a moment, often after a click.
+test("darwin asks again when an app is too busy to name its window", async () => {
+  for (const late of [0, 1]) {
+    const desk = desktop("darwin");
+    desk.focus = "7:3";
+    desk.onReview = () => late && (desk.answers = ["7:0", "7:0"]);
+    if (!late) desk.answers = ["7:0", "7:0"];
+    await desk.act([type]);
+    assert.deepEqual(desk.keys, [["7:3", "hello"]]);
+  }
+});
+test("darwin still stops when the window is another one or stays unknown", async () => {
+  for (const focus of ["7:4", "8:3", "7:0"]) {
+    const desk = desktop("darwin");
+    desk.focus = "7:3";
+    desk.onReview = () => {
+      desk.answers = ["7:0"];
+      desk.focus = focus;
+    };
+    await assert.rejects(desk.act([type]), /target changed/);
+    assert.deepEqual(desk.keys, []);
+  }
+});
+test("darwin can type in an app that never names its window", async () => {
+  const desk = desktop("darwin");
+  desk.focus = "7:0";
+  await desk.act([type]);
+  assert.deepEqual(desk.keys, [["7:0", "hello"]]);
 });
 test("linux still stops when the mouse moves, because there is only one", async () => {
   const desk = desktop("linux");

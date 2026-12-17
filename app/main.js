@@ -95,7 +95,7 @@ const {
 const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview } = require("./controls/guard");
 const { Answer } = require("./controls/answer");
-const { frontApp, frontWindow } = require("./controls/front");
+const { frontApp, frontWindow, settledWindow } = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
@@ -1338,11 +1338,11 @@ async function runBatch(steps, localOnly, resolveStep) {
     if (executing === token) executing = undefined;
   }
 }
-async function keyboardTarget(signal) {
+async function keyboardTarget(signal, expected) {
   signal.throwIfAborted();
   let target;
   if (process.platform === "win32") target = driver.active();
-  else if (mac) target = frontWindow();
+  else if (mac) target = await settledWindow(frontWindow, expected, delay);
   else if (driver.keyboardTarget) target = await driver.keyboardTarget(signal);
   else return null;
   signal.throwIfAborted();
@@ -1398,7 +1398,7 @@ async function execute(steps, localOnly, resolveStep) {
       if (
         target &&
         process.platform !== "win32" &&
-        (await keyboardTarget(signal)) !== target
+        (await keyboardTarget(signal, target)) !== target
       )
         throw Error(tr("Paused · The target changed. Ask again."));
       // A focus lookup can itself await a helper. Check takeover again.
