@@ -166,7 +166,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       guard.delay = delay;
       live = { rate: 16000, interrupt: cancel, close() {} };
       return {
-        run, act, stop, arm, finish,
+        run, act, stop, arm, finish, rested,
         listen: (automatic = false) => startListening(epoch, automatic),
         barFocused: () => barFocused(),
         barTyped: (input) => barTyped(input),
@@ -443,6 +443,18 @@ test("a sentence never follows the person into another window or box", async (t)
     }),
     [["click"], ["editor", "h"]],
   );
+});
+
+test("the first picture waits until the window has drawn its ring again", async (t) => {
+  const desk = desktop(t);
+  // Nobody waits if the bar didn't have the keyboard.
+  await desk.api.rested();
+  assert.equal(desk.now, 0);
+  await submit(desk, "label test");
+  await desk.api.rested();
+  assert(desk.now >= 250 && desk.now < 300, "waited " + desk.now + " ms");
+  await desk.api.rested();
+  assert(desk.now < 300);
 });
 
 test("held back text is explained as a pause, not as a click", async (t) => {

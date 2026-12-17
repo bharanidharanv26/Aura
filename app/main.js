@@ -1013,10 +1013,15 @@ async function testSharing() {
 // While Opensky waits for the first words, the bar keeps the keyboard, so
 // people can type instead. It hands it back as soon as they speak.
 let holding = false;
+// When a window gets the keyboard back, the ring around its text box fades in
+// again. The first picture waits for that, or the next one looks different.
+let handedBack = -Infinity;
+const rested = () => delay(Math.max(0, handedBack + 250 - performance.now()));
 function handBack() {
   if (!holding) return;
   holding = false;
   if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
+  handedBack = performance.now();
   letGo(bar, previous, driver.focus);
 }
 // People can click the bar between two spoken requests. Nothing is running then,
@@ -1036,6 +1041,7 @@ async function release() {
     if (driver.gnome) await driver.release();
     return;
   }
+  handedBack = performance.now();
   if (driver.hypr) {
     await driver.release();
     return;
@@ -1825,6 +1831,7 @@ function connect() {
       // Keep the sharing indicator and Stop button visible between commands.
       if (background !== true) prepare();
       await settled;
+      if (background !== true) await rested();
       if (token !== epoch || reviewing()) return "";
       const count = reviewCount();
       countInput();
