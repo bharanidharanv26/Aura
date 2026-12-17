@@ -457,7 +457,10 @@ function createKeys(
   idle = 600_000,
 ) {
   let helper,
-    count = 0;
+    count = 0,
+    // How often it left without a single answer, such as where PowerShell isn't
+    // allowed. Starting it again and again wouldn't help.
+    failures = 0;
   function close(old = helper) {
     if (!old) return;
     if (helper === old) helper = undefined;
@@ -468,12 +471,17 @@ function createKeys(
   }
   function open() {
     if (helper) return helper;
+    if (failures >= 3) throw Error("The keyboard helper doesn’t start.");
     const current = (helper = {
       child: openHelper(start),
       waiting: new Map(),
       buffer: "",
     });
-    const gone = () => close(current);
+    const gone = () => {
+      if (helper === current && !current.ready) failures++;
+      close(current);
+    };
+    current.gone = gone;
     const { child } = current;
     child.once("error", gone).once("close", gone);
     child.stdin.once("error", gone);
@@ -487,6 +495,7 @@ function createKeys(
         try {
           const { id, focus } = JSON.parse(line);
           current.ready = true;
+          failures = 0;
           current.waiting.get(id)?.(focusData(focus, token));
         } catch {
           return gone();
@@ -509,7 +518,7 @@ function createKeys(
       // A helper that never answers is stuck, so it goes. The first answer can
       // take several seconds on a slow computer.
       const stuck = setTimeout(
-        () => close(current),
+        () => current.gone(),
         current.ready ? 5000 : 30_000,
       );
       stuck.unref();

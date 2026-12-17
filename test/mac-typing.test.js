@@ -96,3 +96,11 @@ test("Opensky doesn't take its own typing for the person's", () => {
   clock += 12;
   assert.equal(driver.typing(), true);
 });
+
+test("a line break isn't sent on its own after a full piece", () => {
+  for (const text of ["Hello there!\n", "a".repeat(60) + "\n", "x\n"]) {
+    const pieces = [...macText(text)].flat();
+    assert.equal(pieces.join(""), text);
+    assert(pieces.every((piece) => piece.length <= 20 && /\S/.test(piece)));
+  }
+});

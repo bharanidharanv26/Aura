@@ -86,6 +86,7 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     asked: 0,
     // How often the person pressed a mouse button.
     clicks: 0,
+    strokes: 0,
     // Change what a place looks like.
     draw(name, shade) {
       this.shades = { ...this.shades, [name]: shade };
@@ -132,6 +133,7 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     reviewMode: () => (time.review ? "all" : "never"),
     front: () => ({ id: desk.app ?? "browser" }),
     clicks: () => desk.clicks,
+    strokes: () => desk.strokes,
   });
   // The app does this with each picture for a request.
   const look = async () => {
@@ -205,6 +207,23 @@ test("only the click on Allow is free while a question is open", async () => {
   // One more click than the one on Allow, or a click and then the keys.
   await assert.rejects(ask(2, "click"), /target changed/);
   await assert.rejects(ask(1, true), /target changed/);
+  // So can a shortcut, such as the one for the next chat.
+  const press = (strokes, answer) => {
+    const desk = desktop({
+      time: { review: true },
+      approve: (desk) => {
+        desk.strokes += strokes;
+        if (answer === "click") desk.clicks++;
+        desk.draw("video", 90);
+        return answer;
+      },
+    });
+    return desk.look().then(() => desk.guard.before(type, fine));
+  };
+  await press(1, "keys");
+  await assert.rejects(press(2, "keys"), /target changed/);
+  await assert.rejects(press(1, "click"), /target changed/);
+  await assert.rejects(press(1, true), /target changed/);
   // Nobody counted, such as on Linux. Then the whole window has to match.
   await assert.rejects(ask(null, true), /target changed/);
 });
@@ -236,31 +255,99 @@ test("keys don't follow a click the person made right after Opensky's", async ()
 });
 
 test("clicking another box while Opensky types stops the rest", async () => {
-  const typing = async (change) => {
+  const desk = desktop();
+  await desk.look();
+  await desk.guard.before(type, fine);
+  const stays = desk.guard.stays();
+  stays();
+  // A page moves on to the next box of a code by itself.
+  desk.focus.field = search;
+  stays();
+  // The same box can belong to another chat now, so it doesn't matter which one
+  // they clicked or how soon it gets the keyboard.
+  desk.clicks++;
+  for (let i = 0; i < 3; i++) assert.throws(stays, /You took control/);
+});
+
+test("keys from a second answer don't follow the person's click either", async () => {
+  // Some AIs send the click and the text in two calls, without looking again.
+  const go = async (clicks) => {
     const desk = desktop();
     await desk.look();
-    await desk.guard.before(type, fine);
-    const stays = desk.guard.stays();
-    await stays();
-    const asked = desk.asked;
-    change(desk);
-    await stays();
-    return desk.asked - asked;
+    await desk.guard.before(click, fine);
+    desk.clicks += clicks;
+    desk.focus = { window: "browser", frame: places.browser, field: search };
+    desk.draw("video", 60);
+    const hand = { clicks: 0, own: 1, keys: false };
+    await desk.guard.after(click, undefined, {
+      arrived: true,
+      settle: true,
+      hand,
+    });
+    return desk;
   };
-  const choose =
-    (field, window = "browser") =>
-    (desk) => {
-      desk.clicks++;
-      desk.focus = { window, frame: places.browser, field };
-    };
-  await assert.rejects(typing(choose(search)), changed);
-  await assert.rejects(typing(choose(address, "chat")), changed);
-  // Nobody can tell which box they chose.
-  await assert.rejects(typing(choose(null)), changed);
-  // The same box is fine.
-  assert.equal(await typing(choose(address)), 1);
-  // A page moves on to the next box of a code by itself.
-  assert.equal(await typing((desk) => (desk.focus.field = search)), 0);
+  await (await go(1)).guard.before(type, fine);
+  const desk = await go(2);
+  await assert.rejects(desk.guard.before(type, fine), /new screen/);
+  // The AI has seen where things are now.
+  await desk.look();
+  await desk.guard.before(type, fine);
+});
+
+test("a request that went well doesn't end with a pause", async () => {
+  // The page went to the next box itself, so Enter was held back. The AI looks
+  // again and sees that it wasn't needed.
+  const desk = desktop();
+  await desk.look();
+  await desk.guard.before(type, fine);
+  desk.focus = { ...desk.focus, field: search };
+  desk.draw("words", 60);
+  await desk.guard.after(type, enter, { settle: true });
+  assert.deepEqual([desk.guard.lost, desk.guard.unverified], [true, true]);
+  // An older picture says nothing about it.
+  await desk.guard.observe("old");
+  assert.equal(desk.guard.lost, true);
+  await desk.look();
+  assert.deepEqual([desk.guard.lost, desk.guard.unverified], [false, false]);
+});
+
+test("a spreadsheet may edit a cell in a box on top of it", async () => {
+  const desk = desktop();
+  await desk.look();
+  await desk.guard.before(type, fine);
+  desk.focus = { ...desk.focus, field: { ...address, id: "editor" } };
+  desk.draw("words", 60);
+  await desk.guard.after(type, enter, { settle: true });
+  assert.equal(desk.guard.unverified, false);
+  await desk.guard.before(enter, fine);
+});
+
+test("a box as small as a cursor doesn't hide what changed around it", async () => {
+  // Code editors and terminals put one there. The question next to it is new.
+  const desk = desktop({
+    focus: {
+      window: "browser",
+      frame: places.browser,
+      field: { id: "caret", ...places.caret, width: 2 },
+    },
+  });
+  await desk.look();
+  desk.draw("caret", 20);
+  await desk.guard.before(enter, fine);
+  desk.draw("video", 20);
+  await assert.rejects(desk.guard.before(enter, fine), changed);
+});
+
+test("opening an app that's already in front isn't waited for", async () => {
+  const open = { action: "open", text: "editor" };
+  const desk = desktop();
+  await desk.look();
+  desk.onWait = (n) => n === 1 && desk.draw("video", 60);
+  const hand = { clicks: 0, own: 0, keys: true, there: true };
+  await desk.guard.after(open, type, { settle: true, hand });
+  assert.equal(desk.guard.unverified, false);
+  assert(desk.waits < 8, "waited " + desk.waits + " times");
+  await desk.guard.before(type, fine);
 });
 
 test("clicks before Opensky's latest picture don't count", async () => {

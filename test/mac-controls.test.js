@@ -317,6 +317,14 @@ test("macOS says which control gets the keys, without its name or text", (t) => 
   const next = ax.focus();
   assert.equal(next.window, first.window);
   assert.notEqual(next.field.id, first.field.id);
+  // Going back to the first one is noticed, also after one missing answer.
+  ax.app.AXFocusedUIElement = field;
+  assert.equal(ax.focus().field.id, first.field.id);
+  const { AXSize } = field;
+  delete field.AXSize;
+  assert.equal(ax.focus().field, null);
+  field.AXSize = AXSize;
+  assert.equal(ax.focus().field.id, first.field.id);
   ax.app.AXFocusedWindow = { ...ax.win };
   assert.notEqual(ax.focus().window, first.window);
 });

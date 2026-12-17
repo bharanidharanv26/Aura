@@ -5,6 +5,7 @@ const {
   windowsTyping,
   windowsClick,
   countPresses,
+  countStrokes,
   waitForApprovalRelease,
   waitForEnterRelease,
 } = require("./input-guard");
@@ -88,6 +89,8 @@ function quartz() {
     pressing: () => [0, 1, 2].some((button) => held(1, button)),
     // How often a mouse button has gone down. Only the difference means something.
     clicks: () => [1, 3, 25].reduce((sum, type) => sum + counter(1, type), 0),
+    // The same for keys. What Opensky types isn't in here.
+    strokes: () => counter(1, 10),
     move: (p) => emit(mouse(null, 5, p, 0)),
     click(p, button, count) {
       const right = button === "right";
@@ -129,6 +132,7 @@ function windows() {
   const focus = lib.func("int SetForegroundWindow(void *)");
   const classOf = lib.func("int GetClassNameW(void *, void *, int)");
   const held = countPresses(lib.func("int16_t GetAsyncKeyState(int)"));
+  const strokes = countStrokes(held);
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
   const affinity = lib.func(
@@ -164,6 +168,7 @@ function windows() {
     typing: () => windowsTyping(held),
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     clicks: () => held.clicks(),
+    strokes,
     enterHeld: () => held(13) < 0,
     heldKeys: () => [...windowsKeys(held)],
     // The number Windows gives the main display, or null if that's unclear.

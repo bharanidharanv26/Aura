@@ -327,7 +327,8 @@ const guard = new Guard({
   front: frontApp,
   approve: async (proposal) => {
     let keyboard = false,
-      clicked = false;
+      clicked = false,
+      touched = false;
     const spoken = await canHearAnswer(proposal.signal);
     const front = mac ? keepFront({ read: frontApp, delay }) : null;
     const allowed = await approve(proposal, tr, {
@@ -344,14 +345,17 @@ const guard = new Guard({
         ui("review", visible);
         visibility.review(visible);
       },
-      onClick: () => {
-        clicked = true;
+      onClick: (allow) => {
+        touched = true;
+        clicked = allow;
       },
       onShortcut: () => {
         keyboard = true;
       },
     });
-    if (front && !keyboard) {
+    // Only a click in the question moves the keyboard. After a timeout the
+    // person may be typing in the bar.
+    if (front && touched) {
       await front.restore(proposal.signal);
       // The bar couldn't hide again while it had the keyboard.
       visibility.review(false);
@@ -364,9 +368,10 @@ const guard = new Guard({
     // The click on Allow belongs to the review. Subsequent input still pauses.
     if (allowed && driver.gnome && !proposal.signal.aborted)
       await driver.reviewed();
-    return allowed && clicked ? "click" : allowed;
+    return allowed && (clicked ? "click" : keyboard ? "keys" : true);
   },
   clicks: () => driver.clicks?.(),
+  strokes: () => driver.strokes?.(),
   inFront: frontNow,
   reviewMode,
   patchMatches,
@@ -1317,6 +1322,13 @@ async function openProgram(name) {
     });
   else await shell.openExternal(target);
 }
+// Whether the app is in front before it's opened. Then no other window comes.
+function alreadyThere(name) {
+  const target = programs[name]?.[mac ? 0 : 1];
+  const app = target && frontApp();
+  if (!app) return false;
+  return (mac ? app.name : app.id).toLowerCase() === target.toLowerCase();
+}
 // What the bar says while something happens. Never the words being typed.
 function doing({ action, text }) {
   if (action === "open")
@@ -1353,6 +1365,21 @@ function progress(text) {
   ui("answering", text);
 }
 let executing;
+// Count the person's clicks and keys as they come, from the first picture to the
+// end of the request. A Mac does that itself. Windows forgets a short click that
+// brought another window to the front.
+let counting;
+function countInput() {
+  if (counting || process.platform !== "win32") return;
+  counting = setInterval(() => {
+    driver.clicks?.();
+    driver.strokes?.();
+    if (busy || voice || executing !== undefined) return;
+    clearInterval(counting);
+    counting = undefined;
+  }, 10);
+  counting.unref?.();
+}
 async function act(steps, localOnly = false) {
   validate(steps);
   if (!steps.every((s) => ["label", "line", "box", "wait"].includes(s.action)))
@@ -1365,13 +1392,10 @@ async function runBatch(steps, localOnly, resolveStep) {
   if (executing === epoch || reviewing())
     throw Error("Paused · Another action is pending.");
   const token = (executing = epoch);
-  // Count the person's clicks as they come, so two stay two. Windows forgets a
-  // short one that brought another window to the front.
-  const counting = setInterval(() => driver.clicks?.(), 10);
+  countInput();
   try {
     return await execute(steps, localOnly, resolveStep);
   } finally {
-    clearInterval(counting);
     if (executing === token) executing = undefined;
   }
 }
@@ -1481,6 +1505,7 @@ async function execute(steps, localOnly, resolveStep) {
         clicks: driver.clicks?.(),
         own,
         window: frontNow(),
+        there: a === "open" && alreadyThere(s.text),
         // Whether keys follow. They must not go where the person just clicked.
         keys: steps
           .slice(index + 1)
@@ -1509,6 +1534,7 @@ async function execute(steps, localOnly, resolveStep) {
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
     if (before.pressed) {
+      hand.clicks = before.clicks;
       tapPointer();
       await delay(55);
       await verify();
@@ -1801,11 +1827,15 @@ function connect() {
       await settled;
       if (token !== epoch || reviewing()) return "";
       const count = reviewCount();
-      const clicks = driver.clicks?.();
+      countInput();
+      const hands = {
+        clicks: driver.clicks?.() ?? null,
+        strokes: driver.strokes?.() ?? null,
+      };
       const frame =
         (background !== true && guard.takeFrame()) || (await media("frame"));
       if (token === epoch && (background !== true || working))
-        guard.saw(frame, clicks);
+        guard.saw(frame, hands);
       return token === epoch && count === reviewCount() && !reviewing()
         ? frame
         : "";

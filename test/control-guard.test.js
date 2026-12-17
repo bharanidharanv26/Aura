@@ -213,7 +213,12 @@ test("Chinese pointing leaves ambiguous, stale and compound requests alone", asy
 test("centered navigation buttons require approval before native activation", async () => {
   const { guard, events } = setup({ screen: ["before", "after"] });
   await guard.observe("before");
-  assert.deepEqual(await guard.before(click, noop), { pressed: true });
+  // A slow app can take a while. Clicks from then on are the person's.
+  let clicks = 4;
+  guard.clicks = () => clicks++;
+  const pressed = await guard.before(click, noop);
+  assert.equal(pressed.pressed, true);
+  assert(pressed.clicks < clicks);
   assert.deepEqual(events, ["ask", "press"]);
   assert.match(await guard.after(click, false), /screen changed/);
   assert.equal(guard.takeFrame(), "after");

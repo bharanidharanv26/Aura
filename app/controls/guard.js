@@ -96,8 +96,14 @@ function keyArea(seen, now, touched = false) {
     const area = overlap(seen.field, frame);
     // A browser can name the whole page for a moment, whichever box has the
     // keys. That says too little, so its window counts. So it does after the
-    // person clicked something: the same box can now belong to another chat.
-    if (!touched && (!area || area.w * area.h <= (frame.w * frame.h) / 2))
+    // person did something: the same box can now belong to another chat.
+    // An editor can name only the spot at its cursor, which says too little too.
+    const tiny = !!area && (area.w < 10 || area.h < 6);
+    if (
+      !touched &&
+      !tiny &&
+      (!area || area.w * area.h <= (frame.w * frame.h) / 2)
+    )
       return area;
   }
   if (!seen.frame || !now.frame) return null;
@@ -109,6 +115,10 @@ const left = (from, to) =>
   !!to &&
   (from.window !== to.window ||
     (!!from.field && !!to.field && from.field.id !== to.field.id));
+// A spreadsheet edits a cell in a box of its own, right on top of the cell.
+const elsewhereNow = (from, to) =>
+  left(from, to) &&
+  (from.window !== to.window || !overlap(from.field, to.field));
 const keys = (step) => step.action === "type" || step.action === "press";
 
 class Guard {
@@ -123,6 +133,7 @@ class Guard {
     reviewMode = () => "all",
     front = () => null,
     clicks = () => null,
+    strokes = () => null,
     inFront = () => null,
   }) {
     Object.assign(this, {
@@ -136,6 +147,7 @@ class Guard {
       reviewMode,
       front,
       clicks,
+      strokes,
       inFront,
     });
     this.reset();
@@ -161,6 +173,7 @@ class Guard {
     this.unverified = false;
     this.unverifiedClick = false;
     this.lost = false;
+    this.strayed = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -218,12 +231,14 @@ class Guard {
   async focused() {
     const bounds = this.access.focus && this.bounds();
     const clicks = this.clicks() ?? null;
+    const strokes = this.strokes() ?? null;
     const at = bounds && (await this.access.focus());
     if (!at) return null;
     const { window, field } = at;
     return {
       window,
       clicks,
+      strokes,
       frame: place(at.frame, bounds),
       field: field && { id: field.id, ...place(field, bounds) },
     };
@@ -238,13 +253,14 @@ class Guard {
   // Call this with each picture as soon as it's taken for a request. A model can
   // act on it seconds later, and by then somebody may have chosen another box.
   // Without an answer from that moment, the whole screen has to look the same.
-  // `clicks` is how often the person had clicked just before it was taken.
-  saw(frame, clicks) {
+  // `hands` is how often the person had clicked and pressed a key just before.
+  saw(frame, hands) {
     const { sights } = this;
+    if (frame) this.newest = frame;
     if (!frame || !this.access.focus || sights.has(frame)) return;
     const focus = this.focusedIn().then((at) => {
       if (!at && sights.get(frame) === focus) sights.delete(frame);
-      if (at && clicks != null) at.clicks = clicks;
+      if (at) Object.assign(at, hands);
       return at;
     });
     sights.set(frame, focus);
@@ -290,6 +306,11 @@ class Guard {
       return "";
     }
     this.hovered = null;
+    // The AI sees what became of its last steps, so it can tell how it went.
+    if (frame === this.newest) {
+      this.strayed = false;
+      if (this.lost) this.lost = this.unverified = this.unverifiedClick = false;
+    }
     const current = (this.observation = {
       frame,
       map: this.map(),
@@ -309,6 +330,10 @@ class Guard {
     this.cached = null;
     signal.throwIfAborted();
     if (this.unverified && !observation?.map && mutates(step))
+      throw Error("Paused · Waiting for a new screen.");
+    // The person clicked after Opensky's last input, and nobody has looked at
+    // where the keys would go now.
+    if (this.strayed && keys(step))
       throw Error("Paused · Waiting for a new screen.");
     const click = step.action.includes("click");
     const item =
@@ -347,9 +372,9 @@ class Guard {
     // reduced model prompts. Always review its sensitive steps.
     const app = review ? this.front() : null;
     const kind = review ? cost(step, { item, app }) : null;
-    // Clicking Allow is the person's click too, but it changes nothing else.
-    // `null` means nobody counted while the question was open.
-    let own = 0;
+    // Clicking Allow, or pressing its shortcut, is the person's doing too, but
+    // it changes nothing else.
+    let allowed;
     if (review && (requireReview || this.asks(step, item, kind))) {
       const typed = this.typed;
       const words = await this.written(app, item);
@@ -366,7 +391,7 @@ class Guard {
       };
       const answer = await this.approve(proposal);
       if (!answer) throw Error("Action cancelled");
-      own = this.clicks() == null ? null : answer === "click" ? 1 : 0;
+      allowed = answer;
       signal.throwIfAborted();
       await this.delay(85);
       signal.throwIfAborted();
@@ -391,8 +416,12 @@ class Guard {
           at = await this.focused();
         }
         signal.throwIfAborted();
-        const touched =
-          own == null || (at?.clicks ?? 0) - (seen.clicks ?? 0) > own;
+        // Where nobody counts, such as on Linux, it may have happened.
+        const did = (what, own) =>
+          at?.[what] == null ||
+          seen[what] == null ||
+          at[what] - seen[what] > +(allowed === own);
+        const touched = did("clicks", "click") || did("strokes", "keys");
         area = keyArea(seen, at, touched);
         if (area === false) stale();
         this.aimed = at;
@@ -417,6 +446,7 @@ class Guard {
         35,
       );
       let ok;
+      const clicks = this.clicks();
       try {
         ok = await this.access.run("press", { ...item.target, check });
       } finally {
@@ -429,26 +459,18 @@ class Guard {
         throw Error(
           "Paused · Couldn’t confirm this button. No second click was sent.",
         );
-      return { pressed: true };
+      return { pressed: true, clicks };
     }
     return { frame, target: item.target };
   }
-  // Typing takes a while, and by clicking the person can choose another box in
-  // the same window. Call this before each part of the text. A page that moves
-  // on by itself, such as to the next box of a code, is fine.
+  // Typing takes a while, and by clicking the person can choose another box, or
+  // another chat in the same one. Call this before each part of the text. A page
+  // that moves on by itself, such as to the next box of a code, is fine.
   stays() {
-    const { aimed, signal } = this;
-    let seen = aimed?.clicks ?? this.clicks();
-    return async () => {
-      const now = this.clicks() ?? null;
-      if (now === null || now === seen) return;
-      seen = now;
-      // The app needs a moment to notice the click.
-      await this.delay(80);
-      signal.throwIfAborted();
-      const at = await this.focused();
-      signal.throwIfAborted();
-      if (!aimed?.field || !at?.field || left(aimed, at)) stale();
+    const seen = this.aimed?.clicks ?? this.clicks();
+    return () => {
+      if (seen != null && this.clicks() !== seen)
+        throw Error("Paused · You took control");
     };
   }
   async recheck({ target, frame }, step) {
@@ -487,10 +509,11 @@ class Guard {
   // that was clicked. The same click still can't be sent again.
   // `more` is the step that comes next, if there is one.
   // `hand` tells how often the person had clicked when Opensky sent its input,
-  // how many presses that input added, whether keys follow, and which window was
-  // in front, if the system says so right away.
+  // how many presses that input added, whether keys follow, which window was in
+  // front, if the system says so right away, and whether the app was there.
   async after(step, more, { arrived = false, settle = false, hand } = {}) {
     if (!mutates(step)) return "";
+    this.newest = null;
     // Any other input can send the words or open another conversation.
     if (!["type", "scroll"].includes(step.action)) this.typed = null;
     const { signal, observation } = this;
@@ -548,7 +571,7 @@ class Guard {
         hand?.window
           ? [null, hand.window].includes(this.inFront() ?? null)
           : !!before && before.window === at?.window;
-      const patience = following ? 3000 : 0;
+      const patience = following && !hand?.there ? 3000 : 0;
       const [rounds, limit] = opening
         ? [patience ? 45 : 10, 2000]
         : local
@@ -567,7 +590,7 @@ class Guard {
         [frame, at] = await Promise.all([next(), this.focused()]);
         same &&= unchanged(frame);
         moved ||= looking && turned();
-        waiting = opening && behind();
+        waiting = opening && !hand?.there && behind();
         const area = keyArea(from, at);
         const calm =
           area !== false &&
@@ -593,13 +616,15 @@ class Guard {
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
     // So would they after the person clicked something meanwhile.
-    const clicked =
-      !!hand?.keys &&
-      hand.clicks != null &&
-      this.clicks() - hand.clicks > hand.own;
+    // Keys can also come in another call that the AI made without looking.
+    this.strayed =
+      hand?.clicks != null && this.clicks() - hand.clicks > hand.own;
+    const clicked = this.strayed && hand.keys;
     const lost =
       !!more &&
-      (clicked || waiting || (step.action === "type" && left(this.aimed, at)));
+      (clicked ||
+        waiting ||
+        (step.action === "type" && elsewhereNow(this.aimed, at)));
     this.lost = lost;
     this.unverified = (same && !sent) || lost;
     this.unverifiedClick = this.unverified && local;

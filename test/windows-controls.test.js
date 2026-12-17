@@ -475,3 +475,17 @@ test(
     );
   },
 );
+
+test("Windows stops starting a helper that never answers", async () => {
+  const { adapter, children } = keys();
+  for (let i = 0; i < 20; i++) {
+    assert.equal(await adapter.focus(), null);
+    await turn();
+    const child = children[i];
+    child?.emit("error", Error("not allowed"));
+    child?.emit("close");
+    await turn();
+  }
+  assert.equal(children.length, 3);
+  adapter.dispose();
+});

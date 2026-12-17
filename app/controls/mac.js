@@ -124,16 +124,20 @@ function createAdapter(lib) {
 
   // The control that gets the keys, kept only to tell whether it's still the
   // same one. Its name and text are never read.
-  let kept;
+  // A few are kept, because a busy app can fail to answer once, and people go
+  // back and forth.
+  const kept = { win: [], el: [] };
   function forget() {
-    if (!kept) return;
-    for (const { ref } of Object.values(kept)) if (ref) release(ref);
-    kept = undefined;
+    for (const list of Object.values(kept))
+      for (const { ref } of list.splice(0)) release(ref);
   }
-  function remember(slot, ref) {
-    return kept?.[slot].ref && ref && equal(kept[slot].ref, ref)
-      ? kept[slot].id
-      : randomUUID();
+  function remember(list, ref) {
+    const i = list.findIndex((known) => equal(known.ref, ref));
+    const [found] = i < 0 ? [] : list.splice(i, 1);
+    if (!found) retain(ref);
+    list.unshift(found ?? { ref, id: randomUUID() });
+    if (list.length > 4) release(list.pop().ref);
+    return list[0].id;
   }
 
   let saved;
@@ -254,18 +258,10 @@ function createAdapter(lib) {
         }
         if (!box) el = null;
         if (!stillFocused()) return null;
-        const next = {
-          win: { ref: win, id: remember("win", win) },
-          el: { ref: el, id: remember("el", el) },
-        };
-        retain(win);
-        if (el) retain(el);
-        forget();
-        kept = next;
         return {
-          window: next.win.id,
+          window: remember(kept.win, win),
           frame: { ...rect },
-          field: box && { id: next.el.id, ...box },
+          field: box && { id: remember(kept.el, el), ...box },
         };
       }
       function hitControl(el, x, y) {

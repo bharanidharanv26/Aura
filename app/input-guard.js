@@ -109,6 +109,22 @@ function countPresses(read) {
   return held;
 }
 
+// Counts how often a key went down. Shift, Ctrl, Alt and the Windows key do
+// nothing by themselves. Opensky's own keys are up again before anyone looks.
+const modifiers = new Set([
+  16, 17, 18, 91, 92, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5,
+]);
+function countStrokes(held) {
+  let down = new Set(),
+    count = 0;
+  return () => {
+    const now = new Set(windowsKeys(held));
+    for (const key of now) if (!down.has(key) && !modifiers.has(key)) count++;
+    down = now;
+    return count;
+  };
+}
+
 // While the keyboard moves from one app to another, Windows names no window in
 // front, and often the taskbar in between. That usually takes less than 15 ms and
 // isn't a person taking over, so look again for a moment. Nothing may be sent
@@ -170,14 +186,20 @@ function* macText(text) {
     total = 0;
   for (const piece of pieces) {
     const length = size(piece);
-    if (total + length > 60) {
+    const control = /^\p{Cc}+$/u.test(piece);
+    if (total + length > 60 && !control) {
       yield part;
       part = [];
       total = 0;
     }
     total += length;
     const joined = (part.at(-1) ?? "") + piece;
-    if (alone || !part.length || joined.length > 20 || size(joined) > 12)
+    if (
+      alone ||
+      !part.length ||
+      joined.length > 20 ||
+      (size(joined) > 12 && !control)
+    )
       part.push(piece);
     else part[part.length - 1] = joined;
   }
@@ -234,6 +256,7 @@ module.exports = {
   windowsTyping,
   windowsClick,
   countPresses,
+  countStrokes,
   foreground,
   typeWindowsText,
   macText,

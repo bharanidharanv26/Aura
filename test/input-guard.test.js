@@ -8,6 +8,7 @@ const {
   windowsTyping,
   windowsClick,
   countPresses,
+  countStrokes,
   typeWindowsText,
   waitForApprovalRelease,
   waitForEnterRelease,
@@ -342,4 +343,23 @@ test("mouse presses are counted once each, however they're noticed", () => {
   state.set(13, -32767);
   held(13);
   assert.equal(held.clicks(), 3);
+});
+
+test("key presses are counted, but not which ones or the modifiers", () => {
+  const down = new Set();
+  const strokes = countStrokes((key) => (down.has(key) ? -32768 : 0));
+  assert.equal(strokes(), 0);
+  // The shortcut for Allow is one press.
+  for (const key of [17, 0xa2, 16, 0xa0, 13]) {
+    down.add(key);
+    strokes();
+  }
+  assert.equal(strokes(), 1);
+  down.clear();
+  strokes();
+  down.add(13).add(65);
+  assert.equal(strokes(), 3);
+  // Mouse buttons are counted on their own.
+  down.add(1);
+  assert.equal(strokes(), 3);
 });

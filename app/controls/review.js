@@ -180,14 +180,13 @@ function approve(
       event.senderFrame === panel.webContents.mainFrame;
     const respond = (event, answer) => {
       if (!trusted(event)) return;
+      onClick?.(answer === true);
       if (answer === "stop") {
         finish(false, "stop");
         onStop?.();
       } else if (answer !== true) finish(false, "no");
-      else if (read && performance.now() - ready >= settle) {
-        onClick?.();
+      else if (read && performance.now() - ready >= settle)
         finish(true, "allow");
-      }
     };
     const reached = (event) => {
       if (trusted(event)) read = true;
