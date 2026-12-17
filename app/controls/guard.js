@@ -411,7 +411,9 @@ class Guard {
     }
     // A target must still look as it did in the proposal after confirmation.
     // This also protects unlabelled controls and apps with no accessibility API.
-    {
+    // The bar and the question can still be in the first picture after it closed,
+    // so look again for a moment. A change that stays still stops the step.
+    for (let looks = allowed ? 4 : 1; ;) {
       const now = await this.read();
       signal.throwIfAborted();
       let area = null;
@@ -433,7 +435,11 @@ class Guard {
         if (area === false) stale();
         this.aimed = at;
       }
-      if (!this.patchMatches(frame, now, step, area)) stale();
+      if (this.patchMatches(frame, now, step, area)) break;
+      if (!--looks) stale();
+      await this.delay(100);
+      signal.throwIfAborted();
+      await check();
     }
     await check();
     if (!item) return { frame };

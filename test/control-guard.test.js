@@ -407,7 +407,8 @@ test("reducing model prompts never waives sensitive workflow approvals", async (
 
 test("if an approved target changes, or a native press fails, never retry with the pointer", async () => {
   for (const options of [
-    { screen: ["changed"] },
+    // It stays changed, however often Opensky looks.
+    { screen: Array(9).fill("changed") },
     { press: () => false },
     {
       press: () => {

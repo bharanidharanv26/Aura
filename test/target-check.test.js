@@ -403,6 +403,39 @@ test("opening an app that's already in front isn't waited for", async () => {
   await desk.guard.before(type, fine);
 });
 
+test("the bar may still be fading in the first picture after Allow", async () => {
+  for (const step of [type, enter, click])
+    for (const [gone, stops] of [
+      [3, false],
+      [Infinity, true],
+    ]) {
+      let asked = false;
+      const desk = desktop({
+        // Nothing says where the keys go yet, so the whole screen counts.
+        focus: null,
+        time: { review: true },
+        approve(desk) {
+          desk.draw("list", 20);
+          desk.draw("video", 20);
+          desk.waits = 0;
+          return (asked = true);
+        },
+      });
+      await desk.look();
+      desk.onWait = (n) => asked && n >= gone && (desk.shades = {});
+      const doing = desk.guard.before(step, fine);
+      if (stops && step !== click) await assert.rejects(doing, changed);
+      else await doing.catch((e) => assert(stops, e.message));
+      assert(desk.waits < 8);
+    }
+  // Without a question, the first look decides.
+  const desk = desktop({ focus: null });
+  await desk.look();
+  desk.draw("video", 20);
+  desk.onWait = () => (desk.shades = {});
+  await assert.rejects(desk.guard.before(type, fine), changed);
+});
+
 test("clicks before Opensky's latest picture don't count", async () => {
   const desk = desktop();
   desk.clicks = 7;
