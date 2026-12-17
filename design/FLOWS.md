@@ -267,6 +267,7 @@ After any of these, the original request is kept, so nobody has to say it again.
 
 | Step | Opensky | Screen |
 | --- | --- | --- |
+| They open the bar after updating, and the earlier version had saved **Every click and keystroke** | Says once that it now asks only when it matters. **Change** opens Ask before | `update-asks-less` |
 | They open the bar after setup, or after updating from an earlier version | Says that it gets new versions from GitHub once a day, before the first check. **Keep on** or **Turn off**. Not answered: it stays on | `update-daily` |
 | There’s a new version | Downloads it quietly. Shown only if they asked to check | `update-getting` |
 | It’s ready | Says so the next time the bar has nothing else to show. **Restart** or **Later**. Never restarts by itself | `update-ready` |

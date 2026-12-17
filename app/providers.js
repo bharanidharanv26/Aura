@@ -7,6 +7,13 @@ const reviewModes = ["matters", "all", "never"];
 // when it matters, like a new setup.
 const reviewLevel = (config) =>
   reviewModes.includes(config.reviewMode) ? config.reviewMode : "matters";
+// 0.8.0 saved “all” for everyone, so it doesn't show what somebody wants. Move
+// it once. `asksLess` is false until the bar has said so, and true after that or
+// after any choice in Settings, which then stays.
+const askLess = (config) =>
+  config.reviewMode === "all" && config.asksLess === undefined
+    ? { ...config, reviewMode: "matters", asksLess: false }
+    : config;
 // Opening the bar starts listening, unless someone turned that off. A live
 // conversation sends sound and the screen away, so there it waits for a yes.
 const listensOnOpen = (config, { voiceHere, direct }) =>
@@ -317,5 +324,6 @@ module.exports = {
   slots,
   reviewModes,
   reviewLevel,
+  askLess,
   listensOnOpen,
 };

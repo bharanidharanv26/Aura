@@ -69,6 +69,7 @@ const {
   liveModels,
   slots,
   reviewLevel,
+  askLess,
   listensOnOpen,
 } = require("./providers");
 const { setOption } = require("./options");
@@ -444,7 +445,7 @@ const updates = new Updates({
   // An update is waiting, or was taken back.
   offered: () => {
     presence?.refresh();
-    if (bar?.isVisible()) updates.offer ? tellAboutUpdates() : ui("offer");
+    if (bar?.isVisible()) updates.offer ? tellNews() : ui("offer");
   },
   progress: (text, percent) => {
     updateProgress = text;
@@ -454,13 +455,24 @@ const updates = new Updates({
   },
 });
 let updateProgress = "";
-// What the bar mentions when it has nothing else to say. First that Opensky
-// keeps itself up to date, then each update that’s waiting.
+// What the bar mentions when it has nothing else to say, one at a time. That it
+// asks less since the update, that it keeps itself up to date, and then each
+// update that’s waiting.
 let quietOpen = false;
-function tellAboutUpdates() {
+function tellNews() {
   if (waylandOnly || !config.onboarded || setup?.active) return;
   // They’ve read enough when setup closes. It waits for the next time.
   if (quietOpen) return void (quietOpen = false);
+  if (config.asksLess === false)
+    return ui("offer", {
+      title: tr("Opensky asks less now"),
+      text: tr(
+        "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.",
+      ),
+      seen: "asks:seen",
+      left: { label: tr("Change"), act: "settings", page: "ask" },
+      right: { label: tr("OK"), act: "dismiss" },
+    });
   if (updates.shouldTell(config.automaticUpdates))
     return ui("offer", {
       ...(updates.installs()
@@ -942,7 +954,7 @@ async function show({ listen = true } = {}) {
   bar.focus();
   ui("focus");
   if (waylandOnly && previous?.error) problem(previous.error.message);
-  tellAboutUpdates();
+  tellNews();
   if (opened && !busy && !voice) ui("opened");
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
@@ -1956,6 +1968,7 @@ ipcMain.on("next", (event, act) => {
   confirmUpdate = null;
   answer?.(act === "update");
   if (waylandOnly) return;
+  if (act === "asks:seen") return write({ ...config, asksLess: true });
   if (act === "daily:on") {
     // The message is on screen, so checks can start. Seeing an old one must
     // not undo a choice made in Settings since.
@@ -2152,7 +2165,7 @@ else
       try {
         const saved = JSON.parse(fs.readFileSync(configPath, "utf8"));
         if (saved && typeof saved === "object")
-          config = waylandOnly ? { language: saved.language } : saved;
+          config = waylandOnly ? { language: saved.language } : askLess(saved);
       } catch {
         console.warn("Could not read preferences. Using defaults.");
       }

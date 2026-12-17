@@ -4,7 +4,13 @@ const { validate } = require("../app/commands");
 const { Guard, needsReview } = require("../app/controls/guard");
 const { controlMap, hints, hit, cleanName } = require("../app/controls/map");
 const { Access } = require("../app/controls/platform");
-const { saveConfig, reviewLevel, reviewModes } = require("../app/providers");
+const {
+  saveConfig,
+  askLess,
+  reviewLevel,
+  reviewModes,
+} = require("../app/providers");
+const { setOption } = require("../app/options");
 const bounds = { x: 0, y: 0, width: 1200, height: 800 };
 const click = { action: "click", x: 500, y: 500 };
 const button = {
@@ -251,7 +257,7 @@ test("action approval level is saved and never loosens by itself", () => {
   const prefs = { provider: "chatgpt", model: "vision", preferences: "" };
   assert.equal(saveConfig({}, prefs, {}, {}).reviewMode, "matters");
   // Earlier versions offered “clicks”, or saved nothing. Both now ask only
-  // when it matters. “Every click and keystroke” stays, because it's a choice.
+  // when it matters.
   assert.equal(reviewLevel({ onboarded: true }), "matters");
   assert.equal(reviewLevel({ reviewMode: "clicks" }), "matters");
   assert.equal(reviewLevel({ reviewMode: "all" }), "all");
@@ -271,6 +277,26 @@ test("action approval level is saved and never loosens by itself", () => {
       saveConfig(all, { ...prefs, reviewMode: value }, {}, {}).reviewMode,
       "all",
     );
+});
+test("an update asks less only once, and never overrides a later choice", () => {
+  // 0.8.0 saved “all” for everyone, so it isn't known to be a choice.
+  const old = { reviewMode: "all", provider: "chatgpt" };
+  const updated = askLess(old);
+  assert.deepEqual(updated, { ...old, reviewMode: "matters", asksLess: false });
+  assert.equal(askLess(updated), updated);
+  // Choosing every click again stays, through restarts and a new AI.
+  const chosen = setOption(updated, "reviewMode", "all");
+  assert.equal(askLess(chosen).reviewMode, "all");
+  const prefs = { provider: "chatgpt", model: "vision", preferences: "" };
+  const saved = saveConfig(chosen, { ...prefs, reviewMode: "all" }, {}, {});
+  assert.equal(askLess(saved).reviewMode, "all");
+  // So does choosing it in a new setup.
+  assert.equal(askLess(setOption({}, "reviewMode", "all")).reviewMode, "all");
+  // “Never ask” and a level that already asks less are left alone.
+  for (const reviewMode of ["matters", "never", "clicks", undefined]) {
+    const config = { reviewMode };
+    assert.equal(askLess(config), config);
+  }
 });
 test("a new connection or custom API root resets action approval", () => {
   const storage = {

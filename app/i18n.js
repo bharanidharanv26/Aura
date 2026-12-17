@@ -356,6 +356,9 @@ const korean = {
   Later: "나중에",
   "You can keep working.": "계속 작업하셔도 됩니다.",
   "Opensky asks again": "Opensky가 다시 확인을 요청합니다",
+  "Opensky asks less now": "Opensky가 이제 덜 묻습니다",
+  "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.":
+    "결제나 삭제처럼 중요한 작업 전에만 확인합니다. 모든 단계를 승인하는 방식으로 되돌릴 수 있습니다.",
   "You switched AI, so it checks with you before anything that matters.":
     "AI를 바꾸셨으므로 중요한 작업 전에 먼저 확인합니다.",
   Change: "변경",
@@ -1093,6 +1096,9 @@ const simplifiedChinese = {
   "Carry on": "继续",
   "You can keep working.": "你可以继续工作。",
   "Opensky asks again": "Opensky 会重新询问",
+  "Opensky asks less now": "Opensky 现在会少问一些",
+  "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.":
+    "只在重要操作前询问你，例如付款或删除。你可以改回逐步批准。",
   "You switched AI, so it checks with you before anything that matters.":
     "你更换了 AI，因此在执行重要操作前会先询问你。",
   Change: "更改",
@@ -1870,6 +1876,9 @@ const traditionalChinese = {
   "Carry on": "繼續",
   "You can keep working.": "你可以繼續工作。",
   "Opensky asks again": "Opensky 會重新詢問",
+  "Opensky asks less now": "Opensky 現在會少問一些",
+  "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.":
+    "只在重要操作前詢問你，例如付款或刪除。你可以改回逐步核准。",
   "You switched AI, so it checks with you before anything that matters.":
     "你更換了 AI，因此在執行重要操作前會先詢問你。",
   Change: "更改",

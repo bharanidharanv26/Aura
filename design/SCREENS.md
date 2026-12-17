@@ -2,7 +2,7 @@
 
 # Every screen
 
-105 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+106 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -14,7 +14,7 @@
 - [Settings](#settings) (18)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
-- [Updates](#updates) (4)
+- [Updates](#updates) (5)
 - [Windows](#windows) (6)
 
 ## Setup
@@ -608,6 +608,12 @@
 <img src="screens/off-protected.jpg" width="500" alt="Protected window" />
 
 ## Updates
+
+### Fewer questions
+
+`update-asks-less` · Said once to people whose earlier version saved every click.
+
+<img src="screens/update-asks-less.jpg" width="500" alt="Fewer questions" />
 
 ### Automatic updates
 
