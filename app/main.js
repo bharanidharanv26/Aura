@@ -90,6 +90,7 @@ const {
   Visibility,
   everywhere,
   letGo,
+  mail,
   watchActiveWindow,
 } = require("./visibility");
 const { Pointer, Unseen } = require("./pointer");
@@ -224,8 +225,8 @@ let config = {},
   shortcut,
   barReady = false,
   startedAtLogin = false;
-const ui = (name, data) =>
-  bar && !bar.isDestroyed() && bar.webContents.send("ui", name, data);
+let toBar = (...message) => bar.webContents.send(...message);
+const ui = (name, data) => bar && !bar.isDestroyed() && toBar("ui", name, data);
 // What the menu says while something happens.
 let doingNow = "";
 const status = (text) => {
@@ -2198,6 +2199,7 @@ else
       ...compact,
       ...(mac ? { type: "panel" } : type),
     });
+    toBar = mail(bar.webContents);
     visibility = new Visibility(bar);
     if (waylandOnly)
       bar.on("blur", () => {

@@ -75,4 +75,17 @@ function letGo(win, target, focus, platform = process.platform) {
   if (target) focus?.(target);
   return true;
 }
-module.exports = { Visibility, everywhere, letGo, watchActiveWindow };
+
+// A window can be painted, and shown, before its scripts run. What the app says
+// until then waits here, or it would be lost.
+function mail(page) {
+  let waiting = [];
+  page.once("did-finish-load", () => {
+    const early = waiting;
+    waiting = null;
+    for (const message of early) page.send(...message);
+  });
+  return (...message) =>
+    waiting ? void waiting.push(message) : page.send(...message);
+}
+module.exports = { Visibility, everywhere, letGo, mail, watchActiveWindow };

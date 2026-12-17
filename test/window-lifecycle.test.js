@@ -1,12 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { setTimeout: delay } = require("node:timers/promises");
+const { EventEmitter } = require("node:events");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
   Visibility,
   everywhere,
   letGo,
+  mail,
   watchActiveWindow,
 } = require("../app/visibility");
 
@@ -206,4 +208,22 @@ test("watchActiveWindow cleanup stops polling immediately", async () => {
   stop();
   await delay(30);
   assert.equal(reads, 0);
+});
+
+test("what the app says before the bar can listen arrives once it can", () => {
+  const got = [];
+  const page = new EventEmitter();
+  page.send = (...args) => got.push(args);
+  const send = mail(page);
+  // The bar can be painted, and shown, before its scripts run.
+  send("ui", "offer", { title: "Opensky asks less now" });
+  send("ui", "opened");
+  assert.deepEqual(got, []);
+  page.emit("did-finish-load");
+  send("ui", "busy", true);
+  assert.deepEqual(got, [
+    ["ui", "offer", { title: "Opensky asks less now" }],
+    ["ui", "opened"],
+    ["ui", "busy", true],
+  ]);
 });
