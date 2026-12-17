@@ -1409,10 +1409,13 @@ async function execute(steps, localOnly, resolveStep) {
       ? {}
       : await guard.before(s, check, { requireReview: !!resolveStep });
     if (token !== epoch) throw Error("Cancelled");
+    let arrived = false;
     const verify = async () => {
       if (localOnly) return;
       if (token !== epoch) throw Error("Cancelled");
-      const feedback = await guard.after(s, index < steps.length - 1);
+      const feedback = await guard.after(s, index < steps.length - 1, {
+        arrived,
+      });
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
     if (before.pressed) {
@@ -1494,8 +1497,10 @@ async function execute(steps, localOnly, resolveStep) {
           a === "double_click" ? 2 : 1,
         );
       };
-      if (p && pointerInput) await pointer.borrow(at, check, send);
-      else {
+      if (p && pointerInput) {
+        await pointer.borrow(at, check, send);
+        arrived = true;
+      } else {
         await pointer.free(check);
         // Hovering only works while the real pointer stays there.
         if (pointerInput) await send(pointer.toScreen(at));

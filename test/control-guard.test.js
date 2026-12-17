@@ -553,6 +553,21 @@ test("unrelated motion cannot confirm a click or unlock dependent input", async 
   guard.reset();
   assert.equal(guard.unverifiedClick, false);
 });
+test("a click that arrived lets typing follow, but is never sent twice", async () => {
+  // Clicking into a text box often changes nothing that shows in a picture.
+  const { guard, events } = setup({ snapshot: () => view() });
+  await guard.observe("before");
+  await guard.before(click, noop);
+  const said = await guard.after(click, true, { arrived: true });
+  assert.match(said, /No visible change near the click/);
+  assert.doesNotMatch(said, /skipped/);
+  assert.equal(guard.unverified, false);
+  assert.equal(guard.unverifiedClick, false);
+  await assert.rejects(guard.before(click, noop), /no visible effect/);
+  assert.deepEqual(events, ["ask"]);
+  await guard.before({ action: "type", text: "hi" }, noop);
+  assert.deepEqual(events, ["ask", "ask"]);
+});
 test("delayed local feedback counts and unrelated actions keep whole-frame checks", async () => {
   const { guard } = setup({ screen: ["clock", "local", "scrolled"] });
   guard.patchMatches = (baseline, current, step) => {

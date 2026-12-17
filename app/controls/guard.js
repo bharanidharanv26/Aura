@@ -303,7 +303,10 @@ class Guard {
     signal.throwIfAborted();
     if (!this.patchMatches(frame, now, step)) stale();
   }
-  async after(step, more) {
+  // `arrived` means the pointer was on the target when the click went out. Then
+  // an unchanged picture doesn't stop what follows, such as typing into the box
+  // that was clicked. The same click still can't be sent again.
+  async after(step, more, { arrived = false } = {}) {
     if (!mutates(step)) return "";
     // Any other input can send the words or open another conversation.
     if (!["type", "scroll"].includes(step.action)) this.typed = null;
@@ -330,13 +333,15 @@ class Guard {
       frame = await next();
       same = unchanged(frame);
     }
-    this.unverified = same;
-    this.unverifiedClick = same && local;
-    this.retry = this.unverified ? this.attempt : null;
+    const sent = same && local && arrived;
+    this.unverified = same && !sent;
+    this.unverifiedClick = this.unverified && local;
+    this.retry = same ? this.attempt : null;
     this.cached = { frame, at: performance.now() };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
     this.observation = { frame, map: null };
+    if (sent) return uncertainClick;
     return this.unverified
       ? (local ? uncertainClick : uncertain) +
           (more ? " Remaining actions were skipped." : "")
