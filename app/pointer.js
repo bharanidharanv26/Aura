@@ -21,8 +21,11 @@ class Pointer {
   async borrow(target, check, act) {
     await this.free(check);
     const home = this.cursor();
-    await this.driver.move(this.toScreen(target));
+    const place = this.toScreen(target);
+    await this.driver.move(place);
     try {
+      // Windows can keep it there, whatever the hand does.
+      this.driver.pin?.(place);
       // Apps need a moment to notice what is under the pointer.
       await this.delay(15);
       await check();
@@ -30,15 +33,19 @@ class Pointer {
       // The click itself says where it belongs.
       const now = this.cursor();
       if (now.x !== target.x || now.y !== target.y)
-        await this.driver.move(this.toScreen(target));
-      await act(this.toScreen(target));
+        await this.driver.move(place);
+      await act(place);
       await this.delay(30);
     } finally {
+      this.driver.unpin?.();
       const now = this.cursor();
+      const hand = { x: now.x - target.x, y: now.y - target.y };
+      // No hand gets that far in this time. The position wasn't up to date.
+      if (Math.hypot(hand.x, hand.y) > 200) hand.x = hand.y = 0;
       await this.driver.move(
         this.toScreen({
-          x: Math.round(home.x + now.x - target.x),
-          y: Math.round(home.y + now.y - target.y),
+          x: Math.round(home.x + hand.x),
+          y: Math.round(home.y + hand.y),
         }),
       );
     }

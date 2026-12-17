@@ -70,6 +70,35 @@ test("a failed click isn't repeated, and the mouse still goes back", async () =>
   assert.deepEqual(d.at, { x: 10, y: 20 });
 });
 
+test("Windows holds it on the target and always lets go", async () => {
+  for (const fails of [false, true]) {
+    const d = desk();
+    const { driver } = d.pointer;
+    driver.pin = (p) => d.log.push(["pin", p.x, p.y]);
+    driver.unpin = () => d.log.push(["unpin"]);
+    await d.pointer
+      .borrow(target, fine, () => {
+        d.log.push(["click"]);
+        if (fails) throw Error("blocked");
+      })
+      .catch(() => {});
+    assert.deepEqual(
+      d.log.map(([name]) => name),
+      ["move", "pin", "click", "unpin", "move"],
+    );
+  }
+});
+
+test("a late position never throws the mouse across the screen", async () => {
+  const d = desk();
+  const moves = [];
+  // macOS can report the old position just after a move.
+  d.pointer.cursor = () => ({ x: 10, y: 20 });
+  d.pointer.driver.move = (p) => moves.push([p.x, p.y]);
+  await d.pointer.borrow(target, fine, () => {});
+  assert.deepEqual(moves.at(-1), [10, 20]);
+});
+
 test("it waits for a drag to end, and gives up without touching the mouse", async () => {
   const d = desk({ pressing: (state) => state.waits < 3 });
   await d.pointer.borrow(target, fine, () => d.log.push(["click"]));
