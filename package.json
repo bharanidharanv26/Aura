@@ -10,10 +10,12 @@
     "start": "node scripts/start.js",
     "cli": "node bin/opensky-cli.js",
     "test": "node --test",
-    "pack": "node scripts/whisper.js && electron-builder --dir",
-    "dist": "node scripts/whisper.js && electron-builder",
+    "pack": "npm run servers && electron-builder --dir",
+    "dist": "npm run servers && electron-builder",
+    "servers": "node scripts/whisper.js && node scripts/llama.js",
     "whisper": "node scripts/whisper.js",
     "test:whisper": "node scripts/check-whisper.js",
+    "test:llama": "node scripts/check-llama.js",
     "smoke": "node scripts/start.js scripts/smoke.js",
     "check": "prettier --check app scripts test design/*.html design/*.json package.json && node --test",
     "design": "node scripts/design.js",
@@ -54,8 +56,17 @@
           "from": "vendor/whisper/mac-${arch}",
           "to": "whisper",
           "filter": [
-            "**/*",
-            "!.build"
+            "whisper-server",
+            "ggml-base-q5_1.bin",
+            "LICENSE"
+          ]
+        },
+        {
+          "from": "vendor/llama/mac-${arch}",
+          "to": "llama",
+          "filter": [
+            "llama-server",
+            "LICENSE"
           ]
         }
       ],
@@ -86,8 +97,18 @@
           "from": "vendor/whisper/win-${arch}",
           "to": "whisper",
           "filter": [
-            "**/*",
-            "!.build"
+            "whisper-server.exe",
+            "whisper-server-compat.exe",
+            "ggml-base-q5_1.bin",
+            "LICENSE"
+          ]
+        },
+        {
+          "from": "vendor/llama/win-${arch}",
+          "to": "llama",
+          "filter": [
+            "llama-server.exe",
+            "LICENSE"
           ]
         }
       ],
