@@ -10,6 +10,7 @@ const {
   app,
   BrowserWindow,
   clipboard,
+  desktopCapturer,
   ipcMain,
   nativeImage,
   safeStorage,
@@ -118,12 +119,19 @@ const logTiming = (...args) => {
 let denyDisplay = false;
 let displayRequests = 0;
 let displayWrapped = false;
+// When set, collects what the app would share and still refuses the request.
+let displayAnswers = null;
 app.whenReady().then(() => {
   const target = session.defaultSession;
   const register = target.setDisplayMediaRequestHandler.bind(target);
   target.setDisplayMediaRequestHandler = (handler) => {
     displayWrapped = true;
     return register((request, callback) => {
+      if (displayAnswers)
+        return handler(request, (answer) => {
+          displayAnswers.push(answer);
+          callback(null);
+        });
       if (!denyDisplay) return handler(request, callback);
       displayRequests++;
       callback({});
@@ -970,6 +978,78 @@ app
     await check('voice && stream && context?.state==="running"');
     await run('$("stop").click()');
     await check(idle);
+    // A slow share survives the next request and ends with Stop. Two screens
+    // without names stand in for Windows capturing without DirectX.
+    {
+      const getSources = desktopCapturer.getSources;
+      const screens = [0, 1].map((n) => ({
+        id: `screen:${n}:0`,
+        name: `Screen ${n + 1}`,
+        display_id: n ? String(screen.getPrimaryDisplay().id) : "",
+      }));
+      let found;
+      let asked = 0;
+      desktopCapturer.getSources = () => {
+        asked++;
+        return new Promise((resolve) => (found = resolve));
+      };
+      displayAnswers = [];
+      try {
+        const open = () =>
+          run(
+            'window.shareError = ""; capture().catch((e) => { window.shareError = e.message; }); 0',
+          );
+        await open();
+        await until(() => asked === 1, "the share to open");
+        await send("label Sharing");
+        await waitForLabel("Sharing");
+        found(screens);
+        await until(() => displayAnswers.length === 1, "an answer");
+        assert.deepEqual(displayAnswers, [{ video: screens[1] }]);
+        await check("!opening");
+        // Stop withdraws it.
+        await open();
+        await until(() => asked === 2, "the share to open again");
+        await run('sky.send("stop")');
+        await check("!opening");
+        found(screens);
+        await until(() => displayAnswers.length === 2, "an answer after Stop");
+        assert.equal(displayAnswers[1], null);
+        await check('window.shareError === "Cancelled"');
+        // Two screens that can't be told apart: share neither, say so in plain
+        // words, and let the next request start over.
+        await open();
+        await until(() => asked === 3, "the share to open once more");
+        found([screens[0], { ...screens[0], id: "screen:0:1" }]);
+        await until(() => displayAnswers.length === 3, "a refusal");
+        assert.equal(displayAnswers[2], null);
+        await check(
+          'window.shareError === "Opensky couldn’t see the screen." && !opening',
+        );
+      } finally {
+        desktopCapturer.getSources = getSources;
+        displayAnswers = null;
+      }
+      if (process.platform === "win32") {
+        // Ask this computer which screen is the main one. No picture is taken.
+        const real = await desktopCapturer.getSources({
+          types: ["screen"],
+          thumbnailSize: { width: 0, height: 0 },
+        });
+        const main = require("../app/native").primaryScreen();
+        console.log(
+          "Windows screens:",
+          real.map((s) => [s.id, Boolean(s.display_id)]),
+          "main:",
+          main,
+        );
+        assert(
+          real.some((s) => s.id.startsWith(`screen:${main}:`)),
+          "the main screen's number must match a captured screen",
+        );
+      }
+      console.log("A slow share survives a new request and ends with Stop");
+    }
     // Losing the microphone must also end sharing and leave typing usable.
     await run("beginVoice()");
     await run(`(async () => {
