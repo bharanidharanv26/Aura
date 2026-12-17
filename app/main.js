@@ -92,7 +92,7 @@ const {
   letGo,
   watchActiveWindow,
 } = require("./visibility");
-const { Pointer } = require("./pointer");
+const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview } = require("./controls/guard");
 const { Answer } = require("./controls/answer");
 const { frontApp, frontWindow } = require("./controls/front");
@@ -1183,7 +1183,12 @@ async function capture() {
   if (img.isEmpty()) throw Error("No screen image from the desktop.");
   return img;
 }
-async function media(kind, arg) {
+// Every picture of the screen, without Opensky's own pointer in it.
+const media = (kind, arg) =>
+  unseen && kind !== "record"
+    ? unseen.read(() => takeMedia(kind, arg))
+    : takeMedia(kind, arg);
+async function takeMedia(kind, arg) {
   if (driver.gnome && kind === "record") shared();
   if (compositor && kind !== "record") {
     let img = await capture();
@@ -1231,7 +1236,8 @@ function mark(s) {
 // Opensky's own pointer glides to where it's about to act. It's kept out of
 // screenshots, or the check that nothing changed there would see it.
 let pointing = false,
-  pointerTimer;
+  pointerTimer,
+  unseen;
 async function showPointer({ x, y }) {
   if (!overlay || overlay.isDestroyed()) return;
   clearTimeout(pointerTimer);
@@ -2181,6 +2187,12 @@ else
       ...primary().bounds,
     });
     overlay.setIgnoreMouseEvents(true);
+    if (process.platform === "win32") {
+      overlay.setContentProtection(true);
+      const needed = !driver.leftOut(overlay.getNativeWindowHandle());
+      overlay.setContentProtection(false);
+      unseen = new Unseen({ win: overlay, needed, showing: () => pointing });
+    }
     bar = windowFor("bar", {
       ...compact,
       ...(mac ? { type: "panel" } : type),

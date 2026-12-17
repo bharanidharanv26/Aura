@@ -121,6 +121,9 @@ function windows() {
   const held = lib.func("int16_t GetAsyncKeyState(int)");
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
+  const affinity = lib.func(
+    "int GetWindowDisplayAffinity(void *, _Out_ uint32_t *)",
+  );
   const device = lib.func(
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
@@ -155,6 +158,13 @@ function windows() {
         if ((info.readUInt32LE(324) & 5) === 5) main.push(i);
       }
       return main.length === 1 ? main[0] : null;
+    },
+    // Did Windows agree to leave this window out of pictures of the screen?
+    leftOut(handle) {
+      const value = [0];
+      return (
+        !!affinity(ffi.decode(handle, "void *"), value) && value[0] === 0x11
+      );
     },
     waitForApprovalRelease: (options) => waitForApprovalRelease(held, options),
     waitForEnterRelease: (options) => waitForEnterRelease(held, options),

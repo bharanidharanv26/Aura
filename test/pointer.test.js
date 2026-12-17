@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { Pointer } = require("../app/pointer");
+const { Pointer, Unseen } = require("../app/pointer");
 
 // One real pointer, moved by Opensky and by a hand. No desktop.
 function desk({ hand = () => {}, pressing = () => false } = {}) {
@@ -109,4 +109,33 @@ test("it waits for a drag to end, and gives up without touching the mouse", asyn
     /You took control/,
   );
   assert.deepEqual(stuck.log, []);
+});
+
+test("it fades its pointer for a picture where Windows can't leave it out", async () => {
+  const log = [];
+  const win = {
+    isDestroyed: () => false,
+    setOpacity: (value) => log.push(value),
+  };
+  const delay = async () => log.push("wait");
+  const read = async () => (log.push("read"), "picture");
+  // Windows 11 and macOS leave the window out, so nothing flickers.
+  let unseen = new Unseen({ win, needed: false, showing: () => true, delay });
+  assert.equal(await unseen.read(read), "picture");
+  unseen = new Unseen({ win, needed: true, showing: () => false, delay });
+  assert.equal(await unseen.read(read), "picture");
+  assert.deepEqual(log.splice(0), ["read", "read"]);
+
+  unseen = new Unseen({ win, needed: true, showing: () => true, delay });
+  assert.equal(await unseen.read(read), "picture");
+  assert.deepEqual(log.splice(0), [0, "wait", "read", 1]);
+  // It comes back after a failure, and only after the last of two pictures.
+  const failed = unseen.read(() => Promise.reject(Error("no screen")));
+  const other = unseen.read(read);
+  await assert.rejects(failed, /no screen/);
+  await other;
+  assert.deepEqual(
+    log.filter((entry) => typeof entry === "number"),
+    [0, 1],
+  );
 });
