@@ -513,7 +513,7 @@ On Linux there’s only one pointer, so Opensky moves yours.
 | **ACT-4** | If nothing visibly changed, Opensky says that it isn’t sure. It never claims that something worked just because it clicked. |
 | **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. It never clicks in the middle of your drag. |
 | **ACT-6** | If it needs the clipboard to type something, it puts back what you had there. |
-| **ACT-7** | If the display changes while it’s working, it stops. |
+| **ACT-7** | If the display changes while it’s working, it stops. The Dock or taskbar making room doesn’t count, because nothing on the display moves. |
 | **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step. |
 
 ### Screens

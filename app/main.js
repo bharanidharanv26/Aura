@@ -85,7 +85,7 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds } = require("./bar-bounds");
+const { compact, BarBounds, onlyRoom } = require("./bar-bounds");
 const {
   Visibility,
   everywhere,
@@ -2273,8 +2273,9 @@ else
       )
         open();
     });
-    function displayChanged() {
+    function displayChanged(_, display, metrics) {
       if (bar.isDestroyed()) return;
+      if (onlyRoom(metrics)) return position();
       if (busy || reviewing() || numbers.active || numberedEpoch === epoch)
         stop(tr("Display changed. Ask again."));
       position();
