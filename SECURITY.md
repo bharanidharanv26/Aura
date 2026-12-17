@@ -102,14 +102,14 @@ On Mac, Windows and X11, Opensky checks which window has keyboard focus before a
 Text and most shortcuts are also compared with the picture the decision was based on:
 
 - **The app says which control has the keyboard.** It must be the same control in the same place, and its part of the screen must look the same. Changes elsewhere, such as a video, a clock or a list of suggestions, don’t pause the step.
-- **The app doesn’t say**, names something as large as a whole page or as small as a cursor, or the answer came too late to match the picture. The whole window must look the same.
+- **The app doesn’t say**, names something as large as a whole page or as small as a cursor, or the answer came late and you did something meanwhile. The whole window must look the same.
 - **You clicked something or pressed a key since that picture.** Some apps reuse one text box for every conversation, so the whole window must look the same. Opensky counts mouse and key presses for this and doesn’t record which or where. Clicking **Allow** or pressing its shortcut doesn’t count. On Linux, Opensky can’t count them and always compares the whole window.
 - **You click something or press a key right after Opensky’s own input, or click while it types.** Opensky doesn’t send the rest until it has looked at the screen again, or it pauses. A page that moves to another box by itself, such as the next digit of a code, is followed.
 - **The window isn’t known either**, as on Wayland. The whole screen must look the same.
 
 Right after you answer a question, the bar can still be in the picture. If something looks different then, Opensky looks again for up to 0.4 seconds, and stops if it stays different. After its own input, Opensky waits briefly for the screen to settle and compares the next step with that. If it doesn’t settle, the last picture counts. A few changed pixels are ignored, so that a blinking cursor doesn’t pause a step. One changed letter can be missed for the same reason. Tab, the arrow keys, Escape and a few browser shortcuts get only the window check.
 
-On Mac and Windows, moving your mouse doesn’t pause Opensky. Typing, opening the bar, **Stop** and <kbd>Esc</kbd> do. Just before each click, Opensky checks that the target looks the same, then sends the click to that exact place. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
+On Mac and Windows, moving your mouse doesn’t pause Opensky. Typing, opening the bar, **Stop** and <kbd>Esc</kbd> do. Just before each click, Opensky checks that the target looks the same, then sends the click to that exact place. If the app named the button or link, Opensky also asks whether it’s still the same one. A slow computer may not answer within two seconds. Then the same window must be in front and the picture decides, as it does for a button without a name. Nothing is clicked twice. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
 
 For a request such as “point to the pause button”, Opensky can check for an exact English text match in a frame it has already shared. The text reader runs locally with bundled files. A match can reposition a visual label. It cannot trigger a click. Treat the marker as a suggestion, especially on a changing screen.
 

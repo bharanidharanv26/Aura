@@ -207,11 +207,11 @@ class Guard {
   }
   async inWindow(window, item) {
     if (!window) return false;
-    if (item)
-      return (
-        item.target.window === window &&
-        !!(await this.access.run("matches", item.target))
-      );
+    if (item) {
+      if (item.target.window !== window) return false;
+      const same = await this.access.run("matches", item.target);
+      return same ?? (await this.focused())?.window === window;
+    }
     await this.map();
     return (await this.looked) === window;
   }
@@ -245,10 +245,16 @@ class Guard {
     };
   }
   // The same, for a picture that was just taken.
-  async focusedIn() {
+  async focusedIn(hands = this.hands()) {
     const asked = performance.now();
     const at = await this.focused().catch(() => null);
-    if (at && performance.now() - asked > late) at.field = null;
+    if (!at || performance.now() - asked <= late) return at;
+    // It still counts if the person did nothing meanwhile.
+    const now = this.hands();
+    if (
+      ["clicks", "strokes"].some((k) => now[k] == null || now[k] !== hands[k])
+    )
+      at.field = null;
     return at;
   }
   // Call this with each picture as soon as it's taken for a request. A model can
@@ -259,7 +265,7 @@ class Guard {
     const { sights } = this;
     if (frame) this.newest = frame;
     if (!frame || !this.access.focus || sights.has(frame)) return;
-    const focus = this.focusedIn().then((at) => {
+    const focus = this.focusedIn(hands).then((at) => {
       if (!at && sights.get(frame) === focus) sights.delete(frame);
       if (at) Object.assign(at, hands);
       return at;
@@ -467,6 +473,10 @@ class Guard {
       }
       if (paused) throw paused;
       signal.throwIfAborted();
+      // The button didn't answer in time and nothing was pressed. The pointer
+      // clicks it instead, if it still looks the same.
+      if (ok === "unsent")
+        return { frame, target: item.target, unanswered: true };
       // A timed-out activation may have succeeded. Never send a second click.
       if (!ok)
         throw Error(
@@ -486,10 +496,19 @@ class Guard {
         throw Error("Paused · You took control");
     };
   }
-  async recheck({ target, frame }, step) {
-    const { signal } = this;
-    if (target && !(await this.access.run("matches", target))) stale();
+  async recheck({ target, frame, unanswered }, step) {
+    const { signal, observation } = this;
+    const same =
+      target && !unanswered ? await this.access.run("matches", target) : null;
     signal.throwIfAborted();
+    if (target && same == null) {
+      // A slow computer gave no answer in time. Then the picture decides, as it
+      // does for a control without a name, and the window must be the same one.
+      const from = await observation?.focus;
+      const at = from && (await this.focused());
+      signal.throwIfAborted();
+      if (at && at.window !== from.window) stale();
+    } else if (target && !same) stale();
     const now = await this.read();
     signal.throwIfAborted();
     if (!this.patchMatches(frame, now, step)) stale();
@@ -588,6 +607,13 @@ class Guard {
           ? [null, hand.window].includes(this.inFront() ?? null)
           : !!before && before.window === at?.window;
       const patience = following && !hand?.there ? 3000 : 0;
+      // Its window can be in front before anything is drawn in it. Only that
+      // part of the screen tells. A clock elsewhere can change any time.
+      const blank = () => {
+        const area = overlap(at?.frame, everything);
+        if (at?.frame && !area) return same;
+        return this.patchMatches(earlier, frame, { action: "wait" }, area);
+      };
       const [rounds, limit] = opening
         ? [patience ? 45 : 10, 2000]
         : local
@@ -607,9 +633,7 @@ class Guard {
         same &&= unchanged(frame);
         moved ||= looking && turned();
         waiting = opening && !hand?.there && behind();
-        // Its window can be in front before anything is drawn in it.
-        const early =
-          patience > 0 && (waiting || (opening && same && !hand?.there));
+        const early = opening && patience > 0 && (waiting || blank());
         const area = keyArea(from, at);
         const calm =
           area !== false &&
@@ -625,7 +649,7 @@ class Guard {
         quiet = calm ? quiet + 1 : 0;
         const done = looking
           ? moved || i > 2
-          : (!same && !waiting) || (i > (opening ? 4 : 1) && !early);
+          : !early && ((!same && !waiting) || i > (opening ? 4 : 1));
         if (done && quiet >= (opening || looking ? 2 : 1)) break;
         if (performance.now() >= until + (early ? patience : 0)) break;
       }

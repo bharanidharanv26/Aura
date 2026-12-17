@@ -390,13 +390,18 @@ function createAdapter(start = process.platform === "win32" && spawn) {
         resolve(value);
       };
       const cancel = () => finish(failure);
+      // Starting PowerShell takes about a second, and longer on a slow computer.
+      // No answer doesn't mean that the control changed, so the caller is told
+      // apart. That's only safe while nothing can have been pressed.
+      const late = () =>
+        finish(confirmed || checking ? failure : press ? "unsent" : null);
       const timeout = 1850,
         deadline = performance.now() + timeout;
-      const timer = setTimeout(cancel, timeout);
+      const timer = setTimeout(late, timeout);
       try {
         child = openHelper(start);
         signal?.addEventListener("abort", cancel, { once: true });
-        child.once("error", cancel);
+        child.once("error", late);
         child.stdin.once("error", cancel);
         child.stdout.once("error", cancel);
         child.once("close", (code) =>

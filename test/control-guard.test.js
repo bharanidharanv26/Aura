@@ -425,6 +425,42 @@ test("if an approved target changes, or a native press fails, never retry with t
     assert.deepEqual(events, options.screen ? ["ask"] : ["ask", "press"]);
   }
 });
+test("a button check that gets no answer in time leaves it to the picture", async () => {
+  // A slow computer needs longer than Opensky waits. Nothing was pressed.
+  const focus = (window) => async () => ({ window, frame: null, field: null });
+  const start = async (options) => {
+    const { guard, events } = setup({ press: () => "unsent", ...options });
+    guard.access.focus = focus("window");
+    guard.saw("before");
+    await guard.observe("before");
+    return { guard, events, result: await guard.before(click, noop) };
+  };
+  const { guard, events, result } = await start();
+  assert.equal(result.pressed, undefined);
+  await guard.recheck(result, click);
+  // It isn't asked again, because that would take as long.
+  assert.deepEqual(events, ["ask", "press"]);
+
+  const moved = await start({ screen: ["before", "moved"] });
+  await assert.rejects(moved.guard.recheck(moved.result, click), /changed/);
+  const other = await start();
+  other.guard.access.focus = focus("other");
+  await assert.rejects(other.guard.recheck(other.result, click), /changed/);
+
+  // The same for a click next to the middle of a button.
+  const beside = { ...click, x: 515 };
+  for (const [answer, stops] of [
+    [null, false],
+    [false, true],
+  ]) {
+    const { guard } = setup({ matches: () => answer });
+    await guard.observe("before");
+    const result = await guard.before(beside, noop);
+    const again = guard.recheck(result, beside);
+    if (stops) await assert.rejects(again, /changed/);
+    else await again;
+  }
+});
 test("a fresh patch is checked at the raw click even if the app lacks controls", async () => {
   const { guard, events } = setup({
     snapshot: () => null,

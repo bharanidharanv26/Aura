@@ -613,15 +613,25 @@ test("an old picture never borrows the focus from now", async () => {
   assert.equal(desk.asked, 0);
   desk.draw("video", 20);
   await assert.rejects(desk.guard.before(type, fine), changed);
-  // Nor does an answer that took too long.
-  const slow = desktop();
-  const { focus } = slow.guard.access;
-  slow.guard.access.focus = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    return focus();
-  };
-  await slow.look();
-  assert.equal((await slow.guard.observation.focus).field, null);
+  // Nor does an answer that took too long, if the person did something
+  // meanwhile or nobody can tell.
+  for (const [meanwhile, known] of [
+    [() => {}, true],
+    [(desk) => desk.clicks++, false],
+    [(desk) => desk.strokes++, false],
+    [(desk) => (desk.clicks = null), false],
+  ]) {
+    const slow = desktop();
+    const { focus } = slow.guard.access;
+    slow.guard.access.focus = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      meanwhile(slow);
+      return focus();
+    };
+    await slow.look();
+    const { field } = await slow.guard.observation.focus;
+    assert.equal(!!field, known);
+  }
 });
 
 test("typing goes into an app that finished drawing after it opened", async () => {
@@ -674,6 +684,34 @@ test("an app that opens slowly the first time still gets its text", async () => 
     assert.equal(desk.guard.lost, !types);
     assert(types ? desk.waits > draws + 4 : desk.waits < 60);
   }
+});
+
+test("a new window isn't ready because a clock moved meanwhile", async () => {
+  const open = { action: "open", text: "editor" };
+  const desk = desktop();
+  await desk.look();
+  const frame = box(60, 400, 700, 400);
+  desk.onWait = (n) => {
+    if (n === 1) desk.draw("clock", 90);
+    if (n === 2) desk.focus = { window: "editor", frame, field: null };
+    if (n === 12) desk.draw("video", 100);
+  };
+  const hand = { clicks: 0, own: {}, keys: true };
+  await desk.guard.after(open, type, { settle: true, hand });
+  assert.equal(desk.guard.unverified, false);
+  assert(desk.waits > 12 && desk.waits < 20, "waited " + desk.waits);
+  await desk.guard.before(type, fine);
+
+  // One on another display is never seen here, so it isn't waited for as long.
+  const far = desktop();
+  await far.look();
+  far.onWait = (n) => {
+    if (n === 1) far.draw("clock", 90);
+    if (n === 2)
+      far.focus = { window: "editor", frame: box(1500, 0, 600, 600) };
+  };
+  await far.guard.after(open, type, { settle: true, hand });
+  assert(far.waits < 12, "waited " + far.waits);
 });
 
 test("nothing is typed into the old window when an app is slow to open", async () => {

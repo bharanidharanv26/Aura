@@ -198,13 +198,30 @@ test("Windows kills a cancelled probe and ignores late data", async () => {
   assert.equal(fresh.command, undefined);
 });
 
-test("Windows bounds unresponsive helpers", async (t) => {
+test("Windows bounds unresponsive helpers and doesn't take silence for a no", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const child = bridge();
-  const result = child.adapter.matches(target);
-  t.mock.timers.tick(1999);
-  assert.equal(child.killed, true);
-  assert.equal(await result, false);
+  for (const [method, answer] of [
+    ["snapshot", null],
+    ["matches", null],
+    ["press", "unsent"],
+  ]) {
+    const child = bridge();
+    const result = child.adapter[method](target);
+    t.mock.timers.tick(1999);
+    assert.equal(child.killed, true);
+    assert.equal(await result, answer);
+    assert.equal(child.lines.length, 1);
+  }
+  // Once the press may have gone out, or while somebody is taking over, silence
+  // is never an invitation to click again.
+  for (const check of [async () => true, () => new Promise(() => {})]) {
+    const child = bridge();
+    const result = child.adapter.press({ ...target, check });
+    child.send(snapshot);
+    await new Promise(setImmediate);
+    t.mock.timers.tick(1999);
+    assert.equal(await result, false);
+  }
 });
 
 // Send a real newline-delimited request. Stop just before the first desktop
