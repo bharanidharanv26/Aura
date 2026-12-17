@@ -135,6 +135,8 @@ Mac 和 Windows 下载文件均已签名，Apple 已对 Mac 应用和磁盘映�
 
 **自定义模型服务器。** 在 **Settings → Connection** 选择 **OpenAI-compatible API**（兼容 OpenAI 的 API）。在 **Base URL** 填入服务器的基础地址，例如 `https://gateway.example.com/v1`。Opensky 会自动加上 `/chat/completions`。在 **Model** 填入服务器提供的模型 ID。如果服务器允许匿名访问，**API key** 可留空。
 
+**Azure OpenAI。** 在 **Base URL** 填入 `https://<resource>.openai.azure.com/openai/v1`，将 `<resource>` 替换为资源名称。在 **Model** 填入部署名称。使用 Opensky 0.8.0 时请保留 `/openai/v1`，从 `main` 构建的版本也支持省略这段路径。
+
 只连接你信任的服务器，它会收到请求内容和必要的截图。远程连接请使用 HTTPS。本机服务器可用 `http://127.0.0.1:8080/v1`，请根据实际设置调整端口。要使用语音，请启动[本地 Whisper](../local.md#add-voice-with-whisper)，再点 **Refresh**。
 
 <a id="local"></a>
