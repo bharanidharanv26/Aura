@@ -39,7 +39,7 @@
 
 **Try it without an account or API key.** When setup asks you to choose an AI, press **Decide later** and finish. Type `label Hello` in the bar and press Enter. A label appears on your screen. Next, type `open downloads` to open your Downloads folder. Both commands run on your computer.
 
-**Voice is included on Mac and Windows.** Setup asks for your microphone and tries it with you. Speech is turned into text on your computer. If you said no to the microphone, open **Settings → Access → Microphone**. On Linux, [add Whisper yourself](docs/local.md#add-voice-with-whisper).
+**Voice is included on Mac and Windows.** Setup asks for your microphone and tries it with you. By default, speech becomes text on your computer. With a live conversation, your voice goes to the AI you chose. **Settings → Voice** shows who hears you, so check it before you speak. If you said no to the microphone, open **Settings → Access → Microphone**. On Linux, [add Whisper yourself](docs/local.md#add-voice-with-whisper) or let an AI that understands speech hear you.
 
 **Using Omarchy?** Follow the [Hyprland guide](docs/linux.md) to float the bar and bind shortcuts to show and stop it. Use one active display on Hyprland. X11 uses `xdotool`.
 
@@ -183,7 +183,7 @@ All 20 warm scrolls went the right way in **262–271 ms**. I used generated spe
 | I want to…                            | I’d start with                                                                                                                                       | What I measured                                                                                                      |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Get started with live screen sharing  | A [Google AI Studio key](https://aistudio.google.com/apikey) with **Live conversation** turned on. One connection handles voice and screen updates.                 | **1.31 s** to request a label after a color change.                                                                  |
-| Navigate quickly with my ChatGPT plan | **ChatGPT**, with speech turned into text on your computer. Select Terra if your account offers it.                                                                       | **266 ms** to see a scroll in the test window. A request that needs ChatGPT takes longer.                            |
+| Navigate quickly with my ChatGPT plan | **ChatGPT**, with **Turn speech into text on this computer** on. Select Terra if your account offers it.                                                                       | **266 ms** to see a scroll in the test window. A request that needs ChatGPT takes longer.                            |
 | Keep speech and images on my computer | **Keep it on this Mac** or **this PC**, which uses Qwen3-VL 2B. I timed the same model in [Ollama](docs/local.md#ollama). | **1.14 s** for the 2B model to point at a control from a screenshot. Built-in scroll commands skip the vision model. |
 
 Those are three different tasks. [How I timed each one](docs/latency.md)
@@ -231,7 +231,7 @@ Choose an AI in setup, or change it later under **Settings → Your AI**. The on
 
 | In setup | How it works | What you need |
 | --- | --- | --- |
-| Use ChatGPT | Speech is turned into text on your computer. Simple navigation stays there. Other requests send the text and a screenshot. | A ChatGPT account. Opensky gets OpenAI’s sign-in program for you if you don’t have Codex. |
+| Use ChatGPT | On Mac and Windows, speech becomes text on your computer by default, and simple navigation stays there. Other requests send the text and a screenshot. If [speech to text is off](#who-hears-my-voice), as it is at first on Linux, ChatGPT gets your voice clip instead. | A ChatGPT account. Opensky gets OpenAI’s sign-in program for you if you don’t have Codex. |
 | Keep it on this Mac or this PC | Qwen3-VL 2B and speech recognition both run on your computer. | A 1.9 GB download, once. Mac and Windows. |
 | API key · OpenAI | Sends text and a screenshot on demand, with storage turned off. Starts with `gpt-6.1-terra`. **Live conversation** uses `gpt-realtime-2.1`. | [OpenAI API key](https://platform.openai.com/api-keys). Billed separately from ChatGPT. |
 | API key · Google | Starts with Gemini 4 Live, which streams your voice and screen while you talk. Turn off **Live conversation** to send text and a screenshot on demand with `gemini-4-neon`. | [Google Gemini API key](https://aistudio.google.com/apikey) |
@@ -241,7 +241,7 @@ Choose an AI in setup, or change it later under **Settings → Your AI**. The on
 | API key · TrustedRouter | Sends text and a screenshot on demand. Starts with `anthropic/claude-haiku-5.5`. | [TrustedRouter key](https://trustedrouter.com/console/api-keys) |
 | Connect your own server | Sends text and screenshots to your address, and nowhere else. | An address, a model that can see pictures and use tools, and a key if your server needs one. [Ollama and MonstarX Studio](docs/local.md) work this way. |
 
-On Linux, the app doesn’t include speech recognition yet. [Add Whisper](docs/local.md#add-voice-with-whisper), or use a live conversation.
+On Linux, the app doesn’t include speech recognition yet. [Add Whisper](docs/local.md#add-voice-with-whisper), use a live conversation, or let ChatGPT hear you if its model understands speech.
 
 <details>
 <summary>Signing in, changing models and tuning voice speed</summary>
@@ -304,6 +304,17 @@ Yes. Type [built-in commands](docs/commands.md) with no account, [run a model lo
 ### Can voice control work offline?
 
 Yes. Choose **Keep it on this Mac** or **this PC** in setup. After one 1.9 GB download, you can disconnect from the internet and ask Opensky to scroll, find a button or explain what’s on screen. On Linux, or to use your own model, [set up offline voice control](docs/local.md).
+
+### Who hears my voice?
+
+Open **Settings → Voice** before you speak. It shows where your voice goes with the AI you’re using.
+
+- **Your computer.** This is the default on Mac and Windows, and the only way with your own server, DeepSeek, Vercel or TrustedRouter. Your AI gets the text.
+- **A live conversation.** Your voice goes to that AI while you talk.
+- **ChatGPT.** If **Turn speech into text on this computer** is off, ChatGPT gets a voice clip of each request, provided the model understands speech. It starts off on Linux. If you turned it off in an earlier version, it stays off after an update. Turn it on to keep the sound on your computer. Linux also needs [Whisper](docs/local.md#add-voice-with-whisper) for that. Starting Whisper doesn’t turn it on for you.
+- **OpenRouter on Linux.** If the model you picked understands speech, OpenRouter and that model’s provider get a voice clip of each request. On Mac and Windows they get the text.
+
+If speech recognition on your computer fails, voice stops. Opensky never sends the sound somewhere else instead.
 
 ### Does my own server hear my voice?
 

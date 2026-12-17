@@ -235,7 +235,7 @@ Settings opens inside the bar, one page at a time. Changes apply at once, so the
 | Settings | Eight rows, each with its current value | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists | `settings-ai`, `settings-ai-google` |
 | Switch AI | The same four ways as setup. The old one stays until the new one works | `settings-switch` |
-| Voice | On or off, language, listen when opened | `settings-voice` |
+| Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
 | Language | Automatic, recent ones, search | `settings-language` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Each permission, and one test for all of them | `settings-access` |

@@ -53,12 +53,12 @@ V ukážke Opensky nájde ružový fotoaparát Instax Mini 13 v obchode JB Hi-Fi
 ## Prvé spustenie
 
 1. Otvorte Opensky a prejdite nastavením. Vyskúša mikrofón, pomôže vybrať AI a požiada o potrebný prístup.
-2. Nemáte účet? Zvoľte **Decide later**, napíšte `label Ahoj` a stlačte <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Nemáte účet? Zvoľte **Decide later** a dokončite nastavenie. Potom do lišty napíšte `label Ahoj` a stlačte <kbd>Enter</kbd>. Nakrátko sa zobrazí štítok. [`open downloads`](../commands.md) otvorí priečinok so stiahnutými súbormi.
 3. Opensky sa opýta, skôr než niečo odošle, kúpi, vymaže, presunie alebo nahrá. Stlačte alebo povedzte **Allow**. Platbu a mazanie treba potvrdiť kliknutím alebo klávesmi.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Hlas je súčasťou verzií pre Mac a Windows. Reč sa mení na text vo vašom počítači. Ak je mikrofón vypnutý, otvorte **Settings → Access**.
+Hlas je na Macu a vo Windows súčasťou aplikácie. Reč sa tam predvolene prevádza na text vo vašom počítači. Pri živom rozhovore ide váš hlas do danej AI. Aj ChatGPT vás počuje priamo, keď je **Turn speech into text on this computer** vypnuté, ako spočiatku v Linuxe. Skôr než prehovoríte, pozrite si **Settings → Voice**. Ak je mikrofón vypnutý, otvorte **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Ukončite reláciu z lišty alebo z ponuky v oblasti oznámení. Gemini Live a MiniCPM Live zdieľajú zvuk mikrofónu a hlavnú obrazovku aj počas ticha. MiniCPM spracúva prenos lokálne. **Start listening when Opensky opens** — Po zapnutí tejto voľby sa zdieľanie spustí pri otvorení Opensky. Zatvorte súkromné okná a sledujte vykonávané akcie. [Súkromnosť a toky údajov](../../SECURITY.md)

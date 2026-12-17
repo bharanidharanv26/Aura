@@ -43,12 +43,12 @@ Pezani zosintha mu tray kapena pa **Settings → More → Updates**. Opensky ikh
 ## Kuyamba kugwiritsa ntchito
 
 1. Tsegulani Opensky ndipo tsatirani kukonza. Imayesa maikolofoni, imakuthandizani kusankha AI, ndipo imapempha chilolezo chofunika.
-2. Mulibe akaunti? Sankhani **Decide later**, lembani `label Moni` ndipo dinani <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Mulibe akaunti? Sankhani **Decide later** ndipo malizani kukonza. Kenako lembani `label Moni` pa bala ndipo dinani <kbd>Enter</kbd>. Chizindikiro chidzaoneka kwa kanthawi. [`open downloads`](../commands.md) imatsegula foda ya Downloads.
 3. Opensky imafunsa isanatumize, kugula, kufufuta, kusuntha kapena kujambula chinthu. Dinani kapena nenani **Allow**. Kuti mulipire kapena kufufuta, muyenera kudina kapena kugwiritsa ntchito makiyi.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mawu aphatikizidwa kale pa Mac ndi Windows. Zimene mukunena zimasanduka malemba pa kompyuta yanu. Ngati maikolofoni yazimitsidwa, tsegulani **Settings → Access**.
+Mawu ali kale pa Mac ndi Windows. Kumeneko, zolankhula zanu nthawi zambiri zimasanduka mawu olembedwa pa kompyuta yanu. Mukamacheza mwachindunji, mawu anu amapita ku AI imeneyo. ChatGPT imakumvaninso mwachindunji ngati **Turn speech into text on this computer** ndi yozimitsa, monga zimakhalira poyamba pa Linux. Onani **Settings → Voice** musanalankhule. Ngati maikolofoni ndi yozimitsa, tsegulani **Settings → Access**.
 
 ### Gwiritsani ntchito chilankhulo chanu
 
@@ -198,7 +198,7 @@ Opensky ndi yaulere. Malamulo ndi mitundu ya m’kompyuta zilibe mtengo wa API. 
 
 ## Kuthetsa mavuto
 
-Mawu aphatikizidwa kale pa Mac ndi Windows. Zimene mukunena zimasanduka malemba pa kompyuta yanu. Ngati maikolofoni yazimitsidwa, tsegulani **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mawu ali kale pa Mac ndi Windows. Kumeneko, zolankhula zanu nthawi zambiri zimasanduka mawu olembedwa pa kompyuta yanu. Mukamacheza mwachindunji, mawu anu amapita ku AI imeneyo. ChatGPT imakumvaninso mwachindunji ngati **Turn speech into text on this computer** ndi yozimitsa, monga zimakhalira poyamba pa Linux. Onani **Settings → Voice** musanalankhule. Ngati maikolofoni ndi yozimitsa, tsegulani **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

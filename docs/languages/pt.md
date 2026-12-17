@@ -53,12 +53,12 @@ Na demonstração, o Opensky encontra uma Instax Mini 13 cor-de-rosa na JB Hi-Fi
 ## Primeira execução
 
 1. Abra o Opensky e siga a configuração. Esta experimenta o microfone, ajuda-o a escolher uma IA e pede o acesso necessário.
-2. Não tem conta? Escolha **Decide later**, escreva `label Olá` e prima <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Não tem conta? Escolha **Decide later** e conclua a configuração. Depois escreva `label Olá` na barra e prima <kbd>Enter</kbd>. Uma etiqueta aparece por instantes. [`open downloads`](../commands.md) abre a sua pasta de transferências.
 3. O Opensky pergunta antes de enviar, comprar, eliminar, mover ou gravar algo. Prima ou diga **Allow**. Para pagar ou eliminar, é preciso clicar ou usar as teclas.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-A voz já vem incluída no Mac e no Windows. O que diz é convertido em texto no seu computador. Se o microfone estiver desligado, abra **Settings → Access**.
+A voz está incluída no Mac e no Windows. Aí, por predefinição, o que diz é convertido em texto no seu computador. Numa conversa em direto, a sua voz vai para essa IA. O ChatGPT também o ouve diretamente se **Turn speech into text on this computer** estiver desligado, como acontece de início no Linux. Veja **Settings → Voice** antes de falar. Se o microfone estiver desligado, abra **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Termina a sessão na barra ou no menu da área de notificação. O Gemini Live e o MiniCPM Live partilham o áudio do microfone e o ecrã principal mesmo em silêncio. O MiniCPM processa a transmissão localmente. **Start listening when Opensky opens** — Com esta opção ativa, a partilha começa assim que abres o Opensky. Fecha as janelas privadas e acompanha as ações. [Privacidade e fluxos de dados](../../SECURITY.md)

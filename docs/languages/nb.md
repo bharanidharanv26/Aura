@@ -53,12 +53,12 @@ I demonstrasjonen finner Opensky et rosa Instax Mini 13 hos JB Hi-Fi, åpner en 
 ## Første oppstart
 
 1. Åpne Opensky og følg oppsettet. Det prøver mikrofonen, hjelper deg å velge en KI og ber om tilgangen det trenger.
-2. Ingen konto? Velg **Decide later**, skriv `label Hei` og trykk <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Ingen konto? Velg **Decide later** og fullfør oppsettet. Skriv deretter `label Hei` i linjen og trykk <kbd>Enter</kbd>. En etikett vises et øyeblikk. [`open downloads`](../commands.md) åpner nedlastingsmappen.
 3. Opensky spør før det sender, kjøper, sletter, flytter eller tar opp noe. Trykk eller si **Allow**. Betaling og sletting krever et klikk eller tastene.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Stemme følger med på Mac og Windows. Tale blir gjort om til tekst på datamaskinen din. Hvis mikrofonen er av, åpner du **Settings → Access**.
+Stemme følger med på Mac og Windows. Der blir tale som standard til tekst på datamaskinen din. I en direktesamtale går stemmen din til den KI-en. ChatGPT hører deg også direkte hvis **Turn speech into text on this computer** er av, slik det er fra start på Linux. Se under **Settings → Voice** før du snakker. Er mikrofonen av, åpner du **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Avslutt økten fra linjen eller menyen i systemstatusfeltet. Gemini Live og MiniCPM Live deler mikrofonlyd og hovedskjermen selv når du er stille. MiniCPM behandler strømmen lokalt. **Start listening when Opensky opens** — Med denne innstillingen starter delingen med en gang du åpner Opensky. Lukk private vinduer og følg med på handlingene. [Personvern og datastrømme](../../SECURITY.md)

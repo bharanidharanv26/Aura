@@ -53,12 +53,12 @@ Demonstracijoje „Opensky“ randa rožinį „Instax Mini 13“ parduotuvėje 
 ## Pirmasis paleidimas
 
 1. Atidarykite Opensky ir sekite sąranką. Ji išbando mikrofoną, padeda pasirinkti DI ir paprašo reikalingos prieigos.
-2. Neturite paskyros? Pasirinkite **Decide later**, įveskite `label Labas` ir paspauskite <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Neturite paskyros? Pasirinkite **Decide later** ir užbaikite sąranką. Tada juostoje įveskite `label Labas` ir paspauskite <kbd>Enter</kbd>. Trumpam pasirodys etiketė. [`open downloads`](../commands.md) atidaro atsisiuntimų aplanką.
 3. Opensky paklausia prieš ką nors išsiųsdama, pirkdama, ištrindama, perkeldama ar įrašydama. Paspauskite arba pasakykite **Allow**. Norint mokėti ar ištrinti, reikia spustelėti arba paspausti klavišus.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Balsas įtrauktas į Mac ir Windows versijas. Kalba paverčiama tekstu jūsų kompiuteryje. Jei mikrofonas išjungtas, atidarykite **Settings → Access**.
+Balsas įtrauktas į Mac ir Windows versijas. Ten kalba pagal numatytuosius nustatymus paverčiama tekstu jūsų kompiuteryje. Per tiesioginį pokalbį jūsų balsas siunčiamas tam DI. ChatGPT taip pat girdi jus tiesiogiai, jei **Turn speech into text on this computer** išjungta, kaip iš pradžių būna Linux. Prieš kalbėdami pažiūrėkite **Settings → Voice**. Jei mikrofonas išjungtas, atidarykite **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Užbaikite seansą iš juostos arba sistemos dėklo meniu. „Gemini Live“ ir „MiniCPM Live“ perduoda mikrofono garsą ir pagrindinio ekrano vaizdą net tylos metu. „MiniCPM“ srautą apdoroja vietoje. **Start listening when Opensky opens** — Įjungus šį nustatymą bendrinimas prasideda vos paleidus „Opensky“. Užverkite langus su privačiais duomenimis ir stebėkite veiksmus. [Privatumas ir duomenų srautai](../../SECURITY.md)

@@ -53,12 +53,12 @@ Mac과 Windows 다운로드 파일은 서명되었습니다. Apple은 Mac 앱과
 ## 빠른 시작
 
 1. Opensky를 열고 설정을 따라 하세요. 마이크를 시험하고, AI 선택을 돕고, 필요한 권한을 요청합니다.
-2. 계정이 없나요? **Decide later**를 선택하고 `label 안녕하세요`를 입력한 뒤 <kbd>Enter</kbd>를 누르세요. [`open downloads`](../commands.md)
+2. 계정이 없나요? **Decide later**를 선택하고 설정을 마치세요. 그런 다음 바에 `label 안녕하세요`를 입력하고 <kbd>Enter</kbd>를 누르면 레이블이 잠깐 나타납니다. [`open downloads`](../commands.md)는 다운로드 폴더를 엽니다.
 3. Opensky는 무언가를 보내거나, 사거나, 지우거나, 옮기거나, 녹화하기 전에 물어봅니다. **Allow**를 누르거나 말하세요. 결제와 삭제는 클릭하거나 키를 눌러야 합니다.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac과 Windows에는 음성 기능이 들어 있습니다. 말한 내용은 내 컴퓨터에서 글자로 바뀝니다. 마이크가 꺼져 있으면 **Settings → Access**를 여세요.
+Mac과 Windows에는 음성 기능이 포함되어 있습니다. 여기서는 기본적으로 말한 내용이 사용자의 컴퓨터에서 텍스트로 바뀝니다. 실시간 대화에서는 목소리가 해당 AI로 전송됩니다. **Turn speech into text on this computer**이 꺼져 있으면 ChatGPT도 목소리를 직접 듣습니다. Linux에서는 처음에 꺼져 있습니다. 말하기 전에 **Settings → Voice**를 확인하세요. 마이크가 꺼져 있으면 **Settings → Access**를 여세요.
 
 > [!IMPORTANT]
 > 명령 막대나 트레이의 **Stop**으로 세션을 종료합니다. 전역 단축키가 작동하면 <kbd>Esc</kbd>를 눌러 작업을 멈추고 1초 안에 다시 눌러 막대를 숨깁니다. Hyprland에서는 <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>에 `opensky --stop`을 연결할 수 있습니다. **Gemini Live와 MiniCPM Live는 말하지 않아도 마이크와 주 화면을 공유합니다.** MiniCPM은 로컬에서 처리합니다. **Start listening when Opensky opens**를 켜면 실행 즉시 공유가 시작됩니다. 개인 정보가 보이는 창을 닫고 작업을 지켜보세요. 이미 실행한 클릭이나 입력은 **Stop**으로 되돌릴 수 없습니다.
@@ -192,7 +192,7 @@ Opensky는 무료입니다. 내장 명령과 로컬 모델에는 API 비용이 �
 
 ## 문제 해결
 
-Mac과 Windows에는 음성 기능이 들어 있습니다. 말한 내용은 내 컴퓨터에서 글자로 바뀝니다. 마이크가 꺼져 있으면 **Settings → Access**를 여세요. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac과 Windows에는 음성 기능이 포함되어 있습니다. 여기서는 기본적으로 말한 내용이 사용자의 컴퓨터에서 텍스트로 바뀝니다. 실시간 대화에서는 목소리가 해당 AI로 전송됩니다. **Turn speech into text on this computer**이 꺼져 있으면 ChatGPT도 목소리를 직접 듣습니다. Linux에서는 처음에 꺼져 있습니다. 말하기 전에 **Settings → Voice**를 확인하세요. 마이크가 꺼져 있으면 **Settings → Access**를 여세요. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

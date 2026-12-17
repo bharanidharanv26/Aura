@@ -53,12 +53,12 @@ Fișierele pentru macOS și Windows sunt semnate digital. Apple a verificat apli
 ## Prima pornire
 
 1. Deschide Opensky și urmează configurarea. Îți încearcă microfonul, te ajută să alegi un AI și cere accesul necesar.
-2. Nu ai cont? Alege **Decide later**, scrie `label Salut` și apasă <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Nu ai cont? Alege **Decide later** și termină configurarea. Apoi scrie `label Salut` în bară și apasă <kbd>Enter</kbd>. O etichetă apare pentru scurt timp. [`open downloads`](../commands.md) îți deschide dosarul cu descărcări.
 3. Opensky întreabă înainte să trimită, să cumpere, să șteargă, să mute sau să înregistreze ceva. Apasă sau spune **Allow**. Pentru plată sau ștergere trebuie să dai clic sau să apeși tastele.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Vocea este inclusă pe Mac și Windows. Ce spui devine text pe calculatorul tău. Dacă microfonul este oprit, deschide **Settings → Access**.
+Vocea este inclusă pe Mac și Windows. Acolo, în mod implicit, ce spui se transformă în text pe computerul tău. Într-o conversație live, vocea ta ajunge la acel AI. Și ChatGPT te aude direct dacă **Turn speech into text on this computer** este dezactivat, cum este la început pe Linux. Verifică **Settings → Voice** înainte să vorbești. Dacă microfonul este oprit, deschide **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Încheie sesiunea din bară sau din meniul zonei de notificare. Gemini Live și MiniCPM Live transmit sunetul microfonului și imaginea ecranului principal chiar și atunci când taci. MiniCPM prelucrează fluxul local. **Start listening when Opensky opens** — Cu această setare activată, transmiterea începe când deschizi Opensky. Închide ferestrele private și urmărește acțiunile. [Confidențialitatea și fluxurile de date](../../SECURITY.md)

@@ -236,6 +236,21 @@ app
           (await bar.webContents.capturePage()).toPNG(),
         );
     }
+    // With ChatGPT, people choose whether it hears them. Other AIs only say so.
+    const choice = row("Turn speech into text");
+    await open("voice");
+    assert.equal(await run(`!!${choice}`), false);
+    for (const hears of ["ai", "here"]) {
+      // In one go, so the real settings can't redraw the page in between.
+      const text = await run(
+        `applyPrefs({ ...prefs, provider: "chatgpt", voice: false }); openSettings("voice"); if (${choice}) throw Error("shown with voice off"); applyPrefs({ ...prefs, hears: "${hears}", voice: true }); openSettings("voice"); { const choice = ${choice}; const text = choice.textContent; choice.click(); text }`,
+      );
+      assert.equal(text.includes("ChatGPT hears you"), hears === "ai");
+      await until(
+        () => saved().localVoice === (hears === "ai"),
+        "the choice to be saved",
+      );
+    }
     // On a short display the page scrolls and the window never grows past it.
     const matchDisplay = screen.getDisplayMatching;
     const display = screen.getDisplayMatching(bar.getBounds());

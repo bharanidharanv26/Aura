@@ -43,12 +43,12 @@ Bheka izibuyekezo ku-tray noma ku-**Settings → More → Updates**. I-Opensky i
 ## Ukuqalisa
 
 1. Vula i-Opensky ulandele ukusetha. Ihlola imakrofoni yakho, ikusize ukhethe i-AI, bese icela imvume eyidingayo.
-2. Awunayo i-akhawunti? Khetha **Decide later**, thayipha `label Sawubona` bese ucindezela u-Enter. [`open downloads`](../commands.md)
+2. Awunayo i-akhawunti? Khetha **Decide later** uqedele ukusetha. Bese uthayipha `label Sawubona` kubha ucindezele u-<kbd>Enter</kbd>. Ilebula ivela isikhashana. [`open downloads`](../commands.md) ivula ifolda ye-Downloads.
 3. I-Opensky iyabuza ngaphambi kokuthumela, ukuthenga, ukususa, ukuhambisa noma ukurekhoda okuthile. Cindezela noma uthi **Allow**. Ukukhokha noma ukususa kudinga uchofoze noma ucindezele okhiye.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Izwi lifakiwe kakade ku-Mac naku-Windows. Okushoyo kuphenduka umbhalo kukhompyutha yakho. Uma imakrofoni icishiwe, vula **Settings → Access**.
+Izwi lifakiwe ku-Mac naku-Windows. Lapho, inkulumo yakho ngokuzenzakalela iguqulwa ibe umbhalo kukhompyutha yakho. Engxoxweni ebukhoma, izwi lakho liya kuleyo AI. I-ChatGPT nayo ikuzwa ngokuqondile uma i-**Turn speech into text on this computer** icishiwe, njengoba kunjalo ekuqaleni ku-Linux. Bheka i-**Settings → Voice** ngaphambi kokukhuluma. Uma imakrofoni icishiwe, vula i-**Settings → Access**.
 
 ### Sebenzisa ulimi lwakho
 
@@ -198,7 +198,7 @@ I-Opensky imahhala. Imiyalo namamodeli asendaweni awakhokhisi i-API. I-ChatGPT i
 
 ## Ukuxazulula izinkinga
 
-Izwi lifakiwe kakade ku-Mac naku-Windows. Okushoyo kuphenduka umbhalo kukhompyutha yakho. Uma imakrofoni icishiwe, vula **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Izwi lifakiwe ku-Mac naku-Windows. Lapho, inkulumo yakho ngokuzenzakalela iguqulwa ibe umbhalo kukhompyutha yakho. Engxoxweni ebukhoma, izwi lakho liya kuleyo AI. I-ChatGPT nayo ikuzwa ngokuqondile uma i-**Turn speech into text on this computer** icishiwe, njengoba kunjalo ekuqaleni ku-Linux. Bheka i-**Settings → Voice** ngaphambi kokukhuluma. Uma imakrofoni icishiwe, vula i-**Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

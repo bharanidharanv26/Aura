@@ -43,12 +43,12 @@ Haaromsa tray keessaa yookaan **Settings → More → Updates** jalaa barbaadi. 
 ## Jalqaba itti fayyadamaa
 
 1. Opensky banii qindaa’ina hordofi. Maayikiroofoonii kee yaala, AI filachuuf si gargaara, hayyama barbaachisus si gaafata.
-2. Herrega hin qabduu? **Decide later** fili, `label Akkam` barreessiitii <kbd>Enter</kbd> cuqaasi. [`open downloads`](../commands.md)
+2. Herrega hin qabduu? **Decide later** filiitii qindaa’ina xumuri. Sana booda kabala keessatti `label Akkam` barreessiitii <kbd>Enter</kbd> cuqaasi. Asxaan yeroo gabaabaaf mul’ata. [`open downloads`](../commands.md) galmee buufataa kee bana.
 3. Opensky waa erguu, bituu, haquu, sochoosuu yookaan waraabuu dura si gaafata. **Allow** cuqaasi yookaan jedhi. Kaffaluu yookaan haquuf cuqaasuu yookaan furtuu fayyadamuu qabda.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Sagaleen Mac fi Windows irratti keessa jira. Wanti jettu kompiitara kee irratti barreeffamatti jijjiirama. Maayikiroofooniin dhaamee yoo jiraate **Settings → Access** bani.
+Sagaleen Mac fi Windows irratti ni argama. Achitti, dubbiin kee akka durtiitti kompiitara kee irratti gara barreeffamaatti jijjiirama. Haasaa kallattii keessatti sagaleen kee gara AI sanaa deema. ChatGPT illee yoo **Turn speech into text on this computer** dhaamaa ta’e kallattiin si dhaga’a, akkuma jalqaba Linux irratti ta’utti. Osoo hin dubbatin dura **Settings → Voice** ilaali. Yoo maayikiroofooniin dhaamaa ta’e, **Settings → Access** bani.
 
 ### Afaan keessan fayyadamaa
 
@@ -198,7 +198,7 @@ Opensky bilisa. Ajajootaa fi moodeelota kompiitaraa irratti kaffaltiin API hin j
 
 ## Rakkoo furuu
 
-Sagaleen Mac fi Windows irratti keessa jira. Wanti jettu kompiitara kee irratti barreeffamatti jijjiirama. Maayikiroofooniin dhaamee yoo jiraate **Settings → Access** bani. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Sagaleen Mac fi Windows irratti ni argama. Achitti, dubbiin kee akka durtiitti kompiitara kee irratti gara barreeffamaatti jijjiirama. Haasaa kallattii keessatti sagaleen kee gara AI sanaa deema. ChatGPT illee yoo **Turn speech into text on this computer** dhaamaa ta’e kallattiin si dhaga’a, akkuma jalqaba Linux irratti ta’utti. Osoo hin dubbatin dura **Settings → Voice** ilaali. Yoo maayikiroofooniin dhaamaa ta’e, **Settings → Access** bani. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

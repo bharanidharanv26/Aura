@@ -53,12 +53,12 @@
 ## เริ่มต้นใช้งาน
 
 1. เปิด Opensky แล้วทำตามขั้นตอนตั้งค่า ระบบจะลองไมโครโฟน ช่วยเลือก AI และขอสิทธิ์ที่จำเป็น
-2. ไม่มีบัญชีใช่ไหม เลือก **Decide later** พิมพ์ `label สวัสดี` แล้วกด <kbd>Enter</kbd> [`open downloads`](../commands.md)
+2. ไม่มีบัญชีใช่ไหม เลือก **Decide later** แล้วตั้งค่าให้เสร็จ จากนั้นพิมพ์ `label สวัสดี` ในแถบแล้วกด <kbd>Enter</kbd> ป้ายข้อความจะปรากฏครู่หนึ่ง ส่วน [`open downloads`](../commands.md) จะเปิดโฟลเดอร์ดาวน์โหลด
 3. Opensky จะถามก่อนส่ง ซื้อ ลบ ย้าย หรือบันทึกสิ่งใด กดหรือพูดว่า **Allow** การจ่ายเงินหรือลบต้องคลิกหรือกดปุ่มเท่านั้น
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-เสียงมีมาให้แล้วบน Mac และ Windows คำพูดจะถูกแปลงเป็นข้อความบนคอมพิวเตอร์ของคุณ ถ้าไมโครโฟนปิดอยู่ ให้เปิด **Settings → Access**
+Mac และ Windows มีระบบเสียงมาให้แล้ว โดยปกติเสียงพูดจะถูกแปลงเป็นข้อความบนคอมพิวเตอร์ของคุณ ในการสนทนาสด เสียงของคุณจะถูกส่งไปยัง AI นั้น ChatGPT ก็ได้ยินคุณโดยตรงเช่นกันเมื่อปิด **Turn speech into text on this computer** ซึ่งบน Linux จะปิดอยู่ตอนเริ่มต้น ดูที่ **Settings → Voice** ก่อนพูด หากไมโครโฟนปิดอยู่ ให้เปิด **Settings → Access**
 
 > [!IMPORTANT]
 > กด **Stop** ในแถบหรือถาดระบบเพื่อจบเซสชัน ถ้าแป้นลัดส่วนกลางทำงาน กด <kbd>Esc</kbd> เพื่อหยุด และกดซ้ำภายในหนึ่งวินาทีเพื่อซ่อนแถบ สำหรับ Hyprland ตั้ง `opensky --stop` ไว้กับ <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> ได้ **Gemini Live และ MiniCPM Live แชร์ไมค์และจอหลักต่อแม้ไม่มีเสียงพูด** MiniCPM ประมวลผลบนเครื่อง หากเปิด **Start listening when Opensky opens** จะเริ่มแชร์ตั้งแต่เปิดแอป ปิดหน้าต่างส่วนตัวและเฝ้าดูแต่ละการกระทำ ปุ่มหยุดย้อนการคลิกหรือกดแป้นที่เกิดไปแล้วไม่ได้
@@ -192,7 +192,7 @@ Opensky ใช้ฟรี คำสั่งในตัวและโมเ�
 
 ## การแก้ปัญหา
 
-เสียงมีมาให้แล้วบน Mac และ Windows คำพูดจะถูกแปลงเป็นข้อความบนคอมพิวเตอร์ของคุณ ถ้าไมโครโฟนปิดอยู่ ให้เปิด **Settings → Access** [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac และ Windows มีระบบเสียงมาให้แล้ว โดยปกติเสียงพูดจะถูกแปลงเป็นข้อความบนคอมพิวเตอร์ของคุณ ในการสนทนาสด เสียงของคุณจะถูกส่งไปยัง AI นั้น ChatGPT ก็ได้ยินคุณโดยตรงเช่นกันเมื่อปิด **Turn speech into text on this computer** ซึ่งบน Linux จะปิดอยู่ตอนเริ่มต้น ดูที่ **Settings → Voice** ก่อนพูด หากไมโครโฟนปิดอยู่ ให้เปิด **Settings → Access** [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

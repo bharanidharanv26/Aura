@@ -43,12 +43,12 @@ Luka mbongwana na tray to na **Settings → More → Updates**. Opensky ekoki ko
 ## Kobanda kosalela
 
 1. Fungola Opensky mpe landa bobongisi. Emekaka mikro na yo, esalisaka yo opona AI, mpe esengaka ndingisa oyo ezali na ntina.
-2. Ozali na kɔnti te? Pona **Decide later**, koma `label Mbote` mpe fina <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Ozali na kɔnti te? Pona **Decide later** mpe silisa bobongisi. Na nsima koma `label Mbote` na bar mpe fina <kbd>Enter</kbd>. Etiketi ekomonana mwa moke. [`open downloads`](../commands.md) efungolaka dosie ya Downloads.
 3. Opensky etunaka liboso ya kotinda, kosomba, kolongola, kolongola esika to kokanga eloko. Fina to loba **Allow**. Mpo na kofuta to kolongola, osengeli kofina na souris to na bafungola.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mongongo ezali na kati na Mac mpe Windows. Maloba na yo ekomaka makomi na ordinatɛrɛ na yo. Soki mikro ekangami, fungola **Settings → Access**.
+Mongongo ezali na kati na Mac mpe Windows. Kuna, maloba na yo ekomaka makomi na ordinatere na yo moko soki obongoli eloko te. Na lisolo ya mbala moko, mongongo na yo ekendaka epai ya AI wana. ChatGPT mpe eyokaka yo mbala moko soki **Turn speech into text on this computer** ekangami, ndenge ezalaka na ebandeli na Linux. Tala **Settings → Voice** liboso ya koloba. Soki mikro ekangami, fungola **Settings → Access**.
 
 ### Salelá monɔkɔ na yo
 
@@ -198,7 +198,7 @@ Opensky ezali ofele. Mitindo mpe bamodelɛ na ordinatɛrɛ efutaka API te. ChatG
 
 ## Kosilisa mikakatano
 
-Mongongo ezali na kati na Mac mpe Windows. Maloba na yo ekomaka makomi na ordinatɛrɛ na yo. Soki mikro ekangami, fungola **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mongongo ezali na kati na Mac mpe Windows. Kuna, maloba na yo ekomaka makomi na ordinatere na yo moko soki obongoli eloko te. Na lisolo ya mbala moko, mongongo na yo ekendaka epai ya AI wana. ChatGPT mpe eyokaka yo mbala moko soki **Turn speech into text on this computer** ekangami, ndenge ezalaka na ebandeli na Linux. Tala **Settings → Voice** liboso ya koloba. Soki mikro ekangami, fungola **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

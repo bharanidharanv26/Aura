@@ -43,12 +43,12 @@ Chọọ mmelite na tray ma ọ bụ na **Settings → More → Updates**. Opens
 ## Malite iji ya
 
 1. Mepee Opensky ma soro nhazi ahụ. Ọ na-anwale maikrofon gị, na-enyere gị aka ịhọrọ AI, ma na-arịọ ikike ọ chọrọ.
-2. Ị nweghị akaụntụ? Họrọ **Decide later**, dee `label Ndewo` ma pịa <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Ị nweghị akaụntụ? Họrọ **Decide later** ma mechaa nhazi. Mgbe ahụ dee `label Ndewo` na ogwe ahụ ma pịa <kbd>Enter</kbd>. Akara ga-apụta nwa oge. [`open downloads`](../commands.md) na-emepe folda Downloads gị.
 3. Opensky na-ajụ tupu o zipụ, zụta, hichapụ, bugharịa ma ọ bụ dekọọ ihe. Pịa ma ọ bụ kwuo **Allow**. Iji kwụọ ụgwọ ma ọ bụ hichapụ, ị ga-apị ya na òké ma ọ bụ pịa igodo.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Olu so na Mac na Windows. Ihe ị na-ekwu na-aghọ ederede na kọmputa gị. Ọ bụrụ na maikrofon agbanyụrụ, mepee **Settings → Access**.
+Olu so na Mac na Windows. N’ebe ahụ, a na-agbanwe okwu gị ka ọ bụrụ ederede na kọmputa gị na ndabara. Na mkparịta ụka na-aga n’ihu, olu gị na-aga AI ahụ. ChatGPT na-anụkwa gị ozugbo ma ọ bụrụ na **Turn speech into text on this computer** agbanyụrụ, dịka ọ dị na mbido na Linux. Lelee **Settings → Voice** tupu i kwuo okwu. Ọ bụrụ na agbanyụrụ maikrofon, mepee **Settings → Access**.
 
 ### Jiri asụsụ gị
 
@@ -198,7 +198,7 @@ Opensky bụ n’efu. Iwu kọmputa na ụdị dị n’ime ya enweghị ụgw�
 
 ## Idozi nsogbu
 
-Olu so na Mac na Windows. Ihe ị na-ekwu na-aghọ ederede na kọmputa gị. Ọ bụrụ na maikrofon agbanyụrụ, mepee **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Olu so na Mac na Windows. N’ebe ahụ, a na-agbanwe okwu gị ka ọ bụrụ ederede na kọmputa gị na ndabara. Na mkparịta ụka na-aga n’ihu, olu gị na-aga AI ahụ. ChatGPT na-anụkwa gị ozugbo ma ọ bụrụ na **Turn speech into text on this computer** agbanyụrụ, dịka ọ dị na mbido na Linux. Lelee **Settings → Voice** tupu i kwuo okwu. Ọ bụrụ na agbanyụrụ maikrofon, mepee **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

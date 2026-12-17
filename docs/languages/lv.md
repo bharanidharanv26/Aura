@@ -55,12 +55,12 @@ Demonstrācijā Opensky atrod rozā Instax Mini 13 veikalā JB Hi-Fi, atver atsa
 ## Pirmie soļi
 
 1. Atveriet Opensky un sekojiet iestatīšanai. Tā izmēģina mikrofonu, palīdz izvēlēties MI un lūdz vajadzīgo piekļuvi.
-2. Nav konta? Izvēlieties **Decide later**, ierakstiet `label Sveiki` un nospiediet <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Nav konta? Izvēlieties **Decide later** un pabeidziet iestatīšanu. Pēc tam joslā ierakstiet `label Sveiki` un nospiediet <kbd>Enter</kbd>. Uz brīdi parādās uzraksts. [`open downloads`](../commands.md) atver lejupielāžu mapi.
 3. Opensky pajautā, pirms kaut ko nosūta, nopērk, izdzēš, pārvieto vai ieraksta. Nospiediet vai sakiet **Allow**. Lai maksātu vai dzēstu, jānoklikšķina vai jānospiež taustiņi.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Balss ir iekļauta Mac un Windows versijās. Runa tiek pārvērsta tekstā jūsu datorā. Ja mikrofons ir izslēgts, atveriet **Settings → Access**.
+Balss ir iekļauta Mac un Windows versijās. Tur runa pēc noklusējuma tiek pārvērsta tekstā jūsu datorā. Tiešajā sarunā jūsu balss nonāk pie attiecīgā MI. Arī ChatGPT dzird jūs tieši, ja **Turn speech into text on this computer** ir izslēgts, kā tas sākumā ir Linux. Pirms runājat, apskatiet **Settings → Voice**. Ja mikrofons ir izslēgts, atveriet **Settings → Access**.
 
 > [!IMPORTANT]
 > Poga **Stop** beidz sesiju. Ja darbojas globālie īsinājumtaustiņi, divreiz nospiežot <kbd>Esc</kbd> vienas sekundes laikā, paslēpsiet arī joslu.

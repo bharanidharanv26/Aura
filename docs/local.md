@@ -36,7 +36,7 @@ This applies to your own server, Vercel AI Gateway, OpenRouter and TrustedRouter
 
 ## Add voice with Whisper
 
-**The Mac and Windows apps include Whisper.** There’s nothing to install or start. Opensky runs it when you first use voice, stops it when you quit and keeps your audio on this computer.
+**The Mac and Windows apps include Whisper.** There’s nothing to install or start. Opensky runs it when you first use voice and stops it when you quit. While it’s in use, your audio stays on this computer. A live conversation sends your voice to that AI instead. Check **Settings → Voice** before you speak. It shows who hears you.
 
 The rest of this section is for Linux, or for running your own speech server. Set `OPENSKY_WHISPER_PORT` to use your server in place of the included one, for example to try the larger `small` model.
 
@@ -55,7 +55,7 @@ Start with `base` for faster transcription, especially on a CPU. If Whisper ofte
 
 To switch, stop the server, run `npm run setup:opensky -- whisper --small`, then restart it with `npm run opensky -- whisper`. Repeat without `--small` to switch back.
 
-Leave the server running and open Opensky. Set your language under **Settings → Voice → Language**, or use **Automatic**. If Whisper doesn’t know your language, type instead or use a live conversation.
+Leave the server running and open Opensky. **If you use ChatGPT, turn on Settings → Voice → Turn speech into text on this computer.** Until you do, ChatGPT gets your voice clips, even with Whisper running. Set your language under **Settings → Voice → Language**, or use **Automatic**. If Whisper doesn’t know your language, type instead or use a live conversation.
 
 Try “scroll down” in a test window. Requests that need to see the screen go to the AI you chose, as text with a screenshot. [Who receives what](../SECURITY.md#what-leaves-your-computer)
 
@@ -73,7 +73,7 @@ On Windows, if the bar keeps focus when voice starts, Opensky briefly hides it a
 
 ### Using Whisper with a ChatGPT subscription
 
-Choose **Use ChatGPT** in setup and sign in. On Mac and Windows, speech is already turned into text on your computer. On Linux, start Whisper first. Try “scroll down”, “a little more” or “new tab”. These run on your computer without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the text and a screenshot. Your usual plan limits apply.
+Choose **Use ChatGPT** in setup and sign in. Then look at **Settings → Voice → Turn speech into text on this computer**. While it’s on, the sound stays with you. While it’s off, ChatGPT gets a voice clip of each request, if the model understands speech. Mac and Windows start with it on. If you turned it off in an earlier version, it’s still off. On Linux, start Whisper, then turn it on yourself. Try “scroll down”, “a little more” or “new tab”. These run on your computer without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the text and a screenshot. Your usual plan limits apply.
 
 Whisper can start on a short command during the pause at the end. If you keep talking, Opensky discards that attempt. Press Escape to stop. If Whisper goes offline, you can still type.
 

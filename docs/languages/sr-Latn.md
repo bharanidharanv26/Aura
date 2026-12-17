@@ -53,12 +53,12 @@ Na demonstraciji Opensky pronalazi roze Instax Mini 13 u prodavnici JB Hi-Fi, ot
 ## Prvo pokretanje
 
 1. Otvorite Opensky i pratite podešavanje. Isprobaće mikrofon, pomoći vam da izaberete AI i zatražiti potreban pristup.
-2. Nemate nalog? Izaberite **Decide later**, ukucajte `label Zdravo` i pritisnite <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Nemate nalog? Izaberite **Decide later** i dovršite podešavanje. Zatim u traku ukucajte `label Zdravo` i pritisnite <kbd>Enter</kbd>. Nakratko se pojavi oznaka. [`open downloads`](../commands.md) otvara fasciklu sa preuzimanjima.
 3. Opensky pita pre nego što nešto pošalje, kupi, obriše, premesti ili snimi. Pritisnite ili recite **Allow**. Za plaćanje ili brisanje morate da kliknete ili pritisnete tastere.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Glas je uključen u verzije za Mac i Windows. Govor se pretvara u tekst na vašem računaru. Ako je mikrofon isključen, otvorite **Settings → Access**.
+Glas je uključen na Macu i Windowsu. Tamo se govor podrazumevano pretvara u tekst na vašem računaru. U razgovoru uživo vaš glas ide toj AI. I ChatGPT vas čuje direktno ako je **Turn speech into text on this computer** isključeno, kao što je u početku na Linuxu. Pre nego što progovorite, pogledajte **Settings → Voice**. Ako je mikrofon isključen, otvorite **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Završi sesiju na traci ili u meniju na sistemskoj traci. Gemini Live i MiniCPM Live dele zvuk mikrofona i sliku glavnog ekrana čak i dok ćutiš. MiniCPM obrađuje prenos lokalno. **Start listening when Opensky opens** — Uz ovu postavku deljenje počinje čim otvoriš Opensky. Zatvori prozore s privatnim sadržajem i prati radnje. [Konfidencialnost i potoci podataka](../../SECURITY.md)

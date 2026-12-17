@@ -43,12 +43,12 @@ Shakira amavugurura muri tray cyangwa muri **Settings → More → Updates**. Op
 ## Gutangiza
 
 1. Fungura Opensky ukurikize igenamiterere. Igerageza mikoro yawe, igufasha guhitamo AI, kandi isaba uburenganzira ikeneye.
-2. Nta konti ufite? Hitamo **Decide later**, andika `label Muraho` ukande <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Nta konti ufite? Hitamo **Decide later** urangize igenamiterere. Hanyuma wandike `label Muraho` mu murongo ukande <kbd>Enter</kbd>. Akarango kagaragara akanya gato. [`open downloads`](../commands.md) ifungura ububiko bwa Downloads.
 3. Opensky ibaza mbere yo kohereza, kugura, gusiba, kwimura cyangwa gufata amashusho y’ikintu. Kanda cyangwa uvuge **Allow**. Kwishyura cyangwa gusiba bisaba gukanda n’imbeba cyangwa ku mfunguzo.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Ijwi risanzwe ririmo kuri Mac na Windows. Ibyo uvuga bihinduka inyandiko kuri mudasobwa yawe. Niba mikoro izimije, fungura **Settings → Access**.
+Ijwi ririmo kuri Mac na Windows. Aho, ibyo uvuga bisanzwe bihinduka inyandiko kuri mudasobwa yawe. Mu kiganiro cy’ako kanya, ijwi ryawe rijya kuri iyo AI. ChatGPT na yo irakumva mu buryo butaziguye iyo **Turn speech into text on this computer** izimije, nk’uko biba bimeze mu ntangiriro kuri Linux. Reba **Settings → Voice** mbere yo kuvuga. Niba mikoro izimije, fungura **Settings → Access**.
 
 ### Koresha ururimi rwawe
 
@@ -198,7 +198,7 @@ Opensky ni ubuntu. Amabwiriza na moderi bya mudasobwa nta kiguzi cya API. ChatGP
 
 ## Gukemura ibibazo
 
-Ijwi risanzwe ririmo kuri Mac na Windows. Ibyo uvuga bihinduka inyandiko kuri mudasobwa yawe. Niba mikoro izimije, fungura **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Ijwi ririmo kuri Mac na Windows. Aho, ibyo uvuga bisanzwe bihinduka inyandiko kuri mudasobwa yawe. Mu kiganiro cy’ako kanya, ijwi ryawe rijya kuri iyo AI. ChatGPT na yo irakumva mu buryo butaziguye iyo **Turn speech into text on this computer** izimije, nk’uko biba bimeze mu ntangiriro kuri Linux. Reba **Settings → Voice** mbere yo kuvuga. Niba mikoro izimije, fungura **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

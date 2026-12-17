@@ -43,12 +43,12 @@ Soek opdaterings in die stelselbalk of onder **Settings → More → Updates**. 
 ## Begin met Opensky
 
 1. Maak Opensky oop en volg die opstelling. Dit toets jou mikrofoon, help jou om ’n KI te kies en vra vir die toegang wat dit nodig het.
-2. Geen rekening nie? Kies **Decide later**, tik `label Hallo` en druk <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Geen rekening nie? Kies **Decide later** en voltooi die opstelling. Tik dan `label Hallo` in die balk en druk <kbd>Enter</kbd>. ’n Etiket verskyn kortliks. [`open downloads`](../commands.md) maak jou aflaaigids oop.
 3. Opensky vra voordat dit iets stuur, koop, uitvee, skuif of opneem. Druk of sê **Allow**. Om te betaal of uit te vee, moet jy klik of die sleutels druk.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Stem is ingesluit op Mac en Windows. Spraak word op jou rekenaar in teks omgesit. As die mikrofoon af is, maak **Settings → Access** oop.
+Stem is ingesluit op Mac en Windows. Daar word spraak by verstek op jou rekenaar in teks omgesit. In ’n lewendige gesprek gaan jou stem na daardie KI. ChatGPT hoor jou ook direk as **Turn speech into text on this computer** af is, soos aanvanklik op Linux. Kyk onder **Settings → Voice** voordat jy praat. As die mikrofoon af is, maak **Settings → Access** oop.
 
 ### Gebruik jou taal
 
@@ -198,7 +198,7 @@ Opensky is gratis en plaaslike modelle en ingeboude opdragte kos geen API-geld n
 
 ## Probleemoplossing
 
-Stem is ingesluit op Mac en Windows. Spraak word op jou rekenaar in teks omgesit. As die mikrofoon af is, maak **Settings → Access** oop. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Stem is ingesluit op Mac en Windows. Daar word spraak by verstek op jou rekenaar in teks omgesit. In ’n lewendige gesprek gaan jou stem na daardie KI. ChatGPT hoor jou ook direk as **Turn speech into text on this computer** af is, soos aanvanklik op Linux. Kyk onder **Settings → Voice** voordat jy praat. As die mikrofoon af is, maak **Settings → Access** oop. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

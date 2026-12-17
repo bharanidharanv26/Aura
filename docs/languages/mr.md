@@ -53,12 +53,12 @@ Mac आणि Windows डाउनलोडवर डिजिटल स्व�
 ## झटपट सुरुवात
 
 1. Opensky उघडा आणि सेटअप पूर्ण करा. ते मायक्रोफोन तपासते, AI निवडायला मदत करते आणि आवश्यक परवानगी मागते.
-2. खाते नाही? **Decide later** निवडा, `label नमस्कार` टाइप करा आणि <kbd>Enter</kbd> दाबा. [`open downloads`](../commands.md)
+2. खाते नाही? **Decide later** निवडा आणि सेटअप पूर्ण करा. मग बारमध्ये `label नमस्कार` टाइप करा आणि <kbd>Enter</kbd> दाबा. थोडा वेळ एक लेबल दिसेल. [`open downloads`](../commands.md) तुमचे डाउनलोड फोल्डर उघडते.
 3. काही पाठवण्या, विकत घेण्या, हटवण्या, हलवण्या किंवा रेकॉर्ड करण्याआधी Opensky विचारते. **Allow** दाबा किंवा म्हणा. पैसे देण्यासाठी किंवा हटवण्यासाठी क्लिक करावे किंवा की दाबाव्या लागतात.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac आणि Windows वर आवाजाची सोय सोबतच येते. तुमचे बोलणे तुमच्याच संगणकावर मजकुरात बदलते. मायक्रोफोन बंद असल्यास **Settings → Access** उघडा.
+Mac आणि Windows वर आवाज समाविष्ट आहे. तिथे तुमचे बोलणे मुळात तुमच्या संगणकावरच मजकुरात बदलते. थेट संभाषणात तुमचा आवाज त्या AI कडे जातो. **Turn speech into text on this computer** बंद असल्यास ChatGPT देखील तुम्हाला थेट ऐकते. Linux वर सुरुवातीला ते बंद असते. बोलण्याआधी **Settings → Voice** पाहा. मायक्रोफोन बंद असल्यास **Settings → Access** उघडा.
 
 > [!IMPORTANT]
 > बार किंवा ट्रेमधील **Stop** सत्र थांबवते. ग्लोबल शॉर्टकट चालत असल्यास <kbd>Esc</kbd> काम थांबवते, एका सेकंदात पुन्हा दाबल्यास बार लपतो. Hyprland मध्ये `opensky --stop` साठी <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> जोडता येतो. **Gemini Live आणि MiniCPM Live शांततेतही माइक आणि मुख्य स्क्रीन शेअर करतात.** MiniCPM याच संगणकावर प्रक्रिया करते. **Start listening when Opensky opens** चालू असल्यास उघडताच शेअरिंग सुरू होते. खासगी विंडो बंद करा व कृती पाहत राहा. झालेली कृती **Stop** ने मागे जात नाही.
@@ -192,7 +192,7 @@ Opensky मोफत आहे. अंगभूत आज्ञा आणि स
 
 ## अडचणी सोडवा
 
-Mac आणि Windows वर आवाजाची सोय सोबतच येते. तुमचे बोलणे तुमच्याच संगणकावर मजकुरात बदलते. मायक्रोफोन बंद असल्यास **Settings → Access** उघडा. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac आणि Windows वर आवाज समाविष्ट आहे. तिथे तुमचे बोलणे मुळात तुमच्या संगणकावरच मजकुरात बदलते. थेट संभाषणात तुमचा आवाज त्या AI कडे जातो. **Turn speech into text on this computer** बंद असल्यास ChatGPT देखील तुम्हाला थेट ऐकते. Linux वर सुरुवातीला ते बंद असते. बोलण्याआधी **Settings → Voice** पाहा. मायक्रोफोन बंद असल्यास **Settings → Access** उघडा. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

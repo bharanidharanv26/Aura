@@ -43,12 +43,12 @@ Batla dintlafatso ho tray kapa ho **Settings → More → Updates**. Opensky e k
 ## Qala ho sebelisa
 
 1. Bula Opensky o latele tlhophiso. E leka maekrofouno ya hao, e o thusa ho kgetha AI, mme e kopa tumello eo e e hlokang.
-2. Ha o na akhaonto? Kgetha **Decide later**, ngola `label Lumela` o tobetse <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Ha o na akhaonto? Kgetha **Decide later** mme o qete tlhophiso. Ebe o ngola `label Lumela` bareng mme o tobetse <kbd>Enter</kbd>. Leibole e hlaha nakwana. [`open downloads`](../commands.md) e bula foldara ya Downloads.
 3. Opensky e a botsa pele e romela, e reka, e hlakola, e tsamaisa kapa e rekota ntho. Tobetsa kapa o re **Allow**. Ho lefa kapa ho hlakola, o tlameha ho tlelika kapa ho tobetsa dikonopo.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Lentswe le kenyeleditswe ho Mac le Windows. Seo o se buang se fetoha mongolo khomphuteng ya hao. Haeba maekrofouno e timilwe, bula **Settings → Access**.
+Lentswe le kenyelleditswe ho Mac le Windows. Moo, puo ya hao ka tlwaelo e fetolwa mongolo khomphuteng ya hao. Puisanong ya kotloloho, lentswe la hao le ya ho AI eo. ChatGPT le yona e o utlwa ka kotloloho ha **Turn speech into text on this computer** e timilwe, jwalo ka qalong ho Linux. Sheba **Settings → Voice** pele o bua. Ha maekrofouno e timilwe, bula **Settings → Access**.
 
 ### Sebelisa puo ea hao
 
@@ -198,7 +198,7 @@ Opensky ke mahala. Litaelo le mehlala ea lehae ha li lefelle API. ChatGPT e sebe
 
 ## Ho rarolla mathata
 
-Lentswe le kenyeleditswe ho Mac le Windows. Seo o se buang se fetoha mongolo khomphuteng ya hao. Haeba maekrofouno e timilwe, bula **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Lentswe le kenyelleditswe ho Mac le Windows. Moo, puo ya hao ka tlwaelo e fetolwa mongolo khomphuteng ya hao. Puisanong ya kotloloho, lentswe la hao le ya ho AI eo. ChatGPT le yona e o utlwa ka kotloloho ha **Turn speech into text on this computer** e timilwe, jwalo ka qalong ho Linux. Sheba **Settings → Voice** pele o bua. Ha maekrofouno e timilwe, bula **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

@@ -53,12 +53,12 @@ A bemutatóban az Opensky talál egy rózsaszín Instax Mini 13 fényképezőgé
 ## Első indítás
 
 1. Nyissa meg az Openskyt, és kövesse a beállítást. Kipróbálja a mikrofont, segít MI-t választani, és kéri a szükséges hozzáférést.
-2. Nincs fiókja? Válassza ezt: **Decide later**, írja be: `label Szia`, majd nyomja meg az <kbd>Enter</kbd>t. [`open downloads`](../commands.md)
+2. Nincs fiókja? Válassza ezt: **Decide later**, és fejezze be a beállítást. Ezután írja be a sávba: `label Szia`, majd nyomja meg az <kbd>Enter</kbd>t. Rövid időre megjelenik egy címke. Az [`open downloads`](../commands.md) megnyitja a Letöltések mappát.
 3. Az Opensky kérdez, mielőtt bármit elküld, megvesz, töröl, áthelyez vagy rögzít. Nyomja meg vagy mondja ki: **Allow**. Fizetéshez és törléshez kattintani kell, vagy a billentyűket használni.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-A hangvezérlés Macen és Windowson is része az alkalmazásnak. A beszéd a saját gépén alakul szöveggé. Ha a mikrofon ki van kapcsolva, nyissa meg: **Settings → Access**.
+A hang a Macen és a Windowson az alkalmazás része. Ott a beszéd alapértelmezés szerint az Ön gépén alakul szöveggé. Élő beszélgetésnél a hangja az adott MI-hez kerül. A ChatGPT is közvetlenül hallja Önt, ha a **Turn speech into text on this computer** ki van kapcsolva, ahogy Linuxon kezdetben van. Beszéd előtt nézze meg itt: **Settings → Voice**. Ha a mikrofon ki van kapcsolva, nyissa meg ezt: **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — A sávból vagy az értesítési terület menüjéből leállíthatod a munkamenetet. A Gemini Live és a MiniCPM Live csendben is továbbítja a mikrofonhangot és az elsődleges képernyő képét. A MiniCPM helyben dolgozza fel ezeket. **Start listening when Opensky opens** — Bekapcsolva az Opensky megnyitásakor rögtön elindul a megosztás. Zárd be a bizalmas tartalmú ablakokat, és figyeld a műveleteket. [A magánélet és az adatáramlás](../../SECURITY.md)

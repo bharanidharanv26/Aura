@@ -53,12 +53,12 @@ Mac ਅਤੇ Windows ਦੇ ਡਾਊਨਲੋਡ ਡਿਜ਼ਿਟਲ ਤੌ�
 ## ਛੇਤੀ ਸ਼ੁਰੂ ਕਰੋ
 
 1. Opensky ਖੋਲ੍ਹੋ ਅਤੇ ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰੋ। ਇਹ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਅਜ਼ਮਾਉਂਦਾ ਹੈ, AI ਚੁਣਨ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ ਅਤੇ ਲੋੜੀਂਦੀ ਇਜਾਜ਼ਤ ਮੰਗਦਾ ਹੈ।
-2. ਖਾਤਾ ਨਹੀਂ ਹੈ? **Decide later** ਚੁਣੋ, `label ਸਤ ਸ੍ਰੀ ਅਕਾਲ` ਲਿਖੋ ਅਤੇ <kbd>Enter</kbd> ਦਬਾਓ। [`open downloads`](../commands.md)
+2. ਖਾਤਾ ਨਹੀਂ ਹੈ? **Decide later** ਚੁਣੋ ਅਤੇ ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰੋ। ਫਿਰ ਬਾਰ ਵਿੱਚ `label ਸਤ ਸ੍ਰੀ ਅਕਾਲ` ਲਿਖੋ ਅਤੇ <kbd>Enter</kbd> ਦਬਾਓ। ਥੋੜ੍ਹੀ ਦੇਰ ਲਈ ਇੱਕ ਲੇਬਲ ਦਿਸੇਗਾ। [`open downloads`](../commands.md) ਤੁਹਾਡਾ ਡਾਊਨਲੋਡ ਫੋਲਡਰ ਖੋਲ੍ਹਦਾ ਹੈ।
 3. ਕੁਝ ਭੇਜਣ, ਖਰੀਦਣ, ਮਿਟਾਉਣ, ਹਿਲਾਉਣ ਜਾਂ ਰਿਕਾਰਡ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ Opensky ਪੁੱਛਦਾ ਹੈ। **Allow** ਦਬਾਓ ਜਾਂ ਬੋਲੋ। ਭੁਗਤਾਨ ਜਾਂ ਮਿਟਾਉਣ ਲਈ ਕਲਿੱਕ ਕਰਨਾ ਜਾਂ ਕੁੰਜੀਆਂ ਦਬਾਉਣੀਆਂ ਪੈਂਦੀਆਂ ਹਨ।
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac ਅਤੇ Windows ਵਿੱਚ ਆਵਾਜ਼ ਨਾਲ ਹੀ ਆਉਂਦੀ ਹੈ। ਤੁਹਾਡੀ ਗੱਲ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਉੱਤੇ ਹੀ ਲਿਖਤ ਬਣਦੀ ਹੈ। ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਬੰਦ ਹੋਵੇ ਤਾਂ **Settings → Access** ਖੋਲ੍ਹੋ।
+Mac ਅਤੇ Windows ਉੱਤੇ ਆਵਾਜ਼ ਸ਼ਾਮਲ ਹੈ। ਉੱਥੇ ਤੁਹਾਡੀ ਗੱਲ ਆਮ ਤੌਰ ’ਤੇ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਉੱਤੇ ਹੀ ਲਿਖਤ ਬਣਦੀ ਹੈ। ਲਾਈਵ ਗੱਲਬਾਤ ਵਿੱਚ ਤੁਹਾਡੀ ਆਵਾਜ਼ ਉਸ AI ਕੋਲ ਜਾਂਦੀ ਹੈ। **Turn speech into text on this computer** ਬੰਦ ਹੋਵੇ ਤਾਂ ChatGPT ਵੀ ਤੁਹਾਨੂੰ ਸਿੱਧਾ ਸੁਣਦਾ ਹੈ। Linux ਉੱਤੇ ਸ਼ੁਰੂ ਵਿੱਚ ਇਹ ਬੰਦ ਹੁੰਦਾ ਹੈ। ਬੋਲਣ ਤੋਂ ਪਹਿਲਾਂ **Settings → Voice** ਦੇਖੋ। ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਬੰਦ ਹੋਵੇ ਤਾਂ **Settings → Access** ਖੋਲ੍ਹੋ।
 
 > [!IMPORTANT]
 > ਬਾਰ ਜਾਂ ਟਰੇ ਵਿੱਚ **Stop** ਸੈਸ਼ਨ ਮੁਕਾਉਂਦਾ ਹੈ। ਗਲੋਬਲ ਸ਼ਾਰਟਕੱਟ ਚੱਲਦਾ ਹੋਵੇ ਤਾਂ <kbd>Esc</kbd> ਕੰਮ ਰੋਕਦਾ ਹੈ, ਇੱਕ ਸਕਿੰਟ ਵਿੱਚ ਫੇਰ ਦਬਾਉਣ ਨਾਲ ਬਾਰ ਲੁਕਦਾ ਹੈ। Hyprland ਵਿੱਚ <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> ਨਾਲ `opensky --stop` ਜੋੜ ਸਕਦੇ ਹੋ। **Gemini Live ਅਤੇ MiniCPM Live ਚੁੱਪ ਵੇਲੇ ਵੀ ਮਾਈਕ ਅਤੇ ਮੁੱਖ ਸਕ੍ਰੀਨ ਸਾਂਝੀ ਕਰਦੇ ਹਨ।** MiniCPM ਇਸੇ ਕੰਪਿਊਟਰ ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ। **Start listening when Opensky opens** ਚਾਲੂ ਹੋਵੇ ਤਾਂ ਐਪ ਖੁੱਲ੍ਹਦੇ ਹੀ ਸਾਂਝਾ ਕਰਨਾ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ। ਨਿੱਜੀ ਵਿੰਡੋ ਬੰਦ ਰੱਖੋ ਅਤੇ ਕੰਮ ਦੇਖੋ। **Stop** ਪਹਿਲਾਂ ਹੋ ਚੁੱਕੀ ਕਾਰਵਾਈ ਵਾਪਸ ਨਹੀਂ ਲੈਂਦਾ।
@@ -192,7 +192,7 @@ Opensky ਮੁਫ਼ਤ ਹੈ। ਅੰਦਰੂਨੀ ਕਮਾਂਡਾਂ �
 
 ## ਸਮੱਸਿਆ ਹੱਲ ਕਰੋ
 
-Mac ਅਤੇ Windows ਵਿੱਚ ਆਵਾਜ਼ ਨਾਲ ਹੀ ਆਉਂਦੀ ਹੈ। ਤੁਹਾਡੀ ਗੱਲ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਉੱਤੇ ਹੀ ਲਿਖਤ ਬਣਦੀ ਹੈ। ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਬੰਦ ਹੋਵੇ ਤਾਂ **Settings → Access** ਖੋਲ੍ਹੋ। [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac ਅਤੇ Windows ਉੱਤੇ ਆਵਾਜ਼ ਸ਼ਾਮਲ ਹੈ। ਉੱਥੇ ਤੁਹਾਡੀ ਗੱਲ ਆਮ ਤੌਰ ’ਤੇ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਉੱਤੇ ਹੀ ਲਿਖਤ ਬਣਦੀ ਹੈ। ਲਾਈਵ ਗੱਲਬਾਤ ਵਿੱਚ ਤੁਹਾਡੀ ਆਵਾਜ਼ ਉਸ AI ਕੋਲ ਜਾਂਦੀ ਹੈ। **Turn speech into text on this computer** ਬੰਦ ਹੋਵੇ ਤਾਂ ChatGPT ਵੀ ਤੁਹਾਨੂੰ ਸਿੱਧਾ ਸੁਣਦਾ ਹੈ। Linux ਉੱਤੇ ਸ਼ੁਰੂ ਵਿੱਚ ਇਹ ਬੰਦ ਹੁੰਦਾ ਹੈ। ਬੋਲਣ ਤੋਂ ਪਹਿਲਾਂ **Settings → Voice** ਦੇਖੋ। ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਬੰਦ ਹੋਵੇ ਤਾਂ **Settings → Access** ਖੋਲ੍ਹੋ। [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

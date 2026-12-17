@@ -456,6 +456,11 @@ const korean = {
   "Start listening when Opensky opens": "Opensky를 열 때 듣기 시작",
   "{service} hears you directly while you talk.":
     "말하는 동안 {service}에서 음성을 직접 듣습니다.",
+  "Turn speech into text on {computer}": "{computer}에서 음성을 텍스트로 변환",
+  "The sound is never saved or sent": "소리는 저장하거나 전송하지 않습니다",
+  "Off. ChatGPT hears you directly.": "꺼짐. ChatGPT에서 음성을 직접 듣습니다.",
+  "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
+    "이 ChatGPT 모델은 음성을 들을 수 없습니다. 설정 → 음성을 열고 이 컴퓨터에서 음성을 텍스트로 변환하도록 켜세요.",
   "Speech is turned into text on {computer}. The sound is never saved or sent.":
     "음성은 {computer}에서 텍스트로 변환됩니다. 소리는 저장하거나 전송하지 않습니다.",
   "Search {count} languages": "언어 {count}개 검색",
@@ -1173,6 +1178,11 @@ const simplifiedChinese = {
   "Start listening when Opensky opens": "打开 Opensky 时开始聆听",
   "{service} hears you directly while you talk.":
     "说话时，{service} 会直接听到你的声音。",
+  "Turn speech into text on {computer}": "在{computer}上把语音转成文字",
+  "The sound is never saved or sent": "声音绝不会被保存或发送",
+  "Off. ChatGPT hears you directly.": "已关闭。ChatGPT 会直接听到你的声音。",
+  "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
+    "这个 ChatGPT 模型听不到声音。请打开“设置 → 语音”，选择在这台电脑上把语音转成文字。",
   "Speech is turned into text on {computer}. The sound is never saved or sent.":
     "语音在{computer}上转成文字。声音绝不会被保存或发送。",
   "Search {count} languages": "搜索 {count} 种语言",
@@ -1940,6 +1950,11 @@ const traditionalChinese = {
   "Start listening when Opensky opens": "開啟 Opensky 時開始聆聽",
   "{service} hears you directly while you talk.":
     "說話時，{service} 會直接聽到你的聲音。",
+  "Turn speech into text on {computer}": "在{computer}上把語音轉成文字",
+  "The sound is never saved or sent": "聲音絕不會被儲存或傳送",
+  "Off. ChatGPT hears you directly.": "已關閉。ChatGPT 會直接聽到你的聲音。",
+  "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
+    "這個 ChatGPT 模型聽不到聲音。請開啟「設定 → 語音」，選擇在這台電腦上把語音轉成文字。",
   "Speech is turned into text on {computer}. The sound is never saved or sent.":
     "語音在{computer}上轉成文字。聲音絕不會被儲存或傳送。",
   "Search {count} languages": "搜尋 {count} 種語言",

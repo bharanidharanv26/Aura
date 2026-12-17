@@ -43,12 +43,12 @@ Mac اور Windows کے پیکیج دستخط شدہ ہیں۔ Apple نے Mac ا�
 ## پہلی بار چلائیں
 
 1. Opensky کھولیں اور سیٹ اپ پر عمل کریں۔ یہ مائیکروفون آزماتا ہے، AI چننے میں مدد کرتا ہے اور ضروری اجازت مانگتا ہے۔
-2. اکاؤنٹ نہیں ہے؟ **Decide later** چنیں، `label سلام` لکھیں اور <kbd>Enter</kbd> دبائیں۔ [`open downloads`](../commands.md)
+2. اکاؤنٹ نہیں ہے؟ **Decide later** چنیں اور سیٹ اپ مکمل کریں۔ پھر بار میں `label سلام` لکھیں اور <kbd>Enter</kbd> دبائیں۔ تھوڑی دیر کے لیے ایک لیبل نظر آئے گا۔ [`open downloads`](../commands.md) آپ کا ڈاؤن لوڈز فولڈر کھولتا ہے۔
 3. کچھ بھیجنے، خریدنے، حذف کرنے، منتقل کرنے یا ریکارڈ کرنے سے پہلے Opensky پوچھتا ہے۔ **Allow** دبائیں یا بولیں۔ ادائیگی یا حذف کے لیے کلک کرنا یا کلیدیں دبانا ضروری ہے۔
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac اور Windows پر آواز ساتھ ہی آتی ہے۔ آپ کی بات آپ کے کمپیوٹر پر ہی متن میں بدلتی ہے۔ مائیکروفون بند ہو تو **Settings → Access** کھولیں۔
+Mac اور Windows میں آواز شامل ہے۔ وہاں آپ کی بات عام طور پر آپ کے کمپیوٹر پر ہی متن بنتی ہے۔ لائیو گفتگو میں آپ کی آواز اسی AI تک جاتی ہے۔ **Turn speech into text on this computer** بند ہو تو ChatGPT بھی آپ کو براہِ راست سنتا ہے۔ Linux پر شروع میں یہ بند ہوتا ہے۔ بولنے سے پہلے **Settings → Voice** دیکھیں۔ مائیکروفون بند ہو تو **Settings → Access** کھولیں۔
 
 ### اپنی زبان استعمال کریں
 
@@ -198,7 +198,7 @@ Opensky مفت ہے۔ مقامی احکامات اور ماڈلوں کے API ا�
 
 ## مسائل کا حل
 
-Mac اور Windows پر آواز ساتھ ہی آتی ہے۔ آپ کی بات آپ کے کمپیوٹر پر ہی متن میں بدلتی ہے۔ مائیکروفون بند ہو تو **Settings → Access** کھولیں۔ [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac اور Windows میں آواز شامل ہے۔ وہاں آپ کی بات عام طور پر آپ کے کمپیوٹر پر ہی متن بنتی ہے۔ لائیو گفتگو میں آپ کی آواز اسی AI تک جاتی ہے۔ **Turn speech into text on this computer** بند ہو تو ChatGPT بھی آپ کو براہِ راست سنتا ہے۔ Linux پر شروع میں یہ بند ہوتا ہے۔ بولنے سے پہلے **Settings → Voice** دیکھیں۔ مائیکروفون بند ہو تو **Settings → Access** کھولیں۔ [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

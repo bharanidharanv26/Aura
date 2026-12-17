@@ -43,12 +43,12 @@ Güncellemeleri sistem tepsisinden veya **Settings → More → Updates** bölü
 ## İlk kurulum
 
 1. Opensky’yi açın ve kurulumu izleyin. Mikrofonunuzu dener, yapay zekâ seçmenize yardım eder ve gereken erişimi ister.
-2. Hesabınız yok mu? **Decide later** seçeneğini seçin, `label Merhaba` yazın ve <kbd>Enter</kbd>’a basın. [`open downloads`](../commands.md)
+2. Hesabınız yok mu? **Decide later** seçeneğini seçin ve kurulumu bitirin. Sonra çubuğa `label Merhaba` yazıp <kbd>Enter</kbd>’a basın. Kısa süre bir etiket görünür. [`open downloads`](../commands.md) İndirilenler klasörünü açar.
 3. Opensky bir şeyi göndermeden, satın almadan, silmeden, taşımadan veya kaydetmeden önce sorar. **Allow** düğmesine basın ya da söyleyin. Ödeme ve silme için tıklamanız veya tuşlara basmanız gerekir.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Ses özelliği Mac ve Windows sürümlerinde hazır gelir. Söyledikleriniz kendi bilgisayarınızda metne dönüşür. Mikrofon kapalıysa **Settings → Access** bölümünü açın.
+Ses özelliği Mac ve Windows’ta hazır gelir. Orada söyledikleriniz varsayılan olarak bilgisayarınızda metne dönüşür. Canlı konuşmada sesiniz o yapay zekâya gider. **Turn speech into text on this computer** kapalıysa ChatGPT de sizi doğrudan duyar. Linux’ta başlangıçta böyledir. Konuşmadan önce **Settings → Voice** bölümüne bakın. Mikrofon kapalıysa **Settings → Access** bölümünü açın.
 
 ### Kendi dilinizde kullanın
 
@@ -198,7 +198,7 @@ Opensky ücretsizdir. Yerel komut ve modeller API ücreti çıkarmaz. ChatGPT se
 
 ## Sorun giderme
 
-Ses özelliği Mac ve Windows sürümlerinde hazır gelir. Söyledikleriniz kendi bilgisayarınızda metne dönüşür. Mikrofon kapalıysa **Settings → Access** bölümünü açın. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Ses özelliği Mac ve Windows’ta hazır gelir. Orada söyledikleriniz varsayılan olarak bilgisayarınızda metne dönüşür. Canlı konuşmada sesiniz o yapay zekâya gider. **Turn speech into text on this computer** kapalıysa ChatGPT de sizi doğrudan duyar. Linux’ta başlangıçta böyledir. Konuşmadan önce **Settings → Voice** bölümüne bakın. Mikrofon kapalıysa **Settings → Access** bölümünü açın. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

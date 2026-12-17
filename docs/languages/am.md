@@ -43,12 +43,12 @@
 ## የመጀመሪያ ማዋቀር
 
 1. Openskyን ይክፈቱና ማዋቀሩን ይከተሉ። ማይክሮፎንዎን ይሞክራል፣ AI እንዲመርጡ ይረዳዎታል፣ የሚያስፈልገውንም ፈቃድ ይጠይቃል።
-2. መለያ የለዎትም? **Decide later**ን ይምረጡ፣ `label ሰላም` ብለው ይጻፉና <kbd>Enter</kbd>ን ይጫኑ። [`open downloads`](../commands.md)
+2. መለያ የለዎትም? **Decide later**ን ይምረጡና ማዋቀሩን ይጨርሱ። ከዚያ በአሞሌው ውስጥ `label ሰላም` ብለው ይጻፉና <kbd>Enter</kbd>ን ይጫኑ። መለያ ጽሑፍ ለአጭር ጊዜ ይታያል። [`open downloads`](../commands.md) የውርዶች አቃፊዎን ይከፍታል።
 3. Opensky አንድ ነገር ከመላኩ፣ ከመግዛቱ፣ ከመሰረዙ፣ ከማዛወሩ ወይም ከመቅዳቱ በፊት ይጠይቃል። **Allow**ን ይጫኑ ወይም ይናገሩ። ለመክፈል ወይም ለመሰረዝ ጠቅ ማድረግ ወይም ቁልፎቹን መጫን አለብዎት።
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-ድምፅ በMac እና Windows ላይ ተካቷል። ንግግርዎ በኮምፒውተርዎ ላይ ወደ ጽሑፍ ይቀየራል። ማይክሮፎኑ ከጠፋ **Settings → Access**ን ይክፈቱ።
+ድምፅ በMac እና Windows ላይ ተካቷል። እዚያ ንግግርዎ በነባሪ በኮምፒውተርዎ ላይ ወደ ጽሑፍ ይቀየራል። በቀጥታ ውይይት ድምፅዎ ወደዚያ AI ይሄዳል። **Turn speech into text on this computer** ከጠፋ፣ በLinux መጀመሪያ ላይ እንደሚሆነው፣ ChatGPTም በቀጥታ ይሰማዎታል። ከመናገርዎ በፊት **Settings → Voice**ን ይመልከቱ። ማይክሮፎኑ ከጠፋ **Settings → Access**ን ይክፈቱ።
 
 ### የእርስዎን ቋንቋ ይጠቀሙ
 
@@ -198,7 +198,7 @@ Opensky ነፃ ነው። የአካባቢ ትዕዛዝና ሞዴል የAPI ክፍ
 
 ## ችግር መፍታት
 
-ድምፅ በMac እና Windows ላይ ተካቷል። ንግግርዎ በኮምፒውተርዎ ላይ ወደ ጽሑፍ ይቀየራል። ማይክሮፎኑ ከጠፋ **Settings → Access**ን ይክፈቱ። [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+ድምፅ በMac እና Windows ላይ ተካቷል። እዚያ ንግግርዎ በነባሪ በኮምፒውተርዎ ላይ ወደ ጽሑፍ ይቀየራል። በቀጥታ ውይይት ድምፅዎ ወደዚያ AI ይሄዳል። **Turn speech into text on this computer** ከጠፋ፣ በLinux መጀመሪያ ላይ እንደሚሆነው፣ ChatGPTም በቀጥታ ይሰማዎታል። ከመናገርዎ በፊት **Settings → Voice**ን ይመልከቱ። ማይክሮፎኑ ከጠፋ **Settings → Access**ን ይክፈቱ። [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

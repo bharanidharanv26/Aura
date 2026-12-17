@@ -43,12 +43,12 @@
 ## الإعداد الأول
 
 1. افتح Opensky واتبع خطوات الإعداد. يجرّب الميكروفون معك ويساعدك على اختيار ذكاء اصطناعي ويطلب الأذونات التي يحتاجها.
-2. ليس لديك حساب؟ اختر **Decide later** ثم اكتب `label مرحبًا` واضغط <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. ليس لديك حساب؟ اختر **Decide later** وأكمل الإعداد. ثم اكتب `label مرحبًا` في الشريط واضغط <kbd>Enter</kbd>، فتظهر تسمية لوقت قصير. يفتح [`open downloads`](../commands.md) مجلد التنزيلات.
 3. يسألك Opensky قبل أن يرسل شيئًا أو يشتريه أو يحذفه أو ينقله أو يسجّله. اضغط **Allow** أو قلها. للدفع أو الحذف عليك النقر أو الضغط على المفاتيح.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-الصوت مضمّن على Mac وWindows، ويتحول كلامك إلى نص على جهازك. إذا كان الميكروفون مغلقًا فافتح **Settings → Access**.
+الصوت مضمّن على Mac وWindows، ويتحول كلامك فيهما إلى نص على جهازك افتراضيًا. في المحادثة المباشرة يصل صوتك إلى الذكاء الاصطناعي نفسه. ويسمعك ChatGPT مباشرةً أيضًا إذا كان **Turn speech into text on this computer** مغلقًا، وهو كذلك في البداية على Linux. راجع **Settings → Voice** قبل أن تتكلم. إذا كان الميكروفون مغلقًا فافتح **Settings → Access**.
 
 ### استخدام لغتك
 
@@ -198,7 +198,7 @@ Opensky مجاني. لا رسوم API للأوامر والنماذج المحل
 
 ## حل المشكلات
 
-الصوت مضمّن على Mac وWindows، ويتحول كلامك إلى نص على جهازك. إذا كان الميكروفون مغلقًا فافتح **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+الصوت مضمّن على Mac وWindows، ويتحول كلامك فيهما إلى نص على جهازك افتراضيًا. في المحادثة المباشرة يصل صوتك إلى الذكاء الاصطناعي نفسه. ويسمعك ChatGPT مباشرةً أيضًا إذا كان **Turn speech into text on this computer** مغلقًا، وهو كذلك في البداية على Linux. راجع **Settings → Voice** قبل أن تتكلم. إذا كان الميكروفون مغلقًا فافتح **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

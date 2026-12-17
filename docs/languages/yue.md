@@ -53,12 +53,12 @@ Mac 同 Windows 嘅下載檔都有簽署。Apple 已經公證 Mac 應用程式�
 ## 快速上手
 
 1. 打開 Opensky，跟住設定行。佢會試你個咪高峰、幫你揀 AI，再問你攞需要嘅權限。
-2. 冇帳戶？揀 **Decide later**，輸入 `label 你好`，再撳 <kbd>Enter</kbd>。 [`open downloads`](../commands.md)
+2. 冇帳戶？揀 **Decide later**，完成埋設定。然後喺條列度輸入 `label 你好`，再撳 <kbd>Enter</kbd>，畫面會短暫出現一個標籤。[`open downloads`](../commands.md) 會打開你嘅下載資料夾。
 3. Opensky 喺傳送、購買、刪除、移動或者錄影之前都會問你。撳或者講 **Allow**。付款同刪除一定要用滑鼠撳或者撳鍵。
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac 同 Windows 版已經有語音功能。你講嘅嘢喺自己部電腦轉做文字。如果咪高峰閂咗，打開 **Settings → Access**。
+Mac 同 Windows 已經包埋語音。喺嗰度，你講嘅嘢預設會喺自己部電腦度變成文字。用即時對話嘅話，你把聲會傳去嗰個 AI。如果 **Turn speech into text on this computer** 熄咗，ChatGPT 都會直接聽到你把聲，Linux 一開始就係咁。講嘢之前睇下 **Settings → Voice**。如果咪高峰熄咗，就打開 **Settings → Access**。
 
 > [!IMPORTANT]
 > 喺指令列或系統匣撳 **Stop** 完結連線。全域快捷鍵用到嘅話，撳 <kbd>Esc</kbd> 停低，1 秒內再撳一次收埋指令列。Hyprland 可以用 <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> 行 `opensky --stop`。**Gemini Live 同 MiniCPM Live 就算冇人講嘢，都會共享咪高峰同主畫面。** MiniCPM 喺本機處理。開咗 **Start listening when Opensky opens** 就會一開應用程式開始共享。關埋有私人資料嘅視窗，睇住佢做。已經撳咗嘅掣或者打咗嘅字唔會因為停止而還原。
@@ -192,7 +192,7 @@ Opensky 免費。內置指令同本機模型冇 API 費，ChatGPT 會用 Codex �
 
 ## 有問題點算
 
-Mac 同 Windows 版已經有語音功能。你講嘅嘢喺自己部電腦轉做文字。如果咪高峰閂咗，打開 **Settings → Access**。 [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac 同 Windows 已經包埋語音。喺嗰度，你講嘅嘢預設會喺自己部電腦度變成文字。用即時對話嘅話，你把聲會傳去嗰個 AI。如果 **Turn speech into text on this computer** 熄咗，ChatGPT 都會直接聽到你把聲，Linux 一開始就係咁。講嘢之前睇下 **Settings → Voice**。如果咪高峰熄咗，就打開 **Settings → Access**。 [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

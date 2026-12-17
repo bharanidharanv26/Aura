@@ -53,12 +53,12 @@ JB Hi-Fiలో గులాబీ Instax Mini 13 కెమెరా వెతి
 ## త్వరగా ప్రారంభించండి
 
 1. Opensky తెరిచి సెటప్ అనుసరించండి. అది మైక్రోఫోన్‌ను పరీక్షిస్తుంది, AI ఎంచుకోవడంలో సహాయపడుతుంది, అవసరమైన అనుమతి అడుగుతుంది.
-2. ఖాతా లేదా? **Decide later** ఎంచుకొని, `label నమస్కారం` అని టైప్ చేసి <kbd>Enter</kbd> నొక్కండి. [`open downloads`](../commands.md)
+2. ఖాతా లేదా? **Decide later** ఎంచుకొని సెటప్ పూర్తి చేయండి. తర్వాత బార్‌లో `label నమస్కారం` అని టైప్ చేసి <kbd>Enter</kbd> నొక్కండి. ఒక లేబుల్ కొద్దిసేపు కనిపిస్తుంది. [`open downloads`](../commands.md) మీ డౌన్‌లోడ్ల ఫోల్డర్‌ను తెరుస్తుంది.
 3. ఏదైనా పంపే, కొనే, తొలగించే, తరలించే లేదా రికార్డ్ చేసే ముందు Opensky అడుగుతుంది. **Allow** నొక్కండి లేదా చెప్పండి. చెల్లించడానికి లేదా తొలగించడానికి క్లిక్ చేయాలి లేదా కీలు నొక్కాలి.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac, Windows లో వాయిస్ ముందే ఉంటుంది. మీ మాటలు మీ కంప్యూటర్‌లోనే టెక్స్ట్‌గా మారతాయి. మైక్రోఫోన్ ఆఫ్‌లో ఉంటే **Settings → Access** తెరవండి.
+Mac, Windows లో వాయిస్ ముందే ఉంటుంది. అక్కడ మీ మాటలు డిఫాల్ట్‌గా మీ కంప్యూటర్‌లోనే టెక్స్ట్‌గా మారతాయి. లైవ్ సంభాషణలో మీ స్వరం ఆ AI కి వెళ్తుంది. **Turn speech into text on this computer** ఆఫ్‌లో ఉంటే ChatGPT కూడా మిమ్మల్ని నేరుగా వింటుంది. Linux లో మొదట అది ఆఫ్‌లో ఉంటుంది. మాట్లాడే ముందు **Settings → Voice** చూడండి. మైక్రోఫోన్ ఆఫ్‌లో ఉంటే **Settings → Access** తెరవండి.
 
 > [!IMPORTANT]
 > బార్ లేదా ట్రేలో **Stop** సెషన్ ముగిస్తుంది. గ్లోబల్ షార్ట్‌కట్ ఉన్నప్పుడు <kbd>Esc</kbd> పని ఆపుతుంది, ఒక సెకనులో మళ్లీ నొక్కితే బార్ దాగుతుంది. Hyprlandలో <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>కు `opensky --stop` కేటాయించవచ్చు. **Gemini Live, MiniCPM Live మీరు మౌనంగా ఉన్నా మైక్, ప్రధాన తెరను పంచుతాయి.** MiniCPM ఇదే కంప్యూటర్‌లో ప్రాసెస్ చేస్తుంది. **Start listening when Opensky opens** ఆన్‌లో ఉంటే యాప్ తెరవగానే షేరింగ్ మొదలవుతుంది. ప్రైవేట్ విండోలు మూసి పనిని గమనించండి. **Stop** ఇప్పటికే జరిగిన చర్యను వెనక్కి తీసుకోదు.
@@ -192,7 +192,7 @@ Opensky ఉచితం. అంతర్నిర్మిత ఆదేశాల
 
 ## సమస్యల పరిష్కారం
 
-Mac, Windows లో వాయిస్ ముందే ఉంటుంది. మీ మాటలు మీ కంప్యూటర్‌లోనే టెక్స్ట్‌గా మారతాయి. మైక్రోఫోన్ ఆఫ్‌లో ఉంటే **Settings → Access** తెరవండి. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac, Windows లో వాయిస్ ముందే ఉంటుంది. అక్కడ మీ మాటలు డిఫాల్ట్‌గా మీ కంప్యూటర్‌లోనే టెక్స్ట్‌గా మారతాయి. లైవ్ సంభాషణలో మీ స్వరం ఆ AI కి వెళ్తుంది. **Turn speech into text on this computer** ఆఫ్‌లో ఉంటే ChatGPT కూడా మిమ్మల్ని నేరుగా వింటుంది. Linux లో మొదట అది ఆఫ్‌లో ఉంటుంది. మాట్లాడే ముందు **Settings → Voice** చూడండి. మైక్రోఫోన్ ఆఫ్‌లో ఉంటే **Settings → Access** తెరవండి. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

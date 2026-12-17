@@ -53,12 +53,12 @@ Opensky’dan JB Hi-Fi saytida pushti Instax Mini 13 kamerani topishni, sharhlar
 ## Tez boshlash
 
 1. Opensky’ni oching va sozlashga amal qiling. U mikrofonni sinaydi, AI tanlashga yordam beradi va kerakli ruxsatni so‘raydi.
-2. Hisobingiz yo‘qmi? **Decide later** ni tanlang, `label Salom` deb yozing va <kbd>Enter</kbd>’ni bosing. [`open downloads`](../commands.md)
+2. Hisobingiz yo‘qmi? **Decide later** ni tanlang va sozlashni tugating. Keyin panelga `label Salom` deb yozing va <kbd>Enter</kbd>’ni bosing. Yorliq qisqa vaqt ko‘rinadi. [`open downloads`](../commands.md) yuklamalar jildini ochadi.
 3. Opensky biror narsani yuborish, sotib olish, o‘chirish, ko‘chirish yoki yozib olishdan oldin so‘raydi. **Allow** ni bosing yoki ayting. To‘lash yoki o‘chirish uchun sichqonchani yoki tugmalarni bosish kerak.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Ovoz Mac va Windows versiyalariga qo‘shilgan. Gapingiz o‘z kompyuteringizda matnga aylanadi. Mikrofon o‘chiq bo‘lsa, **Settings → Access** ni oching.
+Ovoz Mac va Windows’da tayyor keladi. U yerda nutqingiz odatda o‘z kompyuteringizda matnga aylanadi. Jonli suhbatda ovozingiz o‘sha AI’ga boradi. **Turn speech into text on this computer** o‘chiq bo‘lsa, ChatGPT ham sizni bevosita eshitadi. Linux’da boshida shunday. Gapirishdan oldin **Settings → Voice** bo‘limiga qarang. Mikrofon o‘chiq bo‘lsa, **Settings → Access** ni oching.
 
 > [!IMPORTANT]
 > Seansni panel yoki tepsidagi **Stop** tugmasi orqali tugating. Global tugmalar ishlasa, <kbd>Esc</kbd> vazifani to‘xtatadi, bir soniya ichida takror bosish panelni yashiradi. Hyprland’da <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> uchun `opensky --stop` buyrug‘ini biriktiring. **Gemini Live va MiniCPM Live sukut paytida ham mikrofon va asosiy ekranni uzatadi.** MiniCPM ma’lumotni shu kompyuterda qayta ishlaydi. **Start listening when Opensky opens** yoqilsa, ishga tushgan zahoti uzatish boshlanadi. Shaxsiy oynalarni yoping va amallarni kuzating. **Stop** bajarilgan amalni ortga qaytarmaydi.
@@ -192,7 +192,7 @@ Ekran yoki mikrofon uzatilayotgan bo‘lsa, avval **Stop** tugmasini bosing. `op
 
 ## Muammolarni hal qilish
 
-Ovoz Mac va Windows versiyalariga qo‘shilgan. Gapingiz o‘z kompyuteringizda matnga aylanadi. Mikrofon o‘chiq bo‘lsa, **Settings → Access** ni oching. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Ovoz Mac va Windows’da tayyor keladi. U yerda nutqingiz odatda o‘z kompyuteringizda matnga aylanadi. Jonli suhbatda ovozingiz o‘sha AI’ga boradi. **Turn speech into text on this computer** o‘chiq bo‘lsa, ChatGPT ham sizni bevosita eshitadi. Linux’da boshida shunday. Gapirishdan oldin **Settings → Voice** bo‘limiga qarang. Mikrofon o‘chiq bo‘lsa, **Settings → Access** ni oching. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

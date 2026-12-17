@@ -43,12 +43,12 @@ Wá àwọn ìmúdójúìwọ̀n nínú tray tàbí ní **Settings → More → 
 ## Bí a ṣe bẹ̀rẹ̀
 
 1. Ṣí Opensky kí o sì tẹ̀lé ìṣètò. Ó máa dán gbohùngbohùn wò, ó máa ràn ọ́ lọ́wọ́ láti yan AI, ó sì máa béèrè àyè tí ó nílò.
-2. Kò sí àkáǹtì? Yan **Decide later**, tẹ `label Ẹ káàbọ̀` kí o sì tẹ <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Kò sí àkáǹtì? Yan **Decide later** kí o sì parí ìṣètò. Lẹ́yìn náà tẹ `label Ẹ káàbọ̀` sínú ọ̀pá náà kí o sì tẹ <kbd>Enter</kbd>. Àmì kan máa hàn fún ìgbà díẹ̀. [`open downloads`](../commands.md) máa ń ṣí àpò Downloads rẹ.
 3. Opensky máa ń béèrè kí ó tó fi nǹkan ránṣẹ́, rà á, pa á rẹ́, gbé e, tàbí gba á sílẹ̀. Tẹ tàbí sọ **Allow**. Láti sanwó tàbí pa nǹkan rẹ́, o gbọ́dọ̀ tẹ asin tàbí àwọn bọ́tìnnì.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Ohùn ti wà nínú Mac àti Windows. Ohun tí o bá sọ máa di ọ̀rọ̀ kíkọ lórí kọ̀ǹpútà rẹ. Bí gbohùngbohùn bá wà ní pípa, ṣí **Settings → Access**.
+Ohùn wà nínú Mac àti Windows. Níbẹ̀, ọ̀rọ̀ rẹ máa ń di ọ̀rọ̀ kíkọ lórí kọ̀ǹpútà rẹ bí o kò bá yí i padà. Nínú ìjíròrò tààrà, ohùn rẹ máa ń lọ sí AI náà. ChatGPT náà máa ń gbọ́ ọ tààrà bí **Turn speech into text on this computer** bá wà ní pípa, bí ó ṣe rí ní ìbẹ̀rẹ̀ lórí Linux. Wo **Settings → Voice** kí o tó sọ̀rọ̀. Bí gbohùngbohùn bá wà ní pípa, ṣí **Settings → Access**.
 
 ### Lo èdè rẹ
 
@@ -198,7 +198,7 @@ Opensky jẹ́ ọ̀fẹ́. Àṣẹ àti àwòṣe inú kọ̀ǹpútà kò ná 
 
 ## Ṣíṣe àtúnṣe ìṣòro
 
-Ohùn ti wà nínú Mac àti Windows. Ohun tí o bá sọ máa di ọ̀rọ̀ kíkọ lórí kọ̀ǹpútà rẹ. Bí gbohùngbohùn bá wà ní pípa, ṣí **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Ohùn wà nínú Mac àti Windows. Níbẹ̀, ọ̀rọ̀ rẹ máa ń di ọ̀rọ̀ kíkọ lórí kọ̀ǹpútà rẹ bí o kò bá yí i padà. Nínú ìjíròrò tààrà, ohùn rẹ máa ń lọ sí AI náà. ChatGPT náà máa ń gbọ́ ọ tààrà bí **Turn speech into text on this computer** bá wà ní pípa, bí ó ṣe rí ní ìbẹ̀rẹ̀ lórí Linux. Wo **Settings → Voice** kí o tó sọ̀rọ̀. Bí gbohùngbohùn bá wà ní pípa, ṣí **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

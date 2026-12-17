@@ -53,12 +53,12 @@ V predstavitvi Opensky v trgovini JB Hi-Fi najde rožnati Instax Mini 13, odpre 
 ## Prvi zagon
 
 1. Odprite Opensky in sledite nastavitvi. Preizkusi mikrofon, pomaga izbrati UI in zaprosi za potreben dostop.
-2. Nimate računa? Izberite **Decide later**, vnesite `label Živjo` in pritisnite <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Nimate računa? Izberite **Decide later** in dokončajte nastavitev. Nato v vrstico vnesite `label Živjo` in pritisnite <kbd>Enter</kbd>. Za kratek čas se prikaže oznaka. [`open downloads`](../commands.md) odpre mapo s prenosi.
 3. Opensky vpraša, preden kaj pošlje, kupi, izbriše, premakne ali posname. Pritisnite ali recite **Allow**. Za plačilo ali brisanje morate klikniti ali pritisniti tipki.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Glas je vključen v različici za Mac in Windows. Govor se v besedilo pretvori v vašem računalniku. Če je mikrofon izklopljen, odprite **Settings → Access**.
+Glas je vključen na Macu in v Windows. Tam se govor privzeto pretvori v besedilo v vašem računalniku. Pri pogovoru v živo gre vaš glas k tej UI. Tudi ChatGPT vas sliši neposredno, če je **Turn speech into text on this computer** izklopljeno, kot je na začetku v Linuxu. Preden spregovorite, poglejte **Settings → Voice**. Če je mikrofon izklopljen, odprite **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Končaj sejo v vrstici ali meniju sistemske vrstice. Gemini Live in MiniCPM Live delita zvok mikrofona in sliko glavnega zaslona tudi med tišino. MiniCPM obdeluje tok lokalno. **Start listening when Opensky opens** — Ko je ta možnost vklopljena, se deljenje začne takoj, ko odpreš Opensky. Zapri zasebna okna in spremljaj dejanja. [Zasebnost in tokovi podatkov](../../SECURITY.md)

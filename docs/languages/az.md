@@ -43,12 +43,12 @@ Yeniləmələri sistem panelində və ya **Settings → More → Updates** bölm
 ## İlk quraşdırma
 
 1. Opensky-ni açın və quraşdırmanı izləyin. Mikrofonunuzu yoxlayır, süni intellekt seçməyə kömək edir və lazım olan icazələri istəyir.
-2. Hesabınız yoxdur? **Decide later** seçin, `label Salam` yazın və <kbd>Enter</kbd> basın. [`open downloads`](../commands.md)
+2. Hesabınız yoxdur? **Decide later** seçin və quraşdırmanı bitirin. Sonra paneldə `label Salam` yazın və <kbd>Enter</kbd> basın. Qısa müddətə etiket görünür. [`open downloads`](../commands.md) Endirmələr qovluğunu açır.
 3. Opensky nəyisə göndərməzdən, almazdan, silməzdən, köçürməzdən və ya yazmazdan əvvəl soruşur. **Allow** basın və ya deyin. Ödəmək və ya silmək üçün klikləyin və ya düymələri basın.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Səs Mac və Windows-a daxildir. Danışığınız kompüterinizdə mətnə çevrilir. Mikrofon söndürülübsə, **Settings → Access** açın.
+Səs Mac və Windows-a daxildir. Orada danışığınız standart olaraq kompüterinizdə mətnə çevrilir. Canlı söhbətdə səsiniz həmin süni intellektə gedir. **Turn speech into text on this computer** söndürülübsə, ChatGPT də sizi birbaşa eşidir. Linux-da əvvəlcə belədir. Danışmazdan əvvəl **Settings → Voice** bölməsinə baxın. Mikrofon söndürülübsə, **Settings → Access** açın.
 
 ### Öz dilinizdə istifadə
 
@@ -198,7 +198,7 @@ Opensky pulsuzdur, yerli model və əmrlərdə API xərci yoxdur. ChatGPT Codex 
 
 ## Nasazlıqlar
 
-Səs Mac və Windows-a daxildir. Danışığınız kompüterinizdə mətnə çevrilir. Mikrofon söndürülübsə, **Settings → Access** açın. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Səs Mac və Windows-a daxildir. Orada danışığınız standart olaraq kompüterinizdə mətnə çevrilir. Canlı söhbətdə səsiniz həmin süni intellektə gedir. **Turn speech into text on this computer** söndürülübsə, ChatGPT də sizi birbaşa eşidir. Linux-da əvvəlcə belədir. Danışmazdan əvvəl **Settings → Voice** bölməsinə baxın. Mikrofon söndürülübsə, **Settings → Access** açın. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 <a id="build-from-source"></a>
 

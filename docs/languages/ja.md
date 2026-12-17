@@ -53,12 +53,12 @@ JB Hi-Fi でピンクの Instax Mini 13 を探し、レビューを開いて、�
 ## クイックスタート
 
 1. Opensky を開き、セットアップに沿って進みます。マイクを試し、AI を選び、必要な許可を設定できます。
-2. アカウントがない場合は **Decide later** を選び、`label こんにちは` と入力して <kbd>Enter</kbd> を押します。 [`open downloads`](../commands.md)
+2. アカウントがない場合は **Decide later** を選び、セットアップを最後まで進めます。次にバーに `label こんにちは` と入力して <kbd>Enter</kbd> を押すと、ラベルが少しのあいだ表示されます。[`open downloads`](../commands.md) でダウンロードフォルダーが開きます。
 3. 送信、購入、削除、移動、録画の前には Opensky が確認します。**Allow** を押すか、声で伝えます。支払いと削除にはクリックかキー操作が必要です。
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac と Windows では音声機能が最初から入っています。話した内容はパソコン内で文字になります。マイクがオフのときは **Settings → Access** を開いてください。
+Mac と Windows では音声機能が含まれています。標準では、話した内容はお使いのパソコンで文字になります。ライブ会話では、声がその AI に送られます。**Turn speech into text on this computer** がオフのときは ChatGPT も声を直接聞きます。Linux では最初オフです。話す前に **Settings → Voice** を確認してください。マイクがオフの場合は **Settings → Access** を開きます。
 
 > [!IMPORTANT]
 > バーやトレイの **Stop** でセッションを終了できます。グローバルショートカットが有効なら <kbd>Esc</kbd> で作業を中断し、1 秒以内にもう一度押すとバーを隠せます。Hyprland では `opensky --stop` または <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> を設定します。**Gemini Live と MiniCPM Live は無音の間もマイクとメイン画面を共有します。** MiniCPM は端末内で処理します。**Start listening when Opensky opens** を有効にすると起動時から共有されます。機密情報のあるウィンドウは閉じ、操作を見守ってください。停止前に実行された操作は元に戻りません。
@@ -192,7 +192,7 @@ Opensky は無料で、組み込み指示とローカルモデルに API 料金�
 
 ## うまく動かないとき
 
-Mac と Windows では音声機能が最初から入っています。話した内容はパソコン内で文字になります。マイクがオフのときは **Settings → Access** を開いてください。 [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac と Windows では音声機能が含まれています。標準では、話した内容はお使いのパソコンで文字になります。ライブ会話では、声がその AI に送られます。**Turn speech into text on this computer** がオフのときは ChatGPT も声を直接聞きます。Linux では最初オフです。話す前に **Settings → Voice** を確認してください。マイクがオフの場合は **Settings → Access** を開きます。 [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

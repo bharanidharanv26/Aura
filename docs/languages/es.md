@@ -55,12 +55,12 @@ En la demostración, Opensky encuentra una Instax Mini 13 rosa en JB Hi-Fi, abre
 ## Primeros pasos
 
 1. Abre Opensky y sigue la configuración. Prueba el micrófono, te ayuda a elegir una IA y pide el acceso que necesita.
-2. ¿No tienes cuenta? Elige **Decide later**, escribe `label Hola` y pulsa <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. ¿No tienes cuenta? Elige **Decide later** y termina la configuración. Después escribe `label Hola` en la barra y pulsa <kbd>Enter</kbd>. Aparece una etiqueta un momento. [`open downloads`](../commands.md) abre tu carpeta de descargas.
 3. Opensky pregunta antes de enviar, comprar, borrar, mover o grabar algo. Pulsa o di **Allow**. Para pagar o borrar hay que hacer clic o pulsar las teclas.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-La voz viene incluida en Mac y Windows. Lo que dices se convierte en texto en tu ordenador. Si el micrófono está apagado, abre **Settings → Access**.
+La voz viene incluida en Mac y Windows. Ahí, por defecto, lo que dices se convierte en texto en tu ordenador. En una conversación en directo, tu voz va a esa IA. ChatGPT también te oye directamente si **Turn speech into text on this computer** está desactivado, como ocurre al principio en Linux. Mira **Settings → Voice** antes de hablar. Si el micrófono está apagado, abre **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** termina la sesión. Con atajos globales, dos pulsaciones de <kbd>Esc</kbd> en un segundo también ocultan la barra.

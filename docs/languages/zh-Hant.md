@@ -57,12 +57,12 @@ Mac 與 Windows 下載檔均已簽署，Apple 也已對 Mac 應用程式及磁�
 ## 快速入門
 
 1. 開啟 Opensky，依照設定步驟操作。它會試用麥克風、協助你選擇 AI，並請求所需的權限。
-2. 沒有帳號？選擇 **Decide later**，輸入 `label 你好`，再按 <kbd>Enter</kbd>。 [`open downloads`](../commands.md)
+2. 沒有帳號？選擇 **稍後決定（Decide later）**，依照提示完成設定。接著在指令列輸入 `label 你好`，按下 <kbd>Enter</kbd>，螢幕上會短暫顯示「你好」。再輸入 [`open downloads`](../commands.md) 即可開啟下載資料夾。
 3. 傳送、購買、刪除、移動或錄影之前，Opensky 會先詢問你。按下或說出 **Allow** 即可。付款和刪除必須用滑鼠點選或按鍵確認。
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac 和 Windows 版已內建語音功能，說的話會在你的電腦上轉成文字。如果麥克風已關閉，請開啟 **Settings → Access**。
+Mac 和 Windows 已內建語音。在這兩個系統上，語音預設在你的電腦上轉成文字。使用即時對話時，聲音會傳送給該 AI。**Turn speech into text on this computer** 關閉時，ChatGPT 也會直接聽到你的聲音，Linux 一開始就是關閉的。說話前，請先查看 **Settings → Voice**。如果麥克風已關閉，請開啟 **Settings → Access**。
 
 開啟 **Settings → Open at login** 後，Opensky 會在登入系統時於系統匣靜默啟動。即使開啟了 **Start listening when Opensky opens**，開機啟動也不會開啟麥克風或螢幕分享。如要使用語音，請開啟指令列，在指令列為空白時點選麥克風按鈕，Opensky 才會開始聆聽。輸入文字不會開啟麥克風。
 
@@ -211,7 +211,7 @@ DeepSeek 的估算採用離峰費率。週一至週五（中國法定假日除�
 
 **Windows 上反應慢？** 開啟一個能向下捲動的長網頁，把滑鼠游標移到內文上，在指令列輸入 `scroll down`，按 <kbd>Enter</kbd>。這一步不需要語音辨識或模型。如果這一步也慢，回報時請註明。若只有使用模型時慢，請附上連線方式、模型、輸入方式（文字或語音），以及等到第一個動作大約花了多久。
 
-Mac 和 Windows 版已內建語音功能，說的話會在你的電腦上轉成文字。如果麥克風已關閉，請開啟 **Settings → Access**。 [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac 和 Windows 已內建語音。在這兩個系統上，語音預設在你的電腦上轉成文字。使用即時對話時，聲音會傳送給該 AI。**Turn speech into text on this computer** 關閉時，ChatGPT 也會直接聽到你的聲音，Linux 一開始就是關閉的。說話前，請先查看 **Settings → Voice**。如果麥克風已關閉，請開啟 **Settings → Access**。 [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

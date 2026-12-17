@@ -53,12 +53,12 @@ A la demostració, l’Opensky troba una Instax Mini 13 rosa a JB Hi-Fi, obre un
 ## Primera execució
 
 1. Obre Opensky i segueix la configuració. Prova el micròfon, t’ajuda a triar una IA i demana l’accés que necessita.
-2. No tens compte? Tria **Decide later**, escriu `label Hola` i prem <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. No tens compte? Tria **Decide later** i acaba la configuració. Després escriu `label Hola` a la barra i prem <kbd>Enter</kbd>. Apareix una etiqueta un moment. [`open downloads`](../commands.md) obre la carpeta de baixades.
 3. Opensky pregunta abans d’enviar, comprar, esborrar, moure o gravar res. Prem o digues **Allow**. Per pagar o esborrar, cal fer clic o prémer les tecles.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-La veu ve inclosa a Mac i Windows. El que dius es converteix en text al teu ordinador. Si el micròfon està desactivat, obre **Settings → Access**.
+La veu ve inclosa a Mac i Windows. Allà, per defecte, el que dius es converteix en text al teu ordinador. En una conversa en directe, la teva veu va a aquella IA. ChatGPT també et sent directament si **Turn speech into text on this computer** està desactivat, com passa al principi a Linux. Mira **Settings → Voice** abans de parlar. Si el micròfon està desactivat, obre **Settings → Access**.
 
 > [!IMPORTANT]
 > **Stop** — Acaba la sessió des de la barra o la safata del sistema. Gemini Live i MiniCPM Live comparteixen l’àudio del micròfon i la pantalla principal fins i tot quan calles. MiniCPM processa el flux localment. **Start listening when Opensky opens** — Si actives aquesta opció, la compartició comença tan bon punt obres l’Opensky. Tanca les finestres privades i vigila les accions. [Privacitat i fluxos de dades](../../SECURITY.md)

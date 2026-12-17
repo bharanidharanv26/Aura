@@ -53,12 +53,12 @@ Mac और Windows डाउनलोड डिजिटल रूप से ह
 ## पहली बार इस्तेमाल
 
 1. Opensky खोलें और सेटअप पूरा करें। यह माइक्रोफ़ोन आज़माता है, AI चुनने में मदद करता है और ज़रूरी अनुमति माँगता है।
-2. खाता नहीं है? **Decide later** चुनें, `label नमस्ते` लिखें और <kbd>Enter</kbd> दबाएँ। [`open downloads`](../commands.md)
+2. खाता नहीं है? **Decide later** चुनें और सेटअप पूरा करें। फिर बार में `label नमस्ते` लिखें और <kbd>Enter</kbd> दबाएँ। थोड़ी देर के लिए एक लेबल दिखेगा। [`open downloads`](../commands.md) आपका डाउनलोड फ़ोल्डर खोलता है।
 3. कुछ भेजने, खरीदने, मिटाने, हटाकर कहीं और रखने या रिकॉर्ड करने से पहले Opensky पूछता है। **Allow** दबाएँ या बोलें। भुगतान करने या मिटाने के लिए क्लिक करना या कुंजियाँ दबाना ज़रूरी है।
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Mac और Windows पर आवाज़ साथ ही आती है। आपकी बात आपके कंप्यूटर पर ही टेक्स्ट में बदलती है। माइक्रोफ़ोन बंद हो तो **Settings → Access** खोलें।
+Mac और Windows पर आवाज़ साथ आती है। वहाँ आपकी बात डिफ़ॉल्ट रूप से आपके कंप्यूटर पर ही टेक्स्ट बनती है। लाइव बातचीत में आपकी आवाज़ उस AI तक जाती है। **Turn speech into text on this computer** बंद हो तो ChatGPT भी आपको सीधे सुनता है। Linux पर शुरू में यह बंद रहता है। बोलने से पहले **Settings → Voice** देखें। माइक्रोफ़ोन बंद हो तो **Settings → Access** खोलें।
 
 > [!IMPORTANT]
 > बार या ट्रे में **Stop** से सत्र समाप्त करें। वैश्विक शॉर्टकट चलने पर <kbd>Esc</kbd> से काम रोकें और एक सेकंड में फिर दबाकर बार छिपाएँ। Hyprland में `opensky --stop` को <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> से बाँध सकते हैं। **Gemini Live और MiniCPM Live चुप रहने पर भी माइक और मुख्य स्क्रीन साझा करते हैं।** MiniCPM इसी कंप्यूटर पर काम करता है। **Start listening when Opensky opens** चालू होने पर ऐप खोलते ही साझाकरण शुरू होता है। निजी विंडो बंद रखें और हर क्रिया देखें। पहले से हुए क्लिक या टाइप **Stop** से वापस नहीं होते।
@@ -192,7 +192,7 @@ Opensky मुफ़्त है। अंतर्निर्मित कम
 
 ## समस्या का समाधान
 
-Mac और Windows पर आवाज़ साथ ही आती है। आपकी बात आपके कंप्यूटर पर ही टेक्स्ट में बदलती है। माइक्रोफ़ोन बंद हो तो **Settings → Access** खोलें। [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac और Windows पर आवाज़ साथ आती है। वहाँ आपकी बात डिफ़ॉल्ट रूप से आपके कंप्यूटर पर ही टेक्स्ट बनती है। लाइव बातचीत में आपकी आवाज़ उस AI तक जाती है। **Turn speech into text on this computer** बंद हो तो ChatGPT भी आपको सीधे सुनता है। Linux पर शुरू में यह बंद रहता है। बोलने से पहले **Settings → Voice** देखें। माइक्रोफ़ोन बंद हो तो **Settings → Access** खोलें। [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 

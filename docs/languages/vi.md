@@ -53,12 +53,12 @@ Tôi nhờ Opensky tìm máy ảnh Instax Mini 13 màu hồng trên JB Hi-Fi, m�
 ## Bắt đầu nhanh
 
 1. Mở Opensky và làm theo phần thiết lập. Ứng dụng thử micrô, giúp bạn chọn AI và xin các quyền cần thiết.
-2. Không có tài khoản? Chọn **Decide later**, gõ `label Xin chào` rồi nhấn <kbd>Enter</kbd>. [`open downloads`](../commands.md)
+2. Không có tài khoản? Chọn **Decide later** và hoàn tất thiết lập. Sau đó gõ `label Xin chào` vào thanh rồi nhấn <kbd>Enter</kbd>. Một nhãn sẽ hiện ra trong chốc lát. [`open downloads`](../commands.md) mở thư mục Tải xuống.
 3. Opensky hỏi trước khi gửi, mua, xóa, di chuyển hoặc ghi lại điều gì. Nhấn hoặc nói **Allow**. Để thanh toán hoặc xóa, bạn phải nhấp chuột hoặc nhấn phím.
 
 <kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
 
-Giọng nói có sẵn trên Mac và Windows. Lời nói được chuyển thành văn bản ngay trên máy tính của bạn. Nếu micrô đang tắt, hãy mở **Settings → Access**.
+Giọng nói có sẵn trên Mac và Windows. Ở đó, theo mặc định, lời nói được chuyển thành văn bản ngay trên máy tính của bạn. Trong cuộc trò chuyện trực tiếp, giọng nói của bạn được gửi tới AI đó. ChatGPT cũng nghe bạn trực tiếp nếu **Turn speech into text on this computer** đang tắt, như lúc đầu trên Linux. Hãy xem **Settings → Voice** trước khi nói. Nếu micrô đang tắt, hãy mở **Settings → Access**.
 
 > [!IMPORTANT]
 > Chọn **Stop** trên thanh lệnh hoặc khay để kết thúc phiên. Khi có phím tắt toàn cục, nhấn <kbd>Esc</kbd> để dừng, sau đó nhấn lại trong vòng một giây để ẩn thanh. Trên Hyprland, đặt `opensky --stop` cho <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>. **Gemini Live và MiniCPM Live tiếp tục chia sẻ mic và màn hình chính cả lúc im lặng.** MiniCPM xử lý trên máy. **Start listening when Opensky opens** bắt đầu chia sẻ ngay khi mở ứng dụng. Hãy đóng các cửa sổ riêng tư và theo dõi thao tác. **Stop** không hoàn tác những gì đã xảy ra.
@@ -192,7 +192,7 @@ Thử thêm `next tab`, `zoom in`, `open downloads`, `select all` và `bold the 
 
 ## Xử lý sự cố
 
-Giọng nói có sẵn trên Mac và Windows. Lời nói được chuyển thành văn bản ngay trên máy tính của bạn. Nếu micrô đang tắt, hãy mở **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Giọng nói có sẵn trên Mac và Windows. Ở đó, theo mặc định, lời nói được chuyển thành văn bản ngay trên máy tính của bạn. Trong cuộc trò chuyện trực tiếp, giọng nói của bạn được gửi tới AI đó. ChatGPT cũng nghe bạn trực tiếp nếu **Turn speech into text on this computer** đang tắt, như lúc đầu trên Linux. Hãy xem **Settings → Voice** trước khi nói. Nếu micrô đang tắt, hãy mở **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
 
 [Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
 
