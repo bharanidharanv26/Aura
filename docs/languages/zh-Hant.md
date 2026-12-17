@@ -1,7 +1,7 @@
 [← 語言列表](README.md) · 繁體中文 · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
 </p>
 
 # Opensky — OpenAI Skydive 的最佳開源替代方案

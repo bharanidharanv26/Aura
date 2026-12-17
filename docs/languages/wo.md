@@ -1,7 +1,7 @@
 [← Làkk yi](README.md) · Wolof · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
 </p>
 
 # Opensky — Porogaraam bi gën ci yi man a wuutu OpenAI Skydive te seen kóod ubbeeku

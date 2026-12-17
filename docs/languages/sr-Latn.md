@@ -1,7 +1,7 @@
 [← Jezici](README.md) · srpski (latinica) · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
 </p>
 
 # Opensky — Najbolja alternativa otvorenog koda za OpenAI Skydive

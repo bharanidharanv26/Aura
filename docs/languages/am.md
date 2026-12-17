@@ -1,7 +1,7 @@
 [← ቋንቋዎች](README.md) · አማርኛ · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
 </p>
 
 # Opensky — ለOpenAI Skydive ምርጡ ክፍት ምንጭ አማራጭ

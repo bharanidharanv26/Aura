@@ -1,7 +1,7 @@
 [← Lipuo](README.md) · Sesotho · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
 </p>
 
 # Opensky — Lenaneo le molemo ka ho fetisisa la khoutu e bulehileng le ka nkelang OpenAI Skydive sebaka
