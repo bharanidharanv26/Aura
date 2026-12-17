@@ -361,3 +361,75 @@ test("sending with a key shows words only from the same window", async () => {
     assert.equal(asked[0].words, words);
   }
 });
+
+test("a window opened after the last look never gets the old words or the key", async () => {
+  const run = async ({ step, look, allowed }) => {
+    let current = "one";
+    const { guard, asked } = setup({ name: "Send", front: () => chat });
+    const { run } = guard.access;
+    guard.access.run = async (method, target) =>
+      method === "snapshot"
+        ? { ...(await run(method)), window: current }
+        : target.window === current;
+    const approve = guard.approve;
+    guard.approve = async (proposal) => {
+      current = allowed ?? current;
+      return approve(proposal);
+    };
+    await guard.observe("frame");
+    guard.wrote("See you at 6");
+    await guard.observe("frame");
+    await guard.observation.map;
+    current = look ?? current;
+    const done = guard.before(step, async () => {}, { requireReview: true });
+    return { done, asked };
+  };
+  const enter = press("enter");
+  for (const step of [enter, { ...middle }]) {
+    const same = await run({ step });
+    await same.done;
+    assert.equal(same.asked[0].words, "See you at 6");
+    for (const look of ["two", ""]) {
+      const { done, asked } = await run({ step, look });
+      await done.catch(() => {});
+      assert.equal(asked[0].words, "", step.action + " " + look);
+    }
+  }
+  // Another window came forward while the question was open.
+  for (const allowed of ["two", ""]) {
+    const { done } = await run({ step: enter, allowed });
+    await assert.rejects(done, /target changed/);
+  }
+});
+
+test("speech can't allow a numbered or saved step that pays, deletes or runs", async () => {
+  const numbered = (name) => ({
+    number: 2,
+    name,
+    left: 0,
+    top: 0,
+    w: 1000,
+    h: 1000,
+    target: { window: "w", control: { id: "1" } },
+  });
+  const heard = (proposal) => question(proposal, tr, { voice: true }).spoken;
+  for (const [name, allowed] of [
+    ["Search", true],
+    ["Pay now", false],
+    ["Delete", false],
+  ]) {
+    const { guard, asked } = setup({ name });
+    guard.observation = { frame: "frame", map: [numbered(name)] };
+    await guard.before({ ...middle }, async () => {});
+    assert.equal(heard(asked[0]), allowed, name);
+  }
+  for (const [app, allowed] of [
+    [chat, true],
+    [terminal, false],
+  ]) {
+    const { guard, asked } = setup({ front: () => app, mode: "never" });
+    await guard.observe("frame");
+    await guard.before(press("enter"), async () => {}, { requireReview: true });
+    assert.equal(heard(asked[0]), allowed, app.name);
+  }
+});

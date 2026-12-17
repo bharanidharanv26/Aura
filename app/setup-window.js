@@ -30,15 +30,23 @@ const steps = [
 // would then wait for a window nobody can see, so show it soon after it loads.
 function whenDrawn(win, show) {
   let timer;
-  const once = () => {
+  const { webContents } = win;
+  const loaded = () => {
+    timer = setTimeout(once, 1000);
+  };
+  const cancel = () => {
     clearTimeout(timer);
     win.off("ready-to-show", once);
-    if (!win.isDestroyed()) show();
+    win.off("closed", cancel);
+    webContents.off("did-finish-load", loaded);
   };
+  function once() {
+    cancel();
+    if (!win.isDestroyed()) show();
+  }
   win.once("ready-to-show", once);
-  win.webContents.once("did-finish-load", () => {
-    timer = setTimeout(once, 1000);
-  });
+  win.once("closed", cancel);
+  webContents.once("did-finish-load", loaded);
 }
 
 // First-run setup, and the place where an AI is connected later. Owns three
@@ -337,4 +345,4 @@ class Setup {
     if (this.active) this.window.destroy();
   }
 }
-module.exports = { Setup, steps };
+module.exports = { Setup, steps, whenDrawn };

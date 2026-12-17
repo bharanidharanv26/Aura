@@ -138,9 +138,20 @@ module.exports = async function checkSetup({
     } else await run('go("shortcut")');
   }
   await sees('step === "shortcut"');
+  // Tell a page that failed to load from one that loaded but never showed.
+  let failed = "";
+  app.once("browser-window-created", (_, win) =>
+    win.webContents.once("did-fail-load", (event, code, text) => {
+      failed = code + " " + text;
+    }),
+  );
   await run('go("practice")');
-  await until(() => find("coach")?.isVisible(), "the practice panel");
+  await until(() => {
+    assert.equal(failed, "", "The practice panel failed to load");
+    return find("coach") && !find("coach").webContents.isLoading();
+  }, "the practice panel to load");
   const coach = find("coach");
+  await until(() => coach.isVisible(), "the practice panel to show");
   const guide = (code) => coach.webContents.executeJavaScript(code, true);
   await until(
     () => guide('document.body.innerText.includes("Turn on dark mode")'),

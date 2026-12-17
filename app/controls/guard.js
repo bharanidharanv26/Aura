@@ -119,14 +119,23 @@ class Guard {
       at: performance.now(),
     };
   }
+  // Look again right before the question. The person may have moved to another
+  // window of the same app since the last screen was read.
   async written(app, item) {
     const last = this.typed;
     if (!last || !app || last.app !== app.id) return "";
     if (performance.now() - last.at >= 3e5) return "";
-    const { observation } = this;
-    if (!item && observation) await (observation.map ??= this.map());
-    const now = item ? item.target.window : await this.looked;
-    return now && now === (await last.window) ? last.text : "";
+    return (await this.inWindow(await last.window, item)) ? last.text : "";
+  }
+  async inWindow(window, item) {
+    if (!window) return false;
+    if (item)
+      return (
+        item.target.window === window &&
+        !!(await this.access.run("matches", item.target))
+      );
+    await this.map();
+    return (await this.looked) === window;
   }
   map() {
     const bounds = this.bounds();
@@ -217,6 +226,7 @@ class Guard {
     const app = review ? this.front() : null;
     const kind = review ? cost(step, { item, app }) : null;
     if (review && (requireReview || this.asks(step, item, kind))) {
+      const typed = this.typed;
       const words = await this.written(app, item);
       signal.throwIfAborted();
       const proposal = {
@@ -236,6 +246,9 @@ class Guard {
       await check(true);
       // The question was about this app. Never answer it in another one.
       if (app && this.front()?.id !== app.id) stale();
+      // It also quoted words from one window, so the key must go to that one.
+      if (words && !(await this.inWindow(await typed.window, item))) stale();
+      signal.throwIfAborted();
     }
     // A target must still look as it did in the proposal after confirmation.
     // This also protects unlabelled controls and apps with no accessibility API.
