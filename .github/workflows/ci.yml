@@ -29,7 +29,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - name: Check package sources and install hooks before installation
+        run: node scripts/check-lockfile.js
+      - run: npm ci --ignore-scripts
       - name: Check dependency tree, advisories and registry signatures
         # Windows locks the shared npm cache when several versions of a
         # package fetch their signatures at once. Isolate the audit cache.
@@ -44,5 +46,9 @@ jobs:
       - name: Exercise Electron on the native desktop
         if: runner.os != 'Linux'
         run: npm run smoke
+      - name: Test Windows signature checks with simulated certificates
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./test/verify-windows.ps1
       - name: Package and inspect application
         run: npm run pack -- --publish never

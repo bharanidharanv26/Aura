@@ -458,6 +458,10 @@ app
           '!$("autoListen").checked && $("notice").textContent.includes("silence")',
         ),
       );
+      assert.match(
+        await run('$("notice").textContent'),
+        /text in the bar and aren’t read aloud/,
+      );
       await run('$("settings").requestSubmit()');
       await check(`$("setupError").textContent.includes("${label} API key")`);
     }
@@ -1099,6 +1103,30 @@ app
     await check('voice && stream && context?.state==="running"');
     await run('$("stop").click()');
     await check("!voice && !stream && !context");
+    // Losing the microphone must also end sharing and leave typing usable.
+    await run("beginVoice()");
+    await run(`(async () => {
+      const canvas = document.createElement("canvas");
+      const screen = canvas.captureStream(1);
+      const original = navigator.mediaDevices.getDisplayMedia;
+      try {
+        navigator.mediaDevices.getDisplayMedia = async () => screen;
+        window.sharedTrack = screen.getVideoTracks()[0];
+        canvas.getContext("2d").fillRect(0, 0, 10, 10);
+        await capture();
+      } finally {
+        navigator.mediaDevices.getDisplayMedia = original;
+      }
+    })()`);
+    await check('voice && display && window.sharedTrack.readyState==="live"');
+    await run('stream.getAudioTracks()[0].dispatchEvent(new Event("ended"))');
+    await check(
+      '!voice && !stream && !context && !display && window.sharedTrack.readyState==="ended" && !$("response").hidden && $("answer").textContent.includes("Check your microphone")',
+    );
+    await send("label Hello");
+    await waitForLabel("Hello");
+    await check('!voice && !busy && $("answer").textContent==="Done"');
+    console.log("Lost microphone ends sharing and leaves typing available");
     // Exercise both Live sample rates through the actual renderer worklet.
     for (const [provider, sampleRate] of [
       ["gemini", 16000],
@@ -1161,17 +1189,43 @@ app
     );
     console.log("Korean settings and microphone recovery passed");
     console.log("Synthetic capture, crop and recording passed");
-    await run("openSettings()");
-    assert.equal(await run('$("quit").textContent'), "Opensky 종료");
-    assert.equal(
-      await run(`(() => {
+    // Closing settings and exiting Opensky are deliberately separate actions.
+    for (const [locale, label] of [
+      ["en", "Quit Opensky"],
+      ["zh-Hans", "退出 Opensky"],
+      ["zh-Hant", "結束 Opensky"],
+      ["ko-KR", "Opensky 종료"],
+    ]) {
+      await run(`setUiLanguage("${locale}"); openSettings()`);
+      assert.equal(await run('$("quitLabel").textContent'), label);
+      assert(
+        await run(`(() => {
         const header = $("settings").querySelector("header");
-        const quit = $("quit").getBoundingClientRect();
-        const back = $("back").getBoundingClientRect();
-        return quit.width > 0 && quit.right <= back.left &&
-          header.scrollWidth <= header.clientWidth;
+        return header.querySelectorAll("button").length === 1 &&
+          header.contains($("back")) && header.scrollWidth <= header.clientWidth &&
+          $("quit").offsetWidth === 0;
       })()`),
-      true,
+      );
+      await run('$("tabOptions").click()');
+      // The native window can still be resizing from the compact command bar.
+      // Check the hit target after scrolling the final layout into view.
+      await check(`(() => {
+        const quit = $("quit");
+        $("settings").scrollTop = $("settings").scrollHeight;
+        const rect = quit.getBoundingClientRect();
+        const help = $("optionsPage").querySelector("summary").getBoundingClientRect();
+        return innerWidth === 480 && quit.type === "button" &&
+          quit.querySelector("svg[aria-hidden=true]") !== null &&
+          rect.height >= 30 && rect.left >= help.right && rect.right <= innerWidth &&
+          rect.bottom <= $("settingsActions").getBoundingClientRect().top &&
+          quit.contains(document.elementFromPoint(rect.left+rect.width/2, rect.top+rect.height/2));
+      })()`);
+      await run('$("back").click()');
+      assert(await run('$("settings").hidden && !$("command").hidden'));
+    }
+    await run("openSettings()");
+    await run(
+      '$("tabOptions").click(); $("quit").scrollIntoView({block:"center"})',
     );
     const quitting = new Promise((resolve) =>
       app.once("before-quit", (event) => {
