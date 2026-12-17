@@ -45,7 +45,7 @@ function loadReview() {
       name === "electron"
         ? electron
         : name === "../visibility"
-          ? { everywhere() {} }
+          ? { everywhere() {}, onTop() {} }
           : load(name),
     module,
     "",
@@ -207,6 +207,60 @@ test("only the click on Allow is free while a question is open", async () => {
   await assert.rejects(ask(1, true), /target changed/);
   // Nobody counted, such as on Linux. Then the whole window has to match.
   await assert.rejects(ask(null, true), /target changed/);
+});
+
+test("keys don't follow a click the person made right after Opensky's", async () => {
+  // Another window is in front before Opensky looks at the result. Everything
+  // looks calm by then, but the sentence was meant for the first one.
+  const after = async (clicks, hand) => {
+    const desk = desktop();
+    await desk.look();
+    await desk.guard.before(click, fine);
+    desk.clicks += clicks;
+    desk.focus = { window: "chat", frame: places.browser, field: search };
+    desk.draw("video", 60);
+    const said = await desk.guard.after(click, hand.keys ? type : click, {
+      arrived: true,
+      settle: true,
+      hand: { clicks: 0, own: 1, ...hand },
+    });
+    return [desk.guard.unverified, said];
+  };
+  const [stopped, said] = await after(2, { keys: true });
+  assert.equal(stopped, true);
+  assert.match(said, /may have the keyboard now.*skipped/);
+  // Opensky's own click can open another window, and the text belongs there.
+  assert.equal((await after(1, { keys: true }))[0], false);
+  // The person can use the mouse while Opensky only clicks.
+  assert.equal((await after(2, { keys: false }))[0], false);
+});
+
+test("clicking another box while Opensky types stops the rest", async () => {
+  const typing = async (change) => {
+    const desk = desktop();
+    await desk.look();
+    await desk.guard.before(type, fine);
+    const stays = desk.guard.stays();
+    await stays();
+    const asked = desk.asked;
+    change(desk);
+    await stays();
+    return desk.asked - asked;
+  };
+  const choose =
+    (field, window = "browser") =>
+    (desk) => {
+      desk.clicks++;
+      desk.focus = { window, frame: places.browser, field };
+    };
+  await assert.rejects(typing(choose(search)), changed);
+  await assert.rejects(typing(choose(address, "chat")), changed);
+  // Nobody can tell which box they chose.
+  await assert.rejects(typing(choose(null)), changed);
+  // The same box is fine.
+  assert.equal(await typing(choose(address)), 1);
+  // A page moves on to the next box of a code by itself.
+  assert.equal(await typing((desk) => (desk.focus.field = search)), 0);
 });
 
 test("clicks before Opensky's latest picture don't count", async () => {

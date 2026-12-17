@@ -430,6 +430,24 @@ class Guard {
     }
     return { frame, target: item.target };
   }
+  // Typing takes a while, and by clicking the person can choose another box in
+  // the same window. Call this before each part of the text. A page that moves
+  // on by itself, such as to the next box of a code, is fine.
+  stays() {
+    const { aimed, signal } = this;
+    let seen = aimed?.clicks ?? this.clicks();
+    return async () => {
+      const now = this.clicks() ?? null;
+      if (now === null || now === seen) return;
+      seen = now;
+      // The app needs a moment to notice the click.
+      await this.delay(80);
+      signal.throwIfAborted();
+      const at = await this.focused();
+      signal.throwIfAborted();
+      if (!aimed?.field || !at?.field || left(aimed, at)) stale();
+    };
+  }
   async recheck({ target, frame }, step) {
     const { signal } = this;
     if (target && !(await this.access.run("matches", target))) stale();
@@ -465,7 +483,9 @@ class Guard {
   // an unchanged picture doesn't stop what follows, such as typing into the box
   // that was clicked. The same click still can't be sent again.
   // `more` is the step that comes next, if there is one.
-  async after(step, more, { arrived = false, settle = false } = {}) {
+  // `hand` tells how often the person had clicked when Opensky sent its input,
+  // how many presses that input added, and whether keys follow.
+  async after(step, more, { arrived = false, settle = false, hand } = {}) {
     if (!mutates(step)) return "";
     // Any other input can send the words or open another conversation.
     if (!["type", "scroll"].includes(step.action)) this.typed = null;
@@ -560,8 +580,14 @@ class Guard {
     const sent = same && local && arrived;
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
+    // So would they after the person clicked something meanwhile.
+    const clicked =
+      !!hand?.keys &&
+      hand.clicks != null &&
+      this.clicks() - hand.clicks > hand.own;
     const lost =
-      !!more && (waiting || (step.action === "type" && left(this.aimed, at)));
+      !!more &&
+      (clicked || waiting || (step.action === "type" && left(this.aimed, at)));
     this.unverified = (same && !sent) || lost;
     this.unverifiedClick = this.unverified && local;
     this.retry = same ? this.attempt : null;
@@ -572,8 +598,9 @@ class Guard {
     // What was seen before this input no longer counts.
     this.sights.clear();
     if (at) this.sights.set(frame, Promise.resolve(at));
+    if (lost && (clicked || !same))
+      return elsewhere + " Remaining actions were skipped.";
     if (sent) return uncertainClick;
-    if (lost && !same) return elsewhere + " Remaining actions were skipped.";
     return this.unverified
       ? (local ? uncertainClick : uncertain) +
           (more ? " Remaining actions were skipped." : "")

@@ -17,6 +17,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     front: "bar",
     barFocused: true,
     down: new Set(),
+    clicks: 0, // How often the person pressed a mouse button.
     frame: 1,
     sent: [],
     ended: [],
@@ -38,11 +39,20 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     state.now = Math.max(state.now, until);
   };
   t.mock.method(performance, "now", () => state.now);
-  // Windows names no window until the new one has taken the keyboard.
+  // Windows names no window until the new one has taken the keyboard, except
+  // for the taskbar, which has it for a moment in between.
   state.switchTo = (window) => {
     state.front = null;
     state.barFocused = false;
     const turn = (state.turn = {});
+    const passes = (window, ms) =>
+      state.later(ms, () => {
+        if (state.turn === turn) state.front = window;
+      });
+    if (state.gap < Infinity) {
+      passes("taskbar", state.gap / 3);
+      passes(null, (state.gap * 2) / 3);
+    }
     state.later(state.gap, () => {
       if (state.turn === turn) state.front = window;
     });
@@ -52,6 +62,8 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
   const time = { delay: pass, now: () => state.now };
   const driver = {
     active: () => state.front,
+    passing: (window) => window === "taskbar",
+    clicks: () => state.clicks,
     focus: (window) => state.switchTo(state.lands ?? window),
     typing: () => guard.windowsTyping(held),
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
@@ -67,7 +79,11 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       state.onType?.(text);
     },
     move() {},
-    click: () => state.sent.push(["click"]),
+    click: () => {
+      state.sent.push(["click"]);
+      state.clicks++; // Windows counts Opensky's own presses too.
+      state.onClick?.();
+    },
   };
   const bar = {
     isDestroyed: () => false,
@@ -235,6 +251,24 @@ for (const [name, happen] of Object.entries({
       assert.equal(desk.ended.length, name === "Stop" ? 0 : 1);
     });
 
+test("the taskbar only gets keys that were meant for it", async (t) => {
+  // It keeps the keyboard, such as after the last window closed.
+  const stays = desktop(t);
+  stays.lands = "taskbar";
+  await submit(stays, "zoom in");
+  assert.deepEqual(stays.sent, []);
+  assert.equal(stays.ended.length, 1);
+  // People really were there. Then nobody has to wait for another window.
+  const meant = working(t);
+  meant.front = "taskbar";
+  await meant.api.act([type], true);
+  assert.deepEqual(
+    meant.sent.map(([window]) => window).join(),
+    "taskbar,taskbar",
+  );
+  assert(meant.now < 900, "waited " + meant.now + " ms");
+});
+
 test("a window that never arrives stops a typed command in time", async (t) => {
   const desk = desktop(t, { gap: Infinity });
   await submit(desk, "zoom in");
@@ -340,6 +374,42 @@ test("typing carries on after a moment without a window, and never elsewhere", a
       [...text].map((letter) => ["editor", letter]),
     );
   }
+});
+
+test("a sentence never follows the person into another window or box", async (t) => {
+  const go = async (change) => {
+    const desk = working(t);
+    change(desk);
+    await desk.api.act([click, type, press]).catch(() => {});
+    return desk.sent;
+  };
+  const chooses = (desk, window) => {
+    desk.clicks++;
+    desk.front = window;
+    desk.frame++;
+  };
+  // Nobody touches anything. Opensky's own click doesn't count.
+  const alone = await go((desk) => {
+    desk.onClick = desk.onType = () => void desk.frame++;
+  });
+  assert.equal(alone.length, 4);
+  // Another window, or another box in the same one, right after the click.
+  for (const window of ["chat", "editor"])
+    for (const ms of [5, 60, 150])
+      assert.deepEqual(
+        await go((desk) => {
+          desk.onClick = () => desk.later(ms, () => chooses(desk, window));
+        }),
+        [["click"]],
+      );
+  // And in the middle of the sentence.
+  assert.deepEqual(
+    await go((desk) => {
+      desk.onClick = () => desk.frame++;
+      desk.onType = (letter) => letter === "h" && chooses(desk, "editor");
+    }),
+    [["click"], ["editor", "h"]],
+  );
 });
 
 test("voice starts although Windows names no window right after the bar lets go", async (t) => {

@@ -110,19 +110,25 @@ function countPresses(read) {
 }
 
 // While the keyboard moves from one app to another, Windows names no window in
-// front. That usually takes less than 10 ms and isn't a person taking over, so
-// look again for a moment. Nothing may be sent until a window is back, and the
-// caller decides if it's the right one. `check` runs after every pause and
-// throws if someone takes over meanwhile.
+// front, and often the taskbar in between. That usually takes less than 15 ms and
+// isn't a person taking over, so look again for a moment. Nothing may be sent
+// until a window is back, and the caller decides if it's the right one. `check`
+// runs after every pause and throws if someone takes over meanwhile. `passing`
+// tells which windows only pass through, unless it's the `expected` one.
 async function foreground(
   active,
   check,
   delay = require("node:timers/promises").setTimeout,
+  { expected, passing = () => false } = {},
 ) {
   const deadline = performance.now() + 400;
   for (;;) {
     const window = active();
-    if (window || performance.now() >= deadline) return window;
+    if (
+      (window && (window === expected || !passing(window))) ||
+      performance.now() >= deadline
+    )
+      return window;
     await delay(5);
     await check();
   }
@@ -134,7 +140,11 @@ async function foreground(
 async function typeWindowsText(text, driver, check, delay, target) {
   for (const character of text) {
     await check();
-    if (!target || (await foreground(driver.active, check, delay)) !== target)
+    const { active, passing } = driver;
+    const now =
+      target &&
+      (await foreground(active, check, delay, { expected: target, passing }));
+    if (!target || now !== target)
       throw Error("Paused · The target changed. Ask again.");
     await driver.type(character);
     await delay(15);
