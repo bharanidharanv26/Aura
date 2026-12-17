@@ -12,6 +12,7 @@ function mac() {
   const text = lib.func("objc_msgSend", "const char *", ["void *", "void *"]);
   const number = lib.func("objc_msgSend", "int", ["void *", "void *"]);
   const pid = name("processIdentifier");
+  const bundle = name("bundleURL");
   const workspace = send(find("NSWorkspace"), name("sharedWorkspace"));
   const string = (object, key) => {
     const value = object && send(object, name(key));
@@ -21,7 +22,13 @@ function mac() {
     const app = send(workspace, name("frontmostApplication"));
     const id = string(app, "bundleIdentifier");
     return id
-      ? { id, name: string(app, "localizedName"), pid: number(app, pid) }
+      ? {
+          id,
+          name: string(app, "localizedName"),
+          // The name on disk, which is the same in every language.
+          file: string(send(app, bundle), "lastPathComponent"),
+          pid: number(app, pid),
+        }
       : null;
   };
 }

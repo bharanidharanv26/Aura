@@ -197,7 +197,8 @@ function* macText(text) {
     if (
       alone ||
       !part.length ||
-      joined.length > 20 ||
+      // Leave room for a line break after it.
+      joined.length > (control ? 20 : 18) ||
       (size(joined) > 12 && !control)
     )
       part.push(piece);

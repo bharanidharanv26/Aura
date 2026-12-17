@@ -355,7 +355,9 @@ const guard = new Guard({
     });
     // Only a click in the question moves the keyboard. After a timeout the
     // person may be typing in the bar.
-    if (front && touched) {
+    // Clicking its text brings Opensky forward too, whatever answers it.
+    const forward = () => !bar.isFocused() && frontApp()?.pid === process.pid;
+    if (front && (touched || forward())) {
       await front.restore(proposal.signal);
       // The bar couldn't hide again while it had the keyboard.
       visibility.review(false);
@@ -1328,12 +1330,16 @@ async function openProgram(name) {
     });
   else await shell.openExternal(target);
 }
-// Whether the app is in front before it's opened. Then no other window comes.
+// Whether opening this app brings back a window that's in front already. On
+// Windows, most apps open another one, and text has to wait for that.
 function alreadyThere(name) {
   const target = programs[name]?.[mac ? 0 : 1];
   const app = target && frontApp();
   if (!app) return false;
-  return (mac ? app.name : app.id).toLowerCase() === target.toLowerCase();
+  if (mac) return app.file === target + ".app";
+  return (
+    app.id.toLowerCase() === target.replace(/:$/, ".exe") && /:$/.test(target)
+  );
 }
 // What the bar says while something happens. Never the words being typed.
 function doing({ action, text }) {
@@ -1503,12 +1509,12 @@ async function execute(steps, localOnly, resolveStep) {
       : await guard.before(s, check, { requireReview: !!resolveStep });
     if (token !== epoch) throw Error("Cancelled");
     let arrived = false;
-    // What the person clicks from here on isn't part of this step. `own` is how
-    // many presses Opensky is about to add to the count.
+    // What the person does from here on isn't part of this step. `own` is what
+    // Opensky is about to add to the counts. A Mac counts its shortcuts too.
     let hand;
-    const starts = (own = 0) => {
+    const starts = (own = {}) => {
       hand = {
-        clicks: driver.clicks?.(),
+        ...guard.hands(),
         own,
         window: frontNow(),
         there: a === "open" && alreadyThere(s.text),
@@ -1521,12 +1527,12 @@ async function execute(steps, localOnly, resolveStep) {
     const clicking = async (place) => {
       const double = a === "double_click" ? 2 : 1;
       // Windows tells that a button went down, not how often.
-      starts(mac ? double : 1);
+      starts({ clicks: mac ? double : 1 });
       await driver.click(place, a === "right_click" ? "right" : "left", double);
       // Look once, so the next press counts by itself.
       driver.clicks?.();
     };
-    starts();
+    starts({ strokes: mac && a === "press" ? 1 : 0 });
     const stays = !localOnly && target ? guard.stays() : null;
     const verify = async () => {
       if (localOnly) return;
@@ -1540,7 +1546,7 @@ async function execute(steps, localOnly, resolveStep) {
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
     if (before.pressed) {
-      hand.clicks = before.clicks;
+      Object.assign(hand, before.hands);
       tapPointer();
       await delay(55);
       await verify();
@@ -1835,12 +1841,11 @@ function connect() {
       if (token !== epoch || reviewing()) return "";
       const count = reviewCount();
       countInput();
-      const hands = {
-        clicks: driver.clicks?.() ?? null,
-        strokes: driver.strokes?.() ?? null,
+      // A picture from a moment ago comes with the counts from back then.
+      const { frame, hands } = (background !== true && guard.takeFrame()) || {
+        hands: guard.hands(),
+        frame: await media("frame"),
       };
-      const frame =
-        (background !== true && guard.takeFrame()) || (await media("frame"));
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
       return token === epoch && count === reviewCount() && !reviewing()

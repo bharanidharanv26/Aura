@@ -241,7 +241,7 @@ test("keys don't follow a click the person made right after Opensky's", async ()
     const said = await desk.guard.after(click, hand.keys ? type : click, {
       arrived: true,
       settle: true,
-      hand: { clicks: 0, own: 1, ...hand },
+      hand: { clicks: 0, own: { clicks: 1 }, ...hand },
     });
     return [desk.guard.unverified, said];
   };
@@ -278,7 +278,7 @@ test("keys from a second answer don't follow the person's click either", async (
     desk.clicks += clicks;
     desk.focus = { window: "browser", frame: places.browser, field: search };
     desk.draw("video", 60);
-    const hand = { clicks: 0, own: 1, keys: false };
+    const hand = { clicks: 0, own: { clicks: 1 }, keys: false };
     await desk.guard.after(click, undefined, {
       arrived: true,
       settle: true,
@@ -292,6 +292,59 @@ test("keys from a second answer don't follow the person's click either", async (
   // The AI has seen where things are now.
   await desk.look();
   await desk.guard.before(type, fine);
+});
+
+test("typing right after Opensky's input holds the rest back", async () => {
+  for (const [strokes, own, stopped] of [
+    [1, {}, true],
+    // A Mac counts Opensky's own shortcut as one press.
+    [1, { strokes: 1 }, false],
+    [2, { strokes: 1 }, true],
+  ]) {
+    const desk = desktop();
+    await desk.look();
+    await desk.guard.before(type, fine);
+    desk.strokes += strokes;
+    desk.draw("words", 60);
+    const hand = { clicks: 0, strokes: 0, own, keys: true };
+    await desk.guard.after(type, enter, { settle: true, hand });
+    assert.equal(desk.guard.unverified, stopped);
+  }
+});
+
+test("scrolling doesn't make Opensky forget the person's click", async () => {
+  const desk = desktop();
+  const scroll = { action: "scroll", dy: 100 };
+  await desk.look();
+  const hand = { clicks: 0, strokes: 0, own: { clicks: 1 }, keys: false };
+  desk.clicks = 2;
+  desk.draw("video", 60);
+  await desk.guard.after(click, undefined, { settle: true, hand });
+  await desk.guard.after(scroll, undefined, {
+    settle: true,
+    hand: { ...hand, clicks: 2 },
+  });
+  await assert.rejects(desk.guard.before(type, fine), /new screen/);
+});
+
+test("a picture from a moment ago keeps the counts from back then", async () => {
+  const desk = desktop();
+  await desk.look();
+  await desk.guard.after(type, undefined, { settle: true });
+  desk.clicks++;
+  const { frame, hands } = desk.guard.takeFrame();
+  assert.equal(hands.clicks, 0);
+  assert.equal(frame, desk.last());
+});
+
+test("an app that never opened isn't called done", async () => {
+  const open = { action: "open", text: "editor" };
+  const desk = desktop();
+  await desk.look();
+  await desk.guard.after(open, type, { settle: true });
+  assert.equal(desk.guard.lost, true);
+  await desk.look();
+  assert.deepEqual([desk.guard.lost, desk.guard.unverified], [false, true]);
 });
 
 test("a request that went well doesn't end with a pause", async () => {
@@ -343,7 +396,7 @@ test("opening an app that's already in front isn't waited for", async () => {
   const desk = desktop();
   await desk.look();
   desk.onWait = (n) => n === 1 && desk.draw("video", 60);
-  const hand = { clicks: 0, own: 0, keys: true, there: true };
+  const hand = { clicks: 0, own: {}, keys: true, there: true };
   await desk.guard.after(open, type, { settle: true, hand });
   assert.equal(desk.guard.unverified, false);
   assert(desk.waits < 8, "waited " + desk.waits + " times");
@@ -580,7 +633,7 @@ test("an app that opens slowly the first time still gets its text", async () => 
       else desk.shades = { video: 100 };
     };
     await desk.guard.before(open, fine);
-    const hand = { clicks: 0, own: 0, keys: true, window: "browser" };
+    const hand = { clicks: 0, own: {}, keys: true, window: "browser" };
     await desk.guard.after(open, type, { settle: true, hand });
     assert.equal(desk.guard.unverified, !types);
     assert.equal(desk.guard.lost, !types);

@@ -17,6 +17,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     front: "bar",
     barFocused: true,
     down: new Set(),
+    strokes: 0,
     clicks: 0, // How often the person pressed a mouse button.
     frame: 1,
     sent: [],
@@ -69,6 +70,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       state.counted = state.down.has(1);
       return state.clicks;
     },
+    strokes: () => state.strokes,
     focus: (window) => state.switchTo(state.lands ?? window),
     typing: () => guard.windowsTyping(held),
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
@@ -112,6 +114,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
   const mocks = {
     electron: {
       app: { requestSingleInstanceLock: () => false, quit() {}, on() {} },
+      shell: { openExternal: async () => {} },
       ipcMain,
       globalShortcut: {
         register() {},
@@ -125,6 +128,16 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
         dipToScreenRect: (_, rect) => rect,
       },
     },
+    // Nothing really opens.
+    "node:child_process": {
+      ...require("node:child_process"),
+      spawn() {
+        const child = new EventEmitter();
+        child.unref = () => {};
+        queueMicrotask(() => child.emit("spawn"));
+        return child;
+      },
+    },
     "./native": driver,
     "./visibility": {
       ...visibility,
@@ -136,7 +149,11 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     },
     "./controls/front": {
       ...require("../app/controls/front"),
-      frontApp: () => state.front && { id: state.front, name: state.front },
+      frontApp: () =>
+        state.front && {
+          id: state.app ?? state.front,
+          name: state.front,
+        },
     },
     "./controls/review": {
       reviewing: () => false,
@@ -167,6 +184,12 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       live = { rate: 16000, interrupt: cancel, close() {} };
       return {
         run, act, stop, arm, finish, rested,
+        // The AI gets a picture first.
+        async look() {
+          const frame = await guard.read();
+          guard.saw(frame, guard.hands());
+          await guard.observe(frame);
+        },
         listen: (automatic = false) => startListening(epoch, automatic),
         barFocused: () => barFocused(),
         barTyped: (input) => barTyped(input),
@@ -424,6 +447,18 @@ test("a sentence never follows the person into another window or box", async (t)
         }),
         [["click"]],
       );
+  // A shortcut, such as the one for the next chat.
+  for (const ms of [5, 60, 150])
+    assert.deepEqual(
+      await go((desk) => {
+        desk.onClick = () =>
+          desk.later(ms, () => {
+            desk.strokes++;
+            desk.frame++;
+          });
+      }),
+      [["click"]],
+    );
   // A quick press, which Windows forgets as the other window comes forward.
   assert.deepEqual(
     await go((desk) => {
@@ -455,6 +490,31 @@ test("the first picture waits until the window has drawn its ring again", async 
   assert(desk.now >= 250 && desk.now < 300, "waited " + desk.now + " ms");
   await desk.api.rested();
   assert(desk.now < 300);
+});
+
+test("text for an app waits for its new window, not the one that's open", async (t) => {
+  // Another document is in front, and a clock moves. Windows opens a new one.
+  const desk = working(t);
+  desk.app = "notepad.exe";
+  desk.later(300, () => desk.frame++);
+  desk.later(1500, () => {
+    desk.switchTo("new note");
+    desk.frame++;
+  });
+  await desk.api.look();
+  await desk.api.act([{ action: "open", text: "notes" }, type]);
+  assert.deepEqual(desk.sent, [
+    ["new note", "h"],
+    ["new note", "i"],
+  ]);
+  // This one comes back with the window it had.
+  const music = working(t);
+  music.app = "Spotify.exe";
+  music.later(300, () => music.frame++);
+  await music.api.look();
+  await music.api.act([{ action: "open", text: "spotify" }, type]);
+  assert.equal(music.sent.length, 2);
+  assert(music.now < 1500, "waited " + music.now + " ms");
 });
 
 test("held back text is explained as a pause, not as a click", async (t) => {

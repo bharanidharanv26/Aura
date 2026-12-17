@@ -218,10 +218,10 @@ test("centered navigation buttons require approval before native activation", as
   guard.clicks = () => clicks++;
   const pressed = await guard.before(click, noop);
   assert.equal(pressed.pressed, true);
-  assert(pressed.clicks < clicks);
+  assert(pressed.hands.clicks < clicks);
   assert.deepEqual(events, ["ask", "press"]);
   assert.match(await guard.after(click, false), /screen changed/);
-  assert.equal(guard.takeFrame(), "after");
+  assert.equal(guard.takeFrame().frame, "after");
   assert.equal(guard.takeFrame(), null);
   for (const step of [
     click,
@@ -549,7 +549,7 @@ test("unrelated motion cannot confirm a click or unlock dependent input", async 
     /near the click.*Remaining actions were skipped/,
   );
   assert.deepEqual(samples, ["clock1", "clock2"]);
-  assert.equal(guard.takeFrame(), "clock2");
+  assert.equal(guard.takeFrame().frame, "clock2");
   assert.equal(guard.unverifiedClick, true);
   await assert.rejects(
     guard.before({ action: "press", text: "enter" }, noop),
@@ -616,13 +616,13 @@ test("delayed local feedback counts and unrelated actions keep whole-frame check
   };
   await guard.observe("before");
   assert.match(await guard.after(click, false), /screen changed/);
-  assert.equal(guard.takeFrame(), "local");
+  assert.equal(guard.takeFrame().frame, "local");
   assert.equal(guard.unverified, false);
   assert.match(
     await guard.after({ action: "scroll", dy: 3 }, false),
     /screen changed/,
   );
-  assert.equal(guard.takeFrame(), "scrolled");
+  assert.equal(guard.takeFrame().frame, "scrolled");
 });
 test("cancellation discards pending approval and verification", async () => {
   const { guard, events } = setup({

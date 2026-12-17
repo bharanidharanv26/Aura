@@ -172,8 +172,7 @@ class Guard {
     this.sights = new Map();
     this.unverified = false;
     this.unverifiedClick = false;
-    this.lost = false;
-    this.strayed = false;
+    this.lost = this.unseen = this.strayed = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -216,6 +215,10 @@ class Guard {
     await this.map();
     return (await this.looked) === window;
   }
+  // How often the person has clicked and pressed a key. Null if nobody counts.
+  hands() {
+    return { clicks: this.clicks() ?? null, strokes: this.strokes() ?? null };
+  }
   map() {
     const bounds = this.bounds();
     const snapshot = bounds
@@ -230,15 +233,13 @@ class Guard {
   // Who would get a key now. Only an opaque ID and a place, never a name or text.
   async focused() {
     const bounds = this.access.focus && this.bounds();
-    const clicks = this.clicks() ?? null;
-    const strokes = this.strokes() ?? null;
+    const hands = this.hands();
     const at = bounds && (await this.access.focus());
     if (!at) return null;
     const { window, field } = at;
     return {
       window,
-      clicks,
-      strokes,
+      ...hands,
       frame: place(at.frame, bounds),
       field: field && { id: field.id, ...place(field, bounds) },
     };
@@ -309,7 +310,12 @@ class Guard {
     // The AI sees what became of its last steps, so it can tell how it went.
     if (frame === this.newest) {
       this.strayed = false;
-      if (this.lost) this.lost = this.unverified = this.unverifiedClick = false;
+      // It still has to hear about a step that changed nothing.
+      if (this.lost) {
+        this.lost = false;
+        this.unverified = this.unseen;
+        this.unverifiedClick &&= this.unseen;
+      }
     }
     const current = (this.observation = {
       frame,
@@ -323,7 +329,8 @@ class Guard {
   takeFrame() {
     const cached = this.cached;
     this.cached = null;
-    return cached && performance.now() - cached.at < 180 ? cached.frame : null;
+    if (!cached || performance.now() - cached.at >= 180) return null;
+    return cached;
   }
   async before(step, check, { requireReview = false } = {}) {
     const { signal, observation } = this;
@@ -446,7 +453,7 @@ class Guard {
         35,
       );
       let ok;
-      const clicks = this.clicks();
+      const hands = this.hands();
       try {
         ok = await this.access.run("press", { ...item.target, check });
       } finally {
@@ -459,7 +466,7 @@ class Guard {
         throw Error(
           "Paused · Couldn’t confirm this button. No second click was sent.",
         );
-      return { pressed: true, clicks };
+      return { pressed: true, hands };
     }
     return { frame, target: item.target };
   }
@@ -508,9 +515,10 @@ class Guard {
   // an unchanged picture doesn't stop what follows, such as typing into the box
   // that was clicked. The same click still can't be sent again.
   // `more` is the step that comes next, if there is one.
-  // `hand` tells how often the person had clicked when Opensky sent its input,
-  // how many presses that input added, whether keys follow, which window was in
-  // front, if the system says so right away, and whether the app was there.
+  // `hand` tells how often the person had clicked and pressed a key when Opensky
+  // sent its input, how many of each that input added, whether keys follow,
+  // which window was in front, if the system says so right away, and whether the
+  // app was there.
   async after(step, more, { arrived = false, settle = false, hand } = {}) {
     if (!mutates(step)) return "";
     this.newest = null;
@@ -520,8 +528,10 @@ class Guard {
     const earlier = this.hoverFrame(step) || observation?.frame;
     this.hovered = null;
     if (!observation) return "";
+    let hands;
     const next = async () => {
       signal.throwIfAborted();
+      hands = this.hands();
       const frame = await this.read();
       signal.throwIfAborted();
       if (!frame) throw Error("No current screen. Paused.");
@@ -616,9 +626,12 @@ class Guard {
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
     // So would they after the person clicked something meanwhile.
-    // Keys can also come in another call that the AI made without looking.
-    this.strayed =
-      hand?.clicks != null && this.clicks() - hand.clicks > hand.own;
+    // Keys can also come in another call that the AI made without looking. Only
+    // a click says again where they go.
+    const again = this.strayed && !step.action.includes("click");
+    const did = (what) =>
+      hand?.[what] != null && this[what]() - hand[what] > (hand.own[what] ?? 0);
+    this.strayed = again || did("clicks") || did("strokes");
     const clicked = this.strayed && hand.keys;
     const lost =
       !!more &&
@@ -626,10 +639,11 @@ class Guard {
         waiting ||
         (step.action === "type" && elsewhereNow(this.aimed, at)));
     this.lost = lost;
-    this.unverified = (same && !sent) || lost;
+    this.unseen = same && !sent;
+    this.unverified = this.unseen || lost;
     this.unverifiedClick = this.unverified && local;
     this.retry = same ? this.attempt : null;
-    this.cached = { frame, at: performance.now() };
+    this.cached = { frame, hands, at: performance.now() };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
     this.observation = { frame, map: null, focus: at };
