@@ -1,7 +1,7 @@
 [← Asụsụ](README.md) · Igbo · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../banner.png" width="600" alt="Opensky"></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
 </p>
 
 # Opensky — Ngwa kacha mma nwere koodu mepere emepe iji dochie OpenAI Skydive
