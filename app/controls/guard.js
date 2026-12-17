@@ -99,27 +99,45 @@ class Guard {
     this.observation = this.retry = this.cached = this.attempt = null;
     this.unverified = false;
     this.unverifiedClick = false;
+    // Words typed for one request must never appear in a question about another.
+    this.typed = null;
   }
   get signal() {
     return this.controller.signal;
   }
-  // Remember what Opensky typed, so “Send” can show the exact words.
+  // Remember what Opensky typed and in which window, so “Send” can show the
+  // exact words. A window that can't be identified leaves them out.
   wrote(text) {
-    this.typed = { app: this.front()?.id, text, at: performance.now() };
+    const app = this.front();
+    this.typed = null;
+    if (!app) return;
+    if (!this.observation?.map) this.map().catch(() => {});
+    this.typed = {
+      app: app.id,
+      window: this.looked,
+      text,
+      at: performance.now(),
+    };
   }
-  written(app) {
+  async written(app, item) {
     const last = this.typed;
-    return last &&
-      app &&
-      last.app === app.id &&
-      performance.now() - last.at < 3e5
-      ? last.text
-      : "";
+    if (!last || !app || last.app !== app.id) return "";
+    if (performance.now() - last.at >= 3e5) return "";
+    const { observation } = this;
+    if (!item && observation) await (observation.map ??= this.map());
+    const now = item ? item.target.window : await this.looked;
+    return now && now === (await last.window) ? last.text : "";
   }
   map() {
     const bounds = this.bounds();
-    if (!bounds) return Promise.resolve([]);
-    return this.access.run("snapshot").then((s) => controlMap(s, bounds));
+    const snapshot = bounds
+      ? this.access.run("snapshot")
+      : Promise.resolve(null);
+    this.looked = snapshot.then(
+      (s) => s?.window || "",
+      () => "",
+    );
+    return snapshot.then((s) => (bounds ? controlMap(s, bounds) : []));
   }
   // Bind the review to the exact control shown, even when several have
   // the same name. Never replace it with a new snapshot at this position.
@@ -199,6 +217,8 @@ class Guard {
     const app = review ? this.front() : null;
     const kind = review ? cost(step, { item, app }) : null;
     if (review && (requireReview || this.asks(step, item, kind))) {
+      const words = await this.written(app, item);
+      signal.throwIfAborted();
       const proposal = {
         step,
         item,
@@ -206,7 +226,7 @@ class Guard {
         signal,
         kind,
         app,
-        words: this.written(app),
+        words,
         hand: needsHand(step, kind, item),
       };
       if (!(await this.approve(proposal))) throw Error("Action cancelled");
@@ -268,6 +288,8 @@ class Guard {
   }
   async after(step, more) {
     if (!mutates(step)) return "";
+    // Any other input can send the words or open another conversation.
+    if (!["type", "scroll"].includes(step.action)) this.typed = null;
     const { signal, observation } = this;
     if (!observation) return "";
     const next = async () => {

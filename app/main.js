@@ -205,7 +205,9 @@ const packagedPrograms = (name) =>
 function packagedWhisper() {
   if (linux || process.env.OPENSKY_WHISPER_PORT) return;
   const server = new WhisperServer(packagedPrograms("whisper"));
-  if (!server.available()) return;
+  server.incomplete = !server.available();
+  // From source, people may not have built it. An installed app always has it.
+  if (server.incomplete && !app.isPackaged) return;
   whisper = server;
   usePackagedWhisper(server);
 }

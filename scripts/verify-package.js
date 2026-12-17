@@ -2,8 +2,7 @@
 const { existsSync } = require("node:fs");
 const { join } = require("node:path");
 const { verifySources } = require("./verify-sources");
-const { files: speechFiles } = require("../app/whisper");
-const { program: modelServer } = require("../app/on-device");
+const { verifyPrograms } = require("./verify-programs");
 module.exports = async ({
   appOutDir,
   electronPlatformName,
@@ -75,22 +74,7 @@ module.exports = async ({
     return;
   }
   // Voice must work on a computer with nothing else installed.
-  for (const file of speechFiles(electronPlatformName)) {
-    if (!existsSync(join(root, "whisper", file)))
-      throw Error(
-        "Missing speech component " +
-          file +
-          ". Run npm run whisper on the target platform before packaging.",
-      );
-  }
-  // People download the private model later, but never the program that runs it.
-  for (const file of [modelServer(electronPlatformName), "LICENSE"])
-    if (!existsSync(join(root, "llama", file)))
-      throw Error(
-        "Missing local model component " +
-          file +
-          ". Run npm run servers on the target platform before packaging.",
-      );
+  verifyPrograms(root, electronPlatformName);
   const name = "koffi-" + electronPlatformName + "-" + cpu;
   if (
     !existsSync(

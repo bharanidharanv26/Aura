@@ -26,6 +26,21 @@ const steps = [
   "ready",
 ];
 
+// A hidden window can miss its first-paint event on a busy computer. Setup
+// would then wait for a window nobody can see, so show it soon after it loads.
+function whenDrawn(win, show) {
+  let timer;
+  const once = () => {
+    clearTimeout(timer);
+    win.off("ready-to-show", once);
+    if (!win.isDestroyed()) show();
+  };
+  win.once("ready-to-show", once);
+  win.webContents.once("did-finish-load", () => {
+    timer = setTimeout(once, 1000);
+  });
+}
+
 // First-run setup, and the place where an AI is connected later. Owns three
 // windows: setup itself, the tile that is dragged into System Settings, and
 // the panel that guides the practice tasks on the real desktop.
@@ -118,7 +133,7 @@ class Setup {
     win.webContents.on("did-finish-load", () =>
       win.webContents.setZoomFactor(scale),
     );
-    win.once("ready-to-show", () => {
+    whenDrawn(win, () => {
       if (win.isDestroyed()) return;
       win.show();
       this.opened?.();
@@ -224,7 +239,7 @@ class Setup {
     }));
     helper.setAlwaysOnTop(true, "floating");
     helper.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    helper.once("ready-to-show", () => {
+    whenDrawn(helper, () => {
       if (!helper.isDestroyed()) helper.showInactive();
     });
     if (this.active) this.window.hide();
@@ -276,7 +291,7 @@ class Setup {
     });
     const coach = this.coach;
     coach.setAlwaysOnTop(true, "floating");
-    coach.once("ready-to-show", () => {
+    whenDrawn(coach, () => {
       if (coach.isDestroyed()) return;
       coach.showInactive();
       if (this.active) this.window.hide();

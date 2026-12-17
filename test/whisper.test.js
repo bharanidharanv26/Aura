@@ -96,6 +96,42 @@ test("a processor without AVX moves to the compatible build and stays there", as
   assert.equal(launched.at(-1).program, "whisper-server-compat.exe");
 });
 
+test("a connection lost just before the crash still picks the compatible build", async () => {
+  const { server, launched } = fixture({
+    request: async (url) => {
+      const child = launched.at(-1);
+      if (
+        child.program === "whisper-server.exe" &&
+        url.endsWith("/inference")
+      ) {
+        setImmediate(() => child.emit("exit", 0xc000001d));
+        throw new TypeError("fetch failed");
+      }
+      return healthy(url);
+    },
+  });
+  await server.start();
+  assert.deepEqual(
+    launched.map((c) => c.program),
+    ["whisper-server.exe", "whisper-server-compat.exe"],
+  );
+});
+
+test("a damaged installation says so and asks no other speech server", async () => {
+  const { server, launched } = fixture();
+  server.incomplete = true;
+  usePackagedWhisper(server);
+  try {
+    await assert.rejects(
+      ready("whisper", async () => assert.fail("Contacted another server")),
+      /Install Opensky again/,
+    );
+    assert.equal(launched.length, 0);
+  } finally {
+    usePackagedWhisper(null);
+  }
+});
+
 test("other failures retry the same build, then give up", async () => {
   const { server, launched } = fixture({
     launched: (child) => setImmediate(() => child.emit("exit", 1)),

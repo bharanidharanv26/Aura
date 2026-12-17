@@ -8,6 +8,8 @@ const { wave } = require("./speech");
 
 // scripts/whisper.js builds these files for the installer.
 const model = "ggml-base-q5_1.bin";
+const modelDigest =
+  "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898";
 function programs(platform) {
   return platform === "win32"
     ? ["whisper-server.exe", "whisper-server-compat.exe"]
@@ -104,10 +106,18 @@ class PackagedServer {
     try {
       await Promise.race([exited, this.check(url, controller.signal)]);
     } catch (error) {
+      // A crash can break the connection before its exit code arrives. Wait a
+      // moment for the code, since it decides which build to try next.
+      let cause = error;
+      if (this.child === child && error.name !== "TimeoutError")
+        await Promise.race([
+          exited.catch((exit) => (cause = exit)),
+          delay(500, undefined, { signal: controller.signal }).catch(() => {}),
+        ]);
       controller.abort();
       child.kill();
       if (this.child === child) this.child = null;
-      throw error;
+      throw cause;
     }
     if (this.child !== child) throw Error("The server stopped.");
     return (this.url = url);
@@ -171,4 +181,11 @@ class WhisperServer extends PackagedServer {
     await res.arrayBuffer();
   }
 }
-module.exports = { PackagedServer, WhisperServer, files, programs, model };
+module.exports = {
+  PackagedServer,
+  WhisperServer,
+  files,
+  programs,
+  model,
+  modelDigest,
+};

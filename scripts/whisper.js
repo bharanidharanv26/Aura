@@ -2,7 +2,7 @@
 // pinned: Git verifies the source commit and the model must match its SHA-256.
 const fs = require("node:fs");
 const { join } = require("node:path");
-const { model } = require("../app/whisper");
+const { model, modelDigest } = require("../app/whisper");
 const { compile, folder, digest, os, platform } = require("./native-build");
 
 const source = {
@@ -14,7 +14,7 @@ const weights = {
   url:
     "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/" +
     model,
-  sha256: "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  sha256: modelDigest,
 };
 const builds =
   platform === "win32"

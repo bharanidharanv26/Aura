@@ -312,3 +312,52 @@ test("the words shown for Send are the ones typed in that app", async () => {
   await guard.before({ ...middle }, async () => {});
   assert.equal(asked[1].words, "");
 });
+
+test("old words never appear in a question about something else", async () => {
+  const send = async (change) => {
+    let window = "one";
+    const { guard, asked } = setup({ name: "Send", front: () => chat });
+    const { run } = guard.access;
+    guard.access.run = async (method, target) => {
+      const result = await run(method, target);
+      return method === "snapshot" ? { ...result, window } : result;
+    };
+    await guard.observe("frame");
+    guard.wrote("See you at 6");
+    await change?.(guard, (next) => (window = next));
+    await guard.observe("frame");
+    await guard.before({ ...middle }, async () => {});
+    return asked.at(-1).words;
+  };
+  assert.equal(await send(), "See you at 6");
+  // A new request in the same app and window.
+  assert.equal(await send((guard) => guard.reset()), "");
+  // Another window of the same app, or one that can't be identified.
+  assert.equal(await send((_, open) => open("two")), "");
+  assert.equal(await send((_, open) => open("")), "");
+  // Another conversation in the same window.
+  assert.equal(
+    await send((guard) => guard.after({ action: "click", x: 9, y: 9 })),
+    "",
+  );
+});
+
+test("sending with a key shows words only from the same window", async () => {
+  for (const [window, words] of [
+    ["one", "See you at 6"],
+    ["two", ""],
+  ]) {
+    const { guard, asked } = setup({ front: () => chat });
+    let current = "one";
+    guard.access.run = async (method) =>
+      method === "snapshot" ? { window: current, controls: [] } : true;
+    guard.wrote("See you at 6");
+    await guard.map();
+    current = window;
+    await guard.observe("frame");
+    await guard.before({ action: "press", text: "enter" }, async () => {}, {
+      requireReview: true,
+    });
+    assert.equal(asked[0].words, words);
+  }
+});
