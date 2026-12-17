@@ -40,7 +40,7 @@ Two optional tests contact providers. `npm run test:chatgpt` sends a fixed quest
 | Setup and provider selection | [setup-window.js](app/setup-window.js), [setup.js](app/setup.js), [ai.js](app/ai.js), [connections.js](app/connections.js), [providers.js](app/providers.js) and [permissions.js](app/permissions.js) |
 | What went wrong, and the way back | [trouble.js](app/trouble.js) |
 | How anything looks, reads or behaves | [DESIGN.md](DESIGN.md), then the [pictures](design/SCREENS.md) and [components](design/COMPONENTS.md) |
-| Icons and banner | Edit the SVG files, then run `npm run assets` |
+| Icons and banner | Edit the icon’s SVG or the [website](docs/index.html), then run `npm run assets` |
 
 ## Change how Opensky looks
 
@@ -65,7 +65,7 @@ If you’re changing a rule or a token, send that on its own and say what it fix
 
 ## Update the screenshots and artwork
 
-Run `npm run screenshots` in a graphical session to capture the README gallery. It uses sample data and captures only Opensky’s own windows. Run `npm run demo-previews` to rebuild both README play buttons from the clean video posters. Set the durations in [the preview script](scripts/demo-previews.js) when replacing a demo. Run `node scripts/shopping-gif.js` with FFmpeg and Arial installed to rebuild the README animation from the published shopping video. Edit the SVG sources and run `npm run assets` to regenerate the artwork, including the [social card](docs/social.png). On your fork, upload the card under **Settings → General → Social preview**.
+Run `npm run screenshots` in a graphical session to capture the README gallery. It uses sample data and captures only Opensky’s own windows. Run `npm run demo-previews` to rebuild both README play buttons from the clean video posters. Set the durations in [the preview script](scripts/demo-previews.js) when replacing a demo. Run `node scripts/shopping-gif.js` with FFmpeg and Arial installed to rebuild the README animation from the published shopping video. Run `npm run assets` in a graphical session after changing the icon or the website’s opening view. It redraws the app icons, the README banner and the [social card](docs/social.png). On your fork, upload the card under **Settings → General → Social preview**.
 
 ## Update the engineering post
 
