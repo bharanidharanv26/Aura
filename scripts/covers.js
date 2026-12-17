@@ -26,7 +26,7 @@ const covers = [
       .pitch { margin: 0 110px; padding-bottom: 72px; width: auto }
       h1 { font-size: 148px }
       .pitch p { font-size: 40px; max-width: none }
-      .hero .bar { font-size: 38px; width: 18.5em }`,
+      .hero .bar { font-size: 38px; width: 20.5em }`,
     title: "Opensky",
     words: "Your computer, by voice. Free and open source.",
   },
