@@ -159,6 +159,7 @@ async function replay(steps, { guard, run }) {
     const frame = await guard.read();
     signal.throwIfAborted();
     if (!frame) throw Error("No current screen. Paused.");
+    guard.saw?.(frame);
     await guard.observe(frame);
     signal.throwIfAborted();
     if (named || expectedWindow) {

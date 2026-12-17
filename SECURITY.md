@@ -67,7 +67,11 @@ Use [trusted local servers](docs/local.md). Disable Ollama cloud features and St
 
 [Saved workflows](docs/commands.md#save-and-replay-a-workflow) store names and command templates in plain text in the app data directory. Only save templates you trust. Enter private values at replay time, and stop any live audio or video sharing first. Opensky keeps recognized workflow requests from the bar and local Whisper out of model conversations. Sensitive steps still require approval even if you have reduced prompts for model actions.
 
-Opensky can read names, roles, locations and local identifiers for supported controls in the foreground window. These checks use macOS Accessibility, Windows UI Automation or Linux AT-SPI on X11. They exclude editable values and password fields. They run during requests, never as a continuous background scan. Opensky drops the map when you stop or finish a task. Screenshots still cover the primary display.
+Opensky can read names, roles, locations and local identifiers for supported controls in the foreground window. These checks use macOS Accessibility, Windows UI Automation or Linux AT-SPI on X11. They exclude editable values and password fields. They run during requests, never as a continuous background scan. Opensky drops the map when you stop or finish a task.
+
+With each picture for a request, and again before it types, Opensky also asks the system which control has the keyboard. It keeps only a random or hashed identifier and a position, for any kind of control including a password field. It never asks for that control’s name or text. The answer stays in memory on your computer and isn’t logged or sent. On Windows, a small helper process starts when the bar opens, so that the answer comes quickly. It looks only when asked, and ends after 10 minutes without work or when Opensky quits.
+
+Screenshots still cover the primary display.
 
 For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky holds the selected window's control references locally between commands for up to 20 seconds. The overlay receives only badge positions. A numbered click requires local review, including a screen preview, and consumes the list. Stop clears the list. Number commands recognized from typed input or local Whisper do not send the selection or preview to a model.
 
@@ -94,6 +98,14 @@ While voice is on, you can say **Allow** or the other button. Speech is recogniz
 Numbered selections and sensitive workflow steps ask at every level. Checks for target changes, your own input, repeated actions and cancellation also run at every level. Switching to another connection changes **Never** back to **Only when it matters**. Model replies and tool results can’t change this setting. Built-in commands that you say or type yourself run without a question.
 
 On Mac, Windows and X11, Opensky checks which window has keyboard focus before a typing or shortcut step and again before sending input. A missing or different window pauses the step, even if the screen looks the same. The window identifier stays on your computer. A previous click can select a window for the next step. Focus can still change after a check, so stay at the keyboard.
+
+Text and most shortcuts are also compared with the picture the decision was based on:
+
+- **The app says which control has the keyboard.** It must be the same control in the same place, and its part of the screen must look the same. Changes elsewhere, such as a video, a clock or a list of suggestions, don’t pause the step.
+- **The app doesn’t say**, names something as large as a whole page, or the answer came too late to match the picture. The whole window must look the same.
+- **The window isn’t known either**, as on Wayland. The whole screen must look the same.
+
+After its own input, Opensky waits briefly for the screen to settle and compares the next step with that. If it doesn’t settle, the last picture counts. A few changed pixels are ignored, so that a blinking cursor doesn’t pause a step. One changed letter can be missed for the same reason. Tab, the arrow keys, Escape and a few browser shortcuts get only the window check.
 
 On Mac and Windows, moving your mouse doesn’t pause Opensky. Typing, opening the bar, **Stop** and <kbd>Esc</kbd> do. Just before each click, Opensky checks that the target looks the same, then sends the click to that exact place. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
 

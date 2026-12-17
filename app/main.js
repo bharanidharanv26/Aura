@@ -958,6 +958,7 @@ async function show({ listen = true } = {}) {
   }
   bar.show();
   bar.focus();
+  guard.access.warm?.();
   ui("focus");
   if (waylandOnly && previous?.error) problem(previous.error.message);
   tellNews();
@@ -1420,7 +1421,8 @@ async function execute(steps, localOnly, resolveStep) {
     const verify = async () => {
       if (localOnly) return;
       if (token !== epoch) throw Error("Cancelled");
-      const feedback = await guard.after(s, index < steps.length - 1, {
+      if (a === "move") return guard.hover(s, before);
+      const feedback = await guard.after(s, steps[index + 1], {
         arrived,
         settle: true,
       });
@@ -1517,7 +1519,12 @@ async function execute(steps, localOnly, resolveStep) {
     } else if (p) {
       const start = last;
       const frames = config.slow ? 16 : 1;
+      if (pointerInput && visibility.park(p)) await delay(35);
       for (let i = 1; i <= frames; i++) {
+        // Compare before the pointer gets there. A link that lights up under it
+        // is Opensky's own doing.
+        if (i === frames && a.includes("click") && !localOnly)
+          await guard.recheck(before, s);
         await check();
         last = {
           x: Math.round(start.x + ((p.x - start.x) * i) / frames),
@@ -1530,12 +1537,12 @@ async function execute(steps, localOnly, resolveStep) {
       if (a.includes("click")) await check();
     }
     if (!ownPointer && pointerInput) {
-      if (visibility.park(last)) {
+      if (!p && visibility.park(last)) {
         await delay(35);
         await check();
       }
       if (a.includes("click")) {
-        if (!localOnly) {
+        if (!p && !localOnly) {
           await guard.recheck(before, s);
           await check();
         }
@@ -1705,7 +1712,7 @@ function connect() {
       watchEscape();
       progress(text);
     },
-    frame: async (background = false) => {
+    frame: async (background = false, working = false) => {
       const token = epoch;
       // Keep the sharing indicator and Stop button visible between commands.
       if (background !== true) prepare();
@@ -1714,6 +1721,7 @@ function connect() {
       const count = reviewCount();
       const frame =
         (background !== true && guard.takeFrame()) || (await media("frame"));
+      if (token === epoch && (background !== true || working)) guard.saw(frame);
       return token === epoch && count === reviewCount() && !reviewing()
         ? frame
         : "";

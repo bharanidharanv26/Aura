@@ -6,6 +6,8 @@ const uncertain =
   "No visible change. Inspect the next image. Do not repeat this input or assume it worked.";
 const uncertainClick =
   "No visible change near the click. Inspect the new image for effects elsewhere. Do not repeat the click or assume it worked.";
+const elsewhere =
+  "Something else may have the keyboard now. Inspect the new image before continuing.";
 const changed =
   "The screen changed. Check the result in the new image before continuing.";
 const safeKey =
@@ -51,9 +53,61 @@ function repeats(attempt, retry) {
     Math.abs(attempt.y - retry.y) < 5
   );
 }
+const asClick = ({ x, y }) => ({ action: "click", x, y });
 const stale = () => {
   throw Error("Paused · The target changed. Ask again.");
 };
+
+// An answer this late may be about a control that wasn't chosen yet when the
+// picture was taken.
+const late = 400;
+const everything = { x: 0, y: 0, w: 1000, h: 1000 };
+// Where a control or window is, in thousandths of the screen like a step.
+const place = (box, bounds) =>
+  box && {
+    x: ((box.x - bounds.x) * 1000) / bounds.width,
+    y: ((box.y - bounds.y) * 1000) / bounds.height,
+    w: (box.width * 1000) / bounds.width,
+    h: (box.height * 1000) / bounds.height,
+  };
+// Less than a thousandth is rounding.
+const still = (a, b) =>
+  !!a && !!b && ["x", "y", "w", "h"].every((k) => Math.abs(a[k] - b[k]) < 1);
+// The part of `a` that can be seen inside `b`.
+function overlap(a, b) {
+  if (!a || !b) return null;
+  const x = Math.max(a.x, b.x, 0),
+    y = Math.max(a.y, b.y, 0);
+  const w = Math.min(a.x + a.w, b.x + b.w, 1000) - x,
+    h = Math.min(a.y + a.h, b.y + b.h, 1000) - y;
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+// What has to look the same before keys are sent: the control that gets them.
+// Without one, its whole window. Null means the whole screen, which is also
+// the answer when the system couldn't say. False means keys would now go
+// somewhere else, so nothing may be sent.
+function keyArea(seen, now) {
+  if (!seen || !now) return null;
+  if (seen.window !== now.window) return false;
+  if (seen.field && now.field) {
+    if (seen.field.id !== now.field.id || !still(seen.field, now.field))
+      return false;
+    const frame = seen.frame ?? everything;
+    const area = overlap(seen.field, frame);
+    // A browser can name the whole page for a moment, whichever box has the
+    // keys. That says too little, so its window counts.
+    if (!area || area.w * area.h <= (frame.w * frame.h) / 2) return area;
+  }
+  if (!seen.frame || !now.frame) return null;
+  return still(seen.frame, now.frame) && overlap(seen.frame, everything);
+}
+// Whether keys clearly go to another window or control than before.
+const left = (from, to) =>
+  !!from &&
+  !!to &&
+  (from.window !== to.window ||
+    (!!from.field && !!to.field && from.field.id !== to.field.id));
+const keys = (step) => step.action === "type" || step.action === "press";
 
 class Guard {
   constructor({
@@ -96,6 +150,8 @@ class Guard {
     // A numbered selection spans two commands and needs the original AX references.
     if (!keepAccess) this.access.close();
     this.observation = this.retry = this.cached = this.attempt = null;
+    this.hovered = this.aimed = null;
+    this.sights = new Map();
     this.unverified = false;
     this.unverifiedClick = false;
     // Words typed for one request must never appear in a question about another.
@@ -151,6 +207,38 @@ class Guard {
     );
     return snapshot.then((s) => (bounds ? controlMap(s, bounds) : []));
   }
+  // Who would get a key now. Only an opaque ID and a place, never a name or text.
+  async focused() {
+    const bounds = this.access.focus && this.bounds();
+    const at = bounds && (await this.access.focus());
+    if (!at) return null;
+    const { window, field } = at;
+    return {
+      window,
+      frame: place(at.frame, bounds),
+      field: field && { id: field.id, ...place(field, bounds) },
+    };
+  }
+  // The same, for a picture that was just taken.
+  async focusedIn() {
+    const asked = performance.now();
+    const at = await this.focused().catch(() => null);
+    if (at && performance.now() - asked > late) at.field = null;
+    return at;
+  }
+  // Call this with each picture as soon as it's taken for a request. A model can
+  // act on it seconds later, and by then somebody may have chosen another box.
+  // Without an answer from that moment, the whole screen has to look the same.
+  saw(frame) {
+    const { sights } = this;
+    if (!frame || !this.access.focus || sights.has(frame)) return;
+    const focus = this.focusedIn().then((at) => {
+      if (!at && sights.get(frame) === focus) sights.delete(frame);
+      return at;
+    });
+    sights.set(frame, focus);
+    if (sights.size > 3) sights.delete(sights.keys().next().value);
+  }
   // Bind the review to the exact control shown, even when several have
   // the same name. Never replace it with a new snapshot at this position.
   async select(item) {
@@ -190,7 +278,12 @@ class Guard {
       this.access.close();
       return "";
     }
-    const current = (this.observation = { frame, map: this.map() });
+    this.hovered = null;
+    const current = (this.observation = {
+      frame,
+      map: this.map(),
+      focus: this.sights.get(frame) ?? null,
+    });
     if (!share) return "";
     const controls = await current.map;
     return this.observation === current ? hints(controls) : "";
@@ -218,13 +311,27 @@ class Guard {
         throw Error("Paused · That action had no visible effect.");
     }
     const review = needsReview(step, item);
+    if (step.action === "move" && step.x != null && observation) {
+      const now = await this.read();
+      signal.throwIfAborted();
+      return {
+        hover: this.patchMatches(observation.frame, now, asClick(step)),
+      };
+    }
     if (!click && !review) return {};
     await check();
-    const frame = observation?.frame ?? (await this.read());
+    const frame =
+      (click && this.hoverFrame(step)) ||
+      (observation?.frame ?? (await this.read()));
     signal.throwIfAborted();
     if (!frame) stale();
+    this.aimed = null;
+    const seen = keys(step)
+      ? await (observation ? observation.focus : this.focusedIn())
+      : null;
+    signal.throwIfAborted();
     if (!observation && !this.observation)
-      this.observation = { frame, map: null };
+      this.observation = { frame, map: null, focus: seen };
     // A saved sequence can outlive the connection for which someone
     // reduced model prompts. Always review its sensitive steps.
     const app = review ? this.front() : null;
@@ -259,7 +366,20 @@ class Guard {
     {
       const now = await this.read();
       signal.throwIfAborted();
-      if (!this.patchMatches(frame, now, step)) stale();
+      let area = null;
+      if (seen) {
+        let at = await this.focused();
+        // An app that is busy can fail to answer for a moment. Only reading.
+        for (let i = 0; i < 2 && !at; i++) {
+          await this.delay(50);
+          at = await this.focused();
+        }
+        signal.throwIfAborted();
+        area = keyArea(seen, at);
+        if (area === false) stale();
+        this.aimed = at;
+      }
+      if (!this.patchMatches(frame, now, step, area)) stale();
     }
     await check();
     if (!item) return { frame };
@@ -303,14 +423,40 @@ class Guard {
     signal.throwIfAborted();
     if (!this.patchMatches(frame, now, step)) stale();
   }
+  // A button can light up under the pointer that Opensky itself put there. The
+  // spot looked the same right before, so its new look is what a click there
+  // compares with. Everywhere else the earlier picture still counts.
+  async hover(step, { hover } = {}) {
+    if (!hover) return;
+    const { signal } = this;
+    let frame;
+    for (let i = 0; i < 4; i++) {
+      const last = frame;
+      frame = await this.read();
+      signal.throwIfAborted();
+      if (last && this.patchMatches(last, frame, asClick(step))) break;
+      await this.delay(100);
+      signal.throwIfAborted();
+    }
+    this.hovered = { x: step.x, y: step.y, frame };
+  }
+  hoverFrame({ x, y }) {
+    const at = this.hovered;
+    return at && Math.abs(at.x - x) < 5 && Math.abs(at.y - y) < 5
+      ? at.frame
+      : null;
+  }
   // `arrived` means the pointer was on the target when the click went out. Then
   // an unchanged picture doesn't stop what follows, such as typing into the box
   // that was clicked. The same click still can't be sent again.
+  // `more` is the step that comes next, if there is one.
   async after(step, more, { arrived = false, settle = false } = {}) {
     if (!mutates(step)) return "";
     // Any other input can send the words or open another conversation.
     if (!["type", "scroll"].includes(step.action)) this.typed = null;
     const { signal, observation } = this;
+    const earlier = this.hoverFrame(step) || observation?.frame;
+    this.hovered = null;
     if (!observation) return "";
     const next = async () => {
       signal.throwIfAborted();
@@ -324,8 +470,7 @@ class Guard {
       Number.isFinite(step.x) &&
       Number.isFinite(step.y);
     const unchanged = (frame) =>
-      frame === observation.frame ||
-      (local && this.patchMatches(observation.frame, frame, step));
+      frame === earlier || (local && this.patchMatches(earlier, frame, step));
     let frame = await next();
     let same = unchanged(frame);
     if (same) {
@@ -333,27 +478,73 @@ class Guard {
       frame = await next();
       same = unchanged(frame);
     }
-    // A click can fade something in, such as the ring around a text box. Let it
-    // finish, or the next step takes it for a change made by someone else.
-    if (settle && local && (arrived || !same))
-      for (let i = 0; i < 6; i++) {
+    // A click can fade something in, such as the ring around a text box. An app
+    // that opens draws itself bit by bit, and a text box completes a word. Let it
+    // finish, or the next step takes it for a change made by someone else. The
+    // wait is bounded, because a video never stops.
+    const opening = step.action === "open";
+    const following = more?.action ? more : null;
+    // Only the control that gets the next keys matters to them.
+    const narrow = following ? keys(following) : step.action === "type";
+    // Nothing is compared before a step such as scrolling or an arrow key, and
+    // scrolling by itself has nothing to wait for.
+    const compared = following
+      ? needsReview(following)
+      : step.action !== "scroll";
+    let at = null,
+      waiting = false;
+    if (settle && (local ? arrived || !same : opening || (!same && compared))) {
+      const before = opening ? await observation.focus : null;
+      const [rounds, limit] = opening
+        ? [10, 2000]
+        : local
+          ? [6, 1200]
+          : [4, 800];
+      const until = performance.now() + limit;
+      at = await this.focused();
+      let quiet = 0;
+      for (let i = 0; i < rounds; i++) {
         await this.delay(100);
-        const last = frame;
-        frame = await next();
+        const last = frame,
+          from = at;
+        [frame, at] = await Promise.all([next(), this.focused()]);
         same &&= unchanged(frame);
-        const still =
-          frame === last || this.patchMatches(last, frame, { action: "wait" });
-        if (still && (!same || i > 1)) break;
+        waiting = opening && !!before && before.window === at?.window;
+        const area = keyArea(from, at);
+        const calm =
+          area !== false &&
+          !from === !at &&
+          (frame === last ||
+            (this.patchMatches(
+              last,
+              frame,
+              { action: "wait" },
+              narrow ? area : null,
+            ) &&
+              (!local || this.patchMatches(last, frame, step))));
+        quiet = calm ? quiet + 1 : 0;
+        const done = (!same && !waiting) || i > (opening ? 4 : 1);
+        if (done && quiet >= (opening ? 2 : 1)) break;
+        if (performance.now() >= until) break;
       }
+    }
     const sent = same && local && arrived;
-    this.unverified = same && !sent;
+    // What follows would go to the wrong place if the old window still has the
+    // keys after opening an app, or another box after typing. Look again first.
+    const lost =
+      !!more && (waiting || (step.action === "type" && left(this.aimed, at)));
+    this.unverified = (same && !sent) || lost;
     this.unverifiedClick = this.unverified && local;
     this.retry = same ? this.attempt : null;
     this.cached = { frame, at: performance.now() };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
-    this.observation = { frame, map: null };
+    this.observation = { frame, map: null, focus: at };
+    // What was seen before this input no longer counts.
+    this.sights.clear();
+    if (at) this.sights.set(frame, Promise.resolve(at));
     if (sent) return uncertainClick;
+    if (lost && !same) return elsewhere + " Remaining actions were skipped.";
     return this.unverified
       ? (local ? uncertainClick : uncertain) +
           (more ? " Remaining actions were skipped." : "")
