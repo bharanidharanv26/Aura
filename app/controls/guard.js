@@ -506,24 +506,36 @@ class Guard {
     const compared = following
       ? needsReview(following)
       : step.action !== "scroll";
+    // With nothing left to do, the AI looks next. A tab can change at once and
+    // its page a moment later, so a tiny change isn't the result yet.
+    const looking =
+      !more && (step.action === "press" || step.action.includes("click"));
+    const turned = () => !this.patchMatches(earlier, frame, { action: "wait" });
     let at = null,
       waiting = false;
-    if (settle && (local ? arrived || !same : opening || (!same && compared))) {
+    if (
+      settle &&
+      (looking || (local ? arrived || !same : opening || (!same && compared)))
+    ) {
       const before = opening ? await observation.focus : null;
       const [rounds, limit] = opening
         ? [10, 2000]
         : local
           ? [6, 1200]
-          : [4, 800];
+          : looking
+            ? [5, 1000]
+            : [4, 800];
       const until = performance.now() + limit;
       at = await this.focused();
-      let quiet = 0;
+      let quiet = 0,
+        moved = looking && turned();
       for (let i = 0; i < rounds; i++) {
         await this.delay(100);
         const last = frame,
           from = at;
         [frame, at] = await Promise.all([next(), this.focused()]);
         same &&= unchanged(frame);
+        moved ||= looking && turned();
         waiting = opening && !!before && before.window === at?.window;
         const area = keyArea(from, at);
         const calm =
@@ -538,8 +550,10 @@ class Guard {
             ) &&
               (!local || this.patchMatches(last, frame, step))));
         quiet = calm ? quiet + 1 : 0;
-        const done = (!same && !waiting) || i > (opening ? 4 : 1);
-        if (done && quiet >= (opening ? 2 : 1)) break;
+        const done = looking
+          ? moved || i > 2
+          : (!same && !waiting) || i > (opening ? 4 : 1);
+        if (done && quiet >= (opening || looking ? 2 : 1)) break;
         if (performance.now() >= until) break;
       }
     }

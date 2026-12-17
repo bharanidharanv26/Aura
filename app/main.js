@@ -85,7 +85,7 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds } = require("./bar-bounds");
+const { compact, BarBounds, onlyRoom } = require("./bar-bounds");
 const {
   Visibility,
   everywhere,
@@ -96,7 +96,12 @@ const {
 const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview } = require("./controls/guard");
 const { Answer } = require("./controls/answer");
-const { frontApp, frontWindow, settledWindow } = require("./controls/front");
+const {
+  frontApp,
+  frontWindow,
+  keepFront,
+  settledWindow,
+} = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
@@ -118,6 +123,7 @@ const {
   watchMovement,
   foreground,
   typeWindowsText,
+  macText,
 } = require("./input-guard");
 const { language, translate } = require("./i18n");
 let locale = "en";
@@ -323,6 +329,7 @@ const guard = new Guard({
     const spoken = await canHearAnswer(proposal.signal);
     // Count clicks as they come, so one elsewhere and one on Allow stay two.
     const counting = setInterval(() => driver.clicks?.(), 30);
+    const front = mac ? keepFront({ read: frontApp, delay }) : null;
     const allowed = await approve(proposal, tr, {
       locale,
       display: shared(),
@@ -344,6 +351,12 @@ const guard = new Guard({
         keyboard = true;
       },
     }).finally(() => clearInterval(counting));
+    if (front && !keyboard) {
+      await front.restore(proposal.signal);
+      // The bar couldn't hide again while it had the keyboard.
+      visibility.review(false);
+    }
+    front?.stop();
     if (allowed && keyboard && driver.waitForApprovalRelease)
       await waitKeys(driver.waitForApprovalRelease, {
         signal: proposal.signal,
@@ -1464,6 +1477,7 @@ async function execute(steps, localOnly, resolveStep) {
       continue;
     }
     if (a === "copy_region") {
+      if (visibility.park()) await delay(55);
       const data = await media("crop", s);
       await check();
       const prefix = "data:image/png;base64,";
@@ -1622,9 +1636,11 @@ async function execute(steps, localOnly, resolveStep) {
         target,
       );
     else if (a === "type") {
-      for (const chunk of linux && !driver.gnome
-        ? [s.text]
-        : s.text.match(/.{1,60}/gsu)) {
+      for (const chunk of mac
+        ? macText(s.text)
+        : driver.gnome
+          ? s.text.match(/.{1,60}/gsu)
+          : [s.text]) {
         await checkKeys();
         await driver.type(chunk, signal);
         await delay(12);
@@ -1674,8 +1690,9 @@ function connect() {
     custom: CustomGateway,
   }[mode];
   let settled;
+  // Only when a request is on its way. While somebody is still talking, the
+  // bar stays, with Stop in reach.
   function prepare() {
-    handBack();
     if (!reviewing() && visibility.park()) {
       presence?.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
       settled = delay(55);
@@ -1731,6 +1748,9 @@ function connect() {
     preview: () => visibility?.restore(),
     error: stop,
     status: (text) => {
+      // They started to speak. A pause in the sentence no longer hides the bar,
+      // so give the keyboard back now, well before anything is sent.
+      if (text === "Listening…") handBack();
       busy = true;
       ui("busy", true);
       watchEscape();
@@ -2334,8 +2354,9 @@ else
       )
         open();
     });
-    function displayChanged() {
+    function displayChanged(_, display, metrics) {
       if (bar.isDestroyed()) return;
+      if (onlyRoom(metrics)) return position();
       if (busy || reviewing() || numbers.active || numberedEpoch === epoch)
         stop(tr("Display changed. Ask again."));
       position();

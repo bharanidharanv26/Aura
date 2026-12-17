@@ -406,6 +406,8 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 
 **Why it feels quick.** Opensky starts turning your words into text during the short pause at the end of your sentence. If you keep talking, it throws that away and waits. A built-in command such as “Scroll down” can run in [about a quarter of a second](docs/fast-voice.md).
 
+**When it thinks you’re done.** If your words are already a whole built-in command, Opensky runs it right away. Otherwise it gives you 0.9 seconds to go on, because you may be looking for the right word. If the AI gets a voice clip instead, Opensky can’t tell, so it waits a fixed 0.36 seconds, or 0.26 with **Fast**.
+
 ### Rules
 
 | Rule | What must stay true |
@@ -419,6 +421,7 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 | **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. |
 | **VOICE-8** | If the microphone delivers nothing for 5 seconds, for example because it was unplugged, listening ends. A quiet room is fine. |
 | **VOICE-9** | Voice is never the only way. Anything you can say, you can type. |
+| **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. |
 
 ### Screens
 
@@ -514,7 +517,7 @@ On Linux there’s only one pointer, so Opensky moves yours.
 | **ACT-4** | If nothing visibly changed, Opensky says that it isn’t sure. It never claims that something worked just because it clicked. |
 | **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. It never clicks in the middle of your drag. |
 | **ACT-6** | If it needs the clipboard to type something, it puts back what you had there. |
-| **ACT-7** | If the display changes while it’s working, it stops. |
+| **ACT-7** | If the display changes while it’s working, it stops. The Dock or taskbar making room doesn’t count, because nothing on the display moves. |
 | **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step. |
 
 ### Screens
@@ -569,7 +572,7 @@ This is how Opensky earns trust. It doesn’t ask about every click, because peo
 | **ASK-7** | Saying no is easier than saying yes. “No”, “Stop”, “Cancel” and the words on the other button all work. |
 | **ASK-8** | What the AI says about a step can add a question. It can’t take away one that Opensky has its own reason for. |
 | **ASK-9** | A click in the first 400 milliseconds is ignored, because it was probably meant for something else. Long text has to be scrolled to the end first. |
-| **ASK-10** | After “Allow”, Opensky checks the app and the target once more. For typing and keys, the target is the box that gets them. If they changed, it doesn’t act. Something moving elsewhere on the screen doesn’t count. |
+| **ASK-10** | After “Allow”, Opensky checks the app and the target once more. For typing and keys, the target is the box that gets them. If they changed, it doesn’t act. Something moving elsewhere on the screen doesn’t count. On a Mac, a click on “Allow” brings Opensky forward, so it first gives the keyboard back to the app you were in. |
 | **ASK-11** | Clicking a number always asks, and so do the sensitive steps of a workflow, even with **Never**. |
 | **ASK-12** | If you say no or don’t answer, nothing is done, and you can ask for it again with one button. |
 

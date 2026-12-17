@@ -61,6 +61,7 @@ const places = {
   list: box(200, 100, 800, 240),
   video: box(60, 400, 700, 400),
   clock: box(1300, 0, 140, 24),
+  caret: box(920, 410, 4, 16),
   search: box(900, 400, 300, 32),
   words: box(210, 66, 120, 20),
   browser: box(0, 30, 1200, 860),
@@ -460,6 +461,35 @@ test("nothing is waited for when the next step isn't compared", async () => {
     await desk.guard.after(step, next, { settle: true });
     assert.deepEqual([desk.reads, desk.waits], [1, 0]);
   }
+});
+
+// The AI reads the next picture, so it has to show the page of the new tab.
+for (const [name, step, options] of [
+  ["a tab shortcut", { action: "press", text: "ctrl+tab" }, {}],
+  ["a click on a tab", click, { arrived: true }],
+  ["a button pressed through the system", click, {}],
+])
+  test(name + " waits for the page it opens", async () => {
+    for (const strip of [false, true]) {
+      const desk = desktop();
+      await desk.look();
+      await desk.guard.before(step, fine);
+      // First nothing, or only something small. The page follows.
+      if (strip) desk.draw("caret", 10);
+      desk.onWait = (n) => n === 3 && desk.draw("video", 90);
+      await desk.guard.after(step, undefined, { ...options, settle: true });
+      const { frame } = desk.guard.observation;
+      assert.equal(JSON.parse(frame).video, 90);
+    }
+  });
+
+test("a key that does nothing is only waited for briefly", async () => {
+  const desk = desktop();
+  await desk.look();
+  const step = { action: "press", text: "ctrl+tab" };
+  await desk.guard.before(step, fine);
+  await desk.guard.after(step, undefined, { settle: true });
+  assert(desk.waits <= 6, desk.waits + " waits");
 });
 
 test("a button that redraws itself after each click can be clicked again", async () => {

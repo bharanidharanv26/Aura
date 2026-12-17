@@ -28,7 +28,8 @@ function desktop(platform) {
       state.frame++;
     },
     press: (key) => state.keys.push([state.focus, key]),
-    type: (text) => state.keys.push([state.focus, text]),
+    // A Mac gets a list of key events.
+    type: (text) => state.keys.push([state.focus, [text].flat().join("")]),
     ...(platform === "win32" && { active: () => state.focus }),
     ...(platform === "linux" && { keyboardTarget: async () => state.focus }),
   };
@@ -77,7 +78,7 @@ function desktop(platform) {
     readFileSync(filename, "utf8") +
       `\nconfig = { reviewMode: "all" };
       bar = { isDestroyed: () => false, isFocused: () => false, webContents: { send() {} } };
-      visibility = { park: () => false, restore() {} };
+      visibility = { park: () => false, restore() {}, review() {} };
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
       return { act, cancel, guard, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
