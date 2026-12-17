@@ -761,6 +761,53 @@ test("a model click is bound to where the pointer was before the prompt", async 
   ]);
 });
 
+test("a positionless click after a move in the same batch binds to the move target", async () => {
+  const d = screenDesk();
+  let pointer = { x: 100, y: 100 };
+  d.cursor = async () => pointer;
+  d.driver.move = async (p) => d.log.push(["move", p.x, p.y]) && (pointer = p);
+  const review = during(() => {});
+  const run = harness({
+    ...d,
+    ...review,
+    argv: ["move", "and", "click"],
+    ask: model([{ action: "move", x: 500, y: 500 }, { action: "click" }]),
+  });
+  assert.equal(await run.code, 0);
+  assert.deepEqual(review.shown, [
+    [
+      { action: "move", x: 500, y: 500 },
+      { action: "click", x: 500, y: 500 },
+    ],
+  ]);
+  assert.deepEqual(d.log, [
+    ["move", 500, 500],
+    ["move", 500, 500],
+    ["click", 500, 500],
+  ]);
+
+  // Works even when the pre-batch cursor started off the primary display.
+  const offscreen = screenDesk();
+  let offPointer = { x: -200, y: 100 };
+  offscreen.cursor = async () => offPointer;
+  offscreen.driver.move = async (p) =>
+    offscreen.log.push(["move", p.x, p.y]) && (offPointer = p);
+  const offReview = during(() => {});
+  const offRun = harness({
+    ...offscreen,
+    ...offReview,
+    argv: ["move", "onto", "display"],
+    ask: model([{ action: "move", x: 500, y: 500 }, { action: "click" }]),
+  });
+  assert.equal(await offRun.code, 0);
+  assert.deepEqual(offReview.shown, [
+    [
+      { action: "move", x: 500, y: 500 },
+      { action: "click", x: 500, y: 500 },
+    ],
+  ]);
+});
+
 test("a transient resize never moves a click off the verified target", async () => {
   for (let odd = 1; odd <= 12; odd++) {
     const d = screenDesk();
