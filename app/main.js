@@ -261,6 +261,12 @@ const trace = (text, values) => {
 // The request as it was typed or heard, so nobody has to repeat it.
 let request = "",
   acted = false;
+const paused = (message) => ({
+  title: tr("Paused"),
+  text: message.replace(/^[^·]+· /, ""),
+  left: { label: tr("Stop"), act: "dismiss" },
+  right: { label: tr("Carry on"), act: "carry" },
+});
 function problem(message) {
   const original = originals.get(message) || message;
   if (original === "Action cancelled") {
@@ -281,12 +287,7 @@ function problem(message) {
       right: { label: tr("OK"), act: "dismiss" },
     });
   if (original.startsWith("Paused · ") || original === "Cancelled")
-    return end("notice", {
-      title: tr("Paused"),
-      text: tr(message).replace(/^[^·]+· /, ""),
-      left: { label: tr("Stop"), act: "dismiss" },
-      right: { label: tr("Carry on"), act: "carry" },
-    });
+    return end("notice", paused(tr(message)));
   end(
     "notice",
     trouble(message, {
@@ -368,6 +369,7 @@ const guard = new Guard({
     return allowed && clicked ? "click" : allowed;
   },
   clicks: () => driver.clicks?.(),
+  inFront: frontNow,
   reviewMode,
   patchMatches,
 });
@@ -1127,7 +1129,10 @@ function listeningTip() {
 function finish(message, kind = "done") {
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
-    message = unsure(tr);
+    // It held the rest back, because the keys would have gone somewhere else.
+    message = guard.lost
+      ? paused(tr("Paused · The target changed. Ask again."))
+      : unsure(tr);
   }
   guard.reset(numbers.active);
   restPointer();
@@ -1368,6 +1373,11 @@ async function runBatch(steps, localOnly, resolveStep) {
     if (executing === token) executing = undefined;
   }
 }
+// The same without waiting, or null. Only Windows can tell at once.
+function frontNow() {
+  const window = process.platform === "win32" && driver.active();
+  return window && !driver.passing?.(window) ? window : null;
+}
 // The window that has the keyboard, once Windows has finished moving it.
 const inFront = (check, expected) =>
   foreground(driver.active, check, delay, {
@@ -1468,6 +1478,7 @@ async function execute(steps, localOnly, resolveStep) {
       hand = {
         clicks: driver.clicks?.(),
         own,
+        window: frontNow(),
         // Whether keys follow. They must not go where the person just clicked.
         keys: steps
           .slice(index + 1)

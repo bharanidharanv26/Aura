@@ -123,6 +123,7 @@ class Guard {
     reviewMode = () => "all",
     front = () => null,
     clicks = () => null,
+    inFront = () => null,
   }) {
     Object.assign(this, {
       access,
@@ -135,6 +136,7 @@ class Guard {
       reviewMode,
       front,
       clicks,
+      inFront,
     });
     this.reset();
   }
@@ -158,6 +160,7 @@ class Guard {
     this.sights = new Map();
     this.unverified = false;
     this.unverifiedClick = false;
+    this.lost = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -484,7 +487,8 @@ class Guard {
   // that was clicked. The same click still can't be sent again.
   // `more` is the step that comes next, if there is one.
   // `hand` tells how often the person had clicked when Opensky sent its input,
-  // how many presses that input added, and whether keys follow.
+  // how many presses that input added, whether keys follow, and which window was
+  // in front, if the system says so right away.
   async after(step, more, { arrived = false, settle = false, hand } = {}) {
     if (!mutates(step)) return "";
     // Any other input can send the words or open another conversation.
@@ -538,8 +542,15 @@ class Guard {
       (looking || (local ? arrived || !same : opening || (!same && compared)))
     ) {
       const before = opening ? await observation.focus : null;
+      // An app can take seconds to open the first time. What follows is for it,
+      // so wait longer, but only while the old window is still in front.
+      const behind = () =>
+        hand?.window
+          ? [null, hand.window].includes(this.inFront() ?? null)
+          : !!before && before.window === at?.window;
+      const patience = following ? 3000 : 0;
       const [rounds, limit] = opening
-        ? [10, 2000]
+        ? [patience ? 45 : 10, 2000]
         : local
           ? [6, 1200]
           : looking
@@ -556,7 +567,7 @@ class Guard {
         [frame, at] = await Promise.all([next(), this.focused()]);
         same &&= unchanged(frame);
         moved ||= looking && turned();
-        waiting = opening && !!before && before.window === at?.window;
+        waiting = opening && behind();
         const area = keyArea(from, at);
         const calm =
           area !== false &&
@@ -572,9 +583,10 @@ class Guard {
         quiet = calm ? quiet + 1 : 0;
         const done = looking
           ? moved || i > 2
-          : (!same && !waiting) || i > (opening ? 4 : 1);
+          : (!same && !waiting) ||
+            (i > (opening ? 4 : 1) && !(waiting && patience));
         if (done && quiet >= (opening || looking ? 2 : 1)) break;
-        if (performance.now() >= until) break;
+        if (performance.now() >= until + (waiting ? patience : 0)) break;
       }
     }
     const sent = same && local && arrived;
@@ -588,6 +600,7 @@ class Guard {
     const lost =
       !!more &&
       (clicked || waiting || (step.action === "type" && left(this.aimed, at)));
+    this.lost = lost;
     this.unverified = (same && !sent) || lost;
     this.unverifiedClick = this.unverified && local;
     this.retry = same ? this.attempt : null;

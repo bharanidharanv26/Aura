@@ -161,7 +161,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       guard.delay = delay;
       live = { rate: 16000, interrupt: cancel, close() {} };
       return {
-        run, act, stop, arm,
+        run, act, stop, arm, finish,
         listen: (automatic = false) => startListening(epoch, automatic),
         barFocused: () => barFocused(),
         barTyped: (input) => barTyped(input),
@@ -410,6 +410,19 @@ test("a sentence never follows the person into another window or box", async (t)
     }),
     [["click"], ["editor", "h"]],
   );
+});
+
+test("held back text is explained as a pause, not as a click", async (t) => {
+  const desk = working(t);
+  desk.onClick = () => {
+    desk.frame++;
+    desk.later(60, () => desk.clicks++);
+  };
+  await desk.api.act([click, type]);
+  desk.api.finish("All done");
+  assert.equal(desk.ended[0].title, "Paused");
+  assert.match(desk.ended[0].text, /target changed/);
+  assert.equal(desk.ended[0].right.act, "carry");
 });
 
 test("voice starts although Windows names no window right after the bar lets go", async (t) => {

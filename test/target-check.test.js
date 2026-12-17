@@ -475,6 +475,32 @@ test("typing goes into an app that finished drawing after it opened", async () =
   await desk.guard.before(type, fine);
 });
 
+test("an app that opens slowly the first time still gets its text", async () => {
+  // Nothing says which box has the keyboard yet, only which window is in front.
+  const open = { action: "open", text: "editor" };
+  for (const [opens, types] of [
+    [25, true],
+    [Infinity, false],
+  ]) {
+    const desk = desktop({ focus: null });
+    let front = "browser";
+    desk.guard.inFront = () => front;
+    await desk.look();
+    desk.onWait = (n) => {
+      if (n < opens) return;
+      front = n < opens + 2 ? null : "editor";
+      if (n < opens + 4) desk.draw("video", (n * 60) % 250);
+      else desk.shades = { video: 100 };
+    };
+    await desk.guard.before(open, fine);
+    const hand = { clicks: 0, own: 0, keys: true, window: "browser" };
+    await desk.guard.after(open, type, { settle: true, hand });
+    assert.equal(desk.guard.unverified, !types);
+    assert.equal(desk.guard.lost, !types);
+    assert(types ? desk.waits > opens + 4 : desk.waits < 60);
+  }
+});
+
 test("nothing is typed into the old window when an app is slow to open", async () => {
   const open = { action: "open", text: "editor" };
   const desk = desktop();
