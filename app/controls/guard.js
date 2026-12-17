@@ -101,16 +101,20 @@ class Guard {
     this.unverifiedClick = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
+    this.typedBefore = false;
   }
   get signal() {
     return this.controller.signal;
   }
   // Remember what Opensky typed and in which window, so “Send” can show the
-  // exact words. A window that can't be identified leaves them out.
+  // exact words. A window that can't be identified leaves them out. So does
+  // typing twice, because the last words may be only part of the message.
   wrote(text) {
     const app = this.front();
+    const again = this.typedBefore;
+    this.typedBefore = true;
     this.typed = null;
-    if (!app) return;
+    if (!app || again) return;
     if (!this.observation?.map) this.map().catch(() => {});
     this.typed = {
       app: app.id,

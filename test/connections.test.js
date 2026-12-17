@@ -142,6 +142,40 @@ test("a server’s models are offered only after seeing a test picture", async (
   );
 });
 
+test("only real private IPv6 ranges work without encryption", async () => {
+  const reached = [];
+  const inspect = (host) =>
+    inspectServer(`http://${host}:8080/v1`, "", async (url) => {
+      reached.push(url);
+      return Response.json({}, { status: 401 });
+    });
+  for (const host of [
+    "[fc00::1]",
+    "[fdff:ffff::1]",
+    "[fd12:3456:789a:1::1]",
+    "[fe80::1]",
+    "[febf::1]",
+    "[FE80:0:0:0:0:0:0:1]",
+  ])
+    await assert.rejects(inspect(host), /needs a key/, host);
+  assert.equal(reached.length, 6);
+  for (const host of [
+    "[fc::1]",
+    "[fd::1]",
+    "[00fd::1]",
+    "[fd1::1]",
+    "[fe8::1]",
+    "[fbff::1]",
+    "[fe00::1]",
+    "[fe7f::1]",
+    "[fec0::1]",
+    "[2001:db8::fd00]",
+    "[::fd00:1]",
+  ])
+    await assert.rejects(inspect(host), /https:/, host);
+  assert.equal(reached.length, 6);
+});
+
 test("a bare Azure address is tested on the route it will use", async () => {
   const urls = [];
   const root = "https://example.openai.azure.com";

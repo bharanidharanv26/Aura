@@ -433,3 +433,28 @@ test("speech can't allow a numbered or saved step that pays, deletes or runs", a
     assert.equal(heard(asked[0]), allowed, app.name);
   }
 });
+
+test("words typed in two steps are never quoted as the whole message", async () => {
+  for (const step of [press("enter"), { ...middle }])
+    for (const between of [
+      null,
+      { action: "scroll", dy: 1 },
+      { ...middle, x: 9 },
+    ]) {
+      const { guard, asked } = setup({ name: "Send", front: () => chat });
+      await guard.observe("frame");
+      guard.wrote("Don’t ");
+      if (between) await guard.after(between);
+      await guard.observe("frame");
+      guard.wrote("send the money");
+      await guard.observe("frame");
+      await guard.before(step, async () => {}, { requireReview: true });
+      assert.equal(asked[0].words, "");
+      // The next request starts over.
+      guard.reset();
+      await guard.observe("frame");
+      guard.wrote("Hello");
+      await guard.before(step, async () => {}, { requireReview: true });
+      assert.equal(asked[1].words, "Hello");
+    }
+});
