@@ -601,6 +601,9 @@ class Guard {
         same &&= unchanged(frame);
         moved ||= looking && turned();
         waiting = opening && !hand?.there && behind();
+        // Its window can be in front before anything is drawn in it.
+        const early =
+          patience > 0 && (waiting || (opening && same && !hand?.there));
         const area = keyArea(from, at);
         const calm =
           area !== false &&
@@ -616,10 +619,9 @@ class Guard {
         quiet = calm ? quiet + 1 : 0;
         const done = looking
           ? moved || i > 2
-          : (!same && !waiting) ||
-            (i > (opening ? 4 : 1) && !(waiting && patience));
+          : (!same && !waiting) || (i > (opening ? 4 : 1) && !early);
         if (done && quiet >= (opening || looking ? 2 : 1)) break;
-        if (performance.now() >= until + (waiting ? patience : 0)) break;
+        if (performance.now() >= until + (early ? patience : 0)) break;
       }
     }
     const sent = same && local && arrived;

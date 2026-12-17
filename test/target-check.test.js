@@ -617,9 +617,11 @@ test("typing goes into an app that finished drawing after it opened", async () =
 
 test("an app that opens slowly the first time still gets its text", async () => {
   // Nothing says which box has the keyboard yet, only which window is in front.
+  // It can be in front long before anything is drawn in it.
   const open = { action: "open", text: "editor" };
-  for (const [opens, types] of [
+  for (const [opens, types, draws = opens] of [
     [25, true],
+    [5, true, 30],
     [Infinity, false],
   ]) {
     const desk = desktop({ focus: null });
@@ -627,9 +629,9 @@ test("an app that opens slowly the first time still gets its text", async () => 
     desk.guard.inFront = () => front;
     await desk.look();
     desk.onWait = (n) => {
-      if (n < opens) return;
-      front = n < opens + 2 ? null : "editor";
-      if (n < opens + 4) desk.draw("video", (n * 60) % 250);
+      if (n >= opens) front = n < opens + 2 ? null : "editor";
+      if (n < draws) return;
+      if (n < draws + 4) desk.draw("video", (n * 60) % 250);
       else desk.shades = { video: 100 };
     };
     await desk.guard.before(open, fine);
@@ -637,7 +639,7 @@ test("an app that opens slowly the first time still gets its text", async () => 
     await desk.guard.after(open, type, { settle: true, hand });
     assert.equal(desk.guard.unverified, !types);
     assert.equal(desk.guard.lost, !types);
-    assert(types ? desk.waits > opens + 4 : desk.waits < 60);
+    assert(types ? desk.waits > draws + 4 : desk.waits < 60);
   }
 });
 
