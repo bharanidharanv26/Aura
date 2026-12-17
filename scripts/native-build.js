@@ -3,7 +3,7 @@
 const { spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs");
-const { tmpdir } = require("node:os");
+const { availableParallelism, tmpdir } = require("node:os");
 const { join } = require("node:path");
 
 const project = join(__dirname, "..");
@@ -86,7 +86,9 @@ function compile({ name, source, target, flags, builds, output }) {
       run("cmake", ["-S", checkout, "-B", dir, ...options, ...extra]);
       run("cmake", [
         ...["--build", dir, "--config", "Release"],
-        ...["--target", target, "--parallel"],
+        // Without a number, Make starts every compiler at once and can fill the
+        // memory of a small computer.
+        ...["--target", target, "--parallel", String(availableParallelism())],
       ]);
       const exe = target + (platform === "win32" ? ".exe" : "");
       const built = [
