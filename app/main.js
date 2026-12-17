@@ -96,7 +96,12 @@ const {
 const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview } = require("./controls/guard");
 const { Answer } = require("./controls/answer");
-const { frontApp, frontWindow, settledWindow } = require("./controls/front");
+const {
+  frontApp,
+  frontWindow,
+  keepFront,
+  settledWindow,
+} = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
@@ -320,6 +325,7 @@ const guard = new Guard({
   approve: async (proposal) => {
     let keyboard = false;
     const spoken = await canHearAnswer(proposal.signal);
+    const front = mac ? keepFront({ read: frontApp, delay }) : null;
     const allowed = await approve(proposal, tr, {
       locale,
       display: shared(),
@@ -338,6 +344,12 @@ const guard = new Guard({
         keyboard = true;
       },
     });
+    if (front && !keyboard) {
+      await front.restore(proposal.signal);
+      // The bar couldn't hide again while it had the keyboard.
+      visibility.review(false);
+    }
+    front?.stop();
     if (allowed && keyboard && driver.waitForApprovalRelease) {
       const origin = screen.getCursorScreenPoint();
       const window = driver.active();

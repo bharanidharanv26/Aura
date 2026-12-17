@@ -568,7 +568,7 @@ This is how Opensky earns trust. It doesn’t ask about every click, because peo
 | **ASK-7** | Saying no is easier than saying yes. “No”, “Stop”, “Cancel” and the words on the other button all work. |
 | **ASK-8** | What the AI says about a step can add a question. It can’t take away one that Opensky has its own reason for. |
 | **ASK-9** | A click in the first 400 milliseconds is ignored, because it was probably meant for something else. Long text has to be scrolled to the end first. |
-| **ASK-10** | After “Allow”, Opensky checks the app and the target once more. If they changed, it doesn’t act. |
+| **ASK-10** | After “Allow”, Opensky checks the app and the target once more. If they changed, it doesn’t act. On a Mac, a click on “Allow” brings Opensky forward, so it first gives the keyboard back to the app you were in. |
 | **ASK-11** | Clicking a number always asks, and so do the sensitive steps of a workflow, even with **Never**. |
 | **ASK-12** | If you say no or don’t answer, nothing is done, and you can ask for it again with one button. |
 
