@@ -406,6 +406,8 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 
 **Why it feels quick.** Opensky starts turning your words into text during the short pause at the end of your sentence. If you keep talking, it throws that away and waits. A built-in command such as “Scroll down” can run in [about a quarter of a second](docs/fast-voice.md).
 
+**When it thinks you’re done.** If your words are already a whole built-in command, Opensky runs it right away. Otherwise it gives you 0.9 seconds to go on, because you may be looking for the right word. If the AI gets a voice clip instead, Opensky can’t tell, so it waits a fixed 0.36 seconds, or 0.26 with **Fast**.
+
 ### Rules
 
 | Rule | What must stay true |
@@ -419,6 +421,7 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 | **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. |
 | **VOICE-8** | If the microphone delivers nothing for 5 seconds, for example because it was unplugged, listening ends. A quiet room is fine. |
 | **VOICE-9** | Voice is never the only way. Anything you can say, you can type. |
+| **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. |
 
 ### Screens
 

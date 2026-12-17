@@ -1438,6 +1438,7 @@ async function execute(steps, localOnly, resolveStep) {
       continue;
     }
     if (a === "copy_region") {
+      if (visibility.park()) await delay(55);
       const data = await media("crop", s);
       await check();
       const prefix = "data:image/png;base64,";
@@ -1643,8 +1644,9 @@ function connect() {
     custom: CustomGateway,
   }[mode];
   let settled;
+  // Only when a request is on its way. While somebody is still talking, the
+  // bar stays, with Stop in reach.
   function prepare() {
-    handBack();
     if (!reviewing() && visibility.park()) {
       presence?.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
       settled = delay(55);
@@ -1700,6 +1702,9 @@ function connect() {
     preview: () => visibility?.restore(),
     error: stop,
     status: (text) => {
+      // They started to speak. A pause in the sentence no longer hides the bar,
+      // so give the keyboard back now, well before anything is sent.
+      if (text === "Listening…") handBack();
       busy = true;
       ui("busy", true);
       watchEscape();
