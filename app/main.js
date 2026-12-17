@@ -453,6 +453,20 @@ const updates = new Updates({
   },
 });
 let updateProgress = "";
+// Name GitHub before the first daily check. The bar shows this only when it
+// has nothing else to say, so it comes back until someone answers.
+function tellAboutUpdates() {
+  if (waylandOnly || !config.onboarded || setup?.active) return;
+  if (!updates.shouldTell(config.automaticUpdates)) return;
+  ui("offer", {
+    title: tr("Opensky checks for updates"),
+    text: tr(
+      "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.",
+    ),
+    left: { label: tr("Turn off"), act: "daily:off" },
+    right: { label: tr("Keep on"), act: "daily:on" },
+  });
+}
 async function checkForUpdates() {
   await updates.check();
 }
@@ -493,7 +507,7 @@ function settings() {
   return {
     version: app.getVersion(),
     packaged: app.isPackaged,
-    automaticUpdates: config.automaticUpdates !== false,
+    automaticUpdates: config.automaticUpdates === true,
     updateProgress,
     provider: connection,
     configured: configured(),
@@ -612,6 +626,8 @@ handle("setup", async (action, value) => {
     write(next);
     setup.close();
     refreshSettings();
+    // They’ve read enough for now. Mention update checks next time.
+    updates.later = true;
     return show();
   }
 });
@@ -884,6 +900,7 @@ async function show() {
   bar.focus();
   ui("focus");
   if (waylandOnly && previous?.error) problem(previous.error.message);
+  tellAboutUpdates();
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
 async function share() {
@@ -1807,6 +1824,13 @@ ipcMain.on("next", (event, act) => {
   confirmUpdate = null;
   answer?.(act === "update");
   if (waylandOnly) return;
+  if (act === "daily:later") return void (updates.later = true);
+  if (act === "daily:on" || act === "daily:off") {
+    // An old message must not undo a choice made in Settings since.
+    if (typeof config.automaticUpdates !== "boolean")
+      change("automaticUpdates", act === "daily:on");
+    return;
+  }
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
   if (act !== "retry" && act !== "carry") return;
@@ -2091,7 +2115,7 @@ else
       });
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
-    if (!waylandOnly) updates.schedule(config.automaticUpdates !== false);
+    if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.
     app.on("activate", (_, visible) => {

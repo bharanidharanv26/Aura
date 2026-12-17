@@ -132,7 +132,7 @@ To repair an old entry, Opensky runs Apple’s `tccutil reset` when you press th
 
 ## Update checks
 
-**Check for Updates** asks GitHub for public releases. The request contains no commands, settings, API keys, screenshots or audio. GitHub receives your IP address. The installed app also checks shortly after launch and every 24 hours while running. In versions up to 0.8.0 you had to turn that on. Turn it off under **Settings → Updates → Check every day**. If you had already turned it off, it stays off.
+**Check for Updates** asks GitHub for public releases. The request contains no commands, settings, API keys, screenshots or audio. GitHub receives your IP address. The installed app can also check shortly after launch and every 24 hours while running. Before the first of these checks, a message in the bar names GitHub and offers **Keep on** or **Turn off**. Nothing is sent until you choose, and Opensky asks again later if you don’t. If you already chose in an earlier version, that choice stays and there’s no message. Change it under **Settings → More → Updates → Check every day**.
 
 Opensky asks before downloading a package and before restarting. The updater checks the file against the SHA-512 digest in the release metadata. Mac updates also require a valid app signature. The Linux AppImage and its digest come from the same GitHub release, so this check alone cannot protect against a compromised release account.
 
