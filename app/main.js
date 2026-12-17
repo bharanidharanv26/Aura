@@ -82,7 +82,7 @@ const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
-const { permissions, requestMicrophone } = require("./permissions");
+const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds } = require("./bar-bounds");
 const { Visibility, watchActiveWindow } = require("./visibility");
 const { Guard, needsReview } = require("./controls/guard");
@@ -493,7 +493,7 @@ function settings() {
   return {
     version: app.getVersion(),
     packaged: app.isPackaged,
-    automaticUpdates: !!config.automaticUpdates,
+    automaticUpdates: config.automaticUpdates !== false,
     updateProgress,
     provider: connection,
     configured: configured(),
@@ -756,7 +756,17 @@ const openMicrophone = () =>
   shell.openExternal(
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
   );
+const oldAccess =
+  mac && app.isPackaged
+    ? new OldAccess(path.join(process.resourcesPath, "../Info.plist"))
+    : null;
 handle("permissions", async (action) => {
+  // Only for something that's off, and only after a press on its button.
+  const off = { input: "allow", screen: "allow", mic: "settings" }[action];
+  const cleared =
+    off && oldAccess && permissionState()[action] === off
+      ? await oldAccess.clear(action)
+      : false;
   if (action === "input" && mac) {
     systemPreferences.isTrustedAccessibilityClient(true);
     if (!systemPreferences.isTrustedAccessibilityClient(false))
@@ -773,7 +783,11 @@ handle("permissions", async (action) => {
   if (action === "askMic" && mac)
     await requestMicrophone(systemPreferences, null).catch(() => {});
   if (action === "mic" && mac)
-    await requestMicrophone(systemPreferences, openMicrophone).catch(() => {});
+    // With the old entry gone, macOS can ask again in its own window.
+    await requestMicrophone(
+      systemPreferences,
+      cleared && permissionState().mic === "allow" ? null : openMicrophone,
+    ).catch(() => {});
   if (action === "mic" && process.platform === "win32")
     shell.openExternal("ms-settings:privacy-microphone");
   if (action === "help" && linux)
@@ -2077,7 +2091,7 @@ else
       });
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
-    if (!waylandOnly) updates.schedule(config.automaticUpdates);
+    if (!waylandOnly) updates.schedule(config.automaticUpdates !== false);
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.
     app.on("activate", (_, visible) => {
