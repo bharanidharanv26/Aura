@@ -203,6 +203,8 @@ const korean = {
   "Model name, if it isn’t listed": "목록에 없다면 모델 이름 입력",
   "The server didn’t accept “{name}”. Check the name.":
     "서버가 “{name}”을(를) 받아들이지 않았습니다. 이름을 확인하세요.",
+  "“{name}” didn’t give a usable answer. Check the name, or try another model.":
+    "“{name}”에서 쓸 수 있는 답을 받지 못했습니다. 이름을 확인하거나 다른 모델을 선택하세요.",
   "That model name can’t be used.": "사용할 수 없는 모델 이름입니다.",
   "It answers, but may not see pictures.":
     "응답하지만 이미지를 보지 못할 수 있습니다.",
@@ -934,6 +936,8 @@ const simplifiedChinese = {
   "Model name, if it isn’t listed": "没有列出时，输入模型名称",
   "The server didn’t accept “{name}”. Check the name.":
     "服务器不接受“{name}”。请检查名称。",
+  "“{name}” didn’t give a usable answer. Check the name, or try another model.":
+    "“{name}”没有给出可用的回答。请检查名称，或换一个模型。",
   "That model name can’t be used.": "这个模型名称不能使用。",
   "It answers, but may not see pictures.": "它能回应，但可能看不了图片。",
   "Sees your screen well, and answers quickly.": "能很好地查看屏幕，回答迅速。",
@@ -1699,6 +1703,8 @@ const traditionalChinese = {
   "Model name, if it isn’t listed": "沒有列出時，輸入模型名稱",
   "The server didn’t accept “{name}”. Check the name.":
     "伺服器不接受「{name}」。請檢查名稱。",
+  "“{name}” didn’t give a usable answer. Check the name, or try another model.":
+    "「{name}」沒有給出可用的回答。請檢查名稱，或換一個模型。",
   "That model name can’t be used.": "這個模型名稱不能使用。",
   "It answers, but may not see pictures.": "它會回應，但可能看不了圖片。",
   "Sees your screen well, and answers quickly.": "能很好地查看螢幕，回答迅速。",

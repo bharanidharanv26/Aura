@@ -354,6 +354,80 @@ app
       /API key/,
     );
     assert.equal((await prefs()).provider, "gemini");
+    // A test only counts for what was typed when it started.
+    {
+      const originalFetch = global.fetch;
+      const answers = [];
+      const sent = [];
+      global.fetch = (url, init) => {
+        sent.push([init.headers.Authorization, JSON.parse(init.body).model]);
+        return new Promise((resolve) =>
+          answers.push((choice) =>
+            resolve(
+              new Response(JSON.stringify({ choices: [choice] }), {
+                headers: { "Content-Type": "application/json" },
+              }),
+            ),
+          ),
+        );
+      };
+      const says = (content, finish_reason = "stop") => ({
+        message: { role: "assistant", content },
+        finish_reason,
+      });
+      const type = (index, value) =>
+        setup(
+          `{const f=view.querySelectorAll(".field")[${index}];f.value=${JSON.stringify(value)};f.dispatchEvent(new Event("input"))}0`,
+        );
+      const button = () => setup('$("next").textContent');
+      const tag = () => setup('view.querySelector(".tag").textContent');
+      try {
+        await open("switch");
+        await run(row("Your own server") + ".click()");
+        await until(() => setupWindow()?.isVisible(), "setup for a server");
+        await until(() => setup('step === "server"'), "the server screen");
+        await type(0, "https://gateway.example.com/v1");
+        await type(2, "my-vision-model");
+        await type(1, "synthetic-old");
+        await setup('$("next").click()');
+        await until(() => answers.length === 1, "the first test");
+        await type(1, "synthetic-new");
+        answers[0](says("Red, blue"));
+        await wait(150);
+        assert.equal(await button(), "Connect");
+        assert.equal(await tag(), "");
+        // An answer that was cut off is not a pass either.
+        await setup('$("next").click()');
+        await until(() => answers.length === 2, "the second test");
+        answers[1](says(" "));
+        await until(async () => (await tag()) === "Not connected", "a refusal");
+        assert.equal(await button(), "Try again");
+        assert.match(
+          await setup("view.innerText"),
+          /“my-vision-model” didn’t give a usable answer/,
+        );
+        assert.equal((await prefs()).provider, "gemini");
+        await setup('$("next").click()');
+        await until(() => answers.length === 3, "the third test");
+        answers[2](says("Red, blue"));
+        await until(async () => (await button()) === "Continue", "a pass");
+        assert.deepEqual(sent, [
+          ["Bearer synthetic-old", "my-vision-model"],
+          ["Bearer synthetic-new", "my-vision-model"],
+          ["Bearer synthetic-new", "my-vision-model"],
+        ]);
+        // Changing the key afterwards takes the pass away again.
+        await type(1, "synthetic-last");
+        assert.equal(await button(), "Connect");
+        assert.equal(await tag(), "");
+        setupWindow().close();
+        await until(() => !setupWindow(), "setup to close");
+        assert.equal((await prefs()).provider, "gemini");
+      } finally {
+        global.fetch = originalFetch;
+      }
+      console.log("A server connects only with the inputs that were tested");
+    }
     // A custom server's key is bound to its address.
     await assert.rejects(
       run(

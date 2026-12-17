@@ -729,6 +729,8 @@ const screens = {
     const below = h("div");
     const next = primary(tr("Connect"), connect, { disabled: true });
     let chosen;
+    // Only the latest test counts, and only until one of its inputs changes.
+    let attempt = 0;
     // Saves the chosen model. Until one is chosen, the button tests instead.
     let save;
     const step = () => {
@@ -736,18 +738,22 @@ const screens = {
       next.textContent = tr(testing ? "Connect" : "Continue");
       next.onclick = testing ? connect : save;
     };
-    function read() {
+    function forget() {
+      attempt++;
       chosen = save = null;
+      tag.replaceChildren();
+      below.replaceChildren();
+      next.disabled = !/^https?:\/\/[^/\s]+/i.test(address.value.trim());
+      step();
+    }
+    function read() {
       named.hidden = true;
       named.value = "";
+      forget();
       const value = address.value.trim();
       const local = /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i;
       const open = /^http:/i.test(value) && !local.test(value);
-      tag.replaceChildren();
-      below.replaceChildren();
       key.hidden = false;
-      next.disabled = !/^https?:\/\/[^/\s]+/i.test(value);
-      step();
       note.replaceChildren(
         safe(
           open
@@ -767,17 +773,16 @@ const screens = {
       tag.replaceChildren(h("i.st.go"), tr("Testing"));
       below.replaceChildren();
       const tested = address.value.trim();
+      const secret = key.value;
       const name = named.value.trim();
-      const current = () =>
-        mine === token &&
-        tested === address.value.trim() &&
-        name === named.value.trim();
+      const run = ++attempt;
+      const current = () => mine === token && run === attempt;
       save = null;
       try {
         const { models, root } = await sky.invoke(
           "inspectServer",
           tested,
-          key.value,
+          secret,
           name,
         );
         if (!current()) return;
@@ -821,7 +826,7 @@ const screens = {
             prefs = await sky.invoke("connect", {
               connection: "custom",
               model: chosen,
-              key: key.value,
+              key: secret,
               address: root,
             });
             key.value = "";
@@ -865,7 +870,9 @@ const screens = {
       if (!nameable) next.textContent = tr("Try again");
     }
     address.oninput = read;
+    key.oninput = forget;
     named.oninput = () => {
+      attempt++;
       if (!save) tag.replaceChildren();
       next.disabled = false;
       step();

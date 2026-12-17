@@ -1,4 +1,5 @@
 const { serviceName } = require("./ai");
+const { wholeMessage } = require("./chat-stream");
 const {
   normalizeBaseUrl,
   chatCompletionsPath,
@@ -27,6 +28,7 @@ class Refused extends Error {
     Object.assign(this, { text, values });
   }
 }
+class Unusable extends Error {}
 async function checkKey(id, model, key, request = fetch) {
   const service = serviceName(id);
   const values = { service };
@@ -109,7 +111,9 @@ async function serverRequest(root, path, key, request, data, ms = 8000) {
     throw Object.assign(Error("The server returned " + response.status), {
       status: response.status,
     });
-  return response.json();
+  return response.json().catch(() => {
+    throw new Unusable();
+  });
 }
 async function look(root, model, key, request) {
   const ask = (limit) =>
@@ -137,12 +141,29 @@ async function look(root, model, key, request) {
       60000,
     );
   // Newer OpenAI and Azure models refuse this way of limiting a reply.
-  const reply = await ask({ max_tokens: 300 }).catch((error) => {
-    if (error.status === 400) return ask();
-    throw error;
+  let limited = true;
+  let reply = await ask({ max_tokens: 300 }).catch((error) => {
+    if (error.status !== 400) throw error;
+    limited = false;
+    return ask();
   });
-  const text = reply?.choices?.[0]?.message?.content;
-  return typeof text === "string" && /red\b[\s\S]*\bblue/i.test(text);
+  // A model that thinks before it answers may need more room than that.
+  if (limited && reply?.choices?.[0]?.finish_reason === "length")
+    reply = await ask({ max_tokens: 4000 });
+  const text = answer(reply);
+  return /red\b[\s\S]*\bblue/i.test(text);
+}
+// The same rules as for a real request. Anything else would fail later, after
+// replacing a connection that worked.
+function answer(reply) {
+  let message;
+  try {
+    message = wholeMessage(reply);
+  } catch {}
+  const text = message?.content;
+  if (typeof text !== "string" || !text.trim() || message.tool_calls?.length)
+    throw new Unusable();
+  return text;
 }
 async function sees(root, model, key, request) {
   try {
@@ -173,9 +194,11 @@ async function inspectServer(address, key, request = fetch, name = "") {
     } catch (error) {
       if (error instanceof Refused) throw error;
       throw new Refused(
-        error.status
-          ? "The server didn’t accept “{name}”. Check the name."
-          : "No answer from this address.",
+        error instanceof Unusable
+          ? "“{name}” didn’t give a usable answer. Check the name, or try another model."
+          : error.status
+            ? "The server didn’t accept “{name}”. Check the name."
+            : "No answer from this address.",
         { name: id },
       );
     }

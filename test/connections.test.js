@@ -194,6 +194,98 @@ test("a typed model name is tested by itself, whatever the server lists", async 
   );
 });
 
+test("a model is offered only after a complete, usable answer", async () => {
+  const reply = (choice, rest) => ({
+    choices: [{ message: { content: "Red, blue" }, ...choice }],
+    ...rest,
+  });
+  const unusable = {
+    "an error object": { error: { message: "private upstream text" } },
+    "an error next to an answer": reply({}, { error: { code: 500 } }),
+    "an error type": reply({}, { type: "error" }),
+    "no choices": { choices: [] },
+    "two choices": { choices: [reply().choices[0], reply().choices[0]] },
+    "no message": { choices: [{}] },
+    "an empty answer": reply({ message: { content: "" } }),
+    "a blank answer": reply({ message: { content: " \n\t" } }),
+    "no text": reply({ message: { content: null } }),
+    "a refusal": reply({ message: { content: "Red, blue", refusal: "No" } }),
+    "a tool call": reply({
+      message: { content: "Red, blue", tool_calls: [{ id: "1" }] },
+      finish_reason: "tool_calls",
+    }),
+    "an old tool call": reply({
+      message: { content: "Red, blue", function_call: { name: "x" } },
+    }),
+    "another speaker": reply({
+      message: { role: "user", content: "Red, blue" },
+    }),
+    "a filtered answer": reply({ finish_reason: "content_filter" }),
+    "an answer cut short": reply({ finish_reason: "length" }),
+    "nothing at all": null,
+  };
+  const inspect = (body, name = "my-desk") =>
+    inspectServer(
+      "https://work.example.com/v1",
+      "synthetic-key",
+      async (url) =>
+        Response.json(
+          url.endsWith("/models") ? { data: [{ id: "llava" }] } : body,
+        ),
+      name,
+    );
+  for (const [what, body] of Object.entries(unusable)) {
+    await assert.rejects(
+      inspect(body),
+      (error) => {
+        assert.match(error.message, /“my-desk” didn’t give a usable answer/);
+        assert.doesNotMatch(error.message, /upstream/);
+        return true;
+      },
+      what,
+    );
+    // From a list, such a model can't be chosen.
+    const { models } = await inspect(body, "");
+    assert.deepEqual(models, [{ id: "llava", sees: false }], what);
+  }
+  for (const choice of [{}, { finish_reason: "stop", index: 0 }])
+    assert.equal((await inspect(reply(choice))).models[0].sees, true);
+  await assert.rejects(
+    inspectServer(
+      "https://work.example.com/v1",
+      "",
+      async () => new Response("<html>Sign in</html>"),
+      "my-desk",
+    ),
+    /usable answer/,
+  );
+});
+
+test("a model that thinks first gets more room once", async () => {
+  const limits = [];
+  const inspect = (finish) =>
+    inspectServer(
+      "https://work.example.com/v1",
+      "",
+      async (_, init) => {
+        limits.push(JSON.parse(init.body).max_tokens);
+        return Response.json({
+          choices: [
+            limits.length === 1
+              ? { message: { content: "" }, finish_reason: "length" }
+              : { message: { content: "Red, blue" }, finish_reason: finish },
+          ],
+        });
+      },
+      "thinker",
+    );
+  assert.equal((await inspect("stop")).models[0].sees, true);
+  assert.deepEqual(limits, [300, 4000]);
+  limits.length = 0;
+  await assert.rejects(inspect("length"), /usable answer/);
+  assert.deepEqual(limits, [300, 4000]);
+});
+
 test("only real private IPv6 ranges work without encryption", async () => {
   const reached = [];
   const inspect = (host) =>
