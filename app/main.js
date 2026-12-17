@@ -117,6 +117,7 @@ const {
   movedDuringAction,
   watchMovement,
   typeWindowsText,
+  macText,
 } = require("./input-guard");
 const { language, translate } = require("./i18n");
 let locale = "en";
@@ -1592,9 +1593,11 @@ async function execute(steps, localOnly, resolveStep) {
         target,
       );
     else if (a === "type") {
-      for (const chunk of linux && !driver.gnome
-        ? [s.text]
-        : s.text.match(/.{1,60}/gsu)) {
+      for (const chunk of mac
+        ? macText(s.text)
+        : driver.gnome
+          ? s.text.match(/.{1,60}/gsu)
+          : [s.text]) {
         await checkKeys();
         await driver.type(chunk, signal);
         await delay(12);

@@ -74,8 +74,8 @@ function quartz() {
     "double CGEventSourceSecondsSinceLastEventType(int, uint32_t)",
   );
   const held = lib.func("bool CGEventSourceButtonState(int, uint32_t)");
-  const emit = (e) => {
-    post(0, e);
+  const emit = (e, place = 0) => {
+    post(place, e);
     release(e);
   };
   return {
@@ -97,13 +97,15 @@ function quartz() {
       flags(e, mask);
       emit(e);
     },
-    type(value) {
-      for (const chunk of value.match(/.{1,12}/gsu) || []) {
+    // Takes the key events that macText prepares. They enter after the hardware
+    // (1), or `typing` above would take them for the person's own keys.
+    type(events) {
+      for (const text of events) {
         for (const down of [true, false]) {
           const e = keyboard(null, 0, down);
           flags(e, 0);
-          unicode(e, chunk.length, Buffer.from(chunk, "utf16le"));
-          emit(e);
+          unicode(e, text.length, Buffer.from(text, "utf16le"));
+          emit(e, 1);
         }
       }
     },

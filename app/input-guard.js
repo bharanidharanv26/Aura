@@ -101,6 +101,39 @@ async function typeWindowsText(text, driver, check, delay, target) {
   }
 }
 
+// Split text into key events for a Mac, in parts of at most 60 characters. The
+// caller checks the window before each part. Calculator and other apps without
+// a text box read only the first character of an event, so short text and
+// numbers get an event for each. Long text would arrive too slowly that way.
+// A line break or tab on its own could press a button, so it stays with its
+// neighbors. Emoji, accents and joined letters are never cut, unless one is
+// longer than the 20 code units that macOS accepts.
+function* macText(text) {
+  const segments = new Intl.Segmenter("und", { granularity: "grapheme" });
+  const pieces = [...segments.segment(text)].flatMap(({ segment }) =>
+    segment.length > 20 ? segment.match(/.{1,10}/gsu) : segment,
+  );
+  const alone =
+    !/\p{Cc}/u.test(text) && (pieces.length <= 60 || !/\p{L}/u.test(text));
+  const size = (value) => [...value].length;
+  let part = [],
+    total = 0;
+  for (const piece of pieces) {
+    const length = size(piece);
+    if (total + length > 60) {
+      yield part;
+      part = [];
+      total = 0;
+    }
+    total += length;
+    const joined = (part.at(-1) ?? "") + piece;
+    if (alone || !part.length || joined.length > 20 || size(joined) > 12)
+      part.push(piece);
+    else part[part.length - 1] = joined;
+  }
+  if (part.length) yield part;
+}
+
 // Windows fires on key down. Only keys held at the first sample may
 // remain down, and each loses its exception as soon as it's released.
 async function waitForRelease(
@@ -148,6 +181,7 @@ module.exports = {
   windowsTyping,
   windowsClick,
   typeWindowsText,
+  macText,
   waitForApprovalRelease,
   waitForEnterRelease,
 };
