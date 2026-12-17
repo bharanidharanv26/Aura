@@ -88,13 +88,32 @@ function windowsClick({ x, y }, [left, top, width, height], flag, count) {
   return events;
 }
 
+// While the keyboard moves from one app to another, Windows names no window in
+// front. That usually takes less than 10 ms and isn't a person taking over, so
+// look again for a moment. Nothing may be sent until a window is back, and the
+// caller decides if it's the right one. `check` runs after every pause and
+// throws if someone takes over meanwhile.
+async function foreground(
+  active,
+  check,
+  delay = require("node:timers/promises").setTimeout,
+) {
+  const deadline = performance.now() + 400;
+  for (;;) {
+    const window = active();
+    if (window || performance.now() >= deadline) return window;
+    await delay(5);
+    await check();
+  }
+}
+
 // Notepad can repeat the last VK_PACKET character in a burst. Give the
 // receiving window time to process each code point, including surrogate pairs.
 // The caller must supply the window selected before any approval wait.
 async function typeWindowsText(text, driver, check, delay, target) {
   for (const character of text) {
     await check();
-    if (!target || driver.active() !== target)
+    if (!target || (await foreground(driver.active, check, delay)) !== target)
       throw Error("Paused · The target changed. Ask again.");
     await driver.type(character);
     await delay(15);
@@ -136,8 +155,10 @@ function waitForApprovalRelease(held, options) {
   return waitForRelease(held, [13, 16, 17, 0xa0, 0xa1, 0xa2, 0xa3], options);
 }
 
-function waitForEnterRelease(held, options) {
-  return waitForRelease(held, [13], options);
+// People who type fast press Enter before the last letter is up. `keys` are the
+// ones that were down when they sent the command. All of them have to lift.
+function waitForEnterRelease(held, { keys = [13], ...options }) {
+  return waitForRelease(held, keys, options);
 }
 
 module.exports = {
@@ -145,8 +166,10 @@ module.exports = {
   movedDuringAction,
   watchMovement,
   alignWindowsPointer,
+  windowsKeys,
   windowsTyping,
   windowsClick,
+  foreground,
   typeWindowsText,
   waitForApprovalRelease,
   waitForEnterRelease,

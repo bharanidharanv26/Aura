@@ -367,7 +367,7 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 | --- | --- |
 | **BAR-1** | **Stop** is in the same place whenever Opensky is listening, working, recording or waiting. |
 | **BAR-2** | The bar says what it’s doing, but never shows the words it’s typing. |
-| **BAR-3** | It gives the keyboard back to the window you came from before it acts there. |
+| **BAR-3** | It gives the keyboard back to the window you came from before it acts there. Windows needs a moment for that, which isn’t you taking over. Opensky waits for it briefly, and stops if another window gets the keyboard. |
 | **BAR-4** | It hides itself while Opensky looks at the screen or clicks below it, and then comes back. If you hid it, it stays hidden. |
 | **BAR-5** | The bar can’t approve anything. Questions have their own window. |
 | **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again. |
@@ -506,7 +506,7 @@ On Linux there’s only one pointer, so Opensky moves yours.
 | --- | --- |
 | **ACT-1** | A click or key press is sent at most once. Opensky never repeats one by itself, even if it can’t tell whether it worked. |
 | **ACT-2** | The target is checked again right before the click. If it moved or changed, Opensky stops. |
-| **ACT-3** | Typing and keys only go to the window they were meant for. If another window is in front, Opensky stops. It can check this on a Mac, on Windows and on X11, but not on Wayland. |
+| **ACT-3** | Typing and keys only go to the window they were meant for. If another window is in front, or none for longer than a moment, Opensky stops. It can check this on a Mac, on Windows and on X11, but not on Wayland. |
 | **ACT-4** | If nothing visibly changed, Opensky says that it isn’t sure. It never claims that something worked just because it clicked. |
 | **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. It never clicks in the middle of your drag. |
 | **ACT-6** | If it needs the clipboard to type something, it puts back what you had there. |
@@ -604,7 +604,8 @@ You never have to fight Opensky for your computer.
 | --- | --- |
 | Press **Stop**, or <kbd>Esc</kbd> | Stops everything: the task, the microphone and sharing |
 | Press <kbd>Esc</kbd> again within a second | Hides the bar |
-| Start typing, or open the bar | Pauses. **Carry on** continues |
+| Start typing, or open the bar, while it works | Pauses. **Carry on** continues |
+| Click the bar while it only listens | Nothing. It gives the keyboard back when you speak, unless you typed in it |
 | Move your mouse | Nothing on a Mac and on Windows. On Linux, it pauses |
 | Choose **Stop** in the menu bar or tray | The same as Stop, even when the bar is hidden |
 | Run `opensky --stop` | The same, for a shortcut on Linux |
@@ -621,7 +622,7 @@ You never have to fight Opensky for your computer.
 
 On Linux, people can choose how much mouse movement pauses Opensky, under **Settings → More**. Opensky can’t always tell there that you’ve started typing, so use Stop or the mouse. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
 
-**Code and tests.** `stop`, `cancel` and `finish` in [main.js](app/main.js), and [input-guard.js](app/input-guard.js) to notice that you’ve taken over. Tests: [input guard](test/input-guard.test.js), [window lifecycle](test/window-lifecycle.test.js), and the [smoke test](scripts/smoke.js) in a real window.
+**Code and tests.** `stop`, `cancel` and `finish` in [main.js](app/main.js), and [input-guard.js](app/input-guard.js) to notice that you’ve taken over. Tests: [input guard](test/input-guard.test.js), [Windows handover](test/windows-handover.test.js), [window lifecycle](test/window-lifecycle.test.js), and the [smoke test](scripts/smoke.js) in a real window.
 
 ## Pointing things out
 

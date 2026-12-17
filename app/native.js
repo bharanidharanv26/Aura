@@ -1,6 +1,7 @@
 // Bind once. No shell or helper process on the input path.
 const ffi = require("koffi");
 const {
+  windowsKeys,
   windowsTyping,
   windowsClick,
   waitForApprovalRelease,
@@ -146,6 +147,7 @@ function windows() {
     typing: () => windowsTyping(held),
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     enterHeld: () => held(13) < 0,
+    heldKeys: () => [...windowsKeys(held)],
     // The number Windows gives the main display, or null if that's unclear.
     // Chromium numbers the screens it captures in the same order.
     primaryScreen() {
