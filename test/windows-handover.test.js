@@ -63,7 +63,12 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
   const driver = {
     active: () => state.front,
     passing: (window) => window === "taskbar",
-    clicks: () => state.clicks,
+    // A press that brought another window to the front shows only while it's down.
+    clicks: () => {
+      if (state.down.has(1) && !state.counted) state.clicks++;
+      state.counted = state.down.has(1);
+      return state.clicks;
+    },
     focus: (window) => state.switchTo(state.lands ?? window),
     typing: () => guard.windowsTyping(held),
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
@@ -168,7 +173,14 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
         set busy(value) { busy = value; },
         get voice() { return voice; },
       };`,
-    ["require", "process", "state", "setTimeout", "setInterval"],
+    [
+      "require",
+      "process",
+      "state",
+      "setTimeout",
+      "setInterval",
+      "clearInterval",
+    ],
     { filename },
   );
   const api = boot(
@@ -176,7 +188,17 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     { platform: "win32", env: {}, argv: [] },
     Object.assign(state, { bar, locale }),
     () => {},
-    (tick) => ((state.tick = tick), {}),
+    (tick, ms) => {
+      const timer = {};
+      // The slow ones only run when a test says so.
+      if (ms > 10) state.tick = tick;
+      else
+        (function next() {
+          state.later(ms, () => timer.over || (tick(), next()));
+        })();
+      return timer;
+    },
+    (timer) => timer && (timer.over = true),
   );
   return Object.assign(state, { driver, api, pass });
 }
@@ -402,6 +424,17 @@ test("a sentence never follows the person into another window or box", async (t)
         }),
         [["click"]],
       );
+  // A quick press, which Windows forgets as the other window comes forward.
+  assert.deepEqual(
+    await go((desk) => {
+      desk.onClick = () => {
+        desk.later(40, () => desk.down.add(1));
+        desk.later(41, () => desk.switchTo("chat"));
+        desk.later(70, () => desk.down.delete(1));
+      };
+    }),
+    [["click"]],
+  );
   // And in the middle of the sentence.
   assert.deepEqual(
     await go((desk) => {

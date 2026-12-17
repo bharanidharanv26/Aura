@@ -329,8 +329,6 @@ const guard = new Guard({
     let keyboard = false,
       clicked = false;
     const spoken = await canHearAnswer(proposal.signal);
-    // Count clicks as they come, so one elsewhere and one on Allow stay two.
-    const counting = setInterval(() => driver.clicks?.(), 30);
     const front = mac ? keepFront({ read: frontApp, delay }) : null;
     const allowed = await approve(proposal, tr, {
       locale,
@@ -352,7 +350,7 @@ const guard = new Guard({
       onShortcut: () => {
         keyboard = true;
       },
-    }).finally(() => clearInterval(counting));
+    });
     if (front && !keyboard) {
       await front.restore(proposal.signal);
       // The bar couldn't hide again while it had the keyboard.
@@ -1367,9 +1365,13 @@ async function runBatch(steps, localOnly, resolveStep) {
   if (executing === epoch || reviewing())
     throw Error("Paused · Another action is pending.");
   const token = (executing = epoch);
+  // Count the person's clicks as they come, so two stay two. Windows forgets a
+  // short one that brought another window to the front.
+  const counting = setInterval(() => driver.clicks?.(), 10);
   try {
     return await execute(steps, localOnly, resolveStep);
   } finally {
+    clearInterval(counting);
     if (executing === token) executing = undefined;
   }
 }
