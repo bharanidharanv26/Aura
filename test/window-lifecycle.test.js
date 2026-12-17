@@ -6,6 +6,7 @@ const path = require("node:path");
 const {
   Visibility,
   everywhere,
+  letGo,
   watchActiveWindow,
 } = require("../app/visibility");
 
@@ -103,6 +104,36 @@ test("ordinary Windows launches and other platforms still activate the bar", () 
   }
 });
 
+test("the bar really gives the keyboard back on Windows", () => {
+  const calls = [];
+  const focus = (window) => calls.push(window);
+  // Windows can say the bar still has the keyboard after another window got it.
+  // Every typed request would then pause as if the person had taken over.
+  const win = fakeWindow();
+  win.blur = () => {};
+  win.setFocused(true);
+  const { hide } = win;
+  win.hide = () => (hide(), win.setFocused(false));
+  assert.equal(letGo(win, "notes", focus, "win32"), true);
+  assert.equal(win.isFocused(), false);
+  assert.equal(win.isVisible(), true);
+  assert.deepEqual(calls, ["notes", "notes"]);
+  // No flicker when blur was enough, and none on a Mac.
+  for (const platform of ["win32", "darwin"]) {
+    const other = fakeWindow();
+    other.setFocused(true);
+    other.blur = () => platform === "win32" && other.setFocused(false);
+    other.hide = () => assert.fail("The bar disappeared");
+    assert.equal(letGo(other, null, focus, platform), false);
+  }
+  // A bar already hidden for a screenshot stays hidden.
+  const parked = fakeWindow();
+  parked.blur = () => {};
+  parked.hide();
+  parked.setFocused(true);
+  assert.equal(letGo(parked, null, focus, "win32"), false);
+  assert.equal(parked.isVisible(), false);
+});
 test("review reveals only a parked bar and preserves focus takeover", () => {
   const win = fakeWindow();
   const visibility = new Visibility(win);

@@ -63,4 +63,16 @@ function watchActiveWindow(win, onActive, intervalMs = 200) {
   return () => clearInterval(timer);
 }
 
-module.exports = { Visibility, everywhere, watchActiveWindow };
+// Give the keyboard back to the window people came from. Windows can leave the
+// bar focused after both steps, and Opensky would take that for a takeover.
+function letGo(win, target, focus, platform = process.platform) {
+  win.blur();
+  if (target) focus?.(target);
+  if (platform !== "win32" || !win.isVisible() || !win.isFocused())
+    return false;
+  win.hide();
+  win.showInactive();
+  if (target) focus?.(target);
+  return true;
+}
+module.exports = { Visibility, everywhere, letGo, watchActiveWindow };

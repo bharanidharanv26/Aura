@@ -86,7 +86,12 @@ const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds } = require("./bar-bounds");
-const { Visibility, everywhere, watchActiveWindow } = require("./visibility");
+const {
+  Visibility,
+  everywhere,
+  letGo,
+  watchActiveWindow,
+} = require("./visibility");
 const { Pointer } = require("./pointer");
 const { Guard, needsReview } = require("./controls/guard");
 const { Answer } = require("./controls/answer");
@@ -318,7 +323,7 @@ const guard = new Guard({
       display: shared(),
       anchor: driver.gnome ? undefined : layout.anchor(),
       globalKeys: !driver.gnome,
-      listen: spoken && listenForAnswer,
+      listen: spoken ? listenForAnswer : undefined,
       onEnd: (why, question) => {
         answered = { why, question, effect: proposal.kind };
       },
@@ -992,13 +997,7 @@ function handBack() {
   if (!holding) return;
   holding = false;
   if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
-  bar.blur();
-  if (previous) driver.focus?.(previous);
-  // Windows can leave the bar focused after both.
-  if (process.platform === "win32" && bar.isFocused()) {
-    bar.hide();
-    bar.showInactive();
-  }
+  letGo(bar, previous, driver.focus);
 }
 async function release() {
   await share();
@@ -1017,8 +1016,7 @@ async function release() {
     if (driver.gnome) await driver.release();
     return;
   }
-  bar.blur();
-  if (previous) driver.focus?.(previous);
+  return letGo(bar, previous, driver.focus);
 }
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
@@ -1827,29 +1825,19 @@ async function startListening(requested, automatic) {
   if (requested !== epoch) return;
   const target = previous;
   holding = automatic && !linux && !hearsDirectly() && bar.isFocused();
+  let forced = false;
   try {
-    if (!holding) await release();
+    if (!holding) forced = await release();
   } catch (e) {
     // Stop closes the GNOME session that release() was waiting for.
     if (requested === epoch) throw e;
   }
   if (requested !== epoch) return;
-  // Windows can leave the bar focused after blur and SetForegroundWindow.
-  // Yield once before listening; a later refocus must still interrupt the turn.
-  if (
-    process.platform === "win32" &&
-    !holding &&
-    !bar.isDestroyed() &&
-    bar.isVisible() &&
-    bar.isFocused()
-  ) {
-    bar.hide();
-    if (requested !== epoch || bar.isDestroyed()) return;
-    bar.showInactive();
-    if (!target || bar.isFocused() || driver.active() !== target) {
-      stop("Paused · Click the window you want to use, then try again.");
-      return;
-    }
+  // Windows wouldn't let go of the bar at first. Make sure that the window
+  // people came from has the keyboard. A later refocus still interrupts.
+  if (forced && (!target || bar.isFocused() || driver.active() !== target)) {
+    stop("Paused · Click the window you want to use, then try again.");
+    return;
   }
   voice = true;
   ui("busy", false);

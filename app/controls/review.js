@@ -194,16 +194,18 @@ function approve(
         });
       // Start after the question is on screen. Only a whole “Allow” counts,
       // and paying, deleting and running commands can’t be allowed this way.
-      voice = listen?.({
-        words: { yes: words.yes, no: words.no },
-        answer: (yes) => {
-          if (pending !== panel) return;
-          if (!yes) finish(false, "no");
-          else if (words.spoken && read) finish(true, "allow");
-        },
-        level: (value) =>
-          panel.isDestroyed() || panel.webContents.send("level", value),
-      });
+      voice =
+        listen &&
+        listen({
+          words: { yes: words.yes, no: words.no },
+          answer: (yes) => {
+            if (pending !== panel) return;
+            if (!yes) finish(false, "no");
+            else if (words.spoken && read) finish(true, "allow");
+          },
+          level: (value) =>
+            panel.isDestroyed() || panel.webContents.send("level", value),
+        });
     };
     const finish = (answer = false, why = "gone") => {
       if (pending !== panel) return;
