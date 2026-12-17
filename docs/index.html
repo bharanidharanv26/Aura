@@ -75,13 +75,13 @@
               "duration": "PT33S",
               "inLanguage": "en"
             },
-            "screenshot": "https://saadkamal.github.io/opensky/screenshots/command.png",
+            "screenshot": "https://saadkamal.github.io/opensky/screenshots/bar-reply.png",
             "downloadUrl": "https://github.com/saadkamal/opensky/releases/latest",
             "releaseNotes": "https://github.com/saadkamal/opensky/releases",
             "featureList": [
               "Open apps, click, type and scroll by voice or text",
               "Built-in desktop commands without an account or API key",
-              "Offline voice control with Whisper and a local vision model",
+              "Speech and a private vision model that run on your own computer",
               "ChatGPT sign-in through Codex",
               "Live screen sharing with Gemini Live",
               "On-screen pointers and local action review"
@@ -130,7 +130,7 @@
         </h1>
         <p>
           Ask Opensky to open apps, click, scroll and type by voice or text.<br />
-          Use ChatGPT or Gemini Live, or run offline with Ollama and Whisper.
+          Use ChatGPT, your own API key, or keep it all on your computer.
         </p>
         <div class="links">
           <a
@@ -146,10 +146,10 @@
         </div>
         <img
           class="bar"
-          src="screenshots/command.png"
-          width="960"
-          height="232"
-          alt="Opensky command bar with the request Find the next design review on my calendar"
+          src="screenshots/bar-reply.png"
+          width="704"
+          height="334"
+          alt="The Opensky bar answering a question about a monthly budget"
         />
       </div>
     </header>
@@ -315,10 +315,11 @@
         </p>
         <h3>Can I use voice control offline?</h3>
         <p>
-          Yes. Install a vision model in Ollama or MonstarX Studio and add
-          Whisper for speech. Once the models are on your computer, you can
-          disconnect from the internet and ask Opensky to point to a button or
-          explain a window.
+          Yes. On Mac and Windows, choose “Keep it on this Mac” or “this PC”
+          during setup. After one 1.9 GB download, you can disconnect from the
+          internet and ask Opensky to point to a button or explain a window.
+          Speech is already included. On Linux, you can connect a local server
+          and add Whisper.
           <a href="https://github.com/saadkamal/opensky/blob/main/docs/local.md"
             >Set up local voice control</a
           >.
