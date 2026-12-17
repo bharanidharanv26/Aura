@@ -142,6 +142,24 @@ test("a server’s models are offered only after seeing a test picture", async (
   );
 });
 
+test("a bare Azure address is tested on the route it will use", async () => {
+  const urls = [];
+  const root = "https://example.openai.azure.com";
+  const result = await inspectServer(root, "synthetic", async (url) => {
+    urls.push(url);
+    return Response.json(
+      url.endsWith("/models")
+        ? { data: [{ id: "gpt-vision" }] }
+        : { choices: [{ message: { content: "Red, blue" } }] },
+    );
+  });
+  assert.deepEqual(urls, [
+    root + "/openai/v1/models",
+    root + "/openai/v1/chat/completions",
+  ]);
+  assert.equal(result.root, root);
+});
+
 test("one setting changes at a time and unknown values are refused", () => {
   const config = { reviewMode: "all", secret: "kept" };
   assert.deepEqual(setOption(config, "reviewMode", "matters"), {

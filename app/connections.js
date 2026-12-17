@@ -1,5 +1,9 @@
 const { serviceName } = require("./ai");
-const { normalizeBaseUrl, isLoopback } = require("./gateway-url");
+const {
+  normalizeBaseUrl,
+  chatCompletionsPath,
+  isLoopback,
+} = require("./gateway-url");
 
 // Prove that a key works before replacing the connection someone already has.
 // These reads cost nothing and carry no voice, screen or request.
@@ -106,7 +110,7 @@ async function sees(root, model, key, request) {
   try {
     const reply = await serverRequest(
       root,
-      "/chat/completions",
+      chatCompletionsPath(root),
       key,
       request,
       {
@@ -138,7 +142,11 @@ async function sees(root, model, key, request) {
 // picture, one model at a time, since loading one can fill the memory.
 async function inspectServer(address, key, request = fetch) {
   const root = normalizeBaseUrl(address);
-  const list = await serverRequest(root, "/models", key, request).catch(
+  const listPath = chatCompletionsPath(root).replace(
+    "/chat/completions",
+    "/models",
+  );
+  const list = await serverRequest(root, listPath, key, request).catch(
     (error) => {
       if (error instanceof Refused) throw error;
       throw new Refused("No answer from this address.");
