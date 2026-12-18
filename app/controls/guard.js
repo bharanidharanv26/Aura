@@ -210,7 +210,10 @@ class Guard {
     if (item) {
       if (item.target.window !== window) return false;
       const same = await this.access.run("matches", item.target);
-      return same ?? (await this.focused())?.window === window;
+      // The helper on Windows was too slow to say. It names windows the same
+      // way when it tells where the keys go.
+      if (same === "late") return (await this.focused())?.window === window;
+      return same === true;
     }
     await this.map();
     return (await this.looked) === window;
@@ -254,7 +257,9 @@ class Guard {
     for (let i = 0; i < 2 && at && !at.field; i++) {
       await this.delay(80);
       const again = await ask();
-      if (again?.window === at.window) at = again;
+      // What the person did since the first answer still counts.
+      if (again?.window === at.window)
+        at = { ...again, clicks: at.clicks, strokes: at.strokes };
     }
     if (!at || performance.now() - asked <= late) return at;
     // It still counts if the person did nothing meanwhile.
@@ -285,7 +290,7 @@ class Guard {
   // the same name. Never replace it with a new snapshot at this position.
   async select(item) {
     const { signal } = this;
-    if (!(await this.access.run("matches", item.target))) stale();
+    if ((await this.access.run("matches", item.target)) !== true) stale();
     signal.throwIfAborted();
     const frame = await this.read();
     signal.throwIfAborted();
@@ -300,7 +305,7 @@ class Guard {
     if (
       !item ||
       signal.aborted ||
-      !(await this.access.run("matches", item.target)) ||
+      (await this.access.run("matches", item.target)) !== true ||
       signal.aborted
     )
       return false;
@@ -505,18 +510,19 @@ class Guard {
     };
   }
   async recheck({ target, frame, unanswered }, step) {
-    const { signal, observation } = this;
+    const { signal } = this;
     const same =
-      target && !unanswered ? await this.access.run("matches", target) : null;
+      target &&
+      (unanswered ? "late" : await this.access.run("matches", target));
     signal.throwIfAborted();
-    if (target && same == null) {
-      // A slow computer gave no answer in time. Then the picture decides, as it
-      // does for a control without a name, and the window must be the same one.
-      const from = await observation?.focus;
-      const at = from && (await this.focused());
+    if (same === "late") {
+      // The helper on Windows was too slow to say, which happens on a slow
+      // computer. Then the picture decides, as it does for a control without a
+      // name, and the button's window must still be the one with the keyboard.
+      const at = await this.focused();
       signal.throwIfAborted();
-      if (at && at.window !== from.window) stale();
-    } else if (target && !same) stale();
+      if (at?.window !== target.window) stale();
+    } else if (target && same !== true) stale();
     const now = await this.read();
     signal.throwIfAborted();
     if (!this.patchMatches(frame, now, step)) stale();

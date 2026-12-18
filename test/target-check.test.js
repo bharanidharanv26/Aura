@@ -605,6 +605,21 @@ test("an app that is busy for a moment is asked again", async () => {
   await desk.guard.before(type, fine);
 });
 
+test("a slow answer doesn't hide a click since a picture from a moment ago", async () => {
+  const desk = desktop();
+  const { focus } = desk.guard.access;
+  desk.guard.access.focus = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    return focus();
+  };
+  const frame = desk.picture();
+  const hands = desk.guard.hands();
+  desk.clicks++;
+  desk.guard.saw(frame, hands);
+  await desk.guard.observe(frame);
+  assert.equal((await desk.guard.observation.focus).field, null);
+});
+
 test("an app that names the control a moment later is asked again", async () => {
   // A browser can name only its window the first time somebody asks.
   const desk = desktop();
@@ -622,6 +637,22 @@ test("an app that names the control a moment later is asked again", async () => 
   await gone.look();
   const seen = await gone.guard.observation.focus;
   assert.deepEqual([seen.window, seen.field], ["browser", null]);
+  // A click meanwhile isn't forgotten: the same box can belong to another chat.
+  for (const counted of [true, false]) {
+    const chat = desktop();
+    chat.focus = { ...chat.focus, field: null };
+    chat.onWait = () => {
+      chat.clicks++;
+      chat.focus = { ...chat.focus, field };
+    };
+    const frame = chat.picture();
+    chat.guard.saw(frame, counted ? chat.guard.hands() : undefined);
+    await chat.guard.observe(frame);
+    await chat.guard.observation.focus;
+    chat.onWait = null;
+    chat.draw("video", 20);
+    await assert.rejects(chat.guard.before(type, fine), changed);
+  }
 });
 
 test("an old picture never borrows the focus from now", async () => {
@@ -634,13 +665,15 @@ test("an old picture never borrows the focus from now", async () => {
   await assert.rejects(desk.guard.before(type, fine), changed);
   // Nor does an answer that took too long, if the person did something
   // meanwhile or nobody can tell.
-  for (const [meanwhile, known] of [
+  for (const [meanwhile, known, from] of [
     [() => {}, true],
     [(desk) => desk.clicks++, false],
     [(desk) => desk.strokes++, false],
     [(desk) => (desk.clicks = null), false],
+    [() => {}, false, null],
   ]) {
     const slow = desktop();
+    if (from !== undefined) slow.clicks = from;
     const { focus } = slow.guard.access;
     slow.guard.access.focus = async () => {
       await new Promise((resolve) => setTimeout(resolve, 450));
@@ -725,7 +758,8 @@ test("a new window isn't ready because a clock moved meanwhile", async () => {
   const far = desktop();
   await far.look();
   far.onWait = (n) => {
-    if (n === 1) far.draw("clock", 90);
+    // Too small to count as a change of the screen.
+    if (n === 1) far.draw("caret", 90);
     if (n === 2)
       far.focus = { window: "editor", frame: box(1500, 0, 600, 600) };
   };

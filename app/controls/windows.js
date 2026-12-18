@@ -250,14 +250,13 @@ if ($request.follow) {
     $request = ConvertFrom-Json -InputObject $line
     $focus = $null
     if ($request.self) { try { $focus = [ActiveWindow]::Focus($request.self) } catch {} }
-    # The first question takes longest and can come back without the control.
-    # Getting ready asks it once and reads nothing from the answer.
-    else { try { [void][Windows.Automation.AutomationElement]::FocusedElement } catch {} }
     $writer.WriteLine((ConvertTo-Json -InputObject @{ id = $request.id; focus = $focus } -Depth 4 -Compress))
     $line = [Console]::ReadLine()
   }
   exit 0
 }
+# Starting took until here. From now on the app is being asked.
+$writer.WriteLine('"ready"')
 $view = [ActiveWindow]::new($request.self)
 if ($request.window) {
   if ($request.window -cne $view.window) { exit 1 }
@@ -391,16 +390,21 @@ function createAdapter(
         if (done) return;
         done = true;
         clearTimeout(timer);
+        clearTimeout(ready);
         signal?.removeEventListener("abort", cancel);
         if (child?.exitCode === null) child.kill();
         resolve(value);
       };
       const cancel = () => finish(failure);
       // Starting PowerShell takes about a second, and longer on a slow computer.
-      // No answer doesn't mean that the control changed, so the caller is told
-      // apart. That's only safe while nothing can have been pressed.
+      // If it wasn't ready in time, that doesn't mean the control changed, so
+      // the caller is told: "late" for a check, "unsent" for a press. That's
+      // only said while nothing can have been pressed. Once it's ready, an app
+      // that keeps it waiting is a different matter and counts as a no.
+      const unknown = reading ? null : press ? "unsent" : "late";
+      let ready, stuck;
       const late = () =>
-        finish(confirmed || checking ? failure : press ? "unsent" : null);
+        finish(confirmed || checking || stuck ? failure : unknown);
       const deadline = performance.now() + timeout;
       const timer = setTimeout(late, timeout);
       try {
@@ -421,6 +425,10 @@ function createAdapter(
           buffer += chunk;
           if (checking || buffer.length > 96 * 1024 || result !== undefined)
             return cancel();
+          if (!ready && /^"ready"\r?\n/.test(buffer)) {
+            buffer = buffer.replace(/^"ready"\r?\n/, "");
+            ready = setTimeout(() => (stuck = true), 600);
+          }
           if (!buffer.includes("\n")) return;
           try {
             const reply = JSON.parse(buffer);
@@ -440,7 +448,7 @@ function createAdapter(
             if (done || signal?.aborted) return cancel();
             // Too little time left to hear how the press went. Nothing was
             // pressed yet, so say that instead.
-            if (performance.now() >= deadline - 400) return late();
+            if (performance.now() >= deadline - 400) return finish(unknown);
             confirmed = true;
             child.stdin.end("invoke\n");
           } catch {

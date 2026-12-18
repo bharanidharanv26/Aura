@@ -202,7 +202,7 @@ test("Windows bounds unresponsive helpers and doesn't take silence for a no", as
   t.mock.timers.enable({ apis: ["setTimeout"] });
   for (const [method, answer] of [
     ["snapshot", null],
-    ["matches", null],
+    ["matches", "late"],
     ["press", "unsent"],
   ]) {
     const child = bridge();
@@ -211,6 +211,36 @@ test("Windows bounds unresponsive helpers and doesn't take silence for a no", as
     assert.equal(child.killed, true);
     assert.equal(await result, answer);
     assert.equal(child.lines.length, 1);
+    // PowerShell that can't be started says nothing about the button either.
+    const broken = bridge();
+    const failed = broken.adapter[method](target);
+    broken.emit("error", Error("spawn"));
+    assert.equal(await failed, answer);
+    // It started in time and the app hasn't answered since. That isn't a slow
+    // computer, and the button may be gone.
+    const stuck = bridge();
+    const silent = stuck.adapter[method](target);
+    stuck.stdout.write('"ready"\r\n');
+    await new Promise(setImmediate);
+    t.mock.timers.tick(1999);
+    assert.equal(await silent, method === "snapshot" ? null : false);
+    // It started with too little time left to tell.
+    const slow = bridge();
+    const tardy = slow.adapter[method](target);
+    t.mock.timers.tick(1500);
+    slow.stdout.write('"rea');
+    slow.stdout.write('dy"\r\n');
+    await new Promise(setImmediate);
+    t.mock.timers.tick(499);
+    assert.equal(await tardy, answer);
+    // The answer still counts after it said that it's ready.
+    if (method === "press") continue;
+    const fine = bridge();
+    const good = fine.adapter[method](target);
+    fine.stdout.write('"ready"\r\n');
+    fine.send(snapshot);
+    fine.close();
+    assert.deepEqual(await good, method === "snapshot" ? snapshot : true);
   }
   // An answer with too little time left to hear how the press went: don't
   // press, and say so.
@@ -284,7 +314,10 @@ exit 0`,
         .filter(Boolean)
         .join("\n"),
     );
-    assert.equal(result.stdout.trim(), "ActiveWindow:" + process.pid);
+    assert.deepEqual(result.stdout.trim().split(/\r?\n/), [
+      '"ready"',
+      "ActiveWindow:" + process.pid,
+    ]);
   },
 );
 
@@ -358,12 +391,7 @@ test("Windows says which control gets the keys from one helper", async () => {
   assert.equal(child.options.env.OPENAI_API_KEY, undefined);
   // Getting ready reads nothing about any window.
   assert.deepEqual(child.asked, [{ follow: true, id: 1 }]);
-  const script = child.args.at(-1);
-  assert.match(script, /if \(\$request\.self\) \{ try \{ \$focus = /);
-  assert.match(
-    script,
-    /else \{ try \{ \[void\]\[Windows\.Automation\.AutomationElement\]::FocusedElement \} catch \{\} \}/,
-  );
+  assert.doesNotMatch(child.args.at(-1), /FocusedElement \} catch/);
   // Until then the answer is unknown, and nobody waits for it.
   assert.equal(await adapter.focus(), null);
   assert.equal(child.asked.length, 1);
