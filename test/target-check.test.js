@@ -128,7 +128,8 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     approve: async () => approve(desk),
     showLabel() {},
     delay: async () => {
-      desk.onWait?.(++desk.waits);
+      desk.waits++;
+      desk.onWait?.(desk.waits);
     },
     reviewMode: () => (time.review ? "all" : "never"),
     front: () => ({ id: desk.app ?? "browser" }),
@@ -364,6 +365,23 @@ test("a request that went well doesn't end with a pause", async () => {
   assert.deepEqual([desk.guard.lost, desk.guard.unverified], [false, false]);
 });
 
+test("Tab after typing isn't a takeover because of an earlier click", async () => {
+  const desk = desktop();
+  await desk.look();
+  await desk.guard.before(type, fine);
+  desk.guard.stays()();
+  await desk.guard.after(type, null, { settle: true });
+  // While the AI thinks, the person clicks something. It looks again.
+  desk.clicks++;
+  await desk.look();
+  await desk.guard.before({ action: "press", text: "tab" }, fine);
+  desk.guard.stays()();
+  // A click after that still counts.
+  const still = desk.guard.stays();
+  desk.clicks++;
+  assert.throws(still, /took control/);
+});
+
 test("a spreadsheet may edit a cell in a box on top of it", async () => {
   const desk = desktop();
   await desk.look();
@@ -424,8 +442,8 @@ test("the bar may still be fading in the first picture after Allow", async () =>
       await desk.look();
       desk.onWait = (n) => asked && n >= gone && (desk.shades = {});
       const doing = desk.guard.before(step, fine);
-      if (stops && step !== click) await assert.rejects(doing, changed);
-      else await doing.catch((e) => assert(stops, e.message));
+      if (stops) await assert.rejects(doing, changed);
+      else await doing;
       assert(desk.waits < 8);
     }
   // Without a question, the first look decides.

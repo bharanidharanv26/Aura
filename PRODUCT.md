@@ -506,7 +506,7 @@ On Linux there’s only one pointer, so Opensky moves yours.
 
 **Before it types or presses a key**, Opensky checks where the keys would go: the same window, the same box in the same place, and nothing in that box has changed. A video or a clock elsewhere doesn’t matter. If it can’t tell which box has the keyboard, or that box fills most of the window, the whole window has to look the same. If it can’t tell that either, the whole screen does. If you clicked something yourself since Opensky last looked, such as another chat in the same app, the whole window has to look the same too. Keys that only move around, such as Tab and the arrows, skip this picture check.
 
-**After its own clicks, keys and opening an app**, it gives the screen up to about a second, or two for an app, to finish drawing. What it sees then is what the next step is compared with.
+**After its own clicks, keys and opening an app**, it gives the screen up to about a second, or two for an app, to finish drawing. If more steps follow an app that hasn’t shown its window yet, it waits up to about five seconds for it, and skips those steps if it doesn’t come. What it sees then is what the next step is compared with.
 
 ### Rules
 
@@ -613,7 +613,7 @@ You never have to fight Opensky for your computer.
 | Press **Stop**, or <kbd>Esc</kbd> | Stops everything: the task, the microphone and sharing |
 | Press <kbd>Esc</kbd> again within a second | Hides the bar |
 | Start typing, or open the bar, while it works | Pauses. **Carry on** continues |
-| Click the bar while it only listens | Nothing. It gives the keyboard back when you speak, unless you typed in it |
+| Click the bar while it only listens | Nothing on a Mac and on Windows. It gives the keyboard back when you speak, unless you typed in it. On Linux, your next request pauses |
 | Move your mouse | Nothing on a Mac and on Windows. On Linux, it pauses |
 | Choose **Stop** in the menu bar or tray | The same as Stop, even when the bar is hidden |
 | Run `opensky --stop` | The same, for a shortcut on Linux |

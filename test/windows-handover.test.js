@@ -183,7 +183,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       guard.delay = delay;
       live = { rate: 16000, interrupt: cancel, close() {} };
       return {
-        run, act, stop, arm, finish, rested,
+        run, act, stop, arm, finish, rested, choose,
         // The AI gets a picture first.
         async look() {
           const frame = await guard.read();
@@ -419,6 +419,37 @@ test("typing carries on after a moment without a window, and never elsewhere", a
       [...text].map((letter) => ["editor", letter]),
     );
   }
+});
+
+test("a click while Windows names no window stops a key press too", async (t) => {
+  for (const step of [press, type]) {
+    const desk = working(t);
+    // Right after the last picture, the window is away for a moment and comes
+    // back. The person clicks meanwhile.
+    let reads = 0;
+    Object.defineProperty(desk, "frame", {
+      get() {
+        if (++reads === 2) {
+          desk.switchTo("editor");
+          desk.later(2, () => desk.clicks++);
+        }
+        return 1;
+      },
+    });
+    await assert.rejects(desk.api.act([step]), /took control/);
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
+test("opening Settings from the menu ends listening first", async (t) => {
+  const desk = desktop(t);
+  Object.assign(desk.bar, { show() {}, focus() {} });
+  await desk.api.listen();
+  assert.equal(desk.api.voice, true);
+  // Or the first sound would give the keyboard to another app, while somebody
+  // is about to type a key into Settings.
+  desk.api.choose("settings");
+  assert.equal(desk.api.voice, false);
 });
 
 test("a sentence never follows the person into another window or box", async (t) => {

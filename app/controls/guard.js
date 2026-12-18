@@ -168,7 +168,7 @@ class Guard {
     // A numbered selection spans two commands and needs the original AX references.
     if (!keepAccess) this.access.close();
     this.observation = this.retry = this.cached = this.attempt = null;
-    this.hovered = this.aimed = null;
+    this.hovered = this.aimed = this.newest = null;
     this.sights = new Map();
     this.unverified = false;
     this.unverifiedClick = false;
@@ -354,6 +354,8 @@ class Guard {
   async before(step, check, { requireReview = false } = {}) {
     const { signal, observation } = this;
     this.cached = null;
+    // What an earlier step knew about the person's clicks is out of date.
+    this.aimed = null;
     signal.throwIfAborted();
     if (this.unverified && !observation?.map && mutates(step))
       throw Error("Paused · Waiting for a new screen.");
@@ -678,7 +680,7 @@ class Guard {
     const did = (what) =>
       hand?.[what] != null && this[what]() - hand[what] > (hand.own[what] ?? 0);
     this.strayed = again || did("clicks") || did("strokes");
-    const clicked = this.strayed && hand.keys;
+    const clicked = this.strayed && !!hand?.keys;
     const lost =
       !!more &&
       (clicked ||

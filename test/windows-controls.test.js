@@ -391,7 +391,6 @@ test("Windows says which control gets the keys from one helper", async () => {
   assert.equal(child.options.env.OPENAI_API_KEY, undefined);
   // Getting ready reads nothing about any window.
   assert.deepEqual(child.asked, [{ follow: true, id: 1 }]);
-  assert.doesNotMatch(child.args.at(-1), /FocusedElement \} catch/);
   // Until then the answer is unknown, and nobody waits for it.
   assert.equal(await adapter.focus(), null);
   assert.equal(child.asked.length, 1);

@@ -331,38 +331,43 @@ const guard = new Guard({
       touched = false;
     const spoken = await canHearAnswer(proposal.signal);
     const front = mac ? keepFront({ read: frontApp, delay }) : null;
-    const allowed = await approve(proposal, tr, {
-      locale,
-      display: shared(),
-      anchor: driver.gnome ? undefined : layout.anchor(),
-      globalKeys: !driver.gnome,
-      listen: spoken ? listenForAnswer : undefined,
-      onEnd: (why, question) => {
-        answered = { why, question, effect: proposal.kind };
-      },
-      onStop: () => stop(),
-      onVisible: (visible) => {
-        ui("review", visible);
-        visibility.review(visible);
-      },
-      onClick: (allow) => {
-        touched = true;
-        clicked = allow;
-      },
-      onShortcut: () => {
-        keyboard = true;
-      },
-    });
-    // Only a click in the question moves the keyboard. After a timeout the
-    // person may be typing in the bar.
-    // Clicking its text brings Opensky forward too, whatever answers it.
-    const forward = () => !bar.isFocused() && frontApp()?.pid === process.pid;
-    if (front && (touched || forward())) {
-      await front.restore(proposal.signal);
-      // The bar couldn't hide again while it had the keyboard.
-      visibility.review(false);
+    let allowed;
+    try {
+      allowed = await approve(proposal, tr, {
+        locale,
+        display: shared(),
+        anchor: driver.gnome ? undefined : layout.anchor(),
+        globalKeys: !driver.gnome,
+        listen: spoken ? listenForAnswer : undefined,
+        onEnd: (why, question) => {
+          answered = { why, question, effect: proposal.kind };
+        },
+        onStop: () => stop(),
+        onVisible: (visible) => {
+          ui("review", visible);
+          visibility.review(visible);
+        },
+        onClick: (allow) => {
+          touched = true;
+          clicked = allow;
+        },
+        onShortcut: () => {
+          keyboard = true;
+        },
+      });
+      // Only a click in the question moves the keyboard. After a timeout the
+      // person may be typing in the bar.
+      // Clicking its text brings Opensky forward too, whatever answers it.
+      const forward = () => !bar.isFocused() && frontApp()?.pid === process.pid;
+      if (front && (touched || forward())) {
+        await front.restore(proposal.signal);
+        // The bar couldn't hide again while it had the keyboard.
+        visibility.review(false);
+      }
+    } finally {
+      // Also when the question couldn't be shown.
+      front?.stop();
     }
-    front?.stop();
     if (allowed && keyboard && driver.waitForApprovalRelease)
       await waitKeys(driver.waitForApprovalRelease, {
         signal: proposal.signal,
@@ -956,6 +961,9 @@ function choose(id) {
   if (id === "access") return setup.open("access");
   if (id === "mic") return openMicrophone();
   if (id === "show") return open();
+  // Settings has boxes to type in, such as for a key. While Opensky listens,
+  // the bar would give the keyboard back to another app at the first sound.
+  if (id === "settings" && voice) stop();
   show({ listen: false });
   if (id === "listen") ui("listen");
   if (id === "settings") ui("open", "main");
@@ -1377,8 +1385,8 @@ function progress(text) {
   ui("answering", text);
 }
 let executing;
-// Count the person's clicks and keys as they come, from the first picture to the
-// end of the request. A Mac does that itself. Windows forgets a short click that
+// Count the person's clicks and keys as they come, from the first picture until
+// nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
 // brought another window to the front.
 let counting;
 function countInput() {
@@ -1493,11 +1501,17 @@ async function execute(steps, localOnly, resolveStep) {
       await stays?.();
       // A focus lookup can itself await a helper. Check takeover again.
       await check();
+      // The window can be away for a moment. A click meanwhile still counts.
+      const both = async () => {
+        await check();
+        await stays?.();
+      };
       if (
         process.platform === "win32" &&
-        (await inFront(check, target)) !== target
+        (await inFront(both, target)) !== target
       )
         throw Error(changed);
+      await stays?.();
     };
     // It arrives while the target is checked, and before any question.
     const shown =

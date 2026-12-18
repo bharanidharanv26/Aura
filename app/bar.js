@@ -433,7 +433,8 @@ function typeInstead(e) {
   if (e.key === " " && e.target.closest?.("button")) return;
   e.preventDefault();
   if (paused) show("idle");
-  else {
+  // After a pause the microphone can still be on.
+  if (!paused || voice) {
     reset();
     sky.send("stop");
   }

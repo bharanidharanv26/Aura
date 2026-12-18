@@ -402,4 +402,14 @@ test("the bar takes a new request after someone took over", async () => {
   assert.equal(typed.get("prompt").hidden, false);
   assert.equal(typed.get("prompt").value, "h");
   assert.deepEqual(typed.sent, []);
+  // With the microphone still on, typing turns it off, as it does while
+  // Opensky listens.
+  const heard = loadBar();
+  await heard.submit();
+  await heard.ui("end", { kind: "paused", text: "Paused. You took over." });
+  assert.equal(heard.get("carry").hidden, false);
+  heard.sent.length = 0;
+  heard.key({ key: "h", target: {}, preventDefault() {} });
+  assert.equal(heard.get("prompt").value, "h");
+  assert.deepEqual(heard.sent, [["stop"]]);
 });
