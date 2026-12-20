@@ -754,6 +754,8 @@ const korean = {
   "Screenshot copied": "화면 캡처를 복사했습니다",
   "Connecting to ChatGPT…": "ChatGPT 연결 중…",
 
+  "Gemini isn’t available in your location. Choose another AI.":
+    "현재 지역에서는 Gemini를 사용할 수 없습니다. 다른 AI를 선택하세요.",
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "Gemini Live 연결이 거부되었습니다. 네트워크 또는 프록시 설정을 확인하세요.",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -800,6 +802,8 @@ const korean = {
     "로컬 Whisper가 {seconds}초 안에 응답하지 않았습니다. 더 짧은 명령이나 더 작은 Whisper 모델을 사용하세요.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
+  "Choose an installed Ollama model with vision support.":
+    "설치된 Ollama 모델 중 화면을 볼 수 있는 모델을 선택하세요.",
 };
 
 const simplifiedChinese = {
@@ -1495,6 +1499,8 @@ const simplifiedChinese = {
   "Screenshot copied": "已复制截图",
   "Connecting to ChatGPT…": "正在连接 ChatGPT…",
 
+  "Gemini isn’t available in your location. Choose another AI.":
+    "你所在的地区无法使用 Gemini。请选择其他 AI。",
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "连接 Gemini Live 的请求被拒绝。请检查网络或代理设置。",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -1605,6 +1611,8 @@ const simplifiedChinese = {
     "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
+  "Choose an installed Ollama model with vision support.":
+    "请从已安装的 Ollama 模型中选择能看懂屏幕内容的模型。",
 };
 
 const traditionalChinese = {
@@ -2301,6 +2309,8 @@ const traditionalChinese = {
   "Screenshot copied": "已複製螢幕截圖",
   "Connecting to ChatGPT…": "正在連線至 ChatGPT…",
 
+  "Gemini isn’t available in your location. Choose another AI.":
+    "你所在的地區無法使用 Gemini。請選擇其他 AI。",
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "連線至 Gemini Live 的要求遭拒。請檢查網路或 Proxy 設定。",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -2411,6 +2421,8 @@ const traditionalChinese = {
     "本機 Whisper 超過 {seconds} 秒仍未完成辨識。請縮短指令或改用較小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
+  "Choose an installed Ollama model with vision support.":
+    "請從已安裝的 Ollama 模型中選擇能看懂螢幕內容的模型。",
 };
 
 const translations = {

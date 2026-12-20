@@ -17,7 +17,7 @@ function checkRunner({ platform, arch, env }) {
         env.GITHUB_REF === "refs/heads/main") ||
         (env.GITHUB_EVENT_NAME === "pull_request" &&
           env.GITHUB_BASE_REF === "main")),
-    "The arrow test requires a trusted GitHub-hosted Windows job.",
+    "Native input requires a trusted GitHub-hosted Windows job.",
   );
 }
 

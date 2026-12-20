@@ -1534,7 +1534,7 @@ test("a local reply can act once with the bar out of the way", async (t) => {
     desk.frame = "data:image/jpeg;base64,ZGVm";
     desk.visibleAtClick = desk.bar.isVisible();
   };
-  await reply(click);
+  await reply({ ...click, effect: "none" });
   assert.deepEqual(desk.sent, [["click"]]);
   assert.equal(desk.visibleAtClick, false);
   assert.equal(desk.bar.isVisible(), true);
@@ -1546,7 +1546,7 @@ test("Stop or new speech during a local reply invalidates the old action", async
     if (interrupt === "stop") desk.api.stop();
     else if (interrupt === "speech") push(10, true);
     else desk.later(1, desk.api.stop);
-    await reply(click);
+    await reply({ ...click, effect: "none" });
     assert.equal(desk.bar.isVisible(), true);
     assert.equal(desk.api.voice, interrupt === "speech");
     assert.deepEqual(desk.sent, []);
@@ -1562,7 +1562,7 @@ test("spoken Stop discards an in-flight action and takes no new picture", async 
   push(60);
   await new Promise(setImmediate);
   assert.equal(desk.api.voice, false);
-  await reply(click);
+  await reply({ ...click, effect: "none" });
   assert.deepEqual(pictures, [["frame", false]]);
   assert.deepEqual(desk.sent, []);
   assert.deepEqual(desk.ended, []);
@@ -1574,7 +1574,7 @@ test("a local reply still requires the original target and an untouched bar", as
     const { desk, reply } = await localReply(t);
     if (refocus) desk.api.barFocused();
     else desk.frame = "data:image/jpeg;base64,ZGVm";
-    await reply(click);
+    await reply({ ...click, effect: "none" });
     assert.deepEqual(desk.sent, []);
     if (refocus) assert.equal(desk.ended.at(-1).kind, "paused");
     else assert.match(desk.ended.at(-1).text, /target changed/);

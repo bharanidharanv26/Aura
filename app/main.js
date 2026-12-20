@@ -835,9 +835,19 @@ handle("connect", async (choice) => {
   const original = config;
   let next = prepare();
   const secret = readKey(connection, next, safeStorage, providerEnv);
-  if (slots[connection] && connection !== "custom" && (key || !same)) {
+  // Setup chooses from the signed-in catalog. A ChatGPT shortcut in
+  // Settings can name a model this account doesn't offer.
+  const checkModel = same && connection === "chatgpt";
+  if (
+    checkModel ||
+    (slots[connection] && connection !== "custom" && (key || !same))
+  ) {
     try {
-      await checkKey(connection, model, secret);
+      if (checkModel) {
+        const available = await account(false);
+        if (!available.some((m) => m.id === model))
+          throw Error("Select an available ChatGPT vision model in Settings.");
+      } else await checkKey(connection, model, secret);
     } catch (error) {
       if (request !== connectionRequest) return null;
       throw error.text ? Error(tr(error.text, error.values)) : error;

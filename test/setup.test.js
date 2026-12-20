@@ -553,6 +553,39 @@ test("a cancelled resume keeps its partial file if the server ignores the range"
   assert.deepEqual(fs.readFileSync(file + ".part"), first);
 });
 
+test("an oversized response discards the partial model before a clean retry", async (t) => {
+  for (const resumed of [false, true]) {
+    const file = path.join(folder(t), "model");
+    const part = file + ".part";
+    if (resumed) fs.writeFileSync(part, body.subarray(0, 100));
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(body.subarray(resumed ? 100 : 0));
+        controller.enqueue(Buffer.from("extra"));
+        controller.close();
+      },
+    });
+    await assert.rejects(
+      download(item, file, {
+        request: async () => reply(stream, resumed ? 206 : 200),
+      }),
+      { kind: "changed" },
+    );
+    assert.ok(!fs.existsSync(file));
+    assert.ok(!fs.existsSync(part));
+    let requests = 0;
+    await download(item, file, {
+      request: async (_, { headers }) => {
+        requests++;
+        assert.equal(headers.Range, undefined);
+        return reply(body);
+      },
+    });
+    assert.equal(requests, 1);
+    assert.deepEqual(fs.readFileSync(file), body);
+  }
+});
+
 test("cancelling verification preserves unverified bytes only as a part file", async (t) => {
   const file = path.join(folder(t), "model");
   const controller = new AbortController();
@@ -595,6 +628,10 @@ test("every problem names a way forward", () => {
     ["Check your OpenAI API key.", "openai", "key", "setup:key"],
     ["fetch failed", "openai", "offline", "retry"],
     ["fetch failed", "custom", "server", "retry"],
+    ["fetch failed", "here", "onDevice", "retry"],
+    ["Local server timed out", "here", "onDevice", "retry"],
+    ["Connection refused", "here", "onDevice", "retry"],
+    ["Download timed out", "here", "missing", "setup:local"],
     ["The local model is still downloading.", "here", "missing", "setup:local"],
     ["Something else", "openai", "other", "retry"],
   ]) {

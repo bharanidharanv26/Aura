@@ -51,6 +51,22 @@ test("malformed WebSocket JSON calls error callback instead of throwing uncaught
   assert.equal(ws.readyState, 3);
 });
 
+test("a closed or superseded Realtime request leaves the screen and callbacks alone", async () => {
+  const calls = [];
+  const { client, ws } = setup({
+    arm: () => calls.push("arm"),
+    cancel: () => calls.push("cancel"),
+    status: () => calls.push("status"),
+    frame: async () => calls.push("frame"),
+  });
+  await client.respond(client.generation - 1, "old request");
+  client.close();
+  await client.ask("late request");
+  assert.deepEqual(calls, []);
+  assert.deepEqual(ws.sent, []);
+  assert.deepEqual(client.queue, []);
+});
+
 test("closing before socket open discards queued frames and sends nothing on late open", async () => {
   const { client, ws } = setup();
   await client.ask("Hello");
@@ -256,7 +272,9 @@ test("an invalid later tool cannot leak its arguments or run a partial batch", a
     type: "function_call",
     name: "desktop",
     call_id: "one",
-    arguments: JSON.stringify({ steps: [{ action: "scroll", dy: 200 }] }),
+    arguments: JSON.stringify({
+      steps: [{ action: "scroll", effect: "none", dy: 200 }],
+    }),
   };
   await assert.rejects(
     client.receive({
@@ -351,7 +369,7 @@ test("Realtime validates the completed response before spending one screen", asy
   await client.ask("move down");
   const metadata = { turn: "1" };
   const response = { metadata, status: "completed", id: "r1" };
-  const steps = [{ action: "scroll", dy: 200 }];
+  const steps = [{ action: "scroll", effect: "none", dy: 200 }];
   const call = {
     type: "function_call",
     status: "completed",
