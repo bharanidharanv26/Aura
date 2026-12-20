@@ -8,8 +8,9 @@ const { linux } = require("../app/linux");
 
 // Run the real batch dispatcher and Guard on a desktop with two windows.
 // The screen image is identical when only the keyboard focus changes.
-function desktop(platform) {
+function desktop(platform, client) {
   const state = {
+    client,
     focus: "editor",
     frame: 1,
     keys: [],
@@ -83,12 +84,13 @@ function desktop(platform) {
   // Skip native startup and replace only the display, timing and input.
   const boot = compileFunction(
     readFileSync(filename, "utf8") +
+      "\nlive = state.client;" +
       `\nconfig = { reviewMode: "all" };
       bar = { isDestroyed: () => false, isFocused: () => false, webContents: { send() {} } };
       visibility = { park: () => false, restore() {}, review() {} };
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
-      return { act, cancel, guard, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
+      return { act, cancel, guard, config, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
   );
@@ -334,6 +336,141 @@ test("Stop interrupts an X11 shortcut and releases its keys before the batch end
     ["key", "--clearmodifiers", "ctrl+shift+v"],
     ["keyup", "v", "shift", "ctrl"],
   ]);
+});
+
+test("X11 keeps repeated and non-layout characters intact, one code point at a time", async () => {
+  const desk = desktop("linux");
+  const text = "éé e\u0301 € 中文 😀\n";
+  const sent = [];
+  desk.driver.type = linux({}, async (file, args, value, signal) => {
+    assert.equal(file, "xdotool");
+    assert.deepEqual(args, [
+      "type",
+      "--clearmodifiers",
+      "--delay",
+      "12",
+      "--file",
+      "-",
+    ]);
+    assert.equal(signal, desk.guard.signal);
+    sent.push(value);
+  }).type;
+  await desk.act([{ action: "type", text }]);
+  assert.deepEqual(sent, [...text]);
+  assert.deepEqual(desk.approvals, ["type"]);
+});
+
+test("X11 stops on a focus change even during the last character, before Tab", async () => {
+  for (const text of ["a😀b", "a"]) {
+    for (const next of [[], [{ action: "press", text: "tab" }]]) {
+      const desk = desktop("linux");
+      // A helper already started keeps typing into the new window.
+      desk.driver.type = (value) => {
+        for (const char of value) {
+          desk.keys.push([desk.focus, char]);
+          desk.focus = "chat";
+          desk.frame++;
+        }
+      };
+      const result = await desk
+        .act([{ action: "type", text }, ...next])
+        .catch((e) => e);
+      assert.deepEqual(desk.keys, [["editor", "a"]]);
+      assert.deepEqual(desk.approvals, ["type"]);
+      assert.match(result.message, /target changed/);
+    }
+  }
+});
+
+test("X11 cannot retarget the next key while waiting for typed text to appear", async () => {
+  const desk = desktop("linux");
+  desk.guard.read = async () => {
+    if (desk.keys.length) {
+      desk.focus = "chat";
+      return "new window";
+    }
+    return "editor";
+  };
+  await assert.rejects(
+    desk.act([
+      { action: "type", text: "a" },
+      { action: "wait" },
+      { action: "press", text: "tab" },
+    ]),
+    /target changed/,
+  );
+  assert.deepEqual(desk.keys, [["editor", "a"]]);
+});
+
+test("X11 still allows Tab in the same window, with or without review", async () => {
+  for (const local of [false, true]) {
+    const desk = desktop("linux");
+    desk.driver.type = (value) => {
+      desk.keys.push([desk.focus, value]);
+      desk.frame++;
+    };
+    await desk.act(
+      [
+        { action: "type", text: "aa" },
+        { action: "press", text: "tab" },
+      ],
+      local,
+    );
+    assert.deepEqual(desk.keys, [
+      ["editor", "a"],
+      ["editor", "a"],
+      ["editor", "tab"],
+    ]);
+    // Tab is navigation. Only the model's typing needs a question.
+    assert.deepEqual(desk.approvals, local ? [] : ["type"]);
+  }
+});
+
+test("X11 checks for takeover, Stop and a stale screen between characters", async () => {
+  for (const [why, error] of [
+    ["moved", /took control/],
+    ["stopped", /aborted|Cancelled/],
+    ["stale", /stale screen/],
+    ["missing", /target changed/],
+  ]) {
+    const desk = desktop("linux");
+    let stale = false;
+    desk.driver.keyboardTarget = async () => {
+      if (desk.keys.length) {
+        if (why === "moved") desk.x += 100;
+        if (why === "stopped") desk.cancel();
+        if (why === "stale") stale = true;
+        if (why === "missing") return null;
+      }
+      return desk.focus;
+    };
+    const batch = desk.act([type, press], false, () => {
+      if (stale) throw Error("stale screen");
+    });
+    await assert.rejects(batch, error);
+    assert.deepEqual(desk.keys, [["editor", "h"]]);
+  }
+});
+
+test("X11 credits Live only for completed characters, including the focus check", async (t) => {
+  const credits = [];
+  let time = 0;
+  t.mock.method(performance, "now", () => time);
+  const desk = desktop("linux", { typingPause: (ms) => credits.push(ms) });
+  desk.onReview = () => (time += 900);
+  desk.driver.keyboardTarget = async () => {
+    time += 5;
+    return desk.focus;
+  };
+  const sent = [];
+  desk.driver.type = async (value) => {
+    time += 17;
+    sent.push(value);
+    if (sent.length === 2) throw Error("helper failed");
+  };
+  await assert.rejects(desk.act([type]), /helper failed/);
+  assert.deepEqual(sent, ["h", "e"]);
+  assert.deepEqual(credits, [5 + 17 + 12]);
 });
 
 test("Stop aborts a running X11 typing helper before any later step", async () => {

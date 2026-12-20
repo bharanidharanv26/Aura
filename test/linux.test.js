@@ -82,7 +82,7 @@ test("X11 uses xdotool, other Wayland compositors never fall through to X11 inpu
     ["xdotool", ["key", "--clearmodifiers", "alt+Tab"], undefined, signal],
     [
       "xdotool",
-      ["type", "--clearmodifiers", "--delay", "0", "--file", "-"],
+      ["type", "--clearmodifiers", "--delay", "12", "--file", "-"],
       "hello",
       signal,
     ],

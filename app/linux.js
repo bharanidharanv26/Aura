@@ -260,13 +260,16 @@ function linux(env = process.env, exec = run) {
     async type(text, signal) {
       supported();
       if (hypr) await exec("wtype", ["-"], text, signal);
-      else
+      else {
+        // xdotool temporarily maps characters outside the keyboard layout.
+        // Give the receiving app time to read the key before it is unmapped.
         await exec(
           "xdotool",
-          ["type", "--clearmodifiers", "--delay", "0", "--file", "-"],
+          ["type", "--clearmodifiers", "--delay", "12", "--file", "-"],
           text,
           signal,
         );
+      }
     },
   };
 }

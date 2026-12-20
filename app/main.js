@@ -1618,6 +1618,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     physical = false,
     away = false;
   let atApp,
+    typedIn,
     last = await cursor(),
     result = "";
   const check = async (reviewed = false) => {
@@ -1690,6 +1691,11 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       a === "type" || a === "press"
         ? await keyboardTarget(signal, check)
         : null;
+    // A redraw or wait after typing must not hand the next key to a new
+    // X11 window. A click, launch or key can intentionally change focus.
+    if (typedIn && target && target !== typedIn)
+      throw Error("Paused · The target changed. Ask again.");
+    if (a.includes("click") || a === "open" || a === "press") typedIn = null;
     // A wait or a workflow lookup can separate the launch from the first
     // input. Check the app again once that input has its own target.
     if (physical && atApp) {
@@ -1952,7 +1958,23 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         },
         target,
       );
-    else if (a === "type") {
+    else if (a === "type" && linux && driver.keyboardTarget) {
+      // X11 delivers each key to the window focused at that instant. Never
+      // queue the rest of the text while a focus change could redirect it.
+      const gap = 12;
+      for (const character of s.text) {
+        const start = performance.now();
+        await checkKeys();
+        signal.throwIfAborted();
+        await driver.type(character, signal);
+        if (!localOnly && token === epoch)
+          live?.typingPause?.(performance.now() - start + gap);
+        await delay(gap);
+      }
+      // A switch during the last key must stop even a single-character step.
+      await checkKeys();
+      typedIn = target;
+    } else if (a === "type") {
       for (const chunk of mac
         ? macText(s.text)
         : driver.gnome
