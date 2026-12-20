@@ -336,8 +336,8 @@ test(
     const { file, args, options } = child.command;
     const line = child.lines[0];
     const source = args.at(-1);
-    const firstDesktopCall = "$view = [ActiveWindow]::new($request.self)";
-    assert.ok(source.includes(firstDesktopCall));
+    const foreground = "$view = [ActiveWindow]::new($request.self)";
+    assert.ok(source.includes(foreground));
     const probe = source
       .replace(
         "$wpf =",
@@ -355,11 +355,13 @@ test(
         "$line = [Console]::ReadLine()",
         "[Console]::Error.WriteLine('reading input')\n$line = [Console]::ReadLine()",
       )
-      .replace(
-        firstDesktopCall,
+      // Both the persistent reader and the one-shot request use this call.
+      .replaceAll(
+        foreground,
         `$writer.WriteLine([ActiveWindow].Name + ':' + $request.self)
 exit 0`,
       );
+    assert.ok(!probe.includes(foreground));
     const result = spawnSync(file, [...args.slice(0, -1), probe], {
       ...options,
       stdio: "pipe",
