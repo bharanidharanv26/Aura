@@ -1,14 +1,10 @@
 // Keep all events inside this disposable document. This runner has no
 // desktop, screen-capture or provider integration.
 const { app, BrowserWindow } = require("electron");
-const { mkdtempSync, rmSync } = require("node:fs");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
 const fixture = require("./desktop-bench-fixture");
 const { report } = require("./desktop-bench");
 
-const profile = mkdtempSync(join(tmpdir(), "opensky-bench-"));
-app.setPath("userData", profile);
+app.setPath("userData", process.argv[2]);
 app.dock?.hide();
 app.commandLine.appendSwitch("force-device-scale-factor", "1");
 
@@ -63,6 +59,3 @@ app
       app.exit(1);
     },
   );
-process.on("exit", () =>
-  rmSync(profile, { recursive: true, force: true, maxRetries: 3 }),
-);

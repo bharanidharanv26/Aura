@@ -1,13 +1,9 @@
 // Real, isolated Chromium. The HTTPS handler only serves this synthetic
 // fixture. It never reaches a site, desktop input driver or model.
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const os = require("node:os");
 const { app, BrowserWindow, session } = require("electron");
 const { createBrowser } = require("../app/browser");
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-browser-"));
-app.setPath("userData", dir);
+app.setPath("userData", process.argv[2]);
 app.on("window-all-closed", () => {});
 app.commandLine.appendSwitch("disable-background-networking");
 const page = `<!doctype html><title>Untrusted page title</title>
@@ -232,16 +228,3 @@ function finish(code) {
   browser.close();
   app.exit(code);
 }
-app.on("quit", () => {
-  try {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
-  } catch (error) {
-    // Chromium can still hold its disposable cache open until process exit.
-    if (
-      process.platform !== "win32" ||
-      !["EBUSY", "EPERM", "ENOTEMPTY"].includes(error.code)
-    )
-      throw error;
-    console.warn("Windows is still using the temporary browser profile.");
-  }
-});
