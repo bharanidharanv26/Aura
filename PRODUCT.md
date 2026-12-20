@@ -1117,7 +1117,7 @@ flowchart LR
 | --- | --- | --- |
 | `npm run check` | Formatting and all automated tests, with pretend desktops and pretend AIs | Every code change |
 | `npm run smoke` | Opens real Opensky windows with a pretend screen. Doesn’t contact an AI | Anything people see, or that touches the desktop |
-| `npm run smoke:browser` | Checks isolated navigation, named controls, refusal, page changes, Stop and cleanup with a local fixture | Each desktop CI run |
+| `npm run smoke:browser` | Waits for the local page to render. Checks isolation, named controls, missing previews, refusal, page changes, Stop and cleanup | Each desktop CI run |
 | `npm run bench:desktop` and `npm run bench:desktop:window` | [Verify task outcomes](docs/desktop-benchmarks.md) in memory and in a hidden Electron window, counting wrong actions and false pauses | Each desktop CI run |
 | `npm run audit:deps` | Checks the packages we depend on | Changes to packages |
 | `npm run pack` | Builds the app on your computer, as **Opensky Dev** | Changes to packaging |

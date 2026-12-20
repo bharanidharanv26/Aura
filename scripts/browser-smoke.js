@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const { app, BrowserWindow, session } = require("electron");
 const { createBrowser } = require("../app/browser");
+const { waitForFixturePaint } = require("./browser-fixture");
 app.setPath("userData", process.argv[2]);
 app.on("window-all-closed", () => {});
 app.commandLine.appendSwitch("disable-background-networking");
@@ -54,6 +55,7 @@ async function test() {
   const [win] = BrowserWindow.getAllWindows();
   const wc = win.webContents;
   const evalFixture = (src) => wc.executeJavaScript(src);
+  await waitForFixturePaint(wc);
   assert.equal(win.getTitle(), origin);
   assert.notEqual(isolated, session.defaultSession);
   assert.equal(isolated.isPersistent(), false);
@@ -88,10 +90,32 @@ async function test() {
   console.log(
     "Isolated origin, denied permissions, ambiguous and unsafe targets",
   );
+  // A missing preview must stop before review, with no retry or input.
+  const capture = wc.capturePage;
+  let captures = 0;
+  try {
+    wc.capturePage = async () => {
+      captures++;
+      throw Error("UnknownVizError");
+    };
+    await assert.rejects(run(click("Next"), approve), { code: "changed" });
+  } finally {
+    wc.capturePage = capture;
+  }
+  assert.equal(captures, 1);
+  assert.equal(calls, 0);
+  assert.equal(await evalFixture("clicks"), 0);
+  assert(!wc.debugger.isAttached());
+  let refusals = 0;
   await assert.rejects(
-    run(click("Next"), () => false),
+    run(click("Next"), ({ frame }) => {
+      refusals++;
+      assert.match(frame, /^data:image\/png;base64,/);
+      return false;
+    }),
     { code: "cancelled" },
   );
+  assert.equal(refusals, 1);
   assert.equal(await evalFixture("clicks"), 0);
   const foreground = new BrowserWindow({
     show: false,
@@ -191,6 +215,7 @@ async function test() {
   await run(click("Continue"), approve);
   await ready;
   assert.equal(wc.getURL(), origin + "/next");
+  await waitForFixturePaint(wc);
   await evalFixture(
     "sessionStorage.setItem('sample','yes');localStorage.setItem('sample','yes')",
   );

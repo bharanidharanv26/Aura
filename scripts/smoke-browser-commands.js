@@ -9,6 +9,7 @@ const {
   session,
 } = require("electron");
 const { reviewing } = require("../app/controls/review");
+const { waitForFixturePaint } = require("./browser-fixture");
 
 module.exports = async function checkBrowserCommands({
   send,
@@ -139,6 +140,7 @@ module.exports = async function checkBrowserCommands({
     );
     assert(site);
     await until(() => site.isVisible(), "the test site");
+    await waitForFixturePaint(site.webContents);
     assert.equal(site.getTitle(), origin);
     assert(await page('typeof window.sky === "undefined"'));
     ipcMain.emit(
