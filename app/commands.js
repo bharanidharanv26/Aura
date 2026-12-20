@@ -50,6 +50,12 @@ function appName(text) {
     .replace(/\.app$/, "");
   return Object.hasOwn(aliases, name) ? aliases[name] : name;
 }
+// Keep the initial instructions and first-call correction in sync.
+const openHint =
+  "Use open only for listed app and folder names. It cannot search. For an unlisted app, use a clearly identified icon on the current screen or explain the limitation. Never substitute a different app.";
+const shortcutHint =
+  "Use press for one key or chord such as down, enter, primary+l or primary+c. Modifiers (primary for Cmd or Ctrl, ctrl, alt, shift, meta) cannot be pressed alone.";
+
 // Every desktop driver accepts these chords.
 const chordPattern =
   "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
@@ -326,6 +332,12 @@ const tool = {
 // A view boundary or driver failure must never request another click.
 class InvalidPosition extends Error {}
 class InvalidStepCount extends Error {}
+class UnsupportedCommand extends Error {
+  constructor(message, hint) {
+    super(message);
+    this.hint = hint;
+  }
+}
 function validate(steps) {
   if (!Array.isArray(steps) || !steps.length || steps.length > maxSteps)
     throw new InvalidStepCount(`Expected 1–${maxSteps} actions`);
@@ -339,12 +351,14 @@ function validate(steps) {
       throw Error("Invalid text");
     if (a === "open") {
       const name = appName(s.text);
-      if (!appNames.includes(name)) throw Error("Unsupported app");
+      if (!appNames.includes(name))
+        throw new UnsupportedCommand("Unsupported app", openHint);
       s.text = name;
     }
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
-      if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+      if (!chordOnly.test(s.text))
+        throw new UnsupportedCommand("Unsupported shortcut", shortcutHint);
     }
     if (a === "scroll" && (!Number.isInteger(s.dy) || Math.abs(s.dy) > 3000))
       throw Error("Invalid scroll amount");
@@ -386,6 +400,9 @@ module.exports = {
   folders,
   InvalidPosition,
   InvalidStepCount,
+  UnsupportedCommand,
+  openHint,
+  shortcutHint,
   validate,
   tool,
   maxSteps,

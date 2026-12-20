@@ -142,6 +142,51 @@ test("built-in commands run without any provider configured", async () => {
   assert.deepEqual(unknown.acts, []);
 });
 
+function detectedGateway(options) {
+  return harness({
+    table: providers,
+    env: { OPENSKY_CUSTOM_BASE_URL: "http://localhost:1/v1" },
+    ...options,
+  });
+}
+
+test("a detected gateway without a model leaves local CLI commands available", async () => {
+  const local = detectedGateway({ argv: ["--json", "open downloads"] });
+  assert.equal(await local.code, 0);
+  assert.deepEqual(local.acts, [[{ action: "open", text: "downloads" }]]);
+  assert.equal(local.stderr(), "");
+
+  const mixed = detectedGateway({
+    argv: ["--json"],
+    stdin: "scroll down\nwhat changed?\nscroll up\n",
+    screen: { frame: assert.fail },
+  });
+  assert.equal(await mixed.code, 2);
+  assert.equal(mixed.stderr(), "");
+  assert.deepEqual(mixed.acts, [
+    [{ action: "scroll", dy: 600 }],
+    [{ action: "scroll", dy: -600 }],
+  ]);
+  const events = mixed.stdout().trim().split("\n").map(JSON.parse);
+  assert.deepEqual(
+    events.map((event) => event.type),
+    ["action", "done", "error", "action", "done"],
+  );
+  assert.match(events[2].message, /Pass --model/);
+});
+
+test("explicit custom gateway options still fail before any CLI action", async () => {
+  for (const args of [
+    ["--provider", "custom"],
+    ["--model", ""],
+  ]) {
+    const run = detectedGateway({ argv: [...args, "scroll down"] });
+    assert.equal(await run.code, 2);
+    assert.match(run.stderr(), /Pass --model/);
+    assert.deepEqual(run.acts, []);
+  }
+});
+
 test("help goes to stdout and exits 0", async () => {
   const run = harness({ argv: ["--help"] });
   assert.equal(await run.code, 0);

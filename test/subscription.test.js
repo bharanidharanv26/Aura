@@ -608,6 +608,124 @@ test("an unavailable local server cannot switch ChatGPT back to uploading microp
   await bot.ask("What is on my screen?");
   assert.deepEqual(events, ["frame"]);
 });
+test("ChatGPT gets the launch and shortcut limits before the first call", async () => {
+  const { bot } = client();
+  await bot.ready;
+  const { baseInstructions } = bot.server.messages.find(
+    (m) => m.method === "thread/start",
+  ).p;
+  assert.doesNotMatch(baseInstructions, /otherwise use OS search/i);
+  assert.match(baseInstructions, /open only.*listed app/i);
+  assert.match(baseInstructions, /modifiers.*alone/i);
+  bot.close();
+});
+
+for (const [bad, hint] of [
+  [{ action: "open", text: "Firefox" }, /listed app/i],
+  [{ action: "press", text: "Win" }, /modifiers/i],
+]) {
+  test(`ChatGPT can replace a rejected first ${bad.action} batch before input`, async () => {
+    const { bot, events } = client();
+    await bot.ask("Use the visible Firefox icon");
+    const click = { action: "click", x: 140, y: 400 };
+    await bot.receive(
+      desktopCall(1, { action: "press", text: "tab" }, { ...bad }),
+    );
+    assert.deepEqual(events, ["frame"]);
+    const { result } = bot.server.messages.at(-1);
+    assert.equal(result.success, false);
+    assert.match(result.contentItems[0].text, hint);
+    await bot.receive(desktopCall(2, click));
+    assert.deepEqual(events, ["frame", [click], "frame"]);
+  });
+}
+
+test("a rejected app and shortcut share one correction, only on the first call", async () => {
+  const app = { action: "open", text: "Firefox" };
+  const key = { action: "press", text: "meta" };
+  const click = { action: "click", x: 110, y: 450 };
+  for (const first of [app, click]) {
+    const { bot, events } = client();
+    await bot.ask("Find Firefox");
+    await bot.receive(desktopCall(1, first));
+    await assert.rejects(
+      bot.receive(desktopCall(2, key)),
+      /Unsupported shortcut/,
+    );
+    assert.deepEqual(
+      events,
+      first === click ? ["frame", [click], "frame"] : ["frame"],
+    );
+  }
+  const { bot, events } = client();
+  await bot.ask("Find Firefox");
+  await bot.receive(desktopCall(1, key));
+  await assert.rejects(
+    bot.receive(desktopCall(2, { action: "copy_region" })),
+    /Invalid position/,
+  );
+  assert.deepEqual(events, ["frame"]);
+});
+
+test("a corrected launch cannot survive Stop or repeat a failed action", async () => {
+  const { bot, events } = client();
+  await bot.ask("Open the visible app");
+  await bot.receive(desktopCall(1, { action: "open", text: "Firefox" }));
+  bot.interrupt();
+  await bot.receive(desktopCall(2, { action: "click", x: 110, y: 450 }));
+  assert.deepEqual(events, ["frame"]);
+
+  let calls = 0;
+  const failing = client(Mock, {
+    act() {
+      calls++;
+      throw Error("Unsupported shortcut");
+    },
+  }).bot;
+  await failing.ask("Go down");
+  await assert.rejects(
+    failing.receive(desktopCall(1, { action: "press", text: "down" })),
+    /Unsupported shortcut/,
+  );
+  assert.equal(calls, 1);
+  assert.equal(failing.server.messages.at(-1).method, "turn/start");
+});
+
+test("a later oversized call preserves the first successful shortcut", async () => {
+  const { bot, events } = client();
+  const down = { action: "press", text: "down" };
+  await bot.ask("Go down and mark the icon");
+  await bot.receive(desktopCall(1, down));
+  await bot.receive(
+    desktopCall(2, ...Array(8).fill(down), { action: "press", text: "win" }),
+  );
+  const { result } = bot.server.messages.at(-1);
+  assert.match(
+    result.contentItems[0].text,
+    /this call.*Do not repeat earlier actions/,
+  );
+  const label = { action: "label", x: 110, y: 450, text: "Here" };
+  await bot.receive(desktopCall(3, label));
+  assert.deepEqual(events, ["frame", [down], "frame", [label], "frame"]);
+});
+
+test("a correction needs a new call ID and a current target", async () => {
+  for (const id of [1, 2]) {
+    const { bot, events } = client(Mock, {
+      bind: () => () => {
+        throw Error("The target changed");
+      },
+    });
+    await bot.ask("Open the visible app");
+    await bot.receive(desktopCall(1, { action: "open", text: "Firefox" }));
+    await assert.rejects(
+      bot.receive(desktopCall(id, { action: "click", x: 110, y: 450 })),
+      id === 1 ? /Duplicate/ : /target changed/,
+    );
+    assert.deepEqual(events, ["frame"]);
+  }
+});
+
 test("ChatGPT must specify the image region before anything can be copied", async () => {
   const region = { action: "copy_region", x: 30, y: 40, w: 200, h: 150 };
   for (const fields of [{}, { w: 200 }, { x: 30, y: 40, h: 150 }]) {
