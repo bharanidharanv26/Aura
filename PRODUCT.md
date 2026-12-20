@@ -944,7 +944,7 @@ Things go wrong: the internet drops, a key expires, a plan runs out. Opensky say
 | Rule | What must stay true |
 | --- | --- |
 | **FIX-1** | Never a dead end. Every problem offers a next step. |
-| **FIX-2** | No error codes. Name the company or the thing, then the way out. If the local model can’t start, the steps help you with that model. A failed download has its own recovery steps. |
+| **FIX-2** | No error codes. Name the company or the thing, then the way out. If the local model can’t start, the steps help you with that model. A failed download has its own recovery steps. If a reply contains an error instead of an answer, Opensky keeps the service’s raw reply private. |
 | **FIX-3** | Messages and logs never contain a key. |
 | **FIX-4** | Opensky offers another AI. It never switches for you. |
 

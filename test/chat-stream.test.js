@@ -43,6 +43,32 @@ test("non-streaming gateways keep complete JSON and headerless mocks", async () 
   assert.equal(await readMessage({ json: async () => ({}) }), undefined);
 });
 
+test("an empty reply cannot hide an error or invalid choice metadata", async () => {
+  for (const payload of [
+    { error: { message: "private" } },
+    { type: "error", choices: [] },
+    { choices: {} },
+    { choices: [null] },
+    { choices: [{}, {}] },
+    { choices: [{ error: "private" }] },
+    { choices: [{ index: 1 }] },
+    { choices: [{ finish_reason: "length" }] },
+    { choices: [{ message: "private" }] },
+    { choices: [{ message: [] }] },
+    [],
+  ]) {
+    await assert.rejects(readMessage(Response.json(payload)), {
+      message: "The model sent an invalid response.",
+    });
+  }
+  for (const empty of [
+    {},
+    { choices: [] },
+    { choices: [{ finish_reason: "stop" }] },
+  ])
+    assert.equal(await readMessage(Response.json(empty)), undefined);
+});
+
 test("JSON answers require a successful finish when the gateway reports one", async () => {
   const message = { role: "assistant", content: "A partial answer" };
   const choice = { index: 0, message, finish_reason: "stop" };
