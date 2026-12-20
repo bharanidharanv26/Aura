@@ -111,6 +111,13 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     webContents: {
       send(_, name, data) {
         if (name === "end") state.ended.push({ ...data.notice, ...data });
+        if (name === "media" && state.picture)
+          ipcMain.emit(
+            "result",
+            { sender: bar.webContents },
+            data.id,
+            state.picture(data),
+          );
       },
     },
   };
@@ -189,6 +196,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     },
     "./controls/review": {
       reviewing: () => false,
+      reviewCount: () => 0,
       patchMatches: (a, b) => a === b,
       async approve(proposal, __, { onShortcut }) {
         state.proposal = proposal;
@@ -1120,6 +1128,109 @@ test("the bar and Stop stay visible while waiting for local speech recognition",
   assert.equal(desk.api.voice, false);
   assert.deepEqual(desk.sent, []);
   assert.deepEqual(desk.ended, []);
+});
+
+async function localReply(t, { hidden = false, question = false } = {}) {
+  const { desk, client, push } = await spokenRequest(t);
+  if (hidden) desk.bar.hide();
+  const pending = Promise.withResolvers();
+  const pictures = [];
+  desk.frame = "data:image/jpeg;base64,YWJj";
+  desk.picture = ({ kind, arg }) => {
+    pictures.push([kind, desk.bar.isVisible()]);
+    return kind === "zoom"
+      ? { frame: desk.frame, image: "data:image/jpeg;base64,ZGVm", region: arg }
+      : desk.frame;
+  };
+  client.server = async () => "unused";
+  let calls = 0;
+  client.complete = async () => {
+    if (!calls++)
+      return JSON.stringify({ kind: question ? "question" : "task" });
+    return calls === 2 ? pending.promise : '{"answer":"Done"}';
+  };
+  const turn = client.ask(
+    question ? "Which window is this?" : "Minimize the window",
+  );
+  await new Promise(setImmediate);
+  assert.equal(calls, 2);
+  assert.equal(desk.bar.isVisible(), !hidden);
+  assert.equal(desk.bar.isFocused(), false);
+  assert.equal(desk.front, "editor");
+  assert.deepEqual(pictures, [["frame", false]]);
+  t.after(() => desk.api.stop());
+  return {
+    desk,
+    push,
+    pictures,
+    async reply(step) {
+      pending.resolve(step ? JSON.stringify({ steps: [step] }) : "The editor.");
+      await turn;
+    },
+  };
+}
+
+test("a slow local reply keeps Stop in reach and the bar out of later pictures", async (t) => {
+  for (const hidden of [false, true]) {
+    const { desk, reply, pictures } = await localReply(t, { hidden });
+    await reply({
+      action: "zoom",
+      x: 100,
+      y: 100,
+      w: 200,
+      h: 200,
+      effect: "none",
+    });
+    assert.deepEqual(pictures, [
+      ["frame", false],
+      ["zoom", false],
+    ]);
+    assert.equal(desk.ended.at(-1).text, "Done");
+    assert.equal(desk.bar.isVisible(), !hidden);
+    assert.equal(desk.front, "editor");
+  }
+  const { desk, reply } = await localReply(t, { question: true });
+  await reply();
+  assert.equal(desk.ended.at(-1).text, "The editor.");
+});
+
+test("a local reply can act once with the bar out of the way", async (t) => {
+  const { desk, reply } = await localReply(t);
+  desk.onClick = () => {
+    desk.frame = "data:image/jpeg;base64,ZGVm";
+    desk.visibleAtClick = desk.bar.isVisible();
+  };
+  await reply(click);
+  assert.deepEqual(desk.sent, [["click"]]);
+  assert.equal(desk.visibleAtClick, false);
+  assert.equal(desk.bar.isVisible(), true);
+});
+
+test("Stop or new speech during a local reply invalidates the old action", async (t) => {
+  for (const interrupt of ["stop", "speech", "stop while hiding"]) {
+    const { desk, push, reply } = await localReply(t);
+    if (interrupt === "stop") desk.api.stop();
+    else if (interrupt === "speech") push(10, true);
+    else desk.later(1, desk.api.stop);
+    await reply(click);
+    assert.equal(desk.bar.isVisible(), true);
+    assert.equal(desk.api.voice, interrupt === "speech");
+    assert.deepEqual(desk.sent, []);
+    assert.deepEqual(desk.ended, []);
+    assert.ok(!desk.asked);
+  }
+});
+
+test("a local reply still requires the original target and an untouched bar", async (t) => {
+  for (const refocus of [false, true]) {
+    const { desk, reply } = await localReply(t);
+    if (refocus) desk.api.barFocused();
+    else desk.frame = "data:image/jpeg;base64,ZGVm";
+    await reply(click);
+    assert.deepEqual(desk.sent, []);
+    if (refocus) assert.equal(desk.ended.at(-1).kind, "paused");
+    else assert.match(desk.ended.at(-1).text, /target changed/);
+  }
 });
 
 test("new speech restores only a bar hidden by Opensky and leaves focus alone", async (t) => {

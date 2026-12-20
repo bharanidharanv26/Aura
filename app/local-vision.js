@@ -385,9 +385,12 @@ class LocalVision {
               },
         );
         this.status("Thinking locally…");
+        const beforeAction = this.showStop?.();
         const content = await this.complete(messages, !!target, signal);
         if (signal.aborted) return;
         if (target) {
+          await beforeAction?.();
+          if (signal.aborted) return;
           await view.act(marker(content, target));
           if (!signal.aborted) this.done("Marked · " + target);
           return;
@@ -410,6 +413,8 @@ class LocalVision {
             throw Error("Missing local model response.");
           return this.answer(text, answer);
         }
+        await beforeAction?.();
+        if (signal.aborted) return;
         messages[messages.length - 1] = { role: "user", content: prompt };
         messages.push({ role: "assistant", content });
         let checked;
@@ -464,6 +469,7 @@ class LocalVision {
     if (typeof frame !== "string" || !frame.startsWith("data:image/"))
       throw Error("Missing screen image.");
     this.status("Thinking locally…");
+    this.showStop?.();
     const answer = await this.complete(
       [
         {

@@ -2067,6 +2067,27 @@ function connect() {
           ),
     missed: () => finish(tr("Didn’t catch that. Try again?"), "missed"),
     preview: () => visibility?.restore(),
+    // A local model can take up to two minutes per picture. Bring back only
+    // the bar we hid, without taking focus. Before acting or getting a close-up,
+    // move it aside again without replacing the picture the model saw.
+    showStop: () => {
+      if (!visibility?.parked || reviewing()) return;
+      const token = epoch;
+      const version = barFocusVersion;
+      visibility.restore();
+      return async () => {
+        const check = () => {
+          if (token !== epoch || bar.isDestroyed() || reviewing())
+            throw Error("Cancelled");
+          if (bar.isFocused() || version !== barFocusVersion)
+            throw Error("Paused · You took control");
+        };
+        check();
+        prepare();
+        await settled;
+        check();
+      };
+    },
     error: stop,
     status: (text) => {
       if (text === "Listening…") {
