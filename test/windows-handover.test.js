@@ -156,6 +156,8 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       },
     },
     "./native": driver,
+    "./setup-window": {},
+    "./presence": {},
     "./windows-apps": {
       windowsApps,
       // Exercise the installed-app launcher without touching the real disk.

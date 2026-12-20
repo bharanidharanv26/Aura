@@ -5,7 +5,7 @@ const { readFileSync } = require("node:fs");
 const { createRequire } = require("node:module");
 const path = require("node:path");
 const { compileFunction } = require("node:vm");
-const { Presence, entries, beside } = require("../app/presence");
+const { Presence, entries, beside } = loadMenu({}, process.platform);
 
 const tr = (text) => text;
 const ids = (state) =>
@@ -80,7 +80,7 @@ test("the menu opens next to its icon and stays on that screen", () => {
   );
   assert(above.y + size.height <= 852 - 10);
 });
-function loadPresence(electron, platform) {
+function loadMenu(electron, platform) {
   const file = require.resolve("../app/presence");
   const load = createRequire(file);
   const module = { exports: {} };
@@ -94,7 +94,10 @@ function loadPresence(electron, platform) {
     { platform, execPath: "Opensky.exe" },
     path.dirname(file),
   );
-  return module.exports.Presence;
+  return module.exports;
+}
+function loadPresence(electron, platform) {
+  return loadMenu(electron, platform).Presence;
 }
 
 test("the tray replaces a destroyed popup and ignores its late load", () => {

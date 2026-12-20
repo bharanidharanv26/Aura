@@ -57,6 +57,8 @@ function desktop(platform, client, extra = {}) {
       },
     },
     "./native": driver,
+    "./setup-window": {},
+    "./presence": {},
     "./linux": { linux: () => driver },
     "./updates": { Updates: class {} },
     "node:child_process": {
