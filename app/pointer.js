@@ -22,18 +22,26 @@ class Pointer {
     await this.free(check);
     const home = this.cursor();
     const place = this.toScreen(target);
+    // If a drag starts during the loan, let go immediately. Waiting for a
+    // release here would keep the person's pointer pinned on Windows.
+    const ready = async () => {
+      await check();
+      if (this.driver.pressing?.()) throw Error("Paused · You took control");
+    };
     await this.driver.move(place);
     try {
       // Windows can keep it there, whatever the hand does.
       this.driver.pin?.(place);
       // Apps need a moment to notice what is under the pointer.
       await this.delay(15);
-      await check();
+      await ready();
       // A hand on the mouse may have moved it meanwhile. Moving again is safe.
       // The click itself says where it belongs.
       const now = this.cursor();
-      if (now.x !== target.x || now.y !== target.y)
+      if (now.x !== target.x || now.y !== target.y) {
         await this.driver.move(place);
+        await ready();
+      }
       await act(place);
       await this.delay(30);
     } finally {
