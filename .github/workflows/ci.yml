@@ -66,13 +66,21 @@ jobs:
         run: ./test/verify-windows.ps1
       - name: Package and inspect application
         run: npm run pack -- --publish never
-      - name: Transcribe a recording with the packaged speech server
-        if: runner.os != 'Linux'
+      - name: Build a local speech server for the Linux tests
+        if: runner.os == 'Linux'
+        run: npm run whisper -- --test-linux
+      - name: Test speech recognition and a spoken multi-step desktop task
         shell: bash
         run: |
           case "$RUNNER_OS" in
             macOS) folder=(dist/mac*/Opensky.app/Contents/Resources/whisper) ;;
             Windows) folder=(dist/win-unpacked/resources/whisper) ;;
+            Linux) folder=(vendor/whisper/linux-*) ;;
           esac
           npm run test:whisper -- "${folder[0]}"
-          npm run test:llama -- "$(dirname "${folder[0]}")/llama"
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a npm run bench:desktop:window -- "${folder[0]}"
+          else
+            npm run bench:desktop:window -- "${folder[0]}"
+            npm run test:llama -- "$(dirname "${folder[0]}")/llama"
+          fi

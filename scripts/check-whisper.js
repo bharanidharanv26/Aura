@@ -1,5 +1,5 @@
 // Run the real speech server from a build or an unpacked app. It transcribes a
-// public recording and never opens the microphone.
+// public recording and a synthetic command and never opens the microphone.
 //   npm run test:whisper -- [path to the whisper folder]
 const assert = require("node:assert/strict");
 const { fork } = require("node:child_process");
@@ -8,6 +8,7 @@ const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { WhisperServer, programs } = require("../app/whisper");
 const { transcribe, usePackagedWhisper } = require("../app/local-services");
+const spokenWorkflow = require("./spoken-workflow");
 
 const sample = {
   // President Kennedy's inaugural address, from the pinned whisper.cpp source.
@@ -53,6 +54,8 @@ async function main() {
       while (server.url) await delay(20);
       assert.match(await transcribe(clip, fetch, signal, "en"), /ask not/i);
       assert.notEqual(server.child.pid, child.pid);
+      const command = await spokenWorkflow(server, (text) => text);
+      console.log(`${program} recognized “${command}” as a local workflow`);
     } finally {
       server.close();
     }
