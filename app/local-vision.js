@@ -168,6 +168,7 @@ class LocalVision {
       : studio
         ? endpoint("studio") + "/v1/chat/completions"
         : endpoint("ollama") + "/api/chat";
+    signal.throwIfAborted();
     const common = { model: this.model, stream: false, messages };
     const body = studio
       ? {
@@ -310,7 +311,6 @@ class LocalVision {
       if (this.here && !target && !dialogue) {
         this.arm();
         this.status("Looking…");
-        await this.server();
         const { kind } = JSON.parse(
           await this.complete(
             [
