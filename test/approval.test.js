@@ -156,6 +156,25 @@ test("the question names the action and shows the exact words", () => {
   );
 });
 
+test("Page Up and Page Down keep their two-word names in a question", () => {
+  const ask = (text, platform) =>
+    question({ step: press(text), kind: "unknown" }, tr, { platform }).title;
+  assert.equal(ask("pagedown", "darwin"), "Press Page Down?");
+  assert.equal(ask("shift+pageup", "darwin"), "Press ⇧ Page Up?");
+  assert.equal(ask("pageup", "win32"), "Press Page Up?");
+  assert.equal(ask("ctrl+pagedown", "linux"), "Press Ctrl + Page Down?");
+  const step = press("ctrl+pagedown", "send");
+  const review = question({ step, kind: "send", app: browser }, tr, {
+    platform: "win32",
+  });
+  assert.equal(review.title, "Send this?");
+  assert.equal(
+    review.details,
+    "Opensky will press Ctrl + Page Down in Google Chrome.",
+  );
+  assert.equal(step.text, "ctrl+pagedown");
+});
+
 test("hidden characters and line breaks in text are visible", () => {
   assert.equal(visible("a\nb"), "a↵\nb");
   assert.equal(visible("pay‮tam"), "pay[U+202E]tam");
