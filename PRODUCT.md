@@ -352,7 +352,7 @@ Opensky can only see and click if your computer allows it. Each system does this
 
 The bar is Opensky, most of the time. It’s a small strip near the top of the screen, 240 by 42, in the color of the night sky. It gets bigger only when it has something to show, and it shrinks back.
 
-Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) and it opens and starts listening. Talk, or just type and it stops listening. Drag it where you like.
+Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) and it opens and starts listening. Talk, or just type and it stops listening. Drag the Opensky icon to move the bar, including on GNOME with Wayland.
 
 | The bar is | When | Until |
 | --- | --- | --- |
@@ -530,13 +530,19 @@ On a Mac or Windows with multiple displays, choose **Settings → More → Scree
 
 On a Mac and on Windows, Opensky has its own blue pointer, so you can see where it’s about to act and keep using your mouse. It appears near the first target, then moves between targets. If it knows the button, it can often press it without a mouse at all. Otherwise it borrows your mouse for a few hundredths of a second, clicks and puts it back.
 
-On Linux there’s only one pointer, so Opensky moves yours.
+On Linux there’s only one pointer, so Opensky moves yours. With **Slower mouse** on, it checks the target before the last move onto a button. That way the button can light up under the pointer without interrupting the click.
 
 On a scaled GNOME screen, Opensky works out how far to move from a recent pointer position reported by GNOME. It waits for GNOME to confirm where the pointer landed before clicking. If it can’t confirm the position, it pauses.
+
+If GNOME can’t identify the current keyboard layout, Opensky pauses before typing, pasting or sending a shortcut that depends on the layout.
 
 On a Mac, Opensky briefly hides its own markings while it checks a button. It skips points covered by its own windows.
 
 On X11, Opensky temporarily clears held modifiers when sending clicks, scrolling, typing or pressing a shortcut. That way, holding Ctrl and Shift for a moment after approving doesn’t turn a click into a Ctrl-click or typed text into another shortcut.
+
+On X11, Opensky checks the window receiving your keys before each character and after the last one. If focus changes, the rest of the text stops. A following key such as Tab stays tied to the same window while Opensky waits for the text to appear. A character already on its way can still reach another window. Longer passages take more time.
+
+On Hyprland, bringing the bar back after a capture can give it the keyboard. If that happens, Opensky waits for the bar to lose focus and for Hyprland to confirm the handoff. It checks that the original window has the keyboard before continuing. A failed handoff pauses the affected request.
 
 **Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
 

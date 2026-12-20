@@ -667,6 +667,8 @@ const korean = {
     "scroll, screenshot, open 또는 label을 사용하세요.",
   "Paused · The target changed. Ask again.":
     "일시 중지 · 대상이 변경되었습니다. 다시 요청하세요.",
+  "Paused · GNOME couldn’t confirm your keyboard layout.":
+    "일시 중지 · GNOME에서 키보드 배열을 확인할 수 없습니다.",
 
   "Focus a window before opening Opensky.":
     "Opensky를 열기 전에 대상 창을 선택하세요.",
@@ -1414,6 +1416,8 @@ const simplifiedChinese = {
     "请使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
     "已暂停 · 目标已改变，请重新发出指令。",
+  "Paused · GNOME couldn’t confirm your keyboard layout.":
+    "已暂停 · GNOME 无法确认当前的键盘布局。",
 
   "Focus a window before opening Opensky.":
     "打开 Opensky 前，请先选中目标窗口。",
@@ -2218,6 +2222,8 @@ const traditionalChinese = {
     "請使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
     "已暫停 · 目標已變更，請重新發出指令。",
+  "Paused · GNOME couldn’t confirm your keyboard layout.":
+    "已暫停 · GNOME 無法確認目前的鍵盤配置。",
 
   "Focus a window before opening Opensky.":
     "開啟 Opensky 前，請先選取目標視窗。",

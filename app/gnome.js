@@ -218,7 +218,11 @@ class Portal {
     const request = this.requests.get(message.id);
     if (!request) return;
     this.requests.delete(message.id);
-    if (message.error) request.reject(Error(message.error));
+    if (message.error === "Unknown keyboard layout")
+      request.reject(
+        Error("Paused · GNOME couldn’t confirm your keyboard layout."),
+      );
+    else if (message.error) request.reject(Error(message.error));
     else request.resolve(image ? { ...message, image } : message);
   }
   send(op, values) {
@@ -263,6 +267,9 @@ function gnome(options) {
   const portal = new Portal(options);
   return {
     gnome: true,
+    // GNOME can forget skipTaskbar when a window hides. Keep both windows
+    // out of the taskbar, but only the bar needs to be movable.
+    windowTypes: { bar: "utility", overlay: "toolbar" },
     portal,
     // Updated by cursor(), which Opensky reads right before this.
     typing: () => portal.touched,

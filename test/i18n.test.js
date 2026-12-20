@@ -30,6 +30,19 @@ test("Chinese UI honors the script before the region and survives a second looku
     assert.equal(language(locale), "en");
 });
 
+test("a missing GNOME keyboard layout explains the pause in each language", () => {
+  const message = "Paused · GNOME couldn’t confirm your keyboard layout.";
+  for (const [locale, label] of [
+    ["ko", "키보드"],
+    ["zh-Hans", "键盘布局"],
+    ["zh-Hant", "鍵盤配置"],
+  ]) {
+    const translated = translate(locale, message);
+    assert(translated.includes(label));
+    assert(translated.includes(" · GNOME"));
+  }
+});
+
 test("privacy notices name who receives what, and keep a diagnostic as it is", () => {
   const notice =
     "Your voice and screen go to {service} until you stop. This can cost money.";
