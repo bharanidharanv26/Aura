@@ -628,6 +628,10 @@ test("every problem names a way forward", () => {
     ["Check your OpenAI API key.", "openai", "key", "setup:key"],
     ["fetch failed", "openai", "offline", "retry"],
     ["fetch failed", "custom", "server", "retry"],
+    ["fetch failed", "here", "onDevice", "retry"],
+    ["Local server timed out", "here", "onDevice", "retry"],
+    ["Connection refused", "here", "onDevice", "retry"],
+    ["Download timed out", "here", "missing", "setup:local"],
     ["The local model is still downloading.", "here", "missing", "setup:local"],
     ["Something else", "openai", "other", "retry"],
   ]) {
