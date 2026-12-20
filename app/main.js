@@ -75,7 +75,7 @@ const {
   listensOnOpen,
 } = require("./providers");
 const { setOption } = require("./options");
-const { checkKey, inspectServer } = require("./connections");
+const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
 const { serviceName, isLive } = require("./ai");
 const { Hotkey, labels } = require("./hotkey");
@@ -838,8 +838,16 @@ handle("connect", async (choice) => {
   // Setup chooses from the signed-in catalog. A ChatGPT shortcut in
   // Settings can name a model this account doesn't offer.
   const checkModel = same && connection === "chatgpt";
+  // Setup tests the selection before sending the address. More models in
+  // Settings reuses the saved address and has only fetched the catalogue.
+  const checkLocal =
+    connection === "custom" &&
+    address === undefined &&
+    localServer(next.customBaseUrl) &&
+    model !== config.models?.custom;
   if (
     checkModel ||
+    checkLocal ||
     (slots[connection] && connection !== "custom" && (key || !same))
   ) {
     try {
@@ -847,6 +855,15 @@ handle("connect", async (choice) => {
         const available = await account(false);
         if (!available.some((m) => m.id === model))
           throw Error("Select an available ChatGPT vision model in Settings.");
+      } else if (checkLocal) {
+        const { models } = await inspectServer(
+          next.customBaseUrl,
+          secret,
+          fetch,
+          model,
+        );
+        if (models[0]?.id !== model || !models[0].sees)
+          throw Error(tr("Can’t see pictures, so it can’t help on screen."));
       } else await checkKey(connection, model, secret);
     } catch (error) {
       if (request !== connectionRequest) return null;

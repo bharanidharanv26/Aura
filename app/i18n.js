@@ -108,6 +108,7 @@ const korean = {
     "암호화되지 않은 주소입니다. 집에서는 괜찮지만 공용 네트워크에서는 다른 사람이 전송 내용을 볼 수 있습니다.",
   "Your screen and requests go only to this address. Voice stays on {computer}.":
     "화면과 요청은 이 주소로만 전송됩니다. 음성은 {computer}에만 남습니다.",
+  Connecting: "연결 중",
   Testing: "테스트 중",
   Connected: "연결됨",
   "Can see your screen. Passed a quick test.":
@@ -470,6 +471,8 @@ const korean = {
     "말하는 동안 계속 따라갑니다. 비용이 더 듭니다.",
   "Looking…": "찾는 중…",
   "Search models": "모델 검색",
+  "Nothing found. Try another name.":
+    "찾을 수 없습니다. 다른 이름을 입력해 보세요.",
   "Nothing found. Only models that can see are listed.":
     "찾을 수 없습니다. 이미지를 볼 수 있는 모델만 표시됩니다.",
   "Uses the plan you already have": "이미 사용 중인 요금제를 사용합니다",
@@ -898,6 +901,7 @@ const simplifiedChinese = {
     "此地址未加密。在家使用没有问题，但在共享网络中，他人可能看到发送的内容。",
   "Your screen and requests go only to this address. Voice stays on {computer}.":
     "你的屏幕和请求只会发送到此地址。语音保留在{computer}上。",
+  Connecting: "正在连接",
   Testing: "正在测试",
   Connected: "已连接",
   "Can see your screen. Passed a quick test.":
@@ -1237,6 +1241,7 @@ const simplifiedChinese = {
     "说话时，你的声音和屏幕会发送给 {service}",
   "Follows along as you talk. Costs more.": "在你说话时实时跟进。费用更高。",
   "Search models": "搜索模型",
+  "Nothing found. Try another name.": "未找到。请尝试其他名称。",
   "Nothing found. Only models that can see are listed.":
     "未找到。仅列出能看图的模型。",
   "Uses the plan you already have": "使用你已有的套餐",
@@ -1717,6 +1722,7 @@ const traditionalChinese = {
     "此位址未加密。在家使用沒有問題，但在共用網路中，他人可能看到傳送的內容。",
   "Your screen and requests go only to this address. Voice stays on {computer}.":
     "你的螢幕和請求只會傳送到此位址。語音保留在{computer}上。",
+  Connecting: "正在連線",
   Testing: "正在測試",
   Connected: "已連接",
   "Can see your screen. Passed a quick test.":
@@ -2056,6 +2062,7 @@ const traditionalChinese = {
     "說話時，你的聲音和螢幕會傳送給 {service}",
   "Follows along as you talk. Costs more.": "在你說話時同步跟上，費用較高。",
   "Search models": "搜尋模型",
+  "Nothing found. Try another name.": "找不到。請試試其他名稱。",
   "Nothing found. Only models that can see are listed.":
     "找不到。僅列出能看圖的模型。",
   "Uses the plan you already have": "使用你現有的方案",

@@ -88,9 +88,9 @@ If the computer can’t encrypt, Opensky doesn’t save the key. It says it will
 | Person | Opensky | Screen |
 | --- | --- | --- |
 | Chooses it | Asks for an address, and a key if there is one | `server` |
-| Presses **Connect** | Lists the models, sends each likely one a small test picture, and grays out those that can’t see | `server-done` |
+| Presses **Connect** | Lists the models. For a server on this computer or the local network, waits for **Continue** to test just the chosen model. For a public server, checks up to four likely models. Grays out models that can’t see the test picture. | `server-done` |
 | Has a model that isn’t listed, a server that rejects listing or no listed model that can see | Offers a field for its name and tests that one. A rejected key or an unreachable server still shows the error. | `server-done`, `server-name` |
-| Changes the address, key or name after a test starts | Forgets that test. **Connect** tests what’s typed now | `server` |
+| Changes the address, key, name or model after a test starts | Ignores the old result. **Connect** checks the new details. **Continue** tests a new local selection | `server` |
 | Names a model that answers with nothing, an error or half a reply | Says it didn’t give a usable answer, and keeps the AI they had | `server-name` |
 | Uses an address without encryption | Allowed for home networks, with an amber note. Refused for addresses on the internet | `server-done` |
 | Gets no answer | Lists what to check. **Try again** | `server-none` |
@@ -238,7 +238,7 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Page | Contains | Screen |
 | --- | --- | --- |
 | Settings | Eight rows, each with its current value | `settings`, `win-settings` |
-| Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists | `settings-ai`, `settings-ai-google` |
+| Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists. On a local server, **More models** lists and searches without loading any model. Switching checks only the new choice and keeps the previous model on failure | `settings-ai`, `settings-ai-google` |
 | Switch AI | Offers the four setup options. If an OpenRouter environment key is available, choosing its row checks the key before switching. The old AI stays connected until the new one works | `settings-switch` |
 | Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
 | Language | Automatic, recent ones, search | `settings-language` |
