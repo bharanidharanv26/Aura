@@ -123,6 +123,138 @@ test("DeepSeek's streamed tool call runs once after the stream completes", async
   assert.deepEqual(answers, ["Saved"]);
 });
 
+function desktop(id, steps) {
+  return reply({
+    role: "assistant",
+    tool_calls: [
+      {
+        id,
+        type: "function",
+        function: { name: "desktop", arguments: JSON.stringify({ steps }) },
+      },
+    ],
+  });
+}
+
+test("DeepSeek can correct the batch size once on the original screen", async () => {
+  const step = { action: "scroll", dy: 90, effect: "none" };
+  for (const invalid of [[], Array(9).fill(step)]) {
+    const requests = [],
+      actions = [],
+      answers = [];
+    let frames = 0,
+      arms = 0;
+    await client(
+      async (_, init) => {
+        requests.push(JSON.parse(init.body).messages.at(-1).content);
+        if (requests.length === 1) return desktop("bad", invalid);
+        if (requests.length === 2) return desktop("fixed", [step]);
+        return reply({ content: "Done" });
+      },
+      {
+        arm: () => ++arms,
+        frame: async () => "frame-" + ++frames,
+        bind: (frame) => (steps) => void actions.push({ frame, steps }),
+        done: (answer) => answers.push(answer),
+      },
+    ).ask("Scroll down");
+    assert.deepEqual(actions, [{ frame: "frame-1", steps: [step] }]);
+    assert.deepEqual(answers, ["Done"]);
+    assert.equal(frames, 2);
+    assert.equal(arms, 2);
+    assert.deepEqual(requests[1].slice(0, -1), requests[0]);
+    assert.match(requests[1].at(-1).text, /1 to 8/);
+    assert.equal(requests[2].at(-1).image_url.url, "frame-2");
+  }
+});
+
+test("DeepSeek must submit a fresh list when steps are missing or text", async () => {
+  const embedded = JSON.stringify([{ action: "click", x: 5, y: 10 }]);
+  for (const steps of [undefined, null, embedded]) {
+    const requests = [],
+      answers = [];
+    await client(
+      async (_, init) => {
+        requests.push(init.body);
+        return requests.length === 1
+          ? desktop("bad", steps)
+          : reply({ content: "I need a clearer target." });
+      },
+      { done: (message) => answers.push(message) },
+    ).ask("Find the button");
+    assert.deepEqual(answers, ["I need a clearer target."]);
+    assert.equal(requests.length, 2);
+    assert.match(requests[1], /steps array/);
+    assert.doesNotMatch(requests[1], /"id":"bad"|\\"action\\"/);
+  }
+});
+
+test("DeepSeek never corrects an invalid action or repeats a rejected call", async () => {
+  for (const [steps, id, expected, count] of [
+    [[], "new", /Expected 1–8 actions/, 2],
+    [[], "first", /Duplicate tool request/, 2],
+    [[{ action: "scroll", dy: 4000 }], "new", /Invalid scroll amount/, 1],
+    ["[]", "new", /Expected 1–8 actions/, 2],
+    [[{ action: "press", text: "f5" }], "new", /Unsupported shortcut/, 1],
+  ]) {
+    const errors = [];
+    let calls = 0;
+    await client(async () => desktop(calls++ ? id : "first", steps), {
+      error: (message) => errors.push(message),
+    }).ask("Scroll down");
+    assert.equal(calls, count);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], expected);
+  }
+});
+
+test("DeepSeek discards a correction after Stop or a change of target", async () => {
+  for (const stop of [true, false]) {
+    let calls = 0;
+    const errors = [];
+    const bot = client(
+      async () => {
+        if (++calls === 1) return desktop("bad", []);
+        if (stop) bot.interrupt();
+        return desktop("late", [
+          { action: "click", x: 5, y: 10, effect: "none" },
+        ]);
+      },
+      {
+        bind: () => () => {
+          throw Error("Paused · The target changed. Ask again.");
+        },
+        error: (message) => errors.push(message),
+      },
+    );
+    await bot.ask("Click the button");
+    assert.equal(calls, 2);
+    assert.deepEqual(
+      errors,
+      stop ? [] : ["Paused · The target changed. Ask again."],
+    );
+  }
+});
+
+test("DeepSeek counts the correction toward the 20-round limit", async () => {
+  let calls = 0,
+    actions = 0;
+  const errors = [];
+  await client(
+    async () => {
+      const steps = ++calls === 2 ? [] : [{ action: "wait", effect: "none" }];
+      return desktop("call-" + calls, steps);
+    },
+    {
+      act: async () => void actions++,
+      error: (message) => errors.push(message),
+    },
+  ).ask("Wait for the page");
+  assert.deepEqual(errors, ["Paused after 20 steps."]);
+  assert.equal(calls, 20);
+  assert.equal(actions, 19);
+});
+
 test("DeepSeek failures name DeepSeek", async () => {
   const errors = [];
   for (const status of [401, 402, 429, 500])
