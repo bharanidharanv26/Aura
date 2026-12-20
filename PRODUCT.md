@@ -685,7 +685,7 @@ You never have to fight Opensky for your computer.
 | --- | --- |
 | **STOP-1** | After Stop, nothing more is clicked or typed. Work that was still waiting is thrown away. |
 | **STOP-2** | Stop also ends the microphone, screen sharing and the connection to the AI. |
-| **STOP-3** | A late answer from an AI can’t start anything again. |
+| **STOP-3** | A late answer from an AI can’t start anything again. A request that reaches a closed connection can’t take a new picture or replace the last reply. |
 | **STOP-4** | Stop can’t undo a click that already reached an app, and Opensky doesn’t pretend that it can. |
 | **STOP-5** | **Carry on** looks at the screen before resuming a request, because part of the work may be done already. If no words came through yet and the microphone is still on, the bar returns to **Listening** with the same microphone. |
 | **STOP-6** | On Windows, a Hangul/Kana or Play/Pause key already stuck down when you send a request or start listening doesn’t count as typing. Pressing it again counts as keyboard use. |
