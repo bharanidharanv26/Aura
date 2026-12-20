@@ -6,6 +6,18 @@ const dismiss = (label) => ({ label, act: "dismiss" });
 const retry = { label: "Try again", act: "retry" };
 const another = { label: "Use another AI", act: "setup:ai" };
 
+// Google gives the same reason during its key check and Live setup.
+// Never show arbitrary provider text, even if it starts with this reason.
+const unavailableHere =
+  "Gemini isn’t available in your location. Choose another AI.";
+function googleLocationError(reason) {
+  if (
+    typeof reason === "string" &&
+    /^User location is not supported for the API use\.?$/i.test(reason.trim())
+  )
+    return unavailableHere;
+}
+
 function kind(message, connection) {
   if (/microphone/i.test(message)) return "microphone";
   if (/Accessibility in Settings/.test(message)) return "access";
@@ -128,7 +140,10 @@ function trouble(message, { connection, platform, tr, original = message }) {
       title: "That didn’t work",
       text: message,
       left: dismiss("OK"),
-      right: retry,
+      right:
+        connection === "gemini" && original === unavailableHere
+          ? another
+          : retry,
     },
   };
   const page = pages[id];
@@ -179,4 +194,4 @@ function unsure(tr) {
     right: { label: tr("Look again"), act: "carry" },
   };
 }
-module.exports = { trouble, unanswered, unsure, kind };
+module.exports = { trouble, unanswered, unsure, kind, googleLocationError };

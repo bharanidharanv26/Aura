@@ -754,6 +754,8 @@ const korean = {
   "Screenshot copied": "화면 캡처를 복사했습니다",
   "Connecting to ChatGPT…": "ChatGPT 연결 중…",
 
+  "Gemini isn’t available in your location. Choose another AI.":
+    "현재 지역에서는 Gemini를 사용할 수 없습니다. 다른 AI를 선택하세요.",
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "Gemini Live 연결이 거부되었습니다. 네트워크 또는 프록시 설정을 확인하세요.",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -1495,6 +1497,8 @@ const simplifiedChinese = {
   "Screenshot copied": "已复制截图",
   "Connecting to ChatGPT…": "正在连接 ChatGPT…",
 
+  "Gemini isn’t available in your location. Choose another AI.":
+    "你所在的地区无法使用 Gemini。请选择其他 AI。",
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "连接 Gemini Live 的请求被拒绝。请检查网络或代理设置。",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -2301,6 +2305,8 @@ const traditionalChinese = {
   "Screenshot copied": "已複製螢幕截圖",
   "Connecting to ChatGPT…": "正在連線至 ChatGPT…",
 
+  "Gemini isn’t available in your location. Choose another AI.":
+    "你所在的地區無法使用 Gemini。請選擇其他 AI。",
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "連線至 Gemini Live 的要求遭拒。請檢查網路或 Proxy 設定。",
   "Could not reach Gemini Live. Check your network or proxy settings.":

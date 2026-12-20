@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { setImmediate: flush } = require("node:timers/promises");
 const { Gemini } = require("../app/gemini");
+const { trouble } = require("../app/trouble");
 const { translate } = require("../app/i18n");
 const { typeWindowsText } = require("../app/input-guard");
 const {
@@ -672,6 +673,48 @@ test("an error on an established socket is not an opening failure", async (t) =>
   assert.deepEqual(errors, [
     "Gemini Live connection failed. Check your network and API key.",
   ]);
+});
+test("Gemini Live offers another AI for Google's explicit location rejection", async (t) => {
+  const reason = Buffer.from("User location is not supported for the API use.");
+  const original =
+    "Gemini isn’t available in your location. Choose another AI.";
+  for (const locale of ["en", "ko", "zh-Hans", "zh-Hant"]) {
+    const tr = (text) => translate(locale, text);
+    const { bot, errors } = setup(t, "gemini", { tr });
+    const pending = bot.voiceReady();
+    const ws = bot.ws;
+    ws.open();
+    ws.emit("close", 1007, reason);
+    await assert.rejects(pending, { message: tr(original) });
+    if (locale !== "en") assert.notEqual(tr(original), original);
+    const page = trouble(tr(original), { connection: "gemini", tr, original });
+    assert.equal(page.text, tr(original));
+    assert.equal(page.right.act, "setup:ai");
+    assert.deepEqual(errors, []);
+    assert.equal(bot.ws, null);
+  }
+});
+test("Gemini Live keeps other close reasons private and ignores a late rejection", async (t) => {
+  const reason = "User location is not supported for the API use.";
+  for (const [provider, code, text] of [
+    ["gemini", 1007, reason + " private"],
+    ["gemini", 1008, reason],
+    ["routerlive", 1007, reason],
+  ]) {
+    const { bot } = setup(t, provider);
+    const pending = bot.voiceReady();
+    bot.ws.emit("close", code, Buffer.from(text));
+    await assert.rejects(pending, {
+      message: "Check your API key and access to " + bot.model + ".",
+    });
+  }
+  const { bot, errors } = setup(t);
+  const pending = bot.voiceReady();
+  const ws = bot.ws;
+  bot.close();
+  ws.emit("close", 1007, Buffer.from(reason));
+  await pending;
+  assert.deepEqual(errors, []);
 });
 test("Gemini Live keeps key guidance for authentication failures", async (t) => {
   for (const provider of ["gemini", "routerlive"]) {
