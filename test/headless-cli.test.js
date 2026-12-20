@@ -120,6 +120,39 @@ test("without a key the error lists every variable and exits 2", async () => {
     assert.match(run.stderr(), new RegExp(name.replace("|", "\\|")));
 });
 
+for (const [provider, env, reason] of [
+  ["unknown", {}, /Unknown provider unknown/],
+  ["openrouter", {}, /Set OPENROUTER_API_KEY/],
+  [
+    "custom",
+    { OPENSKY_CUSTOM_BASE_URL: "http://localhost:1/v1" },
+    /Pass --model/,
+  ],
+]) {
+  test("provider errors honor CLI JSON mode for " + provider, async () => {
+    const run = (...flags) =>
+      harness({
+        argv: [...flags, "--provider", provider, "label Hello"],
+        env: { ...env },
+        table: providers,
+      });
+    const plain = run();
+    assert.equal(await plain.code, 2);
+    assert.equal(plain.stdout(), "");
+    assert.match(plain.stderr(), reason);
+    assert.deepEqual(plain.acts, []);
+
+    const json = run("--json");
+    assert.equal(await json.code, 2);
+    assert.equal(json.stderr(), "");
+    assert.equal(
+      json.stdout(),
+      JSON.stringify({ type: "error", message: plain.stderr().trim() }) + "\n",
+    );
+    assert.deepEqual(json.acts, []);
+  });
+}
+
 test("built-in commands run without any provider configured", async () => {
   const oneShot = harness({
     argv: ["open", "the", "downloads", "folder"],
@@ -140,6 +173,40 @@ test("built-in commands run without any provider configured", async () => {
   });
   assert.equal(await unknown.code, 2);
   assert.deepEqual(unknown.acts, []);
+});
+
+for (const mode of ["argument", "stdin"]) {
+  test("CLI type preserves literal spacing from " + mode, async () => {
+    const d = desk();
+    const text = "  sample\t  ";
+    const request = "  type " + text;
+    const run = harness({
+      ...d,
+      ...(mode === "argument"
+        ? { argv: [request] }
+        : { stdin: " \t\n" + request + "\r\n" }),
+      env: {},
+      table: providers,
+    });
+    assert.equal(await run.code, 0);
+    assert.deepEqual(d.log, [["type", text]]);
+    assert.deepEqual(run.clients, []);
+  });
+}
+
+test("only the local type command keeps trailing spaces", async () => {
+  const run = harness({
+    stdin: "  ask a question  \n  type sample  \n  label Here   \n",
+    async ask(client, text) {
+      client.done(text);
+    },
+  });
+  assert.equal(await run.code, 0);
+  assert.deepEqual(run.clients[0].asked, ["ask a question"]);
+  assert.deepEqual(run.acts, [
+    [{ action: "type", text: "sample  " }],
+    [{ action: "label", text: "Here", x: 500, y: 400 }],
+  ]);
 });
 
 function detectedGateway(options) {

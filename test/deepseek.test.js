@@ -57,7 +57,8 @@ test("DeepSeek gets the model, image and tool with thinking disabled", async () 
   assert.deepEqual(answers, ["A browser window"]);
 });
 
-test("DeepSeek's streamed tool call runs once after the stream completes", async () => {
+const streamHeaders = { "Content-Type": "text/event-stream" };
+function toolStream() {
   // Shaped like DeepSeek's SSE: a keep-alive comment, split arguments and
   // usage on the last content chunk instead of a separate usage event.
   const events = [
@@ -87,20 +88,24 @@ test("DeepSeek's streamed tool call runs once after the stream completes", async
     },
     { delta: {}, finish_reason: "tool_calls", usage: true },
   ];
-  const sse = events
-    .map((e) =>
-      typeof e === "string"
-        ? e + "\n\n"
-        : "data: " +
-          JSON.stringify({
-            choices: [
-              { index: 0, delta: e.delta, finish_reason: e.finish_reason },
-            ],
-            ...(e.usage ? { usage: { prompt_tokens: 1253 } } : {}),
-          }) +
-          "\n\n",
-    )
-    .join("");
+  const chunks = events.map((e) =>
+    typeof e === "string"
+      ? e + "\n\n"
+      : "data: " +
+        JSON.stringify({
+          choices: [
+            { index: 0, delta: e.delta, finish_reason: e.finish_reason },
+          ],
+          ...(e.usage ? { usage: { prompt_tokens: 1253 } } : {}),
+        }) +
+        "\n\n",
+  );
+  const finish = chunks.pop();
+  return { pending: chunks.join(""), finish };
+}
+
+test("DeepSeek's streamed tool call runs once after the stream completes", async () => {
+  const { pending, finish } = toolStream();
   const actions = [],
     answers = [];
   let calls = 0;
@@ -108,8 +113,8 @@ test("DeepSeek's streamed tool call runs once after the stream completes", async
     async () =>
       calls++
         ? reply({ content: "Saved" })
-        : new Response(sse + "data: [DONE]\n\n", {
-            headers: { "Content-Type": "text/event-stream" },
+        : new Response(pending + finish + "data: [DONE]\n\n", {
+            headers: streamHeaders,
           }),
     {
       act: async (steps) => {
@@ -121,6 +126,70 @@ test("DeepSeek's streamed tool call runs once after the stream completes", async
   ).ask("Click Save");
   assert.deepEqual(actions, [[{ action: "click", x: 867, y: 844 }]]);
   assert.deepEqual(answers, ["Saved"]);
+});
+
+test("a DeepSeek click with complete arguments but no finish reason sends no input", async () => {
+  const errors = [];
+  const actions = [];
+  await client(
+    async () => new Response(toolStream().pending, { headers: streamHeaders }),
+    {
+      act: async (steps) => actions.push(steps),
+      error: (message) => errors.push(message),
+    },
+  ).ask("Click Save");
+  assert.deepEqual(actions, []);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /DeepSeek ended early/);
+});
+
+test("interrupting a queued DeepSeek click discards it and leaves the next turn usable", async () => {
+  const { pending, finish } = toolStream();
+  const waiting = Promise.withResolvers();
+  let cancelled = 0;
+  // A pull with no buffer space means the client is waiting for the finish.
+  const body = new ReadableStream(
+    {
+      start(controller) {
+        controller.enqueue(Buffer.from(pending));
+      },
+      pull(controller) {
+        waiting.resolve(controller);
+      },
+      cancel() {
+        cancelled++;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  const actions = [],
+    requests = [],
+    answers = [];
+  const session = client(
+    async (_, options) => {
+      requests.push(JSON.parse(options.body).messages);
+      return requests.length === 1
+        ? new Response(body, { headers: streamHeaders })
+        : reply({ content: "A blank page" });
+    },
+    {
+      act: async (steps) => actions.push(steps),
+      done: (answer) => answers.push(answer),
+    },
+  );
+  const turn = session.ask("Click Save");
+  const stream = await waiting.promise;
+  stream.enqueue(Buffer.from(finish));
+  session.interrupt();
+  await turn;
+  assert.equal(cancelled, 1);
+  assert.equal(body.locked, false);
+  assert.equal(requests.length, 1);
+  await session.ask("Describe the page");
+  assert.equal(requests.length, 2);
+  assert.doesNotMatch(JSON.stringify(requests[1]), /Click Save|call_0/);
+  assert.deepEqual(actions, []);
+  assert.deepEqual(answers, ["A blank page"]);
 });
 
 function desktop(id, steps) {

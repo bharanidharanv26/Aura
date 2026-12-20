@@ -1,4 +1,4 @@
-const { quickCommand } = require("./languages");
+const { quickCommand, withoutTrailingPunctuation } = require("./languages");
 const { shortcut } = require("./shortcuts");
 const { windowsApps } = require("./windows-apps");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
@@ -138,13 +138,27 @@ function withoutCommandPrefix(input) {
     .replace(/^please,?\s+/i, "");
 }
 function spoken(input) {
-  const text = input
-    .trim()
-    .toLowerCase()
-    .replace(/[.!?]+$/, "")
+  const text = withoutTrailingPunctuation(input.trim().toLowerCase())
     .trim()
     .replace(/\s+/g, " ");
   return withoutCommandPrefix(text).replace(/,? please$/, "");
+}
+function cleanTranscript(input, language) {
+  const line = input.trim();
+  // A literal period can be the key in an otherwise complete shortcut.
+  if (/[+\s]\.$/.test(line)) {
+    const step = local(line, language);
+    if (step?.action === "press" && step.text.endsWith(".")) return line;
+  }
+  const cleaned = line.replace(/[.!?。]+$/u, "").trimEnd();
+  // Dropping the entire input in "run workflow note with ..." would
+  // turn the argument marker into part of a different name, "note-with".
+  if (
+    /\swith$/i.test(cleaned) &&
+    /^run\s+workflow\s+/i.test(withoutCommandPrefix(cleaned))
+  )
+    return line;
+  return cleaned;
 }
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
@@ -390,6 +404,7 @@ function validate(steps) {
 }
 module.exports = {
   chineseCommands,
+  cleanTranscript,
   spoken,
   withoutCommandPrefix,
   local,

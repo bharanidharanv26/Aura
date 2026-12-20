@@ -234,6 +234,39 @@ test("centered navigation buttons require approval before native activation", as
     assert.deepEqual(events, ["ask"]);
   }
 });
+test("a different window during approval blocks native input even if the pointer stays still", async () => {
+  for (const detected of [true, false]) {
+    let window = "editor";
+    let reads = 0;
+    const { guard, events } = setup({
+      snapshot: () => ({
+        window,
+        controls: window === "editor" ? [button] : [],
+      }),
+      allow() {
+        window = "dialog";
+        return true;
+      },
+    });
+    guard.read = async () => {
+      reads++;
+      return window;
+    };
+    await guard.observe("editor");
+    await assert.rejects(
+      guard.before(click, async (reviewed) => {
+        if (reviewed && detected && window !== "editor")
+          throw Error("Paused · You took control");
+      }),
+      detected ? /You took control/ : /target changed/,
+    );
+    assert.deepEqual(events, ["ask"]);
+    // A takeover stops immediately. Otherwise the four allowed reads give
+    // a closing approval panel time to disappear, without retrying input.
+    assert.equal(reads, detected ? 0 : 4);
+  }
+});
+
 test("an approval applies once to the original target and cannot come from model text", async () => {
   const { guard, events } = setup({
     snapshot: () => view({ ...button, name: "Send" }),

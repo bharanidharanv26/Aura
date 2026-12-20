@@ -68,7 +68,10 @@ function parse(argv) {
   } catch (e) {
     throw usageError(e.message);
   }
-  return { ...parsed.values, request: parsed.positionals.join(" ").trim() };
+  return {
+    ...parsed.values,
+    request: parsed.positionals.join(" ").trimStart(),
+  };
 }
 
 function selectProvider(options, env = process.env, table = providers) {
@@ -341,11 +344,12 @@ function createSession({
       }
     }
   }
-  async function start(request, text) {
-    // match also clears a previous scroll. Preserve exact launch shortcuts
-    // such as "Browser öffnen", but keep even incomplete browser requests
-    // out of the model, including when the session already has a client.
-    const step = shortcuts.match(text, language);
+  async function start(request, input) {
+    // Match before trimming so the built-in type command keeps its payload.
+    const step = shortcuts.match(input, language);
+    const text = input.trimEnd();
+    // Preserve exact launch shortcuts such as "Browser öffnen", but keep
+    // incomplete browser requests out of an existing conversation too.
     const launch = step?.action === "open" && step.text === "browser";
     if (!launch && browserCommand(text))
       return settle(request, {
@@ -423,17 +427,17 @@ async function main({
     stdout.write(usage(table));
     return 0;
   }
+  const emit = reporter({ json: options.json, stdout, stderr });
   try {
     provider = selectProvider(options, settings, table);
   } catch (e) {
     // Built-in commands need no model, so only a request that does fails.
     if (!e.unconfigured) {
-      stderr.write(e.message + "\n");
+      emit({ type: "error", message: e.message });
       return e.exit ?? 1;
     }
     provider = { missing: e };
   }
-  const emit = reporter({ json: options.json, stdout, stderr });
   const { approve = terminalApprover() } = deps;
   let session, input;
   try {
@@ -479,7 +483,7 @@ async function main({
   try {
     for await (const line of input ?? [options.request]) {
       if (exiting) break;
-      const text = line.trim();
+      const text = line.trimStart();
       if (!text) continue;
       const result = await session.run(text);
       if (!result.ok)
