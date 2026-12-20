@@ -1018,6 +1018,24 @@ test("an app opened for typing must still be in front after a wait", async (t) =
   assert.deepEqual(desk.sent, []);
 });
 
+test("a final double-click needs a visible result before reporting success", async (t) => {
+  for (const changed of ["never", "on click", "on the next look"]) {
+    const desk = working(t);
+    await desk.api.look();
+    if (changed === "on click") desk.onClick = () => desk.frame++;
+    await desk.api.act([{ ...click, action: "double_click" }]);
+    if (changed === "on the next look") desk.frame++;
+    await desk.api.look();
+    desk.api.finish("The app opened");
+    assert.deepEqual(desk.sent, [["click"]]);
+    if (changed === "never") {
+      assert.deepEqual(ends(desk), ["notice"]);
+      assert.equal(desk.ended[0].id, "unsure");
+      assert.equal(desk.ended[0].right.act, "carry");
+    } else assert.deepEqual(ends(desk), ["done"], changed);
+  }
+});
+
 test("held back text is explained as a pause, not as a click", async (t) => {
   const desk = working(t);
   desk.onClick = () => {

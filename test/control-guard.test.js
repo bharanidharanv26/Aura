@@ -855,6 +855,18 @@ test("unrelated motion cannot confirm a click or unlock dependent input", async 
   guard.reset();
   assert.equal(guard.unverifiedClick, false);
 });
+test("a blinking caret cannot confirm a final click", async () => {
+  const { guard } = setup({ screen: ["caret on", "caret on"] });
+  guard.patchMatches = (a, b) => a.startsWith("caret") && b.startsWith("caret");
+  await guard.observe("caret off");
+  await guard.after(click, false, { arrived: true });
+  assert.equal(guard.unverifiedClick, true);
+  for (const frame of ["caret off", "new window"]) {
+    guard.saw(frame);
+    await guard.observe(frame);
+    assert.equal(guard.unverifiedClick, frame === "caret off");
+  }
+});
 test("a click that arrived lets typing follow, but is never sent twice", async () => {
   // Clicking into a text box often changes nothing that shows in a picture.
   const { guard, events } = setup({ snapshot: () => view() });
