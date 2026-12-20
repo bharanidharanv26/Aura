@@ -425,6 +425,58 @@ test("if an approved target changes, or a native press fails, never retry with t
     assert.deepEqual(events, options.screen ? ["ask"] : ["ask", "press"]);
   }
 });
+test("a pointer-only button requires a fresh foreground match and unchanged pixels", async () => {
+  for (const [same, next, allowed] of [
+    [true, "before", true],
+    [true, "moved", false],
+    [false, "before", false],
+    ["late", "before", false],
+    [null, "before", false],
+  ]) {
+    const { guard, events } = await painted({
+      reviewMode: () => "all",
+      screen: ["before", next],
+      press: () => "pointer",
+      matches: () => same,
+    });
+    guard.access.focus = () => ({ window: "private-window" });
+    await guard.observe("before");
+    const result = await guard.before(click, noop);
+    assert.equal(result.pressed, undefined);
+    if (allowed) await guard.recheck(result, click);
+    else await assert.rejects(guard.recheck(result, click), /changed/);
+    assert.deepEqual(events, ["ask", "press", "matches"]);
+  }
+});
+
+test("a background button cannot borrow the pointer when it lacks InvokePattern", async () => {
+  const { guard, events } = setup({ press: () => "pointer" });
+  guard.access.focus = () => ({
+    window: "another-window",
+    frame: { ...bounds, x: bounds.width },
+  });
+  await guard.observe("before");
+  await assert.rejects(
+    guard.before(click, noop, { background: true }),
+    /Paused/,
+  );
+  assert.deepEqual(events, ["ask", "press"]);
+});
+
+test("a reviewed pointer-only button stays bound to the foreground through dispatch", async () => {
+  const { guard } = await painted({
+    reviewMode: () => "all",
+    screen: ["before"],
+    press: () => "pointer",
+  });
+  const before = await guard.before(click, noop);
+  await guard.recheck(before, click);
+  guard.inFront = () => "another window";
+  await assert.rejects(before.verify(), /target changed/);
+  guard.inFront = () => null;
+  await assert.rejects(guard.before(click, noop), /target changed/);
+});
+
 test("a button check that the helper was too slow for leaves it to the picture", async () => {
   // Nothing was pressed. The window must be the one the button was seen in.
   const focus = (window) => async () =>
