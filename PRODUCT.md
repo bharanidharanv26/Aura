@@ -260,7 +260,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | **AI-7** | Only models that can see pictures are offered. A broken entry in ChatGPT’s list doesn’t hide the other models. Opensky tests up to four distinct models on your server with a tiny picture, never with your screen. |
 | **AI-8** | Servers on the internet need encryption (`https`). Servers on this computer and your home network don’t, but Opensky warns you about the home network. |
 | **AI-9** | You can continue setup or press **Cancel** while the local model downloads or is checked. **Resume** keeps the bytes already downloaded. Only completed files reduce the space required. Opensky checks each file against a built-in fingerprint before use and deletes a file that doesn’t match. If you press **Stop** while the model starts, Opensky discards the pending request. |
-| **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. Opensky starts it read-only, so it can’t change files. Replies and desktop requests must belong to the active turn, even when they arrive together with its start confirmation. |
+| **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. Opensky starts it read-only, so it can’t change files. On a Mac, an npm installation of Codex can use Node from Homebrew when Opensky starts from Finder. If Node is missing, Opensky looks for another installation or offers setup. Replies and desktop requests must belong to the active turn, even when they arrive together with its start confirmation. |
 
 ### Screens
 

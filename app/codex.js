@@ -3,7 +3,13 @@ const { createHash } = require("node:crypto");
 const { createInterface } = require("node:readline");
 const { homedir, tmpdir } = require("node:os");
 const { join, dirname, delimiter } = require("node:path");
-const { existsSync, realpathSync } = require("node:fs");
+const {
+  existsSync,
+  realpathSync,
+  statSync,
+  accessSync,
+  constants,
+} = require("node:fs");
 const {
   validate,
   maxSteps,
@@ -19,28 +25,46 @@ const { Speech, noTranscript } = require("./speech");
 const { takeProviderEnvironment } = require("./providers");
 const { connectorPath } = require("./connector");
 
+const homebrew = ["/opt/homebrew/bin", "/usr/local/bin"];
+// Finder's PATH may omit Homebrew even when npm installed the launcher.
+function macNode(dir, search) {
+  for (const bin of [dir, ...search, ...homebrew]) {
+    if (!bin.startsWith("/")) continue;
+    const node = join(bin, "node");
+    try {
+      if (!statSync(node).isFile()) continue;
+      accessSync(node, constants.X_OK);
+      return node;
+    } catch {
+      // Try the next installation.
+    }
+  }
+}
+
 function command() {
   const own = connectorPath();
   if (own && existsSync(own)) return [own, []];
   const win = process.platform === "win32";
   const home = homedir();
+  const search = (process.env.PATH || "").split(delimiter);
   const folders = [
     join(home, ".local", "bin"),
     join(home, ".codex", "packages", "standalone", "current", "bin"),
     ...(win
       ? [join(process.env.APPDATA || home, "npm")]
-      : [
-          "/opt/homebrew/bin",
-          "/usr/local/bin",
-          "/Applications/Codex.app/Contents/Resources",
-        ]),
-    ...(process.env.PATH || "").split(delimiter),
+      : [...homebrew, "/Applications/Codex.app/Contents/Resources"]),
+    ...search,
   ];
   for (const dir of folders.filter(Boolean)) {
     const file = join(dir, win ? "codex.exe" : "codex");
     if (existsSync(file)) {
       const real = realpathSync(file);
       if (!real.endsWith(".js")) return [file, []];
+      if (process.platform === "darwin") {
+        const node = macNode(dir, search);
+        if (node) return [node, [real]];
+        continue;
+      }
       const node = join(dirname(file), "node");
       return [existsSync(node) ? node : "node", [real]];
     }
