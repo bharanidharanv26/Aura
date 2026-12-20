@@ -787,17 +787,20 @@ handle("onDevice", async (action) => {
   return onDevice.state();
 });
 handle("shortcut", async (action, value) => {
-  if (action === "record") hotkey.pause();
-  else if (action === "cancel") hotkey.resume();
+  if (action === "record") return hotkey.pause();
+  let result;
+  if (action === "cancel") hotkey.resume();
   else if (action === "change") {
-    const result = await hotkey.change(value);
-    if (result.value) {
-      shortcut = result.value;
-      write({ ...config, shortcut });
-      refreshSettings();
-    }
-    return result.error ? { ...result, keys: labels(value) } : result;
+    result = await hotkey.change(value, (next) => {
+      if (next !== config.shortcut) write({ ...config, shortcut: next });
+    });
+  } else return;
+  // A failed change or cancellation may also lose the original registration.
+  if (shortcut !== hotkey.current) {
+    shortcut = hotkey.current;
+    refreshSettings();
   }
+  return result?.error ? { ...result, keys: labels(value) } : result;
 });
 // Connect only after the service accepted the key. Until then, the AI that
 // worked before stays in place. Only the latest choice can replace it.
