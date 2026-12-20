@@ -521,6 +521,9 @@ class Guard {
       if (words && !(await this.inWindow(await typed.window, item))) stale();
       signal.throwIfAborted();
     }
+    const before = { frame, target: item?.target };
+    if (!allowed && !background && item && step.action === "click")
+      before.watch = this.watchClick(check);
     // A target must still look as it did in the proposal after confirmation.
     // This also protects unlabelled controls and apps with no accessibility API.
     // The bar and the question can still be in the first picture after it closed,
@@ -548,12 +551,18 @@ class Guard {
         this.aimed = at;
       }
       if (this.patchMatches(frame, now, step, area)) break;
-      if (!--looks) stale();
+      if (!--looks) {
+        await this.waitForPaint(before, step);
+        break;
+      }
       await this.delay(100);
       signal.throwIfAborted();
       await check();
     }
-    await check();
+    // An activation can itself change focus. Watch the original window up to
+    // the helper's last check before sending, not while waiting for the reply.
+    const verify = before.verify ?? check;
+    await verify();
     if (!item) return { frame };
     if (centerButton(step, item)) {
       // Native activation can await a slow app. Preserve takeover while it runs.
@@ -573,7 +582,7 @@ class Guard {
       let ok;
       const hands = this.hands();
       try {
-        ok = await this.access.run("press", { ...item.target, check });
+        ok = await this.access.run("press", { ...item.target, check: verify });
       } finally {
         clearInterval(poll);
       }
@@ -582,6 +591,7 @@ class Guard {
       // Only a foreground button can fall back to the real pointer, and
       // only if the helper confirms it didn't send anything.
       if (ok === "unsent" && background) throw Error(needsFocus);
+      if (ok === "unsent" && before.verify) stale();
       if (ok === "unsent")
         return { frame, target: item.target, unanswered: true };
       // A timed-out activation may have succeeded. Never send a second click.
@@ -591,7 +601,44 @@ class Guard {
         );
       return { pressed: true, hands };
     }
-    return { frame, target: item.target };
+    return before;
+  }
+  // Only Windows can identify the foreground window synchronously and count
+  // both kinds of input. Movement of the person's own pointer is harmless.
+  watchClick(check) {
+    const window = this.inFront();
+    if (!window) return;
+    const { signal, observation } = this;
+    const { clicks, strokes } = this.hands();
+    if (clicks == null || strokes == null) return;
+    return async () => {
+      signal.throwIfAborted();
+      await check();
+      signal.throwIfAborted();
+      if (
+        this.observation !== observation ||
+        this.inFront() !== window ||
+        this.clicks() !== clicks ||
+        this.strokes() !== strokes
+      )
+        stale();
+    };
+  }
+  // An icon can briefly redraw while a typed or spoken request is pending.
+  // Take at most one extra look across both pre-click checks. Never change the
+  // reference picture or accept a late answer about the original control.
+  async waitForPaint(before, step) {
+    const { watch, target, frame } = before;
+    if (!watch || before.verify) stale();
+    before.verify = watch;
+    await watch();
+    await this.delay(100);
+    await watch();
+    if ((await this.access.run("matches", target)) !== true) stale();
+    await watch();
+    const now = await this.read();
+    await watch();
+    if (!this.patchMatches(frame, now, step)) stale();
   }
   // Typing takes a while, and by clicking the person can choose another box, or
   // another chat in the same one. Call this before each part of the text. A page
@@ -603,13 +650,16 @@ class Guard {
         throw Error("Paused · You took control");
     };
   }
-  async recheck({ target, frame, unanswered }, step) {
+  async recheck(before, step) {
+    const { target, frame, unanswered } = before;
     const { signal } = this;
+    if (before.verify) await before.verify();
     const same =
       target &&
       (unanswered ? "late" : await this.access.run("matches", target));
     signal.throwIfAborted();
     if (same === "late") {
+      if (before.verify) stale();
       // The helper on Windows was too slow to say, which happens on a slow
       // computer. Then the picture decides, as it does for a control without a
       // name, and the button's window must still be the one with the keyboard.
@@ -619,7 +669,11 @@ class Guard {
     } else if (target && same !== true) stale();
     const now = await this.read();
     signal.throwIfAborted();
-    if (!this.patchMatches(frame, now, step)) stale();
+    if (!this.patchMatches(frame, now, step)) {
+      if (same !== true) stale();
+      await this.waitForPaint(before, step);
+    }
+    if (before.verify) await before.verify();
   }
   // A button can light up under the pointer that Opensky itself put there. The
   // spot looked the same right before, so its new look is what a click there

@@ -746,9 +746,9 @@ handle("connector", async () => {
     });
   }
 });
-handle("onDevice", (action) => {
+handle("onDevice", async (action) => {
   if (action === "download") onDevice.download();
-  else if (action === "cancel") onDevice.cancel();
+  else if (action === "cancel") await onDevice.cancel();
   return onDevice.state();
 });
 handle("shortcut", async (action, value) => {
@@ -1677,6 +1677,7 @@ async function execute(steps, localOnly, resolveStep) {
     }
     if (a === "copy_region") {
       if (visibility.park()) await delay(55);
+      await check();
       const data = await media("crop", s);
       await check();
       const prefix = "data:image/png;base64,";
@@ -1743,7 +1744,7 @@ async function execute(steps, localOnly, resolveStep) {
         return clicking(place);
       };
       if (p && pointerInput) {
-        await pointer.borrow(at, check, send);
+        await pointer.borrow(at, before.verify ?? check, send);
         arrived = true;
       } else {
         await pointer.free(check);
@@ -1928,8 +1929,17 @@ function connect() {
       if (command !== undefined) return navigate(command);
       numbers.clear();
     },
-    act: (steps, localOnly) =>
-      act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
+    act: async (steps, localOnly) => {
+      if (!localOnly) return act(steps);
+      if (!steps.some(needsReview)) return act(steps, true);
+      // A sensitive spoken command goes straight to the desktop checks,
+      // without a model frame to move the bar out of the review picture.
+      const token = epoch;
+      prepare();
+      await settled;
+      if (token !== epoch) throw Error("Cancelled");
+      return act(steps);
+    },
     // After doing something, a few words are enough. An answer stays open.
     done: (message) =>
       message.startsWith("Paused · ")
@@ -1944,9 +1954,12 @@ function connect() {
     preview: () => visibility?.restore(),
     error: stop,
     status: (text) => {
-      // They started to speak. A pause in the sentence no longer hides the bar,
-      // so give the keyboard back now, well before anything is sent.
-      if (text === "Listening…") handBack();
+      if (text === "Listening…") {
+        // New speech interrupts the previous task before it can finish and
+        // return the bar. Restore it without taking the keyboard back.
+        handBack();
+        visibility?.restore();
+      }
       busy = true;
       ui("busy", true);
       watchEscape();
@@ -2081,8 +2094,10 @@ async function startListening(requested, automatic) {
       await client.voiceReady();
     } catch (error) {
       if (requested !== epoch) return;
-      stop();
+      // The voice handler reports other failures only while this request is
+      // current. Stopping here would make the failure look like a cancellation.
       if (!(error instanceof WhisperUnavailable)) throw error;
+      stop();
       end("notice", {
         title: tr("Voice couldn’t start"),
         text: tr(error.text, { url: endpoint("whisper") }),
@@ -2259,6 +2274,17 @@ ipcMain.on("next", (event, act, updateRequest) => {
   if (act === "update:later") return updates.later();
   if (act === "update:page") return updates.page();
   if (act === "update:restart") return updates.restart();
+  if (act === "practice" || act === "practice:last") {
+    if (
+      event.senderFrame === bar.webContents.mainFrame &&
+      bar.isFocused() &&
+      !busy &&
+      !voice &&
+      !reviewing()
+    )
+      setup.focusCoach(act === "practice:last");
+    return;
+  }
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
   if (act !== "retry" && act !== "carry") return;
@@ -2496,7 +2522,7 @@ else
     bar.setBounds(layout.place(primary().workArea, null));
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
-        previous = driver.active();
+        if (!setup?.coach?.isFocused()) previous = driver.active();
       });
     if (!waylandOnly) {
       onDevice = new OnDevice({
@@ -2515,6 +2541,21 @@ else
           bar.hide();
         },
         showBar: show,
+        guideBar: (card) =>
+          ui(
+            "practice",
+            card && {
+              title: card.title,
+              text: card.text,
+              button: card.done ? card.next : card.skip,
+            },
+          ),
+        focusBar: (last) => {
+          if (bar.isDestroyed() || busy || voice || reviewing()) return;
+          bar.show();
+          bar.focus();
+          ui("focus", last ? "last" : undefined);
+        },
         remember,
       });
     }

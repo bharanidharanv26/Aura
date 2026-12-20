@@ -6,6 +6,7 @@ const { compileFunction } = require("node:vm");
 const { EventEmitter } = require("node:events");
 const guard = require("../app/input-guard");
 const visibility = require("../app/visibility");
+const { Subscription } = require("../app/codex");
 
 // Run the real request, review and input code on a simulated Windows desktop.
 // Time only passes while Opensky waits, so every race here happens every time.
@@ -113,7 +114,10 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     },
   };
   const ipcMain = new EventEmitter();
-  ipcMain.handle = () => {};
+  ipcMain.handle = (name, handler) => {
+    if (name === "voice")
+      state.startVoice = () => handler({ sender: bar.webContents });
+  };
   const bounds = { x: 0, y: 0, width: 1000, height: 1000 };
   const mocks = {
     electron: {
@@ -217,6 +221,17 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
           await guard.observe(frame);
         },
         listen: (automatic = false) => startListening(epoch, automatic),
+        chatVoice(client) {
+          config.provider = "chatgpt";
+          Object.assign(live, client);
+          return state.startVoice();
+        },
+        localVoice() {
+          live = null;
+          config.provider = "here";
+          visibility = new Visibility(bar);
+          return connect();
+        },
         barFocused: () => barFocused(),
         barTyped: (input) => barTyped(input),
         set busy(value) { busy = value; },
@@ -854,6 +869,128 @@ test("held back text is explained as a pause, not as a click", async (t) => {
   assert.equal(desk.ended[0].title, "Paused");
   assert.match(desk.ended[0].text, /target changed/);
   assert.equal(desk.ended[0].right.act, "carry");
+});
+
+async function spokenRequest(t) {
+  const desk = desktop(t);
+  let visible = true;
+  desk.bar.isVisible = () => visible;
+  desk.bar.hide = () => {
+    visible = false;
+  };
+  desk.bar.showInactive = () => {
+    visible = true;
+  };
+  const client = desk.api.localVoice();
+  client.voiceReady = async () => {};
+  await desk.startVoice();
+  await desk.pass(50);
+  const push = (blocks, loud = false) => {
+    const pcm = Buffer.alloc(640, loud ? 20 : 0);
+    for (let i = 0; i < blocks; i++) client.audio(pcm);
+  };
+  return { desk, client, push };
+}
+
+test("the bar leaves the picture before reviewing a spoken screenshot", async (t) => {
+  const desk = desktop(t);
+  const client = desk.api.localVoice();
+  desk.front = "editor";
+  desk.barFocused = false;
+  let hidden = false;
+  desk.bar.hide = () => {
+    hidden = true;
+  };
+  desk.onAnswer = () => desk.api.stop();
+  Object.defineProperty(desk, "frame", {
+    get: () => (hidden ? "desktop" : "desktop with bar"),
+  });
+  const step = { action: "copy_region", x: 0, y: 0, w: 1000, h: 1000 };
+  await assert.rejects(client.act([step], true), { name: "AbortError" });
+  assert.ok(desk.asked);
+  assert.equal(desk.proposal.frame, "desktop");
+});
+
+test("Stop while hiding the bar prevents screenshot capture", async (t) => {
+  for (const spoken of [true, false]) {
+    const desk = desktop(t);
+    const client = desk.api.localVoice();
+    desk.front = "editor";
+    desk.barFocused = false;
+    desk.bar.hide = () => desk.later(1, desk.api.stop);
+    desk.bar.webContents.send = (_, name) => {
+      if (name === "media") assert.fail("Unexpected capture");
+    };
+    const step = { action: "copy_region", x: 0, y: 0, w: 1000, h: 1000 };
+    const source = spoken ? client : desk.api;
+    await assert.rejects(source.act([step], true), /Cancelled/);
+    assert.ok(!desk.asked);
+  }
+});
+
+test("the bar and Stop stay visible while waiting for local speech recognition", async (t) => {
+  const { desk, client, push } = await spokenRequest(t);
+  const pending = Promise.withResolvers();
+  client.speech.recognize = () => pending.promise;
+  push(10, true);
+  push(70);
+  assert.equal(desk.api.voice, true);
+  assert.ok(desk.bar.isVisible());
+  desk.api.stop();
+  pending.resolve("Scroll down");
+  await new Promise(setImmediate);
+  assert.equal(desk.api.voice, false);
+  assert.deepEqual(desk.sent, []);
+  assert.deepEqual(desk.ended, []);
+});
+
+test("new speech restores only a bar hidden by Opensky and leaves focus alone", async (t) => {
+  for (const hiddenByUser of [false, true]) {
+    const { desk, client, push } = await spokenRequest(t);
+    if (hiddenByUser) desk.bar.hide();
+    client.prepare();
+    assert.equal(desk.bar.isVisible(), false);
+    push(10, true);
+    assert.equal(desk.bar.isVisible(), !hiddenByUser);
+    assert.equal(desk.front, "editor");
+    assert.equal(desk.bar.isFocused(), false);
+    desk.api.stop();
+  }
+});
+
+test("a ChatGPT model without audio offers Voice settings instead of silently resetting", async (t) => {
+  for (const hasAudio of [false, true]) {
+    const desk = desktop(t);
+    const session = await desk.api.chatVoice({
+      voiceReady: Subscription.prototype.voiceReady,
+      ready: Promise.resolve(),
+      hasAudio,
+    });
+    assert.equal(desk.api.voice, hasAudio);
+    if (hasAudio) {
+      assert.equal(session.capture, true);
+      assert.deepEqual(desk.ended, []);
+    } else {
+      assert.equal(session, undefined);
+      assert.deepEqual(ends(desk), ["notice"]);
+      const [notice] = desk.ended;
+      assert.match(notice.text, /turn speech into text/);
+      assert.equal(notice.left.act, "dismiss");
+      assert.equal(notice.right.act, "settings");
+      assert.equal(notice.right.page, "voice");
+    }
+  }
+});
+
+test("a late ChatGPT voice startup error stays quiet after Stop", async (t) => {
+  const desk = desktop(t);
+  const pending = Promise.withResolvers();
+  const session = desk.api.chatVoice({ voiceReady: () => pending.promise });
+  desk.api.stop();
+  pending.reject(Error("Sign in with ChatGPT in Opensky Settings."));
+  assert.equal(await session, undefined);
+  assert.equal(desk.api.voice, false);
+  assert.deepEqual(desk.ended, []);
 });
 
 test("voice starts although Windows names no window right after the bar lets go", async (t) => {
