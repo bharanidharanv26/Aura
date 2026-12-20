@@ -312,21 +312,21 @@ app
     const matchDisplay = screen.getDisplayMatching;
     const display = screen.getDisplayMatching(bar.getBounds());
     let workHeight = 320;
-    const moveBar = (height) => {
-      workHeight = height;
-      return run(`
-        Object.defineProperty(screen, "availHeight", { configurable: true, value: ${height} });
-        screen.dispatchEvent(new Event("change"));
-      `);
-    };
     try {
       screen.getDisplayMatching = () => ({
         ...display,
         workArea: { ...display.workArea, height: workHeight },
       });
       await open("main");
-      await moveBar(320);
-      await check("innerWidth === 352 && innerHeight <= 297");
+      // Keep one simulated screen for the whole trip between displays.
+      // The renderer and the native window receive the resize separately.
+      await run(`
+        Object.defineProperty(screen, "availHeight", {
+          configurable: true, writable: true, value: ${workHeight}
+        });
+        screen.dispatchEvent(new Event("change"));
+      `);
+      await check("innerWidth === 352 && Math.abs(innerHeight - 296) <= 1");
       await check(
         '$("settings").offsetHeight === 254 && $("sheet").style.maxHeight === "254px"',
       );
@@ -383,25 +383,33 @@ app
 
       // On a shorter display the saved position can't hide the focused row.
       await run(row("More") + ".click()");
-      await moveBar(260);
+      workHeight = 260;
+      await run(`
+        screen.availHeight = ${workHeight};
+        screen.dispatchEvent(new Event("change"));
+      `);
+      await check(
+        'screen.availHeight === 260 && page === "more" && $("settings").offsetHeight === 236 && Math.abs(innerHeight - 236) <= 1',
+      );
       await run('$("settings").querySelector(".head button").click()');
       assert(await run("document.activeElement === " + row("More")));
       const shorter = await layout();
       assert.equal(shorter.height, 194);
       assert.equal(shorter.command, 42);
       assert(shorter.top > before.top && shorter.bottom <= 0);
-      await check("innerHeight <= 237");
       // Back can grow the page before the native window has caught up.
       await run(row("More") + ".click()");
       workHeight = 320;
-      assert.equal(
+      assert.deepEqual(
         await run(`
-          Object.defineProperty(screen, "availHeight", { configurable: true, value: 320 });
+          screen.availHeight = ${workHeight};
           $("settings").querySelector(".head button").click();
-          $("command").getBoundingClientRect().top;
+          [$("command").getBoundingClientRect().top, $("settings").offsetHeight];
         `),
-        0,
+        [0, 254],
       );
+      await check("Math.abs(innerHeight - 296) <= 1");
+      assert.deepEqual(await layout(), before);
     } finally {
       screen.getDisplayMatching = matchDisplay;
       await run(
