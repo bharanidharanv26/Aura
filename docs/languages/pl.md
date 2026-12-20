@@ -69,7 +69,9 @@ Obsługa głosu jest wbudowana na Macu i w Windows. Tam mowa domyślnie zamienia
 
 Wpisz te przykłady w pasku, aby wykonać polecenia bez modelu. `Przewiń w dół` · `Przewiń w górę` · `Otwórz kalkulator` · `Otwórz przeglądarkę`
 
-Wpisz polecenie bezpośrednio do pasku, aby pominąć model. Przestań każdą sesję na żywo, aby zakończyć transmisję ekranu i mikrofonu. W pierwszym badaniu należy użyć pusty dokument lub stronę przesuwalną.
+Aby otworzyć nową kartę bez pomocy modelu, przejdź do przeglądarki i wpisz w pasku Opensky `open a new tab`. Polecenia „Otwórz nową kartę” i „Otwórz YouTube” wymagają pomocy wybranego modelu.
+
+Jeśli trwa udostępnianie ekranu lub mikrofonu, naciśnij **Stop**. Na początek wypróbuj polecenia w pustym dokumencie lub na stronie, którą można przewijać.
 
 | Rodzaj | Wynik |
 | --- | --- |
