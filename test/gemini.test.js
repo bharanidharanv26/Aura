@@ -179,6 +179,66 @@ test("Gemini audio keeps its initial control lookup local and skips idle video",
   );
 });
 
+test("a spoken Gemini click stays bound to the request even as live video changes", async (t) => {
+  const { Guard } = require("../app/controls/guard");
+  for (const moved of [true, false]) {
+    let frame = blue;
+    const clicks = [],
+      observed = [];
+    const guard = new Guard({
+      bounds: () => ({ x: 0, y: 0, width: 800, height: 600 }),
+      access: {
+        close() {},
+        run: async () => ({ window: "sample", controls: [] }),
+      },
+      reviewMode: () => "never",
+      approve: assert.fail,
+      read: async () => frame,
+      patchMatches: (a, b) => a === b,
+    });
+    const { bot, errors } = setup(t, "gemini", {
+      frame: async () => frame,
+      observe: (image, share = true) => {
+        observed.push([image, share]);
+        return guard.observe(image, share);
+      },
+      bind: (image) =>
+        guard.bind(image, async ([step], check) => {
+          const before = await guard.before(step, check);
+          await guard.recheck(before, step);
+          check();
+          clicks.push(image);
+          frame = red;
+        }),
+      act: assert.fail,
+    });
+    const ws = await start(bot);
+    bot.audio(Buffer.alloc(640));
+    await flush();
+    ws.message({
+      serverContent: { inputTranscription: { text: "Click Edit" } },
+    });
+    if (moved) frame = red;
+    await bot.screen.update(true);
+    ws.message({ voiceActivity: { type: "ACTIVITY_END" } });
+    const steps = [{ action: "click", x: 500, y: 300, effect: "none" }];
+    ws.message({ toolCall: { functionCalls: [{ ...call, args: { steps } }] } });
+    await flush();
+    assert.deepEqual(clicks, moved ? [] : [blue]);
+    assert.deepEqual(
+      observed,
+      moved
+        ? [[blue, false]]
+        : [
+            [blue, false],
+            [red, true],
+          ],
+    );
+    if (moved) assert.match(errors[0], /target changed/);
+    else assert.deepEqual(errors, []);
+  }
+});
+
 test("stale Gemini calls cannot act or finish a typed request during its control lookup", async (t) => {
   for (const provider of ["gemini", "routerlive"]) {
     const late = Promise.withResolvers();
@@ -762,6 +822,7 @@ test("Google transcript fragments constrain the call like one transcript", async
 });
 test("Google pointing fragments read the frame's words once", async (t) => {
   let reads = 0;
+  let frame = blue;
   const word = (text, i, last) => ({
     text,
     confidence: 0.9,
@@ -769,8 +830,9 @@ test("Google pointing fragments read the frame's words once", async (t) => {
     rect: { left: 40 * i, right: 40 * i + 30, top: 30, bottom: 50 },
   });
   const { bot, actions } = setup(t, "gemini", {
-    readWords: async (frame) => {
-      assert.equal(frame, blue);
+    frame: async () => frame,
+    readWords: async (image) => {
+      assert.equal(image, blue);
       reads++;
       return {
         words: [word("Play", 0, true)],
@@ -783,8 +845,11 @@ test("Google pointing fragments read the frame's words once", async (t) => {
   bot.audio(Buffer.alloc(640));
   await flush();
   await bot.screen.update(true);
-  for (const text of ["Point at", " the Play", " button"])
+  for (const text of ["Point at", " the Play", " button"]) {
     ws.message({ serverContent: { inputTranscription: { text } } });
+    frame = red;
+    await bot.screen.update(true);
+  }
   ws.message({ toolCall: { functionCalls: [call] } });
   await flush();
   await flush();
@@ -793,6 +858,7 @@ test("Google pointing fragments read the frame's words once", async (t) => {
     [{ action: "label", text: "Play button", x: 150, y: 200 }],
   ]);
   // The words belong to the turn: Stop drops them and the next turn reads again.
+  frame = blue;
   const ask = bot.ask("Point to the Play button.");
   await flush();
   bot.interrupt();

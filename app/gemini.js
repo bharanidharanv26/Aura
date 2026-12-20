@@ -358,9 +358,10 @@ class Gemini {
     turn.target = /^(?:point (?:at|to)|highlight) (?:the )?(.{1,120})$/i.exec(
       text,
     )?.[1];
-    if (turn.target && this.screen?.previous) {
+    const frame = turn.requestFrame ?? this.screen?.previous;
+    if (turn.target && frame) {
       turn.reading = this.findLabel(
-        this.screen.previous,
+        frame,
         turn.target,
         turn.controller.signal,
         turn,
@@ -397,7 +398,12 @@ class Gemini {
     }
     if (e.spoken && this.streaming) {
       this.speaking = false;
-      if (!this.turn) this.begin();
+      if (!this.turn) {
+        // Video keeps arriving during recognition and planning. A newer
+        // layout cannot confirm the target of the first spoken action.
+        const turn = this.begin();
+        turn.requestFrame = this.screen?.previous;
+      }
     }
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
@@ -496,7 +502,8 @@ class Gemini {
     try {
       // Live audio has no initial text turn. Keep the first lookup local.
       if (!turn.observed && this.observe) {
-        const frame = this.screen.previous;
+        const frame = turn.requestFrame ?? this.screen.previous;
+        turn.requestFrame = null;
         await this.observe(frame, false);
         if (this.turn !== turn) return;
         turn.invoke = this.bind?.(frame);
