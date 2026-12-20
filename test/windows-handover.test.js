@@ -377,6 +377,96 @@ test("a bar that Windows won’t let go of still hands over", async (t) => {
   assert.deepEqual(desk.sent, [["editor", "primary+="]]);
 });
 
+// Windows accepted SetForegroundWindow, but Electron can take a little
+// longer to report the bar losing focus, even after hide/showInactive.
+function slowBlur(t, until) {
+  const desk = desktop(t);
+  const focused = desk.bar.isFocused;
+  desk.bar.isFocused = () => desk.now < until || focused();
+  return desk;
+}
+
+test("a slow bar blur does not cancel an untouched Windows description request", async (t) => {
+  const text = "Describe this window. Do not click or type.";
+  for (const [until, hold] of [
+    [20, 90],
+    [80, 20],
+    [80, 0],
+  ]) {
+    const desk = slowBlur(t, until);
+    if (hold) await submit(desk, text, { hold });
+    else await desk.api.run(text);
+    assert.equal(desk.question, text);
+    assert.ok(desk.now >= until);
+    assert.equal(desk.front, "editor");
+    await desk.tick();
+    assert.deepEqual(desk.ended, []);
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
+test("a slow bar blur never excuses new input, refocus, Stop or a different window", async (t) => {
+  for (const interrupt of [
+    (d) => d.down.add(A),
+    (d) => d.down.add(1),
+    (d) => d.api.stop(),
+    (d) => d.api.barFocused(),
+    (d) => d.switchTo("chat"),
+  ]) {
+    const desk = slowBlur(t, 80);
+    desk.later(15, () => interrupt(desk));
+    await submit(desk, "Describe this window.", { hold: 20 });
+    assert.equal(desk.question, undefined);
+    assert.deepEqual(desk.sent, []);
+  }
+  const stuck = slowBlur(t, Infinity);
+  await submit(stuck, "Describe this window.");
+  assert.equal(stuck.question, undefined);
+  assert.deepEqual(ends(stuck), ["paused"]);
+  assert.ok(stuck.now <= 1000);
+});
+
+test("a late Windows blur lets voice start and the first spoken request run", async (t) => {
+  const manual = slowBlur(t, 85);
+  assert.ok(await manual.api.listen());
+  assert.ok(manual.now >= 85);
+  assert.deepEqual(manual.ended, []);
+  for (const immediate of [false, true]) {
+    const desk = slowBlur(t, 85);
+    assert.ok(await desk.api.listen(true));
+    desk.api.arm();
+    if (immediate) {
+      await desk.api.act([{ action: "press", text: "primary+=" }], true);
+      assert.deepEqual(desk.sent, [["editor", "primary+="]]);
+    } else {
+      await desk.pass(45);
+      await desk.tick();
+      assert.deepEqual(desk.sent, []);
+    }
+    assert.ok(desk.now >= 85);
+    assert.deepEqual(desk.ended, []);
+  }
+});
+
+test("changing focus or stopping during the first spoken request prevents input", async (t) => {
+  for (const interrupt of [
+    (d) => d.api.stop(),
+    (d) => d.api.barFocused(),
+    (d) => d.switchTo("chat"),
+    () => {},
+  ]) {
+    const desk = slowBlur(t, Infinity);
+    await desk.api.listen(true);
+    desk.later(25, () => interrupt(desk));
+    desk.api.arm();
+    await assert.rejects(
+      desk.api.act([{ action: "press", text: "primary+=" }], true),
+    );
+    assert.deepEqual(desk.sent, []);
+    assert.ok(desk.now <= 500);
+  }
+});
+
 // What really is a takeover, during the moment without a window and after it.
 for (const [name, happen] of Object.entries({
   "another window": (desk) => desk.switchTo("chat"),
