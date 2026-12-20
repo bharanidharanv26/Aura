@@ -297,7 +297,7 @@ They appear in 500 ms, take no clicks and are left out of Opensky’s own screen
 
 `#cur` · see `practice-1`, `bar-pointer`
 
-The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It shows where Opensky is about to act, glides there before the click, and dips as it presses.
+The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It fades in just below the first target, glides there before the click, and dips as it presses.
 
 People keep their own pointer and can use it while Opensky works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
 

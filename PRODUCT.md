@@ -528,7 +528,7 @@ On a Mac or Windows with multiple displays, choose **Settings → More → Scree
 
 ## Clicking and typing
 
-On a Mac and on Windows, Opensky has its own blue pointer, so you can see where it’s about to act and keep using your mouse. If it knows the button, it can often press it without a mouse at all. Otherwise it borrows your mouse for a few hundredths of a second, clicks and puts it back.
+On a Mac and on Windows, Opensky has its own blue pointer, so you can see where it’s about to act and keep using your mouse. It appears near the first target, then moves between targets. If it knows the button, it can often press it without a mouse at all. Otherwise it borrows your mouse for a few hundredths of a second, clicks and puts it back.
 
 On Linux there’s only one pointer, so Opensky moves yours.
 

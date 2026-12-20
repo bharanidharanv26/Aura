@@ -773,6 +773,27 @@ app
         return inside && visible;
       })`),
     );
+    // Freeze Chromium's animations at their first frame. Check the actual
+    // position, even when the pointer is still transparent.
+    const starts = await overlay.webContents.executeJavaScript(`(() => {
+      return [false, true].map(slow => {
+        document.body.replaceChildren();
+        movePointer({ x: 700, y: 600, slow });
+        const pointer = document.querySelector(".pointer");
+        for (const animation of pointer.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+        const { e, f } = new DOMMatrix(getComputedStyle(pointer).transform);
+        pointer.remove();
+        return [e - innerWidth * 0.7, f - innerHeight * 0.6];
+      });
+    })()`);
+    for (const offset of starts)
+      assert(
+        Math.hypot(...offset) < 74,
+        "Pointer started too far from its target: " + offset,
+      );
     // Opensky's own pointer: one at a time, with its tip on the exact place.
     overlay.webContents.send("mark", { action: "pointer", x: 100, y: 100 });
     overlay.webContents.send("mark", { action: "pointer", x: 500, y: 400 });
