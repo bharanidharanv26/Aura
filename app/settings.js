@@ -791,12 +791,19 @@ function go(next) {
   // Fit the page with or without the command bar before scrollTop is clamped.
   refresh();
   const opener = settings.querySelector(`[data-page="${from}"]`);
-  settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
   if (opener) {
     opener.focus({ preventScroll: true });
-    // A shorter display can leave the old row outside the new viewport.
-    return opener.scrollIntoView({ block: "nearest" });
+    // scrollIntoView can move the whole document while the native window
+    // is growing. Only scroll Settings, keeping the row in the visible area.
+    const view = settings.getBoundingClientRect();
+    const row = opener.getBoundingClientRect();
+    const first = Math.ceil(settings.scrollTop + row.bottom - view.bottom);
+    const last = Math.floor(settings.scrollTop + row.top - view.top);
+    const saved = positions.get(next) ?? 0;
+    settings.scrollTop = Math.min(last, Math.max(first, saved));
+    return;
   }
+  settings.scrollTop = 0;
   // Start at the search field or the title, so Tab reaches the controls next.
   if (next !== "main")
     settings.querySelector("input.find, [role=heading]").focus();

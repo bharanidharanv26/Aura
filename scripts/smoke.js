@@ -311,20 +311,37 @@ app
     // On a short display the page scrolls and the window never grows past it.
     const matchDisplay = screen.getDisplayMatching;
     const display = screen.getDisplayMatching(bar.getBounds());
+    let workHeight = 320;
+    const moveBar = (height) => {
+      workHeight = height;
+      return run(`
+        Object.defineProperty(screen, "availHeight", { configurable: true, value: ${height} });
+        screen.dispatchEvent(new Event("change"));
+      `);
+    };
     try {
       screen.getDisplayMatching = () => ({
         ...display,
-        workArea: { ...display.workArea, height: 320 },
+        workArea: { ...display.workArea, height: workHeight },
       });
       await open("main");
-      await run(`
-        Object.defineProperty(screen, "availHeight", { configurable: true, value: 320 });
-        screen.dispatchEvent(new Event("change"));
-      `);
+      await moveBar(320);
       await check("innerWidth === 352 && innerHeight <= 297");
       await check(
-        '$("settings").offsetHeight <= 296 && $("sheet").style.maxHeight === "254px"',
+        '$("settings").offsetHeight === 254 && $("sheet").style.maxHeight === "254px"',
       );
+      const layout = () =>
+        run(`(() => {
+          const view = $("settings");
+          return {
+            top: view.scrollTop,
+            height: view.offsetHeight,
+            content: view.scrollHeight,
+            command: $("command").offsetHeight,
+            bottom: view.lastElementChild.getBoundingClientRect().bottom
+              - view.getBoundingClientRect().bottom,
+          };
+        })()`);
       await run('$("settings").scrollTop = $("settings").scrollHeight');
       assert(await run('$("settings").scrollTop > 0'));
       assert(
@@ -334,8 +351,12 @@ app
         "The bottom of Settings must stay inside the short window",
       );
       // Each Back step returns to the row that opened that page.
-      const top = await run('$("settings").scrollTop');
+      const before = await layout();
+      assert.equal(before.command, 42);
+      assert.equal(Math.round(before.top), before.content - before.height);
+      assert(before.bottom <= 0);
       await run(row("More") + ".click()");
+      assert.equal(await run('positions.get("main")'), before.top);
       await check(
         '$("settings").style.maxHeight === "296px" && $("command").offsetHeight === 0',
       );
@@ -346,16 +367,40 @@ app
         'document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))',
       );
       assert(await run("document.activeElement === " + row("More")));
-      assert.equal(await run('$("settings").scrollTop'), top);
+      assert.deepEqual(
+        await layout(),
+        before,
+        "Back restores the same row and offset",
+      );
       await run(
         "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
       );
       assert.deepEqual(
-        await run(
-          '[$("settings").scrollTop, $("settings").offsetHeight, $("command").offsetHeight]',
-        ),
-        [top, 254, 42],
-        "Restoring the bar after Back must keep the last row in place",
+        await layout(),
+        before,
+        "The row stays in place after paint",
+      );
+
+      // On a shorter display the saved position can't hide the focused row.
+      await run(row("More") + ".click()");
+      await moveBar(260);
+      await run('$("settings").querySelector(".head button").click()');
+      assert(await run("document.activeElement === " + row("More")));
+      const shorter = await layout();
+      assert.equal(shorter.height, 194);
+      assert.equal(shorter.command, 42);
+      assert(shorter.top > before.top && shorter.bottom <= 0);
+      await check("innerHeight <= 237");
+      // Back can grow the page before the native window has caught up.
+      await run(row("More") + ".click()");
+      workHeight = 320;
+      assert.equal(
+        await run(`
+          Object.defineProperty(screen, "availHeight", { configurable: true, value: 320 });
+          $("settings").querySelector(".head button").click();
+          $("command").getBoundingClientRect().top;
+        `),
+        0,
       );
     } finally {
       screen.getDisplayMatching = matchDisplay;
