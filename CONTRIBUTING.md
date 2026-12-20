@@ -32,6 +32,8 @@ The smoke test opens real windows in an isolated profile. It uses a simulated sc
 
 The [Linux CI job](.github/workflows/ci.yml) also runs [a keyboard delivery test](test/keyboard-approval.test.js) on a fresh Xvfb display. It uses `xdotool` and `python3-tk` to type sample text into [two disposable windows](test/x11-fields.py). The test reads back each field and counts Tab presses after normal typing, a focus switch and Stop. Use the isolated CI command for this check so it can’t type into your own windows.
 
+A separate Xvfb display runs the [GTK scrolling test](test/gtk-delivery.py) with `gir1.2-gtk-3.0`. The test checks the GNOME helper’s requests, translates them to X11 events and measures how far two disposable text views scroll. It uses synthetic cursor metadata. Delivery through GNOME’s portal, Mutter and XWayland still needs a GNOME session.
+
 The same job runs the [GNOME layout test](test/gnome.test.js) using PyGObject, the GNOME desktop schemas and XKB layouts. It uses a private in-memory settings store and never asks to share a screen.
 
 The Windows smoke test measures the label and pointer tips in Chromium at 150% scaling. A separate [arrow key test](scripts/windows-arrows.js) runs only on the official repository’s GitHub-hosted Windows runner for trusted pull requests and pushes to main. It sends fixed arrow keys to its own temporary Chromium window and checks both keydown and keyup. Losing focus stops the test.

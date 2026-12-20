@@ -52,10 +52,15 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo -n apt-get update -qq
-          sudo -n apt-get install -y --no-install-recommends xdotool python3-tk \
+          sudo -n apt-get install -y --no-install-recommends xdotool python3-tk gir1.2-gtk-3.0 \
             python3-gi gir1.2-gst-plugins-base-1.0 gsettings-desktop-schemas libxkbcommon0 xkb-data
           env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 OPENSKY_TEST_XVFB=1 \
             xvfb-run -a node --test test/keyboard-approval.test.js test/gnome.test.js
+      - name: Measure GTK scrolling through an isolated X11 adapter
+        if: runner.os == 'Linux'
+        run: |
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 OPENSKY_TEST_GTK=1 \
+            xvfb-run -a -s "-screen 0 1648x1030x24 -nolisten tcp" node --test test/gnome.test.js
       - name: Exercise Electron on the native desktop
         if: runner.os != 'Linux'
         run: npm run smoke
