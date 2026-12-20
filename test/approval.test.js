@@ -311,6 +311,55 @@ function setup({ name = "Search", mode = "matters", front, allow = true }) {
 }
 const middle = { action: "click", x: 500, y: 500 };
 
+test("modifier order and repetition cannot skip review or change the key shown", async () => {
+  const { validate } = require("../app/commands");
+  const mail = { id: "com.apple.mail", name: "Mail" };
+  for (const [app, text, kind] of [
+    [mail, "shift+command+d", "send"],
+    [browser, "alt+primary+v", "move"],
+    [terminal, "shift+primary+v", "run"],
+    [terminal, "shift+ctrl+v", "run"],
+    [terminal, "ctrl+ctrl+v", "run"],
+    [terminal, "primary+primary+v", "run"],
+    [terminal, "primary+ctrl+v", "run"],
+    [null, "ctrl+primary+v", "unknown"],
+  ]) {
+    const [step] = validate([press(text, "none")]);
+    const chord = step.text;
+    const { guard, asked } = setup({ front: () => app, allow: false });
+    await guard.observe("frame");
+    await assert.rejects(
+      guard.before(step, async () => {}),
+      /cancelled/,
+      text,
+    );
+    assert.equal(asked.length, 1, text);
+    assert.equal(asked[0].kind, kind, text);
+    assert.equal(asked[0].step.text, chord);
+    assert.equal(asked[0].hand, kind === "run" || kind === "unknown");
+  }
+  for (const platform of ["win32", "linux"]) {
+    assert.equal(
+      cost(press("shift+ctrl+d", "none"), { app: mail, platform }),
+      "send",
+    );
+    assert.equal(
+      cost(press("ctrl+alt+v", "none"), { app: browser, platform }),
+      "move",
+    );
+  }
+  assert.equal(
+    cost(press("shift+ctrl+d", "none"), { app: mail, platform: "darwin" }),
+    null,
+  );
+  assert.equal(cost(press("shift+v", "none"), { app: terminal }), null);
+  assert.equal(cost(press("shift+ctrl+v", "none"), { app: browser }), null);
+  assert.equal(
+    cost(press("alt+primary+shift+v", "none"), { app: browser }),
+    "unknown",
+  );
+});
+
 test("the guard asks only for what could cost something", async () => {
   for (const [name, count] of [
     ["Search", 0],
