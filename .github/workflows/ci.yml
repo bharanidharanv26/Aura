@@ -45,6 +45,9 @@ jobs:
       - name: Exercise Electron on a virtual X11 desktop
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run smoke
+      - name: Check Electron with Reduce Motion enabled
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke -- --force-prefers-reduced-motion
       - name: Exercise Electron on the native desktop
         if: runner.os != 'Linux'
         run: npm run smoke

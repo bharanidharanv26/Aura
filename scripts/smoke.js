@@ -309,6 +309,12 @@ app
       );
     }
     // On a short display the page scrolls and the window never grows past it.
+    const reduced = await run(
+      'matchMedia("(prefers-reduced-motion: reduce)").matches',
+    );
+    if (process.argv.includes("--force-prefers-reduced-motion"))
+      assert(reduced, "The renderer must have Reduce Motion enabled");
+    console.log("Settings with Reduce Motion", reduced ? "on" : "off");
     const matchDisplay = screen.getDisplayMatching;
     const display = screen.getDisplayMatching(bar.getBounds());
     let workHeight = 320;
