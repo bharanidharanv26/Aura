@@ -205,11 +205,17 @@ test("long pages follow the available height even while already open", async () 
   screen.availHeight = 320;
   screen.dispatchEvent(new Event("change"));
   assert.deepEqual(heights(), ["254px", "254px"]);
-  // A nested Settings page hides the command bar.
-  get("command").offsetHeight = 0;
+  // Changing the page and restoring its scroll position happen before
+  // paint. Keep the previous layout measurements until the next frame.
+  get("bar").classList.toggle("paged", true);
   screen.dispatchEvent(new Event("change"));
   assert.deepEqual(heights(), ["296px", "296px"]);
+  get("command").offsetHeight = 0;
+  get("bar").classList.toggle("paged", false);
+  screen.dispatchEvent(new Event("change"));
+  assert.deepEqual(heights(), ["254px", "254px"]);
   screen.availHeight = 1416;
+  get("bar").classList.toggle("paged", true);
   screen.dispatchEvent(new Event("change"));
   assert.deepEqual(heights(), ["1392px", "1392px"]);
 });

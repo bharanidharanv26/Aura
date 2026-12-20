@@ -88,6 +88,8 @@
   padding: 4px 16px 16px;
 }
 #settings {
+  /* Each page restores its own scroll position when its contents change. */
+  overflow-anchor: none;
   padding-bottom: 8px;
 }
 .paged #command {

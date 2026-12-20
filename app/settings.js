@@ -792,7 +792,11 @@ function go(next) {
   refresh();
   const opener = settings.querySelector(`[data-page="${from}"]`);
   settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
-  if (opener) return opener.focus();
+  if (opener) {
+    opener.focus({ preventScroll: true });
+    // A shorter display can leave the old row outside the new viewport.
+    return opener.scrollIntoView({ block: "nearest" });
+  }
   // Start at the search field or the title, so Tab reaches the controls next.
   if (next !== "main")
     settings.querySelector("input.find, [role=heading]").focus();

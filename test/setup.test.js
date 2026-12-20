@@ -183,6 +183,7 @@ async function shortcutPage(platform = "win32", save) {
     addEventListener() {},
     replaceChildren() {},
     focus() {},
+    scrollIntoView() {},
     querySelector: () => node,
     classList: { toggle() {}, remove() {} },
   };

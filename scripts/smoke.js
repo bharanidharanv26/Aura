@@ -347,6 +347,16 @@ app
       );
       assert(await run("document.activeElement === " + row("More")));
       assert.equal(await run('$("settings").scrollTop'), top);
+      await run(
+        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+      );
+      assert.deepEqual(
+        await run(
+          '[$("settings").scrollTop, $("settings").offsetHeight, $("command").offsetHeight]',
+        ),
+        [top, 254, 42],
+        "Restoring the bar after Back must keep the last row in place",
+      );
     } finally {
       screen.getDisplayMatching = matchDisplay;
       await run(
