@@ -28,6 +28,7 @@ if (waylandOnly && !wayland) {
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
@@ -570,7 +571,22 @@ async function checkForUpdates() {
   await updates.check();
 }
 function write(next) {
-  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+  // A full disk must not truncate the previous shortcut, approvals or keys.
+  // Keep the new file private and on the same volume for replacement.
+  const data = JSON.stringify(next);
+  const staged = configPath + "." + randomUUID();
+  const fd = fs.openSync(staged, "wx", 0o600);
+  try {
+    try {
+      fs.writeFileSync(fd, data);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(staged, configPath);
+  } catch (error) {
+    fs.rmSync(staged, { force: true });
+    throw error;
+  }
   config = next;
 }
 // The text of a setting's window never decides more than that setting.
@@ -771,17 +787,20 @@ handle("onDevice", async (action) => {
   return onDevice.state();
 });
 handle("shortcut", async (action, value) => {
-  if (action === "record") hotkey.pause();
-  else if (action === "cancel") hotkey.resume();
+  if (action === "record") return hotkey.pause();
+  let result;
+  if (action === "cancel") hotkey.resume();
   else if (action === "change") {
-    const result = await hotkey.change(value);
-    if (result.value) {
-      shortcut = result.value;
-      write({ ...config, shortcut });
-      refreshSettings();
-    }
-    return result.error ? { ...result, keys: labels(value) } : result;
+    result = await hotkey.change(value, (next) => {
+      if (next !== config.shortcut) write({ ...config, shortcut: next });
+    });
+  } else return;
+  // A failed change or cancellation may also lose the original registration.
+  if (shortcut !== hotkey.current) {
+    shortcut = hotkey.current;
+    refreshSettings();
   }
+  return result?.error ? { ...result, keys: labels(value) } : result;
 });
 // Connect only after the service accepted the key. Until then, the AI that
 // worked before stays in place. Only the latest choice can replace it.

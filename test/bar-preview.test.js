@@ -21,7 +21,11 @@ function loadBar(options = {}) {
       textContent: "",
       children,
       dataset: {},
-      style: {},
+      style: {
+        setProperty(name, value) {
+          this[name] = value;
+        },
+      },
       offsetHeight: 42,
       offsetWidth: 80,
       scrollTop: 0,
@@ -76,7 +80,7 @@ function loadBar(options = {}) {
       querySelector: () => null,
       createElement: (tag) => element(tag),
     },
-    screen: { availHeight: 900 },
+    screen: options.screen || { availHeight: 900 },
     getComputedStyle: () => ({ font: "14px sans-serif" }),
     setTimeout,
     clearTimeout,
@@ -154,6 +158,71 @@ function loadBar(options = {}) {
     submit: () => get("command").onsubmit({ preventDefault() {} }),
   };
 }
+
+test("one click dismisses a completed reply and leaves the next question usable", async () => {
+  const { ui, get, text, sent, submit } = loadBar();
+  await ui("end", { kind: "reply", text: "Over budget." });
+  const close = get("close-reply");
+  assert.equal(close.hidden, false);
+  assert.equal(close.getAttribute("aria-label"), "Close");
+  assert.equal(get("stop").hidden, true);
+  close.onclick();
+  assert.equal(get("sheet").hidden, true);
+  assert.equal(text("sheet"), "");
+  assert.equal(close.hidden, true);
+  assert.deepEqual(sent, [["hide"]]);
+  await ui("opened");
+  get("prompt").value = "What was the total?";
+  await submit();
+  assert.deepEqual(sent, [["hide"], ["command", "What was the total?"]]);
+});
+
+test("reply dismissal never replaces Stop or acts on a newer sheet", async () => {
+  const { ui, get, sent } = loadBar();
+  const close = get("close-reply");
+  await ui("busy", true);
+  await ui("answering", "Over");
+  assert.equal(close.hidden, true);
+  await ui("end", { kind: "reply", text: "Over budget." });
+  assert.equal(close.hidden, true);
+  assert.equal(get("stop").hidden, false);
+  await ui("busy", false);
+  assert.equal(close.hidden, false);
+  await ui("review", true);
+  assert.equal(close.hidden, true);
+  assert.equal(get("stop").hidden, false);
+  close.onclick();
+  assert.deepEqual(sent, []);
+});
+
+test("long pages follow the available height even while already open", async () => {
+  const screen = Object.assign(new EventTarget(), { availHeight: 1416 });
+  const { get, ui } = loadBar({ screen });
+  // The renderer smoke test checks how CSS divides this space between the
+  // command and each page, including Back before a resize callback.
+  const room = () => get("bar").style["--room"];
+  assert.equal(room(), "1392px");
+  // A window can move before its next page opens, without a change event.
+  screen.availHeight = 876;
+  await ui("reset");
+  assert.equal(room(), "852px");
+  get("settings").hidden = false;
+  screen.availHeight = 320;
+  screen.dispatchEvent(new Event("change"));
+  assert.equal(room(), "296px");
+  get("bar").classList.toggle("paged", true);
+  screen.availHeight = 260;
+  screen.dispatchEvent(new Event("change"));
+  assert.equal(room(), "236px");
+  get("bar").classList.toggle("paged", false);
+  screen.availHeight = 120;
+  screen.dispatchEvent(new Event("change"));
+  assert.equal(room(), "160px");
+  screen.availHeight = 1416;
+  get("bar").classList.toggle("paged", true);
+  screen.dispatchEvent(new Event("change"));
+  assert.equal(room(), "1392px");
+});
 
 for (const [id, name] of [
   ["prompt", "the prompt"],

@@ -257,7 +257,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | **AI-4** | Keys are encrypted by your system. If it can’t do that, Opensky doesn’t save the key. |
 | **AI-5** | Opensky never switches to another AI by itself, and a failed ChatGPT request never turns into API charges. |
 | **AI-6** | Switching AI turns off **Share button names**, changes **Never** ask back to **Only when it matters**, and doesn’t carry over permission to listen when the bar opens. |
-| **AI-7** | Only models that can see pictures are offered. A broken entry in ChatGPT’s list doesn’t hide the other models. Opensky tests up to four distinct models on your server with a tiny picture, never with your screen. |
+| **AI-7** | A broken entry in ChatGPT’s list doesn’t hide the other models. Opensky checks up to four models on your server with a tiny test picture, never your screen. Models that fail are disabled. If the server doesn’t support listing models, you can enter a name. That model must return a usable answer. If it answers but vision is uncertain, Opensky warns you before you choose it. A refused key or network failure still needs to be resolved first. |
 | **AI-8** | Servers on the internet need encryption (`https`). Servers on this computer and your home network don’t, but Opensky warns you about the home network. |
 | **AI-9** | You can continue setup or press **Cancel** while the local model downloads or is checked. **Resume** keeps the bytes already downloaded. Only completed files reduce the space required. Opensky checks each file against a built-in fingerprint before use and deletes a file that doesn’t match. If you press **Stop** while the model starts, Opensky discards the pending request. |
 | **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. Opensky starts it read-only, so it can’t change files. On a Mac, an npm installation of Codex can use Node from Homebrew when Opensky starts from Finder. If Node is missing, Opensky looks for another installation or offers setup. Replies and desktop requests must belong to the active turn, even when they arrive together with its start confirmation. |
@@ -363,7 +363,7 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 | Paused | You typed, or opened the bar, while it worked | **Carry on** or Stop. To ask for something else, type it or open the bar again |
 | Recording | You asked it to record the screen | Time’s up or Stop |
 | Done | It worked and there’s nothing to add | 2 seconds later |
-| Reply | There’s an answer to read | You ask something else or hide it |
+| Reply | There’s an answer to read | You ask something else or choose **Close** to clear the finished reply and hide the bar |
 
 ### Rules
 
@@ -528,7 +528,7 @@ On a Mac or Windows with multiple displays, choose **Settings → More → Scree
 
 ## Clicking and typing
 
-On a Mac and on Windows, Opensky has its own blue pointer, so you can see where it’s about to act and keep using your mouse. If it knows the button, it can often press it without a mouse at all. Otherwise it borrows your mouse for a few hundredths of a second, clicks and puts it back.
+On a Mac and on Windows, Opensky has its own blue pointer, so you can see where it’s about to act and keep using your mouse. It appears near the first target, then moves between targets. If it knows the button, it can often press it without a mouse at all. Otherwise it borrows your mouse for a few hundredths of a second, clicks and puts it back.
 
 On Linux there’s only one pointer, so Opensky moves yours.
 
@@ -821,7 +821,7 @@ On X11 it sends a picture of all your displays, not only the main one. There’s
 
 ## Settings
 
-Settings open inside the bar, one page at a time. There’s no Save button, except for your instructions. Changes count right away.
+Settings open inside the bar, one page at a time. If you move the bar to a shorter screen, open pages and replies adjust to fit. You can scroll to the last row and **Back** takes you to the row you left. If the screen size changes, only the list scrolls to keep that row in view. The command bar stays in reach. With Reduce Motion on, the new page appears in place immediately. There’s no Save button, except for your instructions. Changes count right away.
 
 | Page | What you can change | Starts as |
 | --- | --- | --- |
@@ -874,7 +874,7 @@ Settings open inside the bar, one page at a time. There’s no Save button, exce
 </tr>
 </table>
 
-**Code and tests.** [settings.js](app/settings.js) draws the pages. [options.js](app/options.js) is the list of what can be saved, and checks each value. Tests: [setup](test/setup.test.js), [connections](test/connections.test.js), [i18n](test/i18n.test.js).
+**Code and tests.** [settings.js](app/settings.js) draws the pages. [bar.css](app/bar.css) shares the available height between the command bar and the open page. [options.js](app/options.js) checks each value before it’s saved. See the [setup](test/setup.test.js), [connections](test/connections.test.js), [language](test/i18n.test.js) and [display resize](scripts/smoke.js) tests.
 
 ## Menus, shortcut and login
 
@@ -886,9 +886,9 @@ The shortcut is Ctrl + Space. If that isn’t free, Opensky tries Alt + Space an
 
 | Rule | What must stay true |
 | --- | --- |
-| **HOME-1** | The menu only shows what works right now. While Opensky is busy, **Stop** is at the top. If the menu window closes unexpectedly, the next click recreates it with the current choices. |
+| **HOME-1** | The menu only shows what works right now. While Opensky is busy, **Stop** is at the top. If the menu window closes or its contents crash, the next click recreates it with the current choices. A late error from the old menu can’t open another one. |
 | **HOME-2** | If something is off, the way to fix it comes first. |
-| **HOME-3** | If your Mac or another app already uses a shortcut, Opensky says so instead of promising keys that do nothing. Back, Escape, Cancel and Close leave the previous shortcut working. |
+| **HOME-3** | Back, Escape, Cancel, Close and a failed save keep the previous shortcut working. If another app takes those keys while you’re recording, Settings shows **Not set**. Opensky warns you about keys already in use. Shift as the only modifier works with F1 through F24, so typing a capital letter won’t open the bar. |
 | **HOME-4** | Opening at login is your choice. Opensky then waits quietly: no bar, no microphone, no sharing. |
 | **HOME-5** | **Quit Opensky** really quits, including its speech and AI programs. |
 | **HOME-6** | There’s only ever one Opensky running. Opening it again brings back the bar. |
@@ -1031,7 +1031,7 @@ Opensky keeps these in its own folder.
 
 | File | What’s in it |
 | --- | --- |
-| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted |
+| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted. Changes are written to a private temporary file in the same folder before replacing the saved copy. A failed write leaves the previous settings intact. |
 | `workflows.json` | Your workflows, as plain text |
 | `models/` | The private AI, if you downloaded it |
 | `connector/` | Codex and its desktop tool host for ChatGPT. If an older copy lacks the host, choose ChatGPT in setup to add it from the verified package. |

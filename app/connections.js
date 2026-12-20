@@ -215,7 +215,8 @@ async function inspectServer(address, key, request = fetch, name = "") {
   const list = await serverRequest(root, listPath, key, request).catch(
     (error) => {
       if (error instanceof Refused) throw error;
-      if ([404, 405, 501].includes(error.status)) return {};
+      // A server can reject the list request but still accept a named model.
+      if ([400, 404, 405, 422, 501].includes(error.status)) return {};
       throw new Refused("No answer from this address.");
     },
   );

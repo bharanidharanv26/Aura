@@ -170,6 +170,26 @@ test("a server’s four picture checks go to distinct, case-sensitive model IDs"
   assert.deepEqual(models[1], { id: "text", sees: null });
 });
 
+test("a rejected model list offers manual entry without trying a model", async () => {
+  const root = "https://gateway.example.com/v1";
+  const check = async (status, message) => {
+    const calls = [];
+    await assert.rejects(
+      inspectServer(root, "synthetic", async (url, init) => {
+        calls.push([url, init.body, init.redirect]);
+        return Response.json({ error: "private details" }, { status });
+      }),
+      message,
+    );
+    assert.deepEqual(calls, [[root + "/models", undefined, "error"]]);
+  };
+  for (const status of [400, 404, 405, 422, 501])
+    await check(status, /type its name/);
+  for (const status of [401, 403]) await check(status, /needs a key/);
+  for (const status of [302, 402, 407, 408, 429, 500, 502, 503])
+    await check(status, /No answer/);
+});
+
 test("a typed model name is tested by itself, whatever the server lists", async () => {
   const asked = [];
   const server = (answer) => async (url, init) => {
