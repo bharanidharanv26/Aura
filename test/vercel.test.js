@@ -201,6 +201,35 @@ test("Stop cancels transcription and blocks tool calls that arrive after cancell
   }
 });
 
+test("gateways see the scroll limits and an invalid amount blocks the entire batch", async () => {
+  for (const dy of [5000, -3001, 250.5, "600", null]) {
+    const errors = [],
+      sent = [];
+    let schema;
+    await client(
+      async (_, options) => {
+        const { tools } = JSON.parse(options.body);
+        schema =
+          tools[0].function.parameters.properties.steps.items.properties.dy;
+        return tool([
+          { action: "press", text: "up" },
+          { action: "scroll", dy },
+        ]);
+      },
+      {
+        act: (steps) => sent.push(steps),
+        error: (message) => errors.push(message),
+      },
+    ).ask("Show me more");
+    assert.deepEqual(sent, []);
+    assert.match(errors[0], /Invalid scroll/);
+    assert.equal(schema.type, "integer");
+    assert.equal(schema.minimum, -3000);
+    assert.equal(schema.maximum, 3000);
+    assert.match(schema.description, /-3000 to 3000/);
+  }
+});
+
 test("gateway failures surface actionable errors without falling back to another service", async () => {
   const errors = [];
   const callback = { error: (message) => errors.push(message) };

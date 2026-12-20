@@ -324,7 +324,10 @@ const tool = {
             },
             dy: {
               type: "integer",
-              description: "Scroll amount. Positive down.",
+              minimum: -3000,
+              maximum: 3000,
+              description:
+                "Scroll by an integer from -3000 to 3000. Positive scrolls down.",
             },
             seconds: {
               type: "number",
