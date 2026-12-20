@@ -218,7 +218,11 @@ class Portal {
     const request = this.requests.get(message.id);
     if (!request) return;
     this.requests.delete(message.id);
-    if (message.error) request.reject(Error(message.error));
+    if (message.error === "Unknown keyboard layout")
+      request.reject(
+        Error("Paused · GNOME couldn’t confirm your keyboard layout."),
+      );
+    else if (message.error) request.reject(Error(message.error));
     else request.resolve(image ? { ...message, image } : message);
   }
   send(op, values) {

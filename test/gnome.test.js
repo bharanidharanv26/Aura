@@ -106,7 +106,7 @@ test("recording on the secondary display never guesses a source", () => {
   assert.equal(portalSource(sources, screens, null), null);
 });
 
-test("the portal confirms movement before allowing a click", (t) => {
+test("the portal checks pointer positions and keyboard layouts before input", (t) => {
   const result = spawnSync(
     process.platform === "win32" ? "python" : "python3",
     ["-I", "-B", path.join(__dirname, "gnome-pointer.py")],
@@ -114,6 +114,23 @@ test("the portal confirms movement before allowing a click", (t) => {
   );
   if (result.error?.code === "ENOENT") return t.skip("Python 3 is unavailable");
   assert.equal(result.status, 0, String(result.stderr));
+});
+
+test("an unknown GNOME layout pauses typing before a paste is offered", async (t) => {
+  const fake = helper({
+    typable: ({ id }, child) =>
+      child.say({ id, error: "Unknown keyboard layout" }),
+  });
+  const driver = gnome({ spawn: fake.spawn });
+  t.after(() => driver.close());
+  await driver.open();
+  await assert.rejects(driver.typable("a"), {
+    message: "Paused · GNOME couldn’t confirm your keyboard layout.",
+  });
+  assert.deepEqual(
+    fake.sent.map(({ op }) => op),
+    ["start", "typable"],
+  );
 });
 
 test("share once, remember the permission and reuse the session", async () => {

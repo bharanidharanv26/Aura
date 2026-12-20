@@ -31,6 +31,8 @@ KEEP_UNTIL_REVOKED = 2
 BUTTONS = {"left": 0x110, "right": 0x111}
 CONTROL = {"\n": 0xFF0D, "\t": 0xFF09}
 SHIFT, INSERT = 0xFFE1, 0xFF63
+INPUT_SOURCES = "org.gnome.desktop.input-sources"
+LAYOUT_ERROR = "Unknown keyboard layout"
 V = GLib.Variant
 
 
@@ -93,7 +95,12 @@ class Keyboard:
     """GNOME ignores a key that the active layout doesn't have, without an error."""
 
     def __init__(self):
-        self.settings = Gio.Settings.new("org.gnome.desktop.input-sources")
+        # GSettings aborts the helper if the schema or a requested key is missing.
+        source = Gio.SettingsSchemaSource.get_default()
+        schema = source.lookup(INPUT_SOURCES, True) if source else None
+        self.settings = None
+        if schema and schema.has_key("sources") and schema.has_key("mru-sources"):
+            self.settings = Gio.Settings.new(INPUT_SOURCES)
         self.layouts = {}
 
     def layout(self, name):
@@ -102,13 +109,28 @@ class Keyboard:
         return self.layouts[name]
 
     def active(self):
-        # The most recently used source comes first. GNOME keeps it up to date.
-        sources = self.settings.get_value("mru-sources").unpack()
+        if self.settings is None:
+            raise RuntimeError(LAYOUT_ERROR)
+        recent = self.settings.get_value("mru-sources").unpack()
         available = self.settings.get_value("sources").unpack()
-        sources = [s for s in sources if s in available] or available
-        kind, name = sources[0] if sources else ("xkb", "us")
+        # With several sources, only GNOME's most recent one identifies the layout.
+        if len(available) == 1:
+            kind, name = available[0]
+        elif recent and recent[0] in available:
+            kind, name = recent[0]
+        else:
+            raise RuntimeError(LAYOUT_ERROR)
         # An input method such as Pinyin turns letters into something else.
-        return self.layout(name) if kind == "xkb" else {}
+        if kind == "ibus" and name.strip():
+            return {}
+        # Empty XKB names select a default. A failed lookup must not turn into
+        # a paste or a US key position for a shortcut.
+        if kind != "xkb" or not all(part.strip() for part in name.split("+")):
+            raise RuntimeError(LAYOUT_ERROR)
+        keys = self.layout(name)
+        if not keys:
+            raise RuntimeError(LAYOUT_ERROR)
+        return keys
 
     def text(self, value):
         """Return the keys for this text, or None if it has to be pasted."""
@@ -616,6 +638,8 @@ class Desktop:
             self.key(code, 0)
 
     def paste(self, _message):
+        # The source may have disappeared while Opensky saved the clipboard.
+        self.keyboard.active()
         # Terminals don't paste with Ctrl + V. This works in both.
         self.chord([(SHIFT, False), (INSERT, False)])
 

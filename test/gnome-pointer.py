@@ -9,6 +9,92 @@ with patch.dict("sys.modules", {"gi": gi, "gi.repository": gi.repository}):
     portal = runpy.run_path(str(Path(__file__).parents[1] / "app/gnome-portal.py"))
 
 
+class KeyboardTest(unittest.TestCase):
+    def setUp(self):
+        self.desktop = portal["Desktop"](Mock(), Mock())
+        self.desktop.notify = Mock()
+        self.settings = self.desktop.keyboard.settings = Mock()
+        self.maps = {
+            ("us", ""): {"a": (97, 30)},
+            ("ir", ""): {"س": (0x5D3, 31)},
+            ("de", "nodeadkeys"): {"ß": (0xDF, 12)},
+        }
+        layouts = patch.dict(
+            portal["Keyboard"].layout.__globals__,
+            {"layout_keys": lambda name, variant="": self.maps.get((name, variant), {})},
+        )
+        layouts.start()
+        self.addCleanup(layouts.stop)
+
+    def sources(self, available, recent=()):
+        def value(key):
+            return Mock(unpack=lambda: {"sources": available, "mru-sources": recent}[key])
+
+        self.settings.get_value.side_effect = value
+
+    def assert_paused(self):
+        d = self.desktop
+        for send, message in (
+            (d.typable, {"text": "a"}),
+            (d.type, {"text": "a"}),
+            (d.press, {"keys": [0xFFE3, "a"]}),
+        ):
+            with self.subTest(operation=send.__name__):
+                with self.assertRaisesRegex(RuntimeError, "^Unknown keyboard layout$"):
+                    send(message)
+                d.notify.assert_not_called()
+
+    def test_settings_require_the_input_source_schema_and_both_keys(self):
+        gio = portal["Gio"]
+        source, schema = Mock(), Mock()
+        schema.has_key.side_effect = lambda name: name == "sources"
+        for registry, entry in ((None, None), (source, None), (source, schema)):
+            source.lookup.return_value = entry
+            with patch.object(
+                gio.SettingsSchemaSource, "get_default", return_value=registry
+            ):
+                with patch.object(gio.Settings, "new") as new:
+                    self.desktop.keyboard = portal["Keyboard"]()
+                    new.assert_not_called()
+            self.assert_paused()
+
+    def test_empty_ambiguous_and_unknown_sources_do_not_send_keys(self):
+        choices = [("xkb", "us"), ("xkb", "ir")]
+        for available, recent in (
+            ([], []),
+            (choices, []),
+            (choices, [("xkb", "removed")]),
+            (choices, [("xkb", "removed"), choices[0]]),
+            ([("xkb", "")], []),
+            ([("xkb", "+intl")], []),
+            ([("xkb", "unknown")], []),
+            ([("unknown", "us")], []),
+        ):
+            with self.subTest(available=available, recent=recent):
+                self.sources(available, recent)
+                self.assert_paused()
+
+    def test_recent_variant_and_non_latin_shortcut(self):
+        us, de, ir = ("xkb", "us"), ("xkb", "de+nodeadkeys"), ("xkb", "ir")
+        self.sources([us, de], [de, us])
+        self.desktop.type({"text": "ß"})
+        self.assertEqual(self.desktop.notify.call_args_list[0].args[2:], (0xDF, 1))
+        self.sources([ir], [de])
+        self.desktop.press({"keys": [0xFFE3, "a"]})
+        self.desktop.notify.assert_any_call("NotifyKeyboardKeycode", "(oa{sv}iu)", 30, 1)
+
+    def test_input_method_paste_rechecks_the_source_after_the_clipboard_wait(self):
+        self.sources([("ibus", "pinyin")])
+        self.assertEqual(self.desktop.typable({"text": "a"}), {"typable": False})
+        self.desktop.paste({})
+        self.assertEqual(self.desktop.notify.call_count, 4)
+        self.desktop.notify.reset_mock()
+        self.sources([])
+        with self.assertRaisesRegex(RuntimeError, "keyboard layout"):
+            self.desktop.paste({})
+        self.desktop.notify.assert_not_called()
+
+
 class FrameTest(unittest.TestCase):
     def setUp(self):
         self.desktop = portal["Desktop"](Mock(), Mock())
