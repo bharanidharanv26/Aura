@@ -101,8 +101,15 @@ function selectProvider(options, env = process.env, table = providers) {
   if (entry.env && !env[entry.env])
     throw usageError("Set " + entry.env + " to use " + id + ".");
   const model = options.model ?? entry.model ?? defaults[id] ?? "";
-  if (id === "custom" && !model)
-    throw usageError("Pass --model with the model ID your gateway uses.");
+  if (id === "custom" && !model) {
+    const error = usageError(
+      "Pass --model with the model ID your gateway uses.",
+    );
+    // Only an auto-detected gateway may be ignored for local commands.
+    if (options.provider === undefined && options.model === undefined)
+      error.unconfigured = true;
+    throw error;
+  }
   return {
     id,
     model,
