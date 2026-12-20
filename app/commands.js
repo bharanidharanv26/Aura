@@ -278,7 +278,7 @@ const maxSteps = 8;
 const tool = {
   type: "function",
   name: "desktop",
-  description: `Perform 1–${maxSteps} ordered actions per call, including waits. All positions and dimensions use 0 to 1000 on each axis. Inspect the new screen before the next batch.`,
+  description: `Perform 1–${maxSteps} ordered actions per call, including waits. All positions and dimensions use 0 to 1000 on each axis. For copy_region give x, y, w and h of the requested image. To copy text, use the app's Copy command. Inspect the new screen before the next batch.`,
   parameters: {
     type: "object",
     required: ["steps"],
@@ -322,9 +322,13 @@ const tool = {
     },
   },
 };
+// Only these validation errors may request a new plan before dispatch.
+// A view boundary or driver failure must never request another click.
+class InvalidPosition extends Error {}
+class InvalidStepCount extends Error {}
 function validate(steps) {
   if (!Array.isArray(steps) || !steps.length || steps.length > maxSteps)
-    throw Error(`Expected 1–${maxSteps} actions`);
+    throw new InvalidStepCount(`Expected 1–${maxSteps} actions`);
   for (const s of steps) {
     if (!s || !actions.includes(s.action)) throw Error("Unsupported action");
     const { action: a, x, y, w, h } = s;
@@ -355,15 +359,18 @@ function validate(steps) {
       y != null
     ) {
       if (![x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1000))
-        throw Error("Invalid position");
+        throw new InvalidPosition("Invalid position");
     }
     if (
       ["box", "line", "copy_region"].includes(a) &&
       (![w, h].every((n) => Number.isFinite(n) && n > 0) ||
         x + w > 1000 ||
         y + h > 1000)
-    )
+    ) {
+      if (a === "copy_region" && (w == null || h == null))
+        throw new InvalidPosition("Invalid region");
       throw Error("Invalid region");
+    }
   }
   return steps;
 }
@@ -377,6 +384,8 @@ module.exports = {
   LocalCommands,
   programs,
   folders,
+  InvalidPosition,
+  InvalidStepCount,
   validate,
   tool,
   maxSteps,
