@@ -130,9 +130,10 @@ async function verify() {
     strokes: driver.strokes,
     inFront: driver.active,
     read: async () => {
-      assert(focused());
+      assert(focused(), "The editor lost focus before the visual check.");
       const image = await page.capturePage();
-      assert(focused() && !image.isEmpty());
+      assert(focused(), "The editor lost focus during the visual check.");
+      assert(!image.isEmpty());
       return image.toDataURL();
     },
     patchMatches,
@@ -143,11 +144,14 @@ async function verify() {
     other.webContents.focus();
     await until(
       () =>
+        blurred &&
         other.isFocused() &&
+        other.webContents.isFocused() &&
         !editor.isFocused() &&
         driver.active() === handle(other),
       "The second window never received focus.",
     );
+    assert(await other.webContents.executeJavaScript("document.hasFocus()"));
   }
   async function restore() {
     assert(other.isFocused() && driver.active() === handle(other));
@@ -168,7 +172,10 @@ async function verify() {
       "Windows did not return focus.",
     );
     await until(focused, "Chromium did not return focus.");
-    other.hide();
+    // Keep the second window behind the editor. Hiding it here can cause
+    // another native activation after we have just verified the handoff.
+    assert(await run("paint().then(() => document.hasFocus())"));
+    assert(focused() && !other.isFocused(), "The handoff did not persist.");
   }
   try {
     await editor.loadURL(
@@ -186,6 +193,11 @@ async function verify() {
       void 0;
     `);
     editor.show();
+    editor.focus();
+    page.focus();
+    await until(focused, "The editor did not acquire the keyboard.");
+    assert(await run("paint().then(() => document.hasFocus())"));
+    assert(focused());
     await switchWindow();
     await restore();
     console.log("Windows returned the keyboard to the local editor.");
