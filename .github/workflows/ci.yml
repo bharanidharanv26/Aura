@@ -41,12 +41,20 @@ jobs:
           npm_config_maxsockets: ${{ runner.os == 'Windows' && '1' || '15' }}
         run: npm run audit:deps
       - run: npm run check
+      - run: npm run bench:desktop
       - name: Exercise Electron on a virtual X11 desktop
         if: runner.os == 'Linux'
-        run: xvfb-run -a npm run smoke
+        run: |
+          xvfb-run -a npm run smoke
+          xvfb-run -a npm run smoke:browser
+          xvfb-run -a npm run bench:desktop:window
       - name: Exercise Electron on the native desktop
         if: runner.os != 'Linux'
-        run: npm run smoke
+        run: |
+          npm run smoke
+          npm run smoke:browser
+          npm run bench:desktop:window
+        shell: bash
       - name: Test Windows signature checks with simulated certificates
         if: runner.os == 'Windows'
         shell: pwsh
