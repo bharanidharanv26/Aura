@@ -85,10 +85,10 @@ test("static localization updates text and ARIA, but not option values or script
     },
     querySelectorAll: () => [element],
   };
-  for (const [locale, settings, voice] of [
-    ["ko", "설정", "듣기 시작"],
-    ["zh-Hans", "设置", "开始聆听"],
-    ["zh-Hant", "設定", "開始聆聽"],
+  for (const [locale, settings, voice, closeSetup] of [
+    ["ko", "설정", "듣기 시작", "설정 닫기"],
+    ["zh-Hans", "设置", "开始聆听", "关闭设置"],
+    ["zh-Hant", "設定", "開始聆聽", "關閉設定"],
   ]) {
     label.data = "  Settings\n";
     attrs.set("aria-label", "Start listening");
@@ -102,6 +102,12 @@ test("static localization updates text and ARIA, but not option values or script
     assert.equal(attrs.get("title"), settings);
     assert.equal(attrs.get("placeholder"), settings);
     assert.equal(attrs.get("value"), "Settings");
+
+    attrs.set("aria-label", "Close setup");
+    attrs.set("title", "Close setup");
+    translateDocument(doc, locale);
+    assert.equal(attrs.get("aria-label"), closeSetup);
+    assert.equal(attrs.get("title"), closeSetup);
   }
 });
 
@@ -135,7 +141,14 @@ test("data that is shown later is translated too", () => {
   const { services, chatModels } = require("../app/ai");
   const { trouble } = require("../app/trouble");
   const { examples } = require("../app/examples");
+  const { permissions } = require("../app/permissions");
+  const wayland = { WAYLAND_DISPLAY: "wayland-0" };
+  const gnome = permissions("linux", {}, false, wayland, () => true, true);
+  const other = permissions("linux", {}, false, wayland, () => true);
   const shown = [
+    gnome.detail,
+    gnome.screenDetail,
+    other.detail,
     ...[...services.flatMap((s) => s.models), ...chatModels].map(
       (m) => m.detail,
     ),

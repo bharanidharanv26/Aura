@@ -718,6 +718,7 @@ const korean = {
   Command: "명령",
   Settings: "설정",
   Close: "닫기",
+  "Close setup": "설정 닫기",
   Stop: "중지",
 
   Model: "모델",
@@ -1453,7 +1454,12 @@ const simplifiedChinese = {
     "请授予“辅助功能”权限，以便点击和输入。",
   "Standard apps only. Windows protects elevated windows.":
     "Windows 会保护管理员窗口，仅可控制普通应用。",
-
+  "Use GNOME, Hyprland or an X11 session.":
+    "请使用 GNOME、Hyprland 或 X11 会话。",
+  "Choose a display and turn on “Allow Remote Interaction”.":
+    "选择一台显示器，并开启“允许远程交互”。",
+  "Uses the same GNOME permission as desktop control.":
+    "与桌面控制使用相同的 GNOME 权限。",
   "Hyprland tools found. Use one display.":
     "已找到 Hyprland 工具。请仅使用一台显示器。",
   "X11 input via xdotool.": "通过 xdotool 在 X11 中输入。",
@@ -1463,6 +1469,7 @@ const simplifiedChinese = {
   Command: "指令",
   Settings: "设置",
   Close: "关闭",
+  "Close setup": "关闭设置",
   Stop: "停止",
 
   Model: "模型",
@@ -2263,7 +2270,12 @@ const traditionalChinese = {
     "請授予「輔助使用」權限，以便點按和輸入。",
   "Standard apps only. Windows protects elevated windows.":
     "Windows 會保護系統管理員視窗，只能控制一般應用程式。",
-
+  "Use GNOME, Hyprland or an X11 session.":
+    "請使用 GNOME、Hyprland 或 X11 工作階段。",
+  "Choose a display and turn on “Allow Remote Interaction”.":
+    "選擇一台顯示器，並開啟「允許遠端互動」。",
+  "Uses the same GNOME permission as desktop control.":
+    "與桌面控制使用相同的 GNOME 權限。",
   "Hyprland tools found. Use one display.":
     "已找到 Hyprland 工具。請只使用一台顯示器。",
   "X11 input via xdotool.": "透過 xdotool 在 X11 中輸入。",
@@ -2273,6 +2285,7 @@ const traditionalChinese = {
   Command: "指令",
   Settings: "設定",
   Close: "關閉",
+  "Close setup": "關閉設定",
   Stop: "停止",
 
   Model: "模型",

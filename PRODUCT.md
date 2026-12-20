@@ -1013,7 +1013,7 @@ There are four different things here, and it helps to keep them apart.
 
 | Rule | What must stay true |
 | --- | --- |
-| **LANG-1** | Every text in the app can be translated. Nothing is written straight into a screen. |
+| **LANG-1** | All app text can be translated, including tooltips, screen reader labels and permission messages. Nothing is written straight into a screen. |
 | **LANG-2** | There’s room for text that’s 40% longer than English, and for languages that read from right to left. |
 | **LANG-3** | If the speech program doesn’t know your language, Opensky says so instead of writing nonsense. |
 
