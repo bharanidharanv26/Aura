@@ -301,8 +301,8 @@ test("a built-in command runs without the model", async () => {
   assert.equal(run.stdout(), "Executed\n");
 });
 
-test("workflow and number requests never reach the model", async () => {
-  const reserved = [
+test("workflow, number and browser requests never reach the model", async () => {
+  const desktop = [
     "run workflow find-text with sample",
     "save workflow {not json",
     "list workflows",
@@ -312,6 +312,20 @@ test("workflow and number requests never reach the model", async () => {
     "click number banana",
     "click 99",
   ];
+  const browser = [
+    "browser type Search = private sample",
+    "open browser https://example.org/private",
+    "browser click Save",
+    "close browser",
+    "browser type Password = private sample",
+    "OpenSky, please open browser http://example.org/private",
+    "browser click",
+  ];
+  const reserved = [...desktop, ...browser];
+  const message = (text) =>
+    browser.includes(text)
+      ? "Type browser commands in the bar.\n"
+      : "Workflows and numbered controls need the desktop app.\n";
   const captures = [];
   const screen = {
     frame: async () => captures.push("frame"),
@@ -322,7 +336,7 @@ test("workflow and number requests never reach the model", async () => {
     assert.equal(await run.code, 1, text);
     assert.equal(run.clients.length, 0, text);
     assert.deepEqual(run.acts, [], text);
-    assert.match(run.stderr(), /need the desktop app/, text);
+    assert.equal(run.stderr(), message(text), text);
   }
   const run = harness({
     stdin: reserved.join("\n") + "\n",
@@ -332,8 +346,55 @@ test("workflow and number requests never reach the model", async () => {
   assert.equal(await run.code, 1);
   assert.equal(run.clients.length, 0);
   assert.deepEqual(run.acts, []);
-  assert.equal(run.stderr().split("\n").length, reserved.length + 1);
+  assert.equal(run.stderr(), reserved.map(message).join(""));
   assert.deepEqual(captures, []);
+});
+
+test("a reserved browser command stays out of an existing CLI conversation", async () => {
+  let frames = 0;
+  const run = harness({
+    argv: ["--json"],
+    stdin:
+      "first question\n  Hey, Open Sky, could you please browser type Search = private sample\nsecond question\n",
+    screen: {
+      frame: async () => {
+        frames++;
+        return "data:image/jpeg;base64,AA==";
+      },
+    },
+    async ask(client, text) {
+      await client.frame();
+      client.done(text);
+    },
+  });
+  assert.equal(await run.code, 1);
+  assert.equal(run.clients.length, 1);
+  assert.deepEqual(run.clients[0].asked, ["first question", "second question"]);
+  assert.equal(frames, 2);
+  assert.deepEqual(run.acts, []);
+  assert.doesNotMatch(run.stdout() + run.stderr(), /private sample/);
+  assert.deepEqual(
+    run
+      .stdout()
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line).type),
+    ["done", "error", "done"],
+  );
+});
+
+test("ordinary default browser launch shortcuts still run locally", async () => {
+  for (const text of [
+    "open browser",
+    "Browser öffnen",
+    "open browser .",
+    "Open browser！",
+  ]) {
+    const run = harness({ argv: [text], ask: assert.fail });
+    assert.equal(await run.code, 0, text);
+    assert.equal(run.clients.length, 0);
+    assert.deepEqual(run.acts, [[{ action: "open", text: "browser" }]]);
+  }
 });
 
 test("a reserved request clears the scroll that came before it", async () => {
