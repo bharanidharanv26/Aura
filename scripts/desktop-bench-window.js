@@ -4,6 +4,7 @@ const { app, BrowserWindow } = require("electron");
 const fixture = require("./desktop-bench-fixture");
 const { report } = require("./desktop-bench");
 const { reportTask } = require("./report-task");
+const { inventoryTask } = require("./inventory-task");
 
 app.setPath("userData", process.argv[2]);
 app.dock?.hide();
@@ -46,6 +47,7 @@ async function main() {
       };
     });
     await reportTask(win.webContents, process.argv[2], process.argv[3]);
+    await inventoryTask(win.webContents);
   } finally {
     win.destroy();
   }

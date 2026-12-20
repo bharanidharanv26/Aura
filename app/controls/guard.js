@@ -860,10 +860,16 @@ class Guard {
     const compared = following
       ? needsReview(following)
       : step.action !== "scroll";
-    // With nothing left to do, the AI looks next. A tab can change at once and
-    // its page a moment later, so a tiny change isn't the result yet.
+    // With nothing left to do, the AI looks next.
     const looking =
       !more && (step.action === "press" || step.action.includes("click"));
+    // A selected tab can sit still above the previous document for several
+    // frames. Use the full bounded wait before sharing the new document.
+    const switchingTab =
+      looking &&
+      step.action === "click" &&
+      target?.control?.role === "tab" &&
+      target.control.state === false;
     const turned = () => !this.patchMatches(earlier, frame, { action: "wait" });
     let at = null,
       waiting = false;
@@ -925,7 +931,8 @@ class Guard {
         const done = looking
           ? moved || i > 2
           : !early && ((!same && !waiting) || i > (opening ? 4 : 1));
-        if (done && quiet >= (opening || looking ? 2 : 1)) break;
+        if (!switchingTab && done && quiet >= (opening || looking ? 2 : 1))
+          break;
         if (performance.now() >= until + (early ? patience : 0)) break;
       }
     }
