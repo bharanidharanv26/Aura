@@ -811,8 +811,9 @@ test("a model click without coordinates reviews the original physical cursor bef
   }
 });
 
-test("Chinese scroll shortcuts keep the pointed pane without a focus click", async (t) => {
+test("local scroll shortcuts keep the pointed pane without a focus click", async (t) => {
   for (const [text, dy] of [
+    ["Scroll down.", 600],
     ["往上滑", -600],
     ["往下滑", 600],
   ]) {

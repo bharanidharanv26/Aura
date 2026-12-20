@@ -1,7 +1,8 @@
 // This process gets its own disposable profile from run-window.js.
 const { checkRunner, exercise } = require("./windows-arrow-fixture");
 checkRunner(process);
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, screen } = require("electron");
+const { firstWheel } = require("./windows-wheel-fixture");
 
 app.setPath("userData", process.argv[2]);
 app.commandLine.appendSwitch("disable-background-networking");
@@ -10,9 +11,13 @@ const timer = setTimeout(() => app.exit(1), 20000);
 
 async function verify() {
   const driver = require("../app/native");
-  const send = require("koffi")
-    .load("user32.dll")
-    .func("uint32_t SendInput(uint32_t, const void *, int)");
+  const ffi = require("koffi");
+  const user = ffi.load("user32.dll");
+  const send = user.func("uint32_t SendInput(uint32_t, const void *, int)");
+  const at = user.func("WindowFromPoint", "void *", [
+    ffi.struct({ x: "int32_t", y: "int32_t" }),
+  ]);
+  const ancestor = user.func("void *GetAncestor(void *, uint32_t)");
   const win = new BrowserWindow({
     width: 320,
     height: 160,
@@ -46,6 +51,20 @@ async function verify() {
     win.focus();
     page.focus();
     await exercise(win, driver, send, console.log);
+    const elapsed = await firstWheel({
+      win,
+      driver,
+      toPixels: (p) => screen.dipToScreenPoint(p),
+      rootAt(p) {
+        const child = at(p);
+        return child && ancestor(child, 2 /* GA_ROOT */);
+      },
+    });
+    console.log(
+      "One native wheel moved the local Chromium document. Verified in",
+      elapsed,
+      "ms",
+    );
   } finally {
     if (!win.isDestroyed()) win.destroy();
   }
