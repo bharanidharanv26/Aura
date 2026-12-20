@@ -116,7 +116,7 @@ const {
 } = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
-const { pointTarget } = require("./controls/map");
+const { clickPatch, pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
 const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
 const {
@@ -1880,18 +1880,26 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     } else if (p) {
       const start = last;
       const frames = config.slow ? 16 : 1;
+      const verifyClick = a.includes("click") && !localOnly;
       if (pointerInput && visibility.park(p)) await delay(35);
       for (let i = 1; i <= frames; i++) {
-        // Compare before the pointer gets there. A link that lights up under it
-        // is Opensky's own doing.
-        if (i === frames && a.includes("click") && !localOnly)
-          await guard.recheck(before, s);
-        await check();
-        last = {
+        const next = {
           x: Math.round(start.x + ((p.x - start.x) * i) / frames),
           y: Math.round(start.y + ((p.y - start.y) * i) / frames),
         };
+        // Finish a checked click in one move across the comparison area.
+        // An intermediate hover can otherwise light up the button before
+        // we compare it. Still catch replacements during the approach.
+        const landing =
+          verifyClick &&
+          (i === frames ||
+            (Math.abs(p.x - next.x) <= clickPatch.width / 2 &&
+              Math.abs(p.y - next.y) <= clickPatch.height / 2));
+        if (landing) await guard.recheck(before, s);
+        await check();
+        last = landing ? p : next;
         await driver.move(compositor ? last : screen.dipToScreenPoint(last));
+        if (landing) break;
         if (frames > 1) await delay(12);
       }
       if (a.includes("click")) await delay(15);

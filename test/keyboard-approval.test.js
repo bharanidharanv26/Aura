@@ -575,6 +575,53 @@ test("linux still stops when the mouse moves, because there is only one", async 
   await assert.rejects(desk.act([tab, tab]), /You took control/);
   assert.equal(desk.keys.length, 1);
 });
+// On Linux a highlight on the last few frames of a slow approach can change
+// the very picture we are checking. Only the last move should enter the button.
+test("a slow Linux click checks for replacement before its own hover", async () => {
+  const target = { action: "click", x: 900, y: 500 };
+  for (const action of ["hover", "replace", "stop", "takeover"]) {
+    const desk = desktop("linux");
+    desk.config.slow = true;
+    const checked = [];
+    const recheck = desk.guard.recheck.bind(desk.guard);
+    desk.guard.recheck = (...args) => {
+      checked.push(desk.x);
+      return recheck(...args);
+    };
+    desk.driver.move = (p) => {
+      desk.moves.push(p.x);
+      desk.x = p.x;
+      if (p.x >= 868) desk.frame++;
+      if (action === "replace" && desk.moves.length === 2) desk.frame++;
+      if (action === "stop" && p.x === 900) desk.cancel();
+      if (action === "takeover" && p.x === 900) desk.x += 70;
+    };
+    await desk.guard.observe("1");
+    const task = desk.act([target]);
+    if (action === "hover") {
+      await task;
+      assert.deepEqual(desk.clicks, [[900, 500]]);
+    } else {
+      const why = {
+        replace: /target changed/,
+        stop: /aborted|Cancelled/,
+        takeover: /took control/,
+      };
+      await assert.rejects(task, why[action]);
+      assert.deepEqual(desk.clicks, []);
+    }
+    assert.ok(desk.moves.length > 1, "retain the slow approach");
+    assert.equal(checked.length, 1);
+    assert.ok(checked[0] > 500 && checked[0] < 868);
+    if (action === "replace") assert.ok(desk.x < 868);
+    else
+      assert.deepEqual(
+        desk.moves.filter((x) => x >= 868),
+        [900],
+      );
+  }
+});
+
 // On Linux the real pointer has to go there first, and links light up under it.
 test("linux compares a click before its own pointer lights the target up", async () => {
   const desk = desktop("linux");
