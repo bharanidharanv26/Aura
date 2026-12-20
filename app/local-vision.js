@@ -215,6 +215,8 @@ class LocalVision {
     }).catch((error) => {
       throw requestError(error);
     });
+    // The transport can finish even after its deadline fired.
+    if (requestSignal.aborted) throw requestError();
     if (!response.ok)
       throw Error(
         (here ? "The local server" : studio ? "MonstarX Studio" : "Ollama") +
@@ -230,6 +232,7 @@ class LocalVision {
         throw requestError(error);
       throw Error("Invalid local model response.");
     }
+    if (requestSignal.aborted) throw requestError();
     const choice = data?.choices?.[0];
     const message = studio ? choice?.message : data?.message;
     if (typeof message?.content !== "string")

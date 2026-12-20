@@ -151,6 +151,56 @@ for (const provider of ["ollama", "studio"]) {
   );
 }
 
+for (const phase of ["headers", "body"]) {
+  test(
+    "an expired local model reply cannot move the pointer after late " + phase,
+    async (t) => {
+      const deadline = new AbortController();
+      const timeout = AbortSignal.timeout;
+      t.mock.method(AbortSignal, "timeout", (ms) =>
+        ms === 120000 ? deadline.signal : timeout(ms),
+      );
+      const expire = () =>
+        deadline.abort(new DOMException("deadline", "TimeoutError"));
+      const actions = [];
+      let calls = 0,
+        reads = 0;
+      const { client, errors, done } = setup(
+        {
+          provider: "ollama",
+          model: "test",
+          act: (steps) => actions.push(...steps),
+        },
+        async (url) => {
+          if (url.endsWith("/api/show"))
+            return ok({ capabilities: ["vision"] });
+          assert.equal(++calls, 1);
+          if (phase === "headers") expire();
+          return {
+            ok: true,
+            async json() {
+              reads++;
+              if (phase === "body") expire();
+              const steps = [
+                { action: "move", x: 200, y: 300, effect: "none" },
+              ];
+              return {
+                message: { content: JSON.stringify({ answer: "", steps }) },
+              };
+            },
+          };
+        },
+      );
+      await client.ask("Move the mouse");
+      assert.deepEqual(actions, []);
+      assert.equal(calls, 1);
+      assert.equal(reads, phase === "headers" ? 0 : 1);
+      assert.deepEqual(done, []);
+      assert.match(errors[0], /local model took more than 120 seconds/);
+    },
+  );
+}
+
 test("LocalVision accepts completed replies with or without a stop reason", async () => {
   const message = { content: "[120,190]" };
   for (const reply of [
