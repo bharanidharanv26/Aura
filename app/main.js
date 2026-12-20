@@ -1275,6 +1275,9 @@ function finish(message, kind = "done") {
     message = guard.lost
       ? paused(tr("Paused · The target changed. Ask again."))
       : unsure(tr);
+  } else if (guard.unverifiedLaunch) {
+    kind = "note";
+    message = tr("Did that work?");
   }
   guard.reset(numbers.active, { keepWarm: true });
   restPointer();
@@ -1518,6 +1521,26 @@ async function openProgram(name) {
     // calc.exe hands off to a packaged app with a different executable.
     if (target !== "calc.exe") return target;
   } else await shell.openExternal(target);
+}
+function programInFront(expected) {
+  const app = frontApp();
+  return mac
+    ? app?.file === expected
+    : app?.id.toLowerCase() === expected.toLowerCase();
+}
+// A browser link, folder or Store app can be handed off without identifying
+// the receiving app. Don't take a screenshot to confirm a local command.
+async function openLocal(name, signal) {
+  const expected = await openProgram(name);
+  signal.throwIfAborted();
+  // Give a cold start a moment. Only re-read the app in front, never launch
+  // again or send input to find out whether the handoff worked.
+  for (let i = 0; expected && i < 6; i++) {
+    await delay(200);
+    signal.throwIfAborted();
+    if (programInFront(expected)) return;
+  }
+  guard.unverifiedLaunch = true;
 }
 // Whether opening this app brings back a window that's in front already. On
 // Windows, most apps open another one, and text has to wait for that.
@@ -1895,18 +1918,18 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     if (a === "open") {
       if (!localOnly) await check();
       signal.throwIfAborted();
+      if (localOnly) {
+        await openLocal(s.text, signal);
+        returned = null;
+        continue;
+      }
       const expected = await openProgram(s.text);
       returned = null;
-      if (!localOnly && expected && steps[index + 1]) {
-        atApp = () => {
-          const app = frontApp();
-          return mac
-            ? app?.file === expected
-            : app?.id.toLowerCase() === expected.toLowerCase();
-        };
+      if (expected && steps[index + 1]) {
+        atApp = () => programInFront(expected);
         hand.atApp = atApp;
       }
-      if (!localOnly) await delay(220);
+      await delay(220);
       await verify();
       if (guard.unverified) break;
       continue;
@@ -2462,7 +2485,7 @@ async function waylandCommand(event, input) {
     validate([step]);
     if (step.action === "open" || step.action === "label") {
       bar.hide();
-      if (step.action === "open") await openProgram(step.text);
+      if (step.action === "open") await openLocal(step.text, guard.signal);
       else mark(step);
     } else {
       if (previous?.error) throw previous.error;

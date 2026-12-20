@@ -188,6 +188,7 @@ class Guard {
     this.sights = new Map();
     this.unverified = false;
     this.unverifiedClick = false;
+    this.unverifiedLaunch = false;
     this.lost = this.unseen = this.strayed = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;

@@ -132,7 +132,12 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
   const mocks = {
     electron: {
       app: { requestSingleInstanceLock: () => false, quit() {}, on() {} },
-      shell: { openExternal: async (url) => state.opened.push(url) },
+      shell: {
+        async openExternal(url) {
+          state.opened.push(url);
+          await state.onOpen?.();
+        },
+      },
       ipcMain,
       globalShortcut: {
         register() {},
@@ -158,7 +163,8 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     // Nothing really opens.
     "node:child_process": {
       ...require("node:child_process"),
-      spawn() {
+      spawn(file) {
+        state.opened.push(file);
         const child = new EventEmitter();
         child.unref = () => {};
         queueMicrotask(() => child.emit("spawn"));
@@ -1088,6 +1094,103 @@ test("opening the bar during a wait prevents the next app launch", async (t) => 
     else await pending;
     assert.deepEqual(desk.opened, pause ? [] : ["spotify:"]);
   }
+});
+
+test("accepting a local launch does not confirm that the app opened", async (t) => {
+  for (const [text, target] of [
+    ["open browser", "https://www.google.com"],
+    ["open Chrome", "D:\\Profile\\Google\\Chrome\\Application\\chrome.exe"],
+    ["open Notepad", "notepad.exe"],
+  ]) {
+    const desk = desktop(t);
+    desk.later(60, () => {
+      desk.app = "other.exe";
+      desk.switchTo("other");
+    });
+    await desk.api.run(text);
+    await desk.pass(2000);
+    assert.deepEqual(desk.opened, [target]);
+    assert.deepEqual(desk.ended, [{ kind: "note", text: "Did that work?" }]);
+    assert.equal(desk.asked, undefined);
+    assert.equal(desk.question, undefined);
+    assert.deepEqual(desk.sent, []);
+    await desk.api.run("label Hello");
+    assert.deepEqual(ends(desk), ["note", "done"]);
+  }
+});
+
+test("a known app coming forward can confirm a local launch, Stop cannot", async (t) => {
+  for (const stop of [false, true]) {
+    const desk = desktop(t);
+    desk.later(100, () => {
+      if (stop) desk.api.stop();
+      desk.switchTo("browser");
+      desk.app = "CHROME.EXE";
+    });
+    await desk.api.run("open Chrome");
+    await desk.pass(1000);
+    assert.deepEqual(ends(desk), stop ? [] : ["done"]);
+    assert.equal(desk.opened.length, 1);
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
+test("a slow local launch can be confirmed without starting the program twice", async (t) => {
+  const desk = desktop(t);
+  desk.later(760, () => {
+    desk.switchTo("browser");
+    desk.app = "chrome.exe";
+  });
+  await desk.api.run("open Chrome");
+  assert.deepEqual(ends(desk), ["done"]);
+  assert.equal(desk.opened.length, 1);
+  assert.deepEqual(desk.sent, []);
+});
+
+test("an explicit launch error stays an error, with no fallback", async (t) => {
+  const desk = desktop(t);
+  desk.onOpen = () => {
+    throw Error("Could not open browser.");
+  };
+  await desk.api.run("open browser");
+  assert.deepEqual(desk.opened, ["https://www.google.com"]);
+  assert.deepEqual(ends(desk), ["notice"]);
+  assert.deepEqual(desk.sent, []);
+});
+
+test("a browser handoff that finishes after Stop cannot change the next result", async (t) => {
+  const desk = desktop(t);
+  const started = Promise.withResolvers();
+  const pending = Promise.withResolvers();
+  desk.onOpen = () => {
+    started.resolve();
+    return pending.promise;
+  };
+  const previous = desk.api.run("open browser");
+  await started.promise;
+  desk.api.stop();
+  pending.resolve();
+  await previous;
+  assert.deepEqual(desk.ended, []);
+  await desk.api.run("label Hello");
+  assert.deepEqual(ends(desk), ["done"]);
+  assert.deepEqual(desk.opened, ["https://www.google.com"]);
+});
+
+test("a spoken local launch stays local and cannot claim an unverified result", async (t) => {
+  const { desk, client, push } = await spokenRequest(t);
+  client.speech.recognize = async () => "Open the default browser.";
+  client.server =
+    client.complete =
+    desk.picture =
+      () => assert.fail("left the local command");
+  push(10, true);
+  push(70);
+  await new Promise(setImmediate);
+  assert.deepEqual(desk.opened, ["https://www.google.com"]);
+  assert.deepEqual(desk.ended, [{ kind: "note", text: "Did that work?" }]);
+  assert.equal(desk.api.voice, true);
+  desk.api.stop();
 });
 
 test("text for an app waits for its new window, not the one that's open", async (t) => {
