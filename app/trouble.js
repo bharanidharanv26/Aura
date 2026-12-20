@@ -11,6 +11,8 @@ function kind(message, connection) {
   if (/Accessibility in Settings/.test(message)) return "access";
   if (/Windows blocked input/.test(message)) return "protected";
   if (connection === "chatgpt") {
+    if (message.startsWith("This ChatGPT model can’t hear you."))
+      return "voiceModel";
     if (/Sign in with ChatGPT|Codex CLI|launch Codex/.test(message))
       return "signedOut";
     if (/usage limit|rate limit|quota|limit reached/i.test(message))
@@ -49,6 +51,12 @@ function trouble(message, { connection, platform, tr, original = message }) {
   );
   const id = kind(original, connection);
   const pages = {
+    voiceModel: {
+      title: "Voice couldn’t start",
+      text: original,
+      left: dismiss("Type instead"),
+      right: { label: "Settings", act: "settings", page: "voice" },
+    },
     microphone: {
       title: "Opensky can’t hear you",
       text: "Check that the microphone is on and that Opensky may use it. You can still type.",
