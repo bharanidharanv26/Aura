@@ -4,8 +4,8 @@ const { cleanName, focusData } = require("./map");
 
 // Windows PowerShell ships with the .NET Framework UI Automation client. Keep
 // it out of Electron's UI thread: a single provider call can block indefinitely.
-// This entire command is constant. Only a PID, window token, point and (after
-// verifying the response) a fixed acknowledgement ever travel over stdin.
+// This entire command is constant. Requests carry only a PID, operation flags,
+// window token, point and (after verification) a fixed acknowledgement.
 const script = String.raw`
 $ErrorActionPreference = 'Stop'
 $writer = [IO.StreamWriter]::new([Console]::OpenStandardOutput(), [Text.UTF8Encoding]::new($false))
@@ -32,10 +32,12 @@ using System.Windows.Automation;
 public sealed class ControlInfo {
   public string id, role, name;
   public double x, y, width, height;
+  public bool? state;
 
   public bool Same(ControlInfo other) {
     return other != null && id == other.id && role == other.role && name == other.name &&
-      x == other.x && y == other.y && width == other.width && height == other.height;
+      x == other.x && y == other.y && width == other.width && height == other.height &&
+      state == other.state;
   }
 }
 
@@ -67,6 +69,7 @@ public sealed class ActiveWindow {
 
   public string window;
   public List<ControlInfo> controls = new List<ControlInfo>();
+  public bool truncated;
   readonly IntPtr handle;
   readonly Pixel? anchor;
   readonly int owner, self;
@@ -177,6 +180,26 @@ public sealed class ActiveWindow {
     return null;
   }
 
+  // Ignore UIA defaults. A missing pattern must never look like "off".
+  static bool? State(AutomationElement element, string role) {
+    if (role == "checkbox" || role == "switch") {
+      var value = element.GetCurrentPropertyValue(TogglePattern.ToggleStateProperty, true);
+      if (value is ToggleState) {
+        if ((ToggleState)value == ToggleState.On) return true;
+        if ((ToggleState)value == ToggleState.Off) return false;
+      }
+    } else if (role == "radio" || role == "tab") {
+      return element.GetCurrentPropertyValue(SelectionItemPattern.IsSelectedProperty, true) as bool?;
+    } else if (role == "menuitem") {
+      var value = element.GetCurrentPropertyValue(ExpandCollapsePattern.ExpandCollapseStateProperty, true);
+      if (value is ExpandCollapseState) {
+        if ((ExpandCollapseState)value == ExpandCollapseState.Expanded) return true;
+        if ((ExpandCollapseState)value == ExpandCollapseState.Collapsed) return false;
+      }
+    }
+    return null;
+  }
+
   ControlInfo Read(AutomationElement element) {
     var info = element.Cached;
     string role = Role(info.ControlType);
@@ -193,27 +216,31 @@ public sealed class ActiveWindow {
     if (String.IsNullOrWhiteSpace(name) || name.Length > 96) return null;
     return new ControlInfo {
       id = Identity(element, info.ProcessId.ToString()), role = role, name = name,
+      state = State(element, role),
       x = box.X, y = box.Y, width = box.Width, height = box.Height
     };
   }
 
-  bool Done() {
-    return remaining <= 0 || timer.ElapsedMilliseconds >= 600 || controls.Count >= 96;
+  bool Done(bool named) {
+    if (remaining <= 0 || timer.ElapsedMilliseconds >= 600 || (!named && controls.Count >= 96))
+      truncated = true;
+    return truncated;
   }
 
-  public void Walk() { Visit(root, 0); }
+  public void Walk(bool named) { Visit(root, 0, named); }
 
-  void Visit(AutomationElement parent, int depth) {
-    if (depth >= 32 || Done()) return;
+  void Visit(AutomationElement parent, int depth, bool named) {
+    if (Done(named) || (!named && depth >= 32)) return;
     var node = walker.GetFirstChild(parent, cache);
-    while (node != null && !Done()) {
+    if (depth >= 32 && node != null) { truncated = true; return; }
+    while (node != null && !Done(named)) {
       remaining--;
       if (Allowed(node)) {
         var row = Read(node);
         if (row != null) controls.Add(row);
-        Visit(node, depth + 1);
+        Visit(node, depth + 1, named);
       }
-      if (Done()) return;
+      if (Done(named)) return;
       node = walker.GetNextSibling(node, cache);
     }
   }
@@ -276,7 +303,7 @@ if ($request.window) {
   if ($request.window -cne $view.window) { exit 1 }
   $view.Probe($request.x, $request.y)
 } else {
-  $view.Walk()
+  $view.Walk([bool]$request.named)
 }
 if (!$view.Active()) { exit 1 }
 $writer.WriteLine((ConvertTo-Json -InputObject $view -Depth 4 -Compress))
@@ -299,10 +326,11 @@ const token = (value) =>
 
 function item(value) {
   if (!value) return null;
-  const { id, name, role, x, y, width, height } = value;
+  const { id, name, role, x, y, width, height, state } = value;
   if (
     !token(id) ||
     !roles.has(role) ||
+    (state != null && typeof state !== "boolean") ||
     !cleanName(name) ||
     ![x, y, width, height].every(
       (n) => Number.isFinite(n) && Math.abs(n) <= 1_000_000,
@@ -311,19 +339,33 @@ function item(value) {
     height < 1
   )
     return null;
-  return { id, name, role, x, y, width, height };
+  return {
+    id,
+    name,
+    role,
+    x,
+    y,
+    width,
+    height,
+    ...(state != null && { state }),
+  };
 }
 
-function snapshotData(value) {
+function snapshotData(value, named) {
   if (
     !token(value?.window) ||
     !Array.isArray(value.controls) ||
-    value.controls.length > 96
+    value.controls.length > (named ? 512 : 96) ||
+    (value.truncated !== undefined && typeof value.truncated !== "boolean")
   )
     return null;
   const controls = value.controls.map(item).filter(Boolean);
   if (new Set(controls.map((c) => c.id)).size !== controls.length) return null;
-  return { window: value.window, controls };
+  return {
+    window: value.window,
+    controls,
+    ...(value.truncated && { truncated: true }),
+  };
 }
 
 function sameTarget(reply, window, expected) {
@@ -336,6 +378,7 @@ function sameTarget(reply, window, expected) {
   const current = item(reply.controls[0]);
   return (
     current &&
+    current.state === expected.state &&
     Object.keys(expected).every((key) => current[key] === expected[key])
   );
 }
@@ -382,6 +425,7 @@ function createAdapter(
     const failure = reading ? null : false;
     if (!start || signal?.aborted) return Promise.resolve(failure);
     const request = { self: process.pid };
+    if (reading && options?.named === true) request.named = true;
     if (options?.at) {
       const { x, y } = options.at;
       if (
@@ -447,7 +491,11 @@ function createAdapter(
         child.stdout.setEncoding("utf8").on("data", async (chunk) => {
           if (done) return;
           buffer += chunk;
-          if (checking || buffer.length > 96 * 1024 || result !== undefined)
+          if (
+            checking ||
+            buffer.length > (request.named ? 512 : 96) * 1024 ||
+            result !== undefined
+          )
             return cancel();
           if (!ready && /^"ready"\r?\n/.test(buffer)) {
             buffer = buffer.replace(/^"ready"\r?\n/, "");
@@ -457,7 +505,7 @@ function createAdapter(
           try {
             const reply = JSON.parse(buffer);
             buffer = "";
-            if (reading) return (result = snapshotData(reply));
+            if (reading) return (result = snapshotData(reply, request.named));
             if (confirmed) return (result = reply === true);
             if (signal?.aborted || !sameTarget(reply, window, expected))
               return cancel();

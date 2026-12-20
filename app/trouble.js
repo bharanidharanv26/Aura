@@ -171,7 +171,7 @@ function unsure(tr) {
     id: "unsure",
     title: tr("Did that work?"),
     text: tr(
-      "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
+      "Opensky couldn’t confirm the result. It stopped to avoid a second click.",
     ),
     left: dismiss(tr("Stop")),
     right: { label: tr("Look again"), act: "carry" },

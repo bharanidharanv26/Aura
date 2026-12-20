@@ -4,7 +4,7 @@ Everything Opensky does, in one place: what each feature is for, how it behaves,
 
 It’s written for someone who joined today. You don’t need to know the code to follow it. If you do want the code, every feature ends with the files and tests behind it.
 
-This guide describes **Opensky 0.9.5**.
+This guide describes **Opensky 0.9.6**.
 
 **On this page**
 
@@ -497,7 +497,7 @@ On a Mac or Windows with multiple displays, choose **Settings → More → Scree
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
 | **SEE-5** | While a question is open, no new picture goes to the AI. |
 | **SEE-6** | Opensky’s own pointer isn’t in the pictures. |
-| **SEE-7** | Opensky can read the names of visible buttons in the target window on the shared screen. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside text or password fields. |
+| **SEE-7** | Opensky can read the names of visible buttons in the target window on the shared screen. The names stay on your computer unless you turn on **Share button names**. Which box has the keyboard, where it is and whether a control is checked, selected or expanded stay on your computer even with sharing on. Opensky never reads what’s inside text or password fields. |
 
 **Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
 
@@ -512,6 +512,8 @@ On X11, Opensky temporarily clears held modifiers when sending clicks, scrolling
 **Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
 
 On Windows, a button or link can briefly redraw during a typed or spoken request. Before a foreground click that didn’t need a question, Opensky can look once more after 100 ms. The original appearance must return, the system must confirm the same control in the same window, and no click or key press can intervene. It never repeats the input.
+
+If the app can say whether a checkbox is ticked, Opensky checks that too. A ring around the box can mean it has the keyboard even if the tick didn’t change. In that case Opensky stops and offers **Look again**.
 
 **Before it types or presses a key**, Opensky checks where the keys would go: the same window, the same box in the same place, and nothing in that box has changed. A video or a clock elsewhere doesn’t matter. If it can’t tell which box has the keyboard, or that box fills most of the window, the whole window has to look the same. If it can’t tell that either, the whole screen does. If you clicked something yourself since Opensky last looked, such as another chat in the same app, the whole window has to look the same too. Keys that only move around, such as Tab and the arrows, skip this picture check.
 
@@ -531,13 +533,15 @@ On Windows, a button or link can briefly redraw during a typed or spoken request
 | **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step. |
 | **ACT-9** | While you type elsewhere, a voice task on Mac or Windows can still read, point and press a visible button directly. It rechecks the window and button before pressing. If it needs to borrow your pointer or use the keyboard, it pauses. |
 | **ACT-10** | If a shortcut fails, Opensky tries to release every key it pressed, in reverse order. One failed release can’t skip the rest. |
+| **ACT-11** | When the app reports a clear state before a single click, the same checkbox or switch must toggle, tab or radio button must be selected, or submenu must open or close. If Opensky can’t confirm that, it skips the remaining steps. |
+| **ACT-12** | When Opensky knows which Mac or Windows app a launch will bring forward, it waits for that app and checks again before the next input. A different app coming forward can’t release the input. |
 
 ### Screens
 
 <table>
 <tr>
 <td align="center" width="33%"><img src="design/screens/bar-pointer.jpg" width="280" alt="Its own pointer"><br>Its own pointer<br><code>bar-pointer</code></td>
-<td align="center" width="33%"><img src="design/screens/off-unsure.jpg" width="280" alt="Nothing changed after a click"><br>Nothing changed after a click<br><code>off-unsure</code></td>
+<td align="center" width="33%"><img src="design/screens/off-unsure.jpg" width="280" alt="Couldn’t confirm a click"><br>Couldn’t confirm a click<br><code>off-unsure</code></td>
 <td align="center" width="33%"><img src="design/screens/off-protected.jpg" width="280" alt="Protected window"><br>Protected window<br><code>off-protected</code></td>
 </tr>
 </table>
@@ -656,7 +660,7 @@ Sometimes you want to be shown, not helped. Ask “Where do I turn on captions?�
 | Box | An area, such as a few rows |
 | Underline | A word or a number |
 
-If you name a button exactly, Opensky looks for it on your computer first. An AI only gets involved if there isn’t exactly one match.
+If you name a button exactly, Opensky looks for it on your computer first. It can look beyond the short list it uses for numbers. If the search can’t finish or there isn’t exactly one match, your AI can help locate it.
 
 ### Rules
 
@@ -664,7 +668,7 @@ If you name a button exactly, Opensky looks for it on your computer first. An AI
 | --- | --- |
 | **MARK-1** | A mark never clicks, and you can click straight through it. |
 | **MARK-2** | Marks go away after 7 seconds, with your next request or with Stop. |
-| **MARK-3** | If two things have the same name, Opensky doesn’t pick one by itself. |
+| **MARK-3** | The local search needs one match. It can’t choose between two controls with the same name or assume the first is unique if it runs out of time or reaches a search limit. |
 | **MARK-4** | A mark doesn’t cover what it points at. |
 
 ### Screens
@@ -721,7 +725,7 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 | **FLOW-1** | Workflows run on your computer and never go to an AI, not even a misspelled one. |
 | **FLOW-2** | What you fill in is always treated as plain text. It can’t turn into a command. |
 | **FLOW-3** | Clicks, typing and other sensitive steps ask every time, whatever you chose under **Ask before**. |
-| **FLOW-4** | If a step fails or a button isn’t found, the rest is skipped. Steps that are done stay done. |
+| **FLOW-4** | A step that names a control needs one match in a completed search. If a step fails, the rest is skipped. Steps that are done stay done. |
 | **FLOW-5** | Saving and deleting only work by typing. Running and listing also work by voice. |
 | **FLOW-6** | The steps are saved as plain text. What you fill in isn’t saved. |
 

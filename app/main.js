@@ -1387,12 +1387,18 @@ async function openProgram(name) {
     if (error) throw Error("Could not open the " + name + " folder.");
     return;
   }
-  if (linux) return driver.launch(name);
+  if (linux) {
+    await driver.launch(name);
+    return;
+  }
   if (process.platform === "win32" && windowsApps.includes(name))
     return openWindowsApp(name);
   const target = programs[name][mac ? 0 : 1];
-  if (mac) await promisify(execFile)("/usr/bin/open", ["-a", target]);
-  else if (target.endsWith(".exe"))
+  if (mac) {
+    await promisify(execFile)("/usr/bin/open", ["-a", target]);
+    return target + ".app";
+  }
+  if (target.endsWith(".exe")) {
     await new Promise((resolve, reject) => {
       const child = require("node:child_process").spawn(target, [], {
         detached: true,
@@ -1404,7 +1410,9 @@ async function openProgram(name) {
         resolve();
       });
     });
-  else await shell.openExternal(target);
+    // calc.exe hands off to a packaged app with a different executable.
+    if (target !== "calc.exe") return target;
+  } else await shell.openExternal(target);
 }
 // Whether opening this app brings back a window that's in front already. On
 // Windows, most apps open another one, and text has to wait for that.
@@ -1520,7 +1528,8 @@ async function execute(steps, localOnly, resolveStep) {
   let background = false,
     physical = false,
     away = false;
-  let last = await cursor(),
+  let atApp,
+    last = await cursor(),
     result = "";
   const check = async (reviewed = false) => {
     if (token !== epoch) throw Error("Cancelled");
@@ -1590,6 +1599,12 @@ async function execute(steps, localOnly, resolveStep) {
       a === "type" || a === "press"
         ? await keyboardTarget(signal, check)
         : null;
+    // A wait or a workflow lookup can separate the launch from the first
+    // input. Check the app again once that input has its own target.
+    if (physical && atApp) {
+      if (!atApp()) throw Error("Paused · The target changed. Ask again.");
+      atApp = null;
+    }
     const checkKeys = async () => {
       const changed = "Paused · The target changed. Ask again.";
       if (
@@ -1660,6 +1675,7 @@ async function execute(steps, localOnly, resolveStep) {
         arrived,
         settle: true,
         hand,
+        target: before.target,
       });
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
@@ -1709,7 +1725,16 @@ async function execute(steps, localOnly, resolveStep) {
     if (a === "open") {
       if (!localOnly) await check();
       signal.throwIfAborted();
-      await openProgram(s.text);
+      const expected = await openProgram(s.text);
+      if (!localOnly && expected && steps[index + 1]) {
+        atApp = () => {
+          const app = frontApp();
+          return mac
+            ? app?.file === expected
+            : app?.id.toLowerCase() === expected.toLowerCase();
+        };
+        hand.atApp = atApp;
+      }
       if (!localOnly) await delay(220);
       await verify();
       if (guard.unverified) break;

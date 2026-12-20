@@ -109,6 +109,27 @@ test("Windows compares the entire control before acknowledging a press", async (
   }
 });
 
+test("Windows can search past 96 controls and reports when the walk stopped early", async () => {
+  const more = Array.from({ length: 97 }, (_, i) => ({
+    ...control,
+    id: i.toString(16).padStart(64, "0"),
+    name: "Item " + i,
+  }));
+  for (const truncated of [false, true]) {
+    const child = bridge();
+    const result = child.adapter.snapshot({ named: true });
+    assert.deepEqual(JSON.parse(child.lines[0]), {
+      self: process.pid,
+      named: true,
+    });
+    child.send({ window, controls: more, truncated });
+    child.close();
+    const view = await result;
+    assert.equal(view.controls.length, 97);
+    assert.equal(!!view.truncated, truncated);
+  }
+});
+
 test("a background Windows button is looked up on the same display for each operation", async () => {
   const at = { x: -800, y: 400 };
   for (const method of ["snapshot", "matches", "press"]) {
@@ -147,6 +168,28 @@ test("Windows rejects stale, missing and ambiguous hits before invoking", async 
     child.close();
     assert.equal(await result, false);
     assert.equal(child.lines.length, 1);
+  }
+});
+
+test("Windows reads control state locally and rejects a missing or different answer", async () => {
+  const box = { ...control, role: "checkbox", state: false };
+  const child = bridge();
+  const snapshot = child.adapter.snapshot();
+  child.send({ window, controls: [{ ...box, value: "private" }] });
+  child.close();
+  assert.deepEqual((await snapshot).controls, [box]);
+  for (const state of [false, true, null, "true"]) {
+    const probe = bridge();
+    const same = probe.adapter.matches({
+      window,
+      control: { ...box, state: true },
+    });
+    probe.send({ window, controls: [{ ...box, state }] });
+    probe.close();
+    assert.equal(await same, state === true);
+    assert.equal(probe.lines.length, 1);
+    assert(!probe.lines[0].includes(box.name));
+    assert(!probe.lines[0].includes("state"));
   }
 });
 

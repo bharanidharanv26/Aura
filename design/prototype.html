@@ -3895,7 +3895,7 @@
               dock(
                 note(
                   "Did that work?",
-                  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
+                  "Opensky couldn’t confirm the result. It stopped to avoid a second click.",
                   b1("Stop", 'data-m="idle"') +
                     b2("Look again", 'data-m="work"'),
                 ),
@@ -6109,7 +6109,7 @@
             ],
             [
               "off-unsure",
-              "Nothing changed after a click",
+              "Couldn’t confirm a click",
               "Stops instead of clicking twice.",
               () => mode("unsure"),
             ],
