@@ -383,3 +383,24 @@ test("Realtime validates the completed response before spending one screen", asy
   assert.deepEqual(sent, [{ frame: "data:image/jpeg;base64,AA==", steps }]);
   client.close();
 });
+
+test("instructions name the folder record saves to on each system", () => {
+  const platform = Object.getOwnPropertyDescriptor(process, "platform");
+  const file = require.resolve("../app/realtime");
+  const folder = (value) => {
+    Object.defineProperty(process, "platform", { value });
+    delete require.cache[file];
+    try {
+      return /record saves a WebM in (\w+)\./.exec(
+        require("../app/realtime").instructions,
+      )?.[1];
+    } finally {
+      Object.defineProperty(process, "platform", platform);
+      delete require.cache[file];
+    }
+  };
+  // The app saves to app.getPath("videos"), which is Movies on a Mac.
+  assert.equal(folder("darwin"), "Movies");
+  assert.equal(folder("win32"), "Videos");
+  assert.equal(folder("linux"), "Videos");
+});
