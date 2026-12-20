@@ -30,6 +30,26 @@ test("Chinese UI honors the script before the region and survives a second looku
     assert.equal(language(locale), "en");
 });
 
+test("Traditional Chinese distinguishes live participation from a later follow-up", () => {
+  const live = translate(
+    language("zh-TW"),
+    "Follows along live. Your voice and screen go to Google.",
+  );
+  assert.match(live, /即時跟上.*聲音和螢幕.*Google/);
+  assert.match(
+    translate("zh-Hant", "Follows along as you talk. Costs more."),
+    /同步跟上.*費用較高/,
+  );
+  for (const folder of ["Saved to Movies", "Saved to Videos"])
+    assert.match(translate("zh-Hant", folder), /資料夾/);
+});
+
+test("the local model privacy label uses the selected Chinese script", () => {
+  const label = "Private on {computer}";
+  assert.equal(translate("zh-Hans", label), "在{computer}上保持私密");
+  assert.equal(translate("zh-Hant", label), "在{computer}上執行，保有隱私");
+});
+
 test("a missing GNOME keyboard layout explains the pause in each language", () => {
   const message = "Paused · GNOME couldn’t confirm your keyboard layout.";
   for (const [locale, label] of [

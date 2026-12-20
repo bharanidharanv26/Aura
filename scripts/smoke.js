@@ -1607,6 +1607,12 @@ app
       await check(
         "panel.scrollWidth <= panel.clientWidth && !/Your AI|Ask before/.test(panel.innerText)",
       );
+      if (language === "zh-Hant") {
+        await run('openSettings("commands")');
+        await check(
+          'panel.innerText.includes("錄影秒數") && panel.scrollWidth <= panel.clientWidth',
+        );
+      }
       await run("closeSettings()");
     }
     console.log("Korean and Chinese bar and settings passed");
