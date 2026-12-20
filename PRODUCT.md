@@ -513,7 +513,7 @@ On X11, Opensky temporarily clears held modifiers when sending clicks, scrolling
 
 On Windows, a button or link can briefly redraw during a typed or spoken request. Before a foreground click that didn’t need a question, Opensky can look once more after 100 ms. The original appearance must return, the system must confirm the same control in the same window, and no click or key press can intervene. It never repeats the input.
 
-If the app can say whether a checkbox is ticked, Opensky checks that too. A ring around the box can mean it has the keyboard even if the tick didn’t change. In that case Opensky stops and offers **Look again**.
+If the app can say whether a checkbox is ticked, Opensky checks that too. A ring around the box can mean it has the keyboard even if the tick didn’t change. In that case Opensky stops and offers **Look again**. On Windows, Opensky can use the helper that’s already running to check the control again without waiting for another copy to start.
 
 **Before it types or presses a key**, Opensky checks where the keys would go: the same window, the same box in the same place, and nothing in that box has changed. A video or a clock elsewhere doesn’t matter. If it can’t tell which box has the keyboard, or that box fills most of the window, the whole window has to look the same. If it can’t tell that either, the whole screen does. If you clicked something yourself since Opensky last looked, such as another chat in the same app, the whole window has to look the same too. Keys that only move around, such as Tab and the arrows, skip this picture check.
 

@@ -113,6 +113,7 @@ public sealed class ActiveWindow {
     cache.Add(AutomationElement.IsOffscreenProperty);
     cache.Add(AutomationElement.IsEnabledProperty);
     cache.Add(AutomationElement.BoundingRectangleProperty);
+    cache.Add(AutomationElement.IsTogglePatternAvailableProperty);
   }
 
   public bool Active() {
@@ -167,12 +168,13 @@ public sealed class ActiveWindow {
     return null;
   }
 
-  AutomationElement Hit(int x, int y) {
+  AutomationElement Hit(int x, int y, AutomationElement expected = null) {
     var hwnd = WindowFromPoint(new Pixel { x = x, y = y });
     if (hwnd == IntPtr.Zero || GetAncestor(hwnd, 2 /* GA_ROOT */) != handle) return null;
     var element = AutomationElement.FromPoint(new Point(x, y));
     // A button's caption or icon can be the deepest element at its center.
     for (int i = 0; i < 4 && element != null; i++) {
+      if (expected != null && Automation.Compare(element, expected)) return element;
       var type = element.Current.ControlType;
       if (type != ControlType.Text && type != ControlType.Image) return element;
       element = walker.GetParent(element);
@@ -207,9 +209,9 @@ public sealed class ActiveWindow {
     if (role == null || box.IsEmpty || box.Width < 1 || box.Height < 1) return null;
     int x = checked((int)Math.Floor(box.X + box.Width / 2));
     int y = checked((int)Math.Floor(box.Y + box.Height / 2));
-    var hit = Hit(x, y);
+    var hit = Hit(x, y, element);
     if (hit == null || !Automation.Compare(element, hit)) return null;
-    if (role == "button" && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTogglePatternAvailableProperty))
+    if (role == "button" && (bool)element.GetCachedPropertyValue(AutomationElement.IsTogglePatternAvailableProperty))
       role = "switch";
     // Never cache Name across the tree or inspect text/value patterns.
     string name = element.Current.Name;
@@ -222,7 +224,10 @@ public sealed class ActiveWindow {
   }
 
   bool Done(bool named) {
-    if (remaining <= 0 || timer.ElapsedMilliseconds >= 600 || (!named && controls.Count >= 96))
+    // A local name lookup needs the rest of the window. Keep the same
+    // overall helper deadline, including its startup and reply.
+    if (remaining <= 0 || timer.ElapsedMilliseconds >= (named ? 1400 : 600) ||
+        (!named && controls.Count >= 96))
       truncated = true;
     return truncated;
   }
@@ -285,9 +290,21 @@ $request = ConvertFrom-Json -InputObject $line
 if ($request.follow) {
   while ($null -ne $line) {
     $request = ConvertFrom-Json -InputObject $line
-    $focus = $null
-    if ($request.self) { try { $focus = [ActiveWindow]::Focus($request.self) } catch {} }
-    $writer.WriteLine((ConvertTo-Json -InputObject @{ id = $request.id; focus = $focus } -Depth 4 -Compress))
+    $reply = @{ id = $request.id; focus = $null }
+    if ($request.window) {
+      # Read only. Start with the current foreground window every time.
+      try {
+        $view = [ActiveWindow]::new($request.self)
+        if ($view.window -ceq $request.window) {
+          $view.Probe($request.x, $request.y)
+          if ($view.Active()) { $reply.view = $view }
+        }
+      } catch {}
+    } elseif ($request.self) {
+      try { $reply.focus = [ActiveWindow]::Focus($request.self) } catch {}
+    }
+    $writer.WriteLine((ConvertTo-Json -InputObject $reply -Depth 4 -Compress))
+    $view = $reply = $null
     $line = [Console]::ReadLine()
   }
   exit 0
@@ -416,7 +433,7 @@ function openHelper(start) {
 
 function createAdapter(
   start = process.platform === "win32" && spawn,
-  { timeout = 1850 } = {},
+  { timeout = 1850, reader } = {},
 ) {
   function run(method, options) {
     const { window, control, signal, check } = options ?? {};
@@ -444,6 +461,14 @@ function createAdapter(
       request.window = window;
       request.x = Math.floor(expected.x + expected.width / 2);
       request.y = Math.floor(expected.y + expected.height / 2);
+      if (!press && !request.at) {
+        const probe = reader?.probe(request, signal);
+        if (probe)
+          return probe.then(
+            (reply) =>
+              !signal?.aborted && !!sameTarget(reply, window, expected),
+          );
+      }
       request.press = press;
     }
 
@@ -585,10 +610,10 @@ function createKeys(
       if (current.buffer.length > 4096) return gone();
       for (const line of lines)
         try {
-          const { id, focus } = JSON.parse(line);
+          const reply = JSON.parse(line);
           current.ready = true;
           failures = 0;
-          current.waiting.get(id)?.(focusData(focus, token));
+          current.waiting.get(reply.id)?.(reply);
         } catch {
           return gone();
         }
@@ -635,9 +660,17 @@ function createKeys(
     // Until it's ready, the answer is unknown. Waiting would only hold up the
     // request, and by then the picture is too old for the answer.
     async focus({ signal } = {}) {
-      if (helper?.ready) return ask({ self: process.pid }, signal);
+      if (helper?.ready) {
+        const reply = await ask({ self: process.pid }, signal);
+        return focusData(reply?.focus, token);
+      }
       if (!helper && !signal?.aborted) warm();
       return null;
+    },
+    // Only use an already running helper. A failed probe is final.
+    probe(request, signal) {
+      if (helper?.ready)
+        return ask(request, signal).then((reply) => reply?.view);
     },
     warm,
     dispose: () => close(),

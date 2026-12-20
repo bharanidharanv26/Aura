@@ -482,6 +482,79 @@ async function ready(desk) {
   return desk;
 }
 
+test("a Windows state check uses the ready helper without starting PowerShell again", async () => {
+  const { adapter: reader, children } = await ready(keys());
+  const [child] = children;
+  const cold = bridge({ reader });
+  const box = { ...control, role: "checkbox", state: false };
+  const probe = (signal) =>
+    cold.adapter.matches({ window, control: box, signal });
+  const answer = (view, id = child.asked.at(-1).id) =>
+    child.stdout.write(JSON.stringify({ id, view }) + "\r\n");
+
+  try {
+    const check = probe();
+    await turn();
+    assert.equal(cold.command, undefined);
+    assert.deepEqual(child.asked.at(-1), {
+      self: process.pid,
+      window,
+      x: -229,
+      y: 68,
+      follow: true,
+      id: 2,
+    });
+    const view = { window, controls: [box] };
+    answer(view);
+    assert.equal(await check, true);
+    for (const changed of [
+      { ...view, window: "d".repeat(64) },
+      { ...view, controls: [{ ...box, state: true }] },
+      { ...view, controls: [{ ...box, name: "Another" }] },
+      { ...view, controls: [box, box] },
+      null,
+    ]) {
+      const result = probe();
+      answer(changed);
+      assert.equal(await result, false);
+    }
+
+    const stop = new AbortController();
+    const cancelled = probe(stop.signal);
+    const old = child.asked.at(-1).id;
+    stop.abort();
+    assert.equal(await cancelled, false);
+    const next = probe();
+    const at = reader.focus();
+    answer(view, old);
+    child.answer(focus);
+    answer(null, old + 1);
+    assert.equal(await next, false);
+    assert.deepEqual(await at, focus);
+    assert.equal(children.length, 1);
+    assert.equal(cold.command, undefined);
+  } finally {
+    reader.dispose();
+  }
+});
+
+test("a Windows press and a background check stay off the read-only helper", async () => {
+  const { adapter: reader, children } = await ready(keys());
+  try {
+    for (const method of ["press", "matches"]) {
+      const one = bridge({ reader });
+      const at = method === "matches" ? { x: 20, y: 40 } : undefined;
+      const result = one.adapter[method]({ ...target, at });
+      assert.equal(JSON.parse(one.lines[0]).press, method === "press");
+      one.close(1);
+      assert.equal(await result, false);
+    }
+    assert.equal(children[0].asked.length, 1);
+  } finally {
+    reader.dispose();
+  }
+});
+
 test("Windows treats an odd answer about the keys as unknown", async () => {
   const { adapter, children } = await ready(keys());
   for (const [answer, expected] of [
