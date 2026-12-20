@@ -484,7 +484,53 @@ assert "A" not in portal.layout_keys("ir") and "س" in portal.layout_keys("ir")
     "-c",
     'import gi; gi.require_version("Gst", "1.0"); gi.require_version("GstVideo", "1.0"); from gi.repository import GstVideo; import ctypes; ctypes.CDLL("libxkbcommon.so.0")',
   ]);
-  if (ready.status !== 0) return t.skip("needs PyGObject and GStreamer");
+  if (process.env.OPENSKY_TEST_XVFB === "1")
+    assert.equal(
+      ready.status,
+      0,
+      "The Linux VM must have the GNOME test libraries",
+    );
+  else if (ready.status !== 0) return t.skip("needs PyGObject and GStreamer");
   const result = spawnSync("/usr/bin/python3", ["-c", code, file]);
   assert.equal(result.status, 0, String(result.stderr));
 });
+
+// Real desktop schemas and XKB maps with a private, process-only input source.
+// No GNOME portal or host settings are touched.
+if (process.env.OPENSKY_TEST_XVFB === "1")
+  test("GNOME reads active and ambiguous layouts from an in-memory settings store", () => {
+    assert.equal(process.platform, "linux");
+    const code = `
+import runpy, sys
+portal = runpy.run_path(sys.argv[1])
+keyboard = portal["Keyboard"]()
+assert keyboard.settings is not None
+def set_sources(key, items):
+    value = portal["GLib"].Variant("a(ss)", [("xkb", name) for name in items])
+    assert keyboard.settings.set_value(key, value)
+set_sources("sources", ["us"])
+set_sources("mru-sources", [])
+assert keyboard.text("aA") == [97, 65]
+set_sources("sources", ["us", "de+nodeadkeys"])
+try:
+    keyboard.text("a")
+except RuntimeError as error:
+    assert str(error) == "Unknown keyboard layout"
+else:
+    raise AssertionError("typed despite ambiguous layouts")
+set_sources("mru-sources", ["de+nodeadkeys", "us"])
+assert keyboard.text("ß") == [0xDF]
+set_sources("mru-sources", ["us", "de+nodeadkeys"])
+assert keyboard.text("ß") is None
+`;
+    const file = path.join(__dirname, "../app/gnome-portal.py");
+    const result = spawnSync(
+      "/usr/bin/python3",
+      ["-I", "-B", "-c", code, file],
+      {
+        env: { GSETTINGS_BACKEND: "memory", LANG: "C.UTF-8" },
+        timeout: 10000,
+      },
+    );
+    assert.equal(result.status, 0, String(result.stderr));
+  });

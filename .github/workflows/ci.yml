@@ -48,13 +48,14 @@ jobs:
       - name: Check Electron with Reduce Motion enabled
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run smoke -- --force-prefers-reduced-motion
-      - name: Check delivered keys in two windows on a fresh X11 display
+      - name: Check GNOME keyboard layouts and delivered keys on a fresh X11 display
         if: runner.os == 'Linux'
         run: |
           sudo -n apt-get update -qq
-          sudo -n apt-get install -y --no-install-recommends xdotool python3-tk
+          sudo -n apt-get install -y --no-install-recommends xdotool python3-tk \
+            python3-gi gir1.2-gst-plugins-base-1.0 gsettings-desktop-schemas libxkbcommon0 xkb-data
           env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 OPENSKY_TEST_XVFB=1 \
-            xvfb-run -a node --test test/keyboard-approval.test.js
+            xvfb-run -a node --test test/keyboard-approval.test.js test/gnome.test.js
       - name: Exercise Electron on the native desktop
         if: runner.os != 'Linux'
         run: npm run smoke
