@@ -4,7 +4,7 @@ Everything Opensky does, in one place: what each feature is for, how it behaves,
 
 It’s written for someone who joined today. You don’t need to know the code to follow it. If you do want the code, every feature ends with the files and tests behind it.
 
-This guide describes **Opensky 0.9.7**.
+This guide describes **Opensky 0.9.8**.
 
 **On this page**
 
@@ -167,7 +167,7 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 | Try your voice | You say “Scroll down” and a list scrolls |
 | Your AI | [Four ways in](#your-ai), or **Decide later** |
 | Permissions | [On a Mac and on Linux](#permissions). Windows doesn’t need this step |
-| Shortcut | You learn it by pressing it |
+| Shortcut | You learn it by pressing it. If all the usual shortcuts are taken, this step and the Ready screen tell you where to open Opensky. Use the menu bar on a Mac or the tray on Windows and Linux |
 | Practice | “Turn on dark mode”, “How do I make text bigger?” and “Put my screenshots in a folder”. They teach that Opensky can do things, show you things and ask first |
 | Ready | Lists what’s on, and offers to open at login |
 
@@ -626,7 +626,7 @@ This is how Opensky earns trust. It doesn’t ask about every click, because peo
 | **ASK-1** | Only a person can approve. Time running out, an AI’s answer or something on a page never can. |
 | **ASK-2** | No answer within 24 seconds means no. |
 | **ASK-3** | “Allow” covers one action. The next one asks again. |
-| **ASK-4** | The question shows what will really happen: the button, the app and the exact words, with hidden characters made visible. It never shows the AI’s own description of its plan. |
+| **ASK-4** | The question names the button or key and the app, and shows the exact words with hidden characters made visible. Key names such as “Page Up” and “Page Down” keep both words, including after a modifier. The question never shows the AI’s own description of its plan. |
 | **ASK-5** | Saying “Allow” counts only if it’s the whole sentence and was said after the question appeared. It’s always recognized on your computer, and never sent to an AI. |
 | **ASK-5a** | The question’s voice indicator measures only the current microphone block. Only complete 20 ms blocks count toward the quiet period before a spoken answer. Closing the question discards late answers. |
 | **ASK-6** | Paying, deleting, running a command and clicking something Opensky can’t read need a click or the keys. A video playing on your computer could say “Allow” too. |
@@ -1159,7 +1159,7 @@ Every pull request runs these on Mac, Windows and Linux. The same job builds the
 
 What automated tests can’t tell us is how Opensky feels on a real computer: your microphone, your display, your apps. That’s why a report such as “I tried this on Windows 11 and it worked” is so useful.
 
-For a release, the Mac and Windows downloads are signed, the Mac one is also checked by Apple, and [a separate job](.github/workflows/verify-downloads.yml) downloads what was published and checks it. Only [the maintainer](GOVERNANCE.md) publishes releases. [Every step](CONTRIBUTING.md#package-a-build)
+For a release, the Mac and Windows downloads are signed, the Mac one is also checked by Apple, and [a separate job](.github/workflows/verify-downloads.yml) downloads what was published and checks it. On the official hosted desktops, the checks compare the downloaded app code and assets with the release source and verify startup. The [release task test](scripts/test-release.sh) runs the hidden editor scenario with the downloaded speech server on Mac and Windows and a separate test server on Linux. Only [the maintainer](GOVERNANCE.md) publishes releases. [Every step](CONTRIBUTING.md#package-a-build)
 
 ## What isn’t done yet
 
