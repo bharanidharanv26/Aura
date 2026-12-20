@@ -156,6 +156,15 @@ test("the question names the action and shows the exact words", () => {
   );
 });
 
+test("Page Up and Page Down keep their two-word names in a question", () => {
+  const ask = (text, platform) =>
+    question({ step: press(text), kind: "unknown" }, tr, { platform }).title;
+  assert.equal(ask("pagedown", "darwin"), "Press Page Down?");
+  assert.equal(ask("shift+pageup", "darwin"), "Press ⇧ Page Up?");
+  assert.equal(ask("pageup", "win32"), "Press Page Up?");
+  assert.equal(ask("ctrl+pagedown", "linux"), "Press Ctrl + Page Down?");
+});
+
 test("hidden characters and line breaks in text are visible", () => {
   assert.equal(visible("a\nb"), "a↵\nb");
   assert.equal(visible("pay‮tam"), "pay[U+202E]tam");
