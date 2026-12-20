@@ -141,6 +141,10 @@ function loadBar(options = {}) {
   };
   const source = fs.readFileSync(path.join(__dirname, "../app/bar.js"), "utf8");
   vm.runInNewContext(source, sandbox, { filename: "bar.js" });
+  if (options.platform) {
+    sandbox.platform = options.platform;
+    vm.runInContext("prefs = { platform }", sandbox);
+  }
   const text = (node) =>
     typeof node === "string"
       ? node
@@ -749,6 +753,32 @@ test("late playback cannot use or close a replacement screen", async () => {
     await ui("reset");
     assert.equal(next.track.stops, 1);
   }
+});
+
+test("a Windows capture failure suggests a setting without retrying or showing driver details", async () => {
+  const guidance =
+    "Opensky couldn’t see the screen. Check screen capture in Windows Settings.";
+  const generic = "Opensky couldn’t see the screen.";
+  for (const [platform, name, message] of [
+    ["win32", "NotReadableError", guidance],
+    ["win32", "NotAllowedError", generic],
+    ["darwin", "NotReadableError", generic],
+    ["linux", "NotReadableError", generic],
+  ]) {
+    let opens = 0;
+    const { ui, sent } = loadBar({
+      platform,
+      async getDisplayMedia() {
+        opens++;
+        throw new DOMException("Private driver details", name);
+      },
+    });
+    await ui("media", { id: 1, kind: "frame" });
+    assert.equal(opens, 1);
+    assert.deepEqual(sent, [["result", 1, null, message]]);
+  }
+  for (const locale of ["ko", "zh-Hans", "zh-Hant"])
+    assert.notEqual(translate(locale, guidance), guidance);
 });
 
 test("failed opens and playback release their own tracks before a retry", async () => {

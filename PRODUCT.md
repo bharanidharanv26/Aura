@@ -320,7 +320,7 @@ Opensky can only see and click if your computer allows it. Each system does this
 | **PERM-3** | It notices by itself when you’ve turned something on. You don’t have to come back and press a button. |
 | **PERM-4** | Dragging always has another way: the **+** button in the same list. |
 | **PERM-5** | On a Mac, Opensky can remove its own old entry from the list if that entry is broken. Only after you press the button, and it can never give itself access. |
-| **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer. |
+| **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer. If Windows can’t read the selected screen, Opensky suggests checking screen capture in Windows Settings. It won’t try another way to capture the screen. |
 | **PERM-7** | On GNOME either access row tests both permissions. After a successful test, setup shows both as on for this visit and lets you continue. If GNOME gives only part of the access, Opensky drops that saved choice and waits for you to try again. Cancelling the dialog keeps the option to continue later. |
 
 ### Screens
