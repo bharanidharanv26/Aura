@@ -580,10 +580,15 @@ class Desktop:
     def after_move(self, message, done, fail):
         if self.stopping:
             return
+        target = (message["x"], message["y"])
+        # A stationary pointer may produce no new frame. A no-op needs no
+        # motion or new timestamp. A click still checks the original reading.
+        if self.pending_move is None and self.confirmed(target):
+            done()
+            return
         # Only a successful check can unlock this move for a click. A late
         # frame after failure or a superseded timer cannot do so.
         move = self.pending_move = object()
-        target = (message["x"], message["y"])
         problem = "Paused. GNOME could not confirm the pointer position."
         if not self.inside(target) or (self.scaled and not self.fresh_cursor()):
             fail(problem)

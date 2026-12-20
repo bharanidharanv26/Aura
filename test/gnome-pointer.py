@@ -228,6 +228,19 @@ class PointerCase(unittest.TestCase):
 
 
 class InitialPointerTest(PointerCase):
+    def test_zero_move_keeps_the_original_confirmation_deadline(self):
+        self.frame((320, 100), 1.9)
+        self.desktop.after_move(self.request, self.done, self.fail)
+        self.done.assert_called_once()
+        self.fail.assert_not_called()
+        self.desktop.notify.assert_not_called()
+        portal["GLib"].timeout_add.assert_not_called()
+        # Finishing a no-op must not refresh the observation for a later click.
+        self.time = 2.26
+        with self.assertRaises(RuntimeError):
+            self.desktop.click(self.request)
+        self.desktop.notify.assert_not_called()
+
     def test_stream_without_cursor_metadata_cannot_authorize_a_click(self):
         self.frame(None, 1.9)
         check = self.move()
@@ -306,6 +319,19 @@ class PointerTest(PointerCase):
             self.desktop.click(self.request)
         self.desktop.notify.assert_not_called()
 
+    def test_pending_confirmation_cannot_be_reused_by_a_repeated_move(self):
+        self.sample(320, 2.1)
+        check = self.move()
+        self.done.assert_not_called()
+        self.assertFalse(self.check())
+        self.fail.assert_called_once()
+        self.assertTrue(check())
+        with self.assertRaises(RuntimeError):
+            self.desktop.click(self.request)
+        self.sample(320, 2.2)
+        self.assertFalse(check())
+        self.done.assert_called_once()
+
     def test_superseded_timer_cannot_approve_a_new_move_to_the_same_point(self):
         check = self.move()
         self.sample(320, 2.1)
@@ -333,6 +359,26 @@ class ScaledPointerTest(PointerCase):
         self.desktop.size = (1648, 1030)
         self.pixels = (2884, 1802)
         self.request.update(x=710, y=460)
+
+    def test_repeated_target_needs_no_motion_or_second_frame(self):
+        self.frame((1442, 901), 1.9)
+        check = self.move()
+        self.frame((1243, 805), 2.1)
+        self.assertFalse(check())
+        self.done.assert_called_once()
+        self.done.reset_mock()
+        self.desktop.notify.reset_mock()
+        portal["GLib"].timeout_add.reset_mock()
+        self.desktop.after_move(self.request, self.done, self.fail)
+        self.done.assert_called_once()
+        self.fail.assert_not_called()
+        self.desktop.notify.assert_not_called()
+        portal["GLib"].timeout_add.assert_not_called()
+        # A one-pixel move before the click invalidates the old point.
+        self.frame((1244, 805), 2.2)
+        with self.assertRaises(RuntimeError):
+            self.desktop.click(self.request)
+        self.desktop.notify.assert_not_called()
 
     def test_fractional_scale_uses_logical_delta_and_waits_for_cursor(self):
         # GNOME 46 interprets an absolute (710, 460) as stream pixels,
