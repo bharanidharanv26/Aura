@@ -126,7 +126,7 @@ const {
   reviewCount,
 } = require("./controls/review");
 const { paste } = require("./paste");
-const { portalDisplay, portalSource } = require("./gnome");
+const { portalDisplay, portalSource, relaunchX11 } = require("./gnome");
 const { createShare, WorkScreen } = require("./share");
 const { Login, LOGIN_FLAG } = require("./login");
 const {
@@ -2824,12 +2824,7 @@ function cleanup() {
   setup?.close();
 }
 if (relaunch) {
-  app.relaunch({
-    // An AppImage unmounts its own executable when it exits.
-    execPath: process.env.APPIMAGE || process.execPath,
-    args: [...process.argv.slice(1), "--ozone-platform=x11"],
-  });
-  app.exit();
+  relaunchX11(app);
 } else if (
   !app.requestSingleInstanceLock({ waylandOnly }) ||
   process.argv.includes("--stop")

@@ -184,7 +184,9 @@ jobs:
         if: inputs.draft_id == '' && github.repository == 'saadkamal/opensky' && runner.environment == 'github-hosted'
         with:
           persist-credentials: false
-          sparse-checkout: scripts/check-linux-launch.js
+          sparse-checkout: |
+            scripts/check-linux-launch.js
+            scripts/verify-linux-launch.sh
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: inputs.draft_id == '' && github.repository == 'saadkamal/opensky' && runner.environment == 'github-hosted'
@@ -247,18 +249,5 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ -c /dev/fuse && -r /dev/fuse && -w /dev/fuse ]] || {
-            echo "Runner lacks usable /dev/fuse. Mounted launch remains untested." >&2
-            exit 1
-          }
           sudo -n apt-get install -y --no-install-recommends libfuse2
-          prefix="Opensky-${TAG#v}-linux-x64"
-          mkdir "launch test"
-          mv -- "$prefix.AppImage" "$prefix" "launch test/"
-          failed=0
-          for mode in relaunch x11; do
-            for program in "$prefix/opensky" "$prefix.AppImage"; do
-              xvfb-run -a node scripts/check-linux-launch.js "$PWD/launch test/$program" "$mode" || failed=1
-            done
-          done
-          exit "$failed"
+          bash scripts/verify-linux-launch.sh "${TAG#v}"

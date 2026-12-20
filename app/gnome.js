@@ -35,6 +35,41 @@ function isGnomeWayland(env) {
   );
 }
 
+function relaunchX11(
+  app,
+  {
+    argv = process.argv,
+    env = process.env,
+    execPath = process.execPath,
+    spawn = start,
+  } = {},
+) {
+  const args = [...argv.slice(1), "--ozone-platform=x11"];
+  if (
+    !app.isPackaged ||
+    !path.posix.isAbsolute(env.APPIMAGE || "") ||
+    env.APPDIR !== path.posix.dirname(execPath)
+  ) {
+    app.relaunch({ execPath, args });
+    app.exit();
+    return;
+  }
+  // Electron's relaunch helper lives inside the temporary mount. Start
+  // the outer AppImage before exiting, while that mount is still available.
+  let child;
+  try {
+    child = spawn(env.APPIMAGE, args, { detached: true, stdio: "ignore", env });
+  } catch {
+    app.exit(1);
+    return;
+  }
+  child.once("error", () => app.exit(1));
+  child.once("spawn", () => {
+    child.unref();
+    app.exit();
+  });
+}
+
 // Match the portal's logical monitor rectangle exactly. Electron can expose
 // only one screen even if the user selected another in the system dialog.
 function portalDisplay(displays, selected) {
@@ -334,4 +369,11 @@ function gnome(options) {
     paste: () => portal.call("paste"),
   };
 }
-module.exports = { gnome, isGnomeWayland, portalDisplay, portalSource, Portal };
+module.exports = {
+  gnome,
+  isGnomeWayland,
+  portalDisplay,
+  portalSource,
+  Portal,
+  relaunchX11,
+};

@@ -1,4 +1,4 @@
-// Run one verified public release on its own Xvfb display. No screen capture or input.
+// Run one verified release or trusted build on Xvfb. No screen capture or input.
 const { execFileSync, spawn, spawnSync } = require("node:child_process");
 const { mkdtempSync, readFileSync, readlinkSync, rmSync } = require("node:fs");
 const { join } = require("node:path");
@@ -20,17 +20,37 @@ function launchEnvironment({ DISPLAY, XAUTHORITY }, home, mode) {
   };
 }
 
-function checkOwner({ target, exe, type, args, profile, mode, pid, original }) {
-  if (!args.includes(profile))
+// Linux can expose the replacement's command line as a single process title.
+// Check the exact switch boundaries and the browser's own profile lock.
+function hasProfile(args, profile) {
+  return args.some((s) => (" " + s + " ").includes(" " + profile + " "));
+}
+
+function checkOwner({
+  target,
+  exe,
+  type,
+  args,
+  profile,
+  mode,
+  pid,
+  original,
+  ownsLock,
+}) {
+  if (!ownsLock || !hasProfile(args, profile))
     throw Error("Wrong profile on the Opensky window");
   if (target.endsWith(".AppImage")) {
     if (!exe.endsWith("/opensky") || !/^fuse(\.|$)/.test(type))
       throw Error("The AppImage window is not running from a FUSE mount");
   } else if (target !== exe) throw Error("Wrong archive executable");
+  const ozone = args
+    .flatMap((s) => s.split(" "))
+    .filter((s) => s.startsWith("--ozone-platform="));
   if (
     mode === "relaunch" &&
     (pid === original ||
-      args.filter((s) => s === "--ozone-platform=x11").length !== 1)
+      ozone.length !== 1 ||
+      ozone[0] !== "--ozone-platform=x11")
   )
     throw Error("Expected one X11 relaunch into a new process");
 }
@@ -38,11 +58,21 @@ function checkOwner({ target, exe, type, args, profile, mode, pid, original }) {
 async function run(target, mode) {
   const { GITHUB_REPOSITORY, RUNNER_ENVIRONMENT, DISPLAY, XAUTHORITY } =
     process.env;
+  const {
+    GITHUB_EVENT_NAME,
+    GITHUB_REF,
+    GITHUB_BASE_REF,
+    OPENSKY_LINUX_SOURCE,
+  } = process.env;
+  const build =
+    OPENSKY_LINUX_SOURCE === GITHUB_REPOSITORY &&
+    ((GITHUB_EVENT_NAME === "pull_request" && GITHUB_BASE_REF === "main") ||
+      (GITHUB_EVENT_NAME === "push" && GITHUB_REF === "refs/heads/main"));
   if (
     process.platform !== "linux" ||
     process.getuid() === 0 ||
     process.env.GITHUB_ACTIONS !== "true" ||
-    !["workflow_dispatch", "release"].includes(process.env.GITHUB_EVENT_NAME) ||
+    (!build && !["workflow_dispatch", "release"].includes(GITHUB_EVENT_NAME)) ||
     GITHUB_REPOSITORY !== "saadkamal/opensky" ||
     RUNNER_ENVIRONMENT !== "github-hosted" ||
     !/^:\d+$/.test(DISPLAY) ||
@@ -65,6 +95,17 @@ async function run(target, mode) {
   };
   const argsFor = (pid) =>
     readFileSync("/proc/" + pid + "/cmdline", "utf8").split("\0");
+  function ownsProfile(pid) {
+    try {
+      return (
+        readlinkSync(join(directory, "SingletonLock")).endsWith("-" + pid) &&
+        hasProfile(argsFor(pid), profile)
+      );
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+      return false;
+    }
+  }
   function windowOwner() {
     const windows = spawnSync(
       "xdotool",
@@ -102,37 +143,13 @@ async function run(target, mode) {
       const pid = windowOwner();
       if (!pid) continue;
       const args = argsFor(pid);
-      if (args.includes(profile)) owner = pid;
+      if (ownsProfile(pid)) owner = pid;
       const exe = readlinkSync("/proc/" + pid + "/exe");
       const type = execFileSync(
         "findmnt",
         ["-n", "-o", "FSTYPE", "-T", exe],
         opts,
       ).trim();
-      // Distinguish a dropped switch from a rewritten command line. Only
-      // report comparisons with the disposable profile, never raw arguments.
-      let ownsLock = false;
-      try {
-        ownsLock = readlinkSync(join(directory, "SingletonLock")).endsWith(
-          "-" + pid,
-        );
-      } catch (e) {
-        if (e.code !== "ENOENT") throw e;
-      }
-      console.log(
-        mode,
-        target,
-        JSON.stringify({
-          newProcess: pid !== child.pid,
-          archive: target === exe,
-          mounted: /^fuse(\.|$)/.test(type),
-          profileFlag: args.some((s) => s.startsWith("--user-data-dir")),
-          exactProfile: args.includes(profile),
-          containsProfile: args.some((s) => s.includes(directory)),
-          ownsLock,
-          x11: args.filter((s) => s === "--ozone-platform=x11").length,
-        }),
-      );
       checkOwner({
         target,
         exe,
@@ -142,9 +159,10 @@ async function run(target, mode) {
         mode,
         pid,
         original: child.pid,
+        ownsLock: owner === pid,
       });
       await wait(20000);
-      if (windowOwner() !== owner || !argsFor(owner).includes(profile))
+      if (windowOwner() !== owner || !ownsProfile(owner))
         throw Error("Opensky did not keep its window open for 20 seconds");
       // Stop should reach the existing instance without quitting setup.
       const second = spawnSync(target, [profile, "--stop"], {
@@ -152,7 +170,7 @@ async function run(target, mode) {
         stdio: "ignore",
         timeout: 10000,
       });
-      if (second.status !== 0 || windowOwner() !== owner)
+      if (second.status !== 0 || windowOwner() !== owner || !ownsProfile(owner))
         throw Error("The Stop invocation failed or replaced the setup window");
       console.log(mode, target, "opened and stayed visible on", type);
       return;
@@ -170,8 +188,7 @@ async function run(target, mode) {
     );
   } finally {
     try {
-      if (owner && argsFor(owner).includes(profile))
-        process.kill(owner, "SIGTERM");
+      if (owner && ownsProfile(owner)) process.kill(owner, "SIGTERM");
     } catch (e) {
       if (!["ENOENT", "ESRCH"].includes(e.code)) throw e;
     } finally {

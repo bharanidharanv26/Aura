@@ -1,10 +1,88 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isGnomeWayland } = require("../app/gnome");
+const { EventEmitter } = require("node:events");
+const { isGnomeWayland, relaunchX11 } = require("../app/gnome");
 const {
   launchEnvironment,
   checkOwner,
 } = require("../scripts/check-linux-launch");
+
+function launchFixture() {
+  const calls = [];
+  const child = new EventEmitter();
+  child.unref = () => calls.push("unref");
+  const app = {
+    isPackaged: true,
+    relaunch: (options) => calls.push(options),
+    exit: (code = 0) => calls.push(["exit", code]),
+  };
+  const options = {
+    env: {
+      APPDIR: "/tmp/.mount_test",
+      APPIMAGE: "/home/user/Apps here/Opensky.AppImage",
+    },
+    execPath: "/tmp/.mount_test/opensky",
+    argv: [
+      "/tmp/.mount_test/opensky",
+      "--user-data-dir=/tmp/test profile",
+      "--settings",
+    ],
+    spawn(file, args, options) {
+      calls.push({ file, args, options });
+      return child;
+    },
+  };
+  return { app, child, calls, options };
+}
+
+test("the mounted AppImage hands off to the outer file before exiting", () => {
+  const { app, child, calls, options } = launchFixture();
+  relaunchX11(app, options);
+  assert.deepEqual(calls, [
+    {
+      file: options.env.APPIMAGE,
+      args: [
+        "--user-data-dir=/tmp/test profile",
+        "--settings",
+        "--ozone-platform=x11",
+      ],
+      options: { detached: true, stdio: "ignore", env: options.env },
+    },
+  ]);
+  child.emit("spawn");
+  assert.deepEqual(calls.slice(1), ["unref", ["exit", 0]]);
+});
+
+test("a failed AppImage start exits with failure without another launch", () => {
+  for (const sync of [true, false]) {
+    const { app, child, calls, options } = launchFixture();
+    if (sync)
+      options.spawn = () => {
+        throw Error("Failed launch");
+      };
+    relaunchX11(app, options);
+    if (!sync) child.emit("error", Error("Failed launch"));
+    assert.deepEqual(calls.slice(sync ? 0 : 1), [["exit", 1]]);
+  }
+});
+
+test("a regular Linux installation never follows a stray AppImage path", () => {
+  for (const variant of ["archive", "source", "relative", "other mount"]) {
+    const { app, calls, options } = launchFixture();
+    if (variant === "archive") options.env = {};
+    if (variant === "source") app.isPackaged = false;
+    if (variant === "relative") options.env.APPIMAGE = "other";
+    if (variant === "other mount") options.env.APPDIR = "/tmp/.mount_other";
+    relaunchX11(app, options);
+    assert.deepEqual(calls, [
+      {
+        execPath: options.execPath,
+        args: [...options.argv.slice(1), "--ozone-platform=x11"],
+      },
+      ["exit", 0],
+    ]);
+  }
+});
 
 test("release launches use a disposable X11 profile without inherited credentials", () => {
   const source = {
@@ -41,9 +119,20 @@ test("only the expected archive or a FUSE-mounted AppImage can pass startup", ()
       mode: "relaunch",
       pid: 12,
       original: 11,
+      ownsLock: true,
       ...extra,
     });
   check({});
+  check({ args: [[mounted, profile, flag].join(" "), ""] });
+  assert.throws(() => check({ ownsLock: false }), /profile/);
+  assert.throws(
+    () => check({ args: [mounted, profile + "-other", flag] }),
+    /profile/,
+  );
+  assert.throws(
+    () => check({ args: [[mounted, profile, flag, flag].join(" ")] }),
+    /relaunch/,
+  );
   check({
     target: archive,
     exe: archive,

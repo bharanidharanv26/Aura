@@ -97,6 +97,23 @@ jobs:
         run: ./test/verify-windows.ps1
       - name: Package and inspect application
         run: npm run pack -- --publish never
+      - name: Launch the built AppImage and archive on X11 and check GNOME relaunch
+        if: >-
+          runner.os == 'Linux' && runner.environment == 'github-hosted' &&
+          github.repository == 'saadkamal/opensky' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+           (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+        env:
+          OPENSKY_LINUX_SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: |
+          set -euo pipefail
+          sudo -n apt-get install -y --no-install-recommends libfuse2
+          npm run dist:linux
+          version=$(node -p 'require("./package.json").version')
+          cd dist
+          bash ../scripts/verify-linux-launch.sh "$version"
       - name: Compare the macOS source launch and development bundle identities
         if: >-
           runner.os == 'macOS' && runner.environment == 'github-hosted' &&
