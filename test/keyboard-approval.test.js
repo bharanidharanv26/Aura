@@ -8,7 +8,7 @@ const { linux } = require("../app/linux");
 
 // Run the real batch dispatcher and Guard on a desktop with two windows.
 // The screen image is identical when only the keyboard focus changes.
-function desktop(platform, client) {
+function desktop(platform, client, extra = {}) {
   const state = {
     client,
     focus: "editor",
@@ -20,6 +20,7 @@ function desktop(platform, client) {
     x: 500,
   };
   const driver = {
+    ...extra,
     typing: () => false,
     move: (p) => state.moves.push([p.x, p.y]),
     pressing: () => false,
@@ -39,7 +40,12 @@ function desktop(platform, client) {
   const bounds = { x: 0, y: 0, width: 1000, height: 1000 };
   const mocks = {
     electron: {
-      app: { requestSingleInstanceLock: () => false, quit() {}, on() {} },
+      app: {
+        commandLine: { appendSwitch() {} },
+        requestSingleInstanceLock: () => false,
+        quit() {},
+        on() {},
+      },
       ipcMain,
       globalShortcut: { unregister() {}, isRegistered: () => false },
       systemPreferences: { isTrustedAccessibilityClient: () => true },
@@ -90,7 +96,12 @@ function desktop(platform, client) {
       visibility = { park: () => false, restore() {}, review() {} };
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
-      return { act, cancel, guard, config, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
+      return { act, cancel, guard, config, arm, disarm,
+        remap(win) {
+          bar = win;
+          return visibility = new Visibility(bar, driver);
+        },
+        stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
   );
@@ -167,6 +178,262 @@ if (process.env.OPENSKY_TEST_XVFB === "1")
       }
     },
   );
+
+// XWayland can move focus to the voice bar just after showInactive returns.
+const turn = () => new Promise(setImmediate);
+function hyprland() {
+  const releases = [];
+  const desk = desktop("linux", null, {
+    hypr: true,
+    cursor: async () => ({ x: desk.x, y: 500 }),
+    monitor: async () => ({ x: 0, y: 0, width: 1000, height: 1000 }),
+    async activeWindow() {
+      if (focused) return { pid: process.pid, address: "0x22" };
+      return {
+        pid: process.pid + 1,
+        address: desk.focus === "editor" ? "0x11" : "0x33",
+      };
+    },
+    release(signal) {
+      const next = Promise.withResolvers();
+      releases.push({ ...next, signal });
+      return next.promise;
+    },
+  });
+  delete desk.driver.keyboardTarget;
+  let visible = true,
+    focused = false;
+  const focus = () => {
+    focused = true;
+    win.emit("focus");
+  };
+  const blur = () => {
+    focused = false;
+    win.emit("blur");
+  };
+  const win = Object.assign(new EventEmitter(), {
+    webContents: Object.assign(new EventEmitter(), { send() {} }),
+    isFocused: () => focused,
+    isVisible: () => visible,
+    isDestroyed: () => false,
+    hide() {
+      visible = false;
+    },
+    showInactive() {
+      visible = true;
+      queueMicrotask(focus);
+    },
+  });
+  const visibility = desk.remap(win);
+  const remap = async (review = false) => {
+    assert.equal(visibility.park(), true);
+    if (review) visibility.review(true);
+    else visibility.restore();
+    await turn();
+  };
+  const down = () => desk.act([{ action: "press", text: "down" }], true);
+  return { desk, win, releases, focus, blur, remap, down };
+}
+
+test("Hyprland waits for both a successful release and blur in either order", async () => {
+  for (const blurFirst of [false, true]) {
+    const { desk, releases, blur, remap, down } = hyprland();
+    await down();
+    await remap(blurFirst);
+    assert.equal(releases.length, 1);
+    const pending = down();
+    if (blurFirst) blur();
+    else releases[0].resolve();
+    await turn();
+    assert.deepEqual(desk.keys, [["editor", "down"]]);
+    if (blurFirst) releases[0].resolve();
+    else blur();
+    await pending;
+    assert.deepEqual(desk.keys, [
+      ["editor", "down"],
+      ["editor", "down"],
+    ]);
+  }
+});
+
+test("Hyprland monitors the next request without mistaking a pending release for takeover", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => {
+    tick = fn;
+    return {};
+  });
+  for (const success of [true, false]) {
+    const { desk, win, releases, blur, remap } = hyprland();
+    const ends = [];
+    win.webContents.send = (_, name, data) => {
+      if (name === "end") ends.push(data.kind);
+    };
+    await remap();
+    desk.arm();
+    const pending = tick();
+    await turn();
+    assert.deepEqual(ends, []);
+    blur();
+    if (success) releases[0].resolve();
+    else releases[0].reject(Error("refused"));
+    await pending;
+    desk.disarm();
+    assert.deepEqual(ends, success ? [] : ["paused"]);
+    assert.deepEqual(desk.keys, []);
+  }
+});
+
+test("Hyprland never sends a key after a failed or interrupted handoff", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const reason of [
+    "refused",
+    "blur then refusal",
+    "timeout",
+    "Stop",
+    "bar",
+    "window",
+    "pointer",
+    "mouse button",
+    "key",
+  ]) {
+    const { desk, win, releases, blur, focus, remap, down } = hyprland();
+    await remap();
+    assert.equal(releases.length, 1);
+    const pending = assert.rejects(
+      down(),
+      /took control|target changed|aborted|cancelled/i,
+    );
+    await turn();
+    if (reason !== "refused") blur();
+    if (reason === "Stop") desk.stop();
+    if (reason === "bar") focus();
+    if (reason === "window") desk.focus = "chat";
+    if (reason === "pointer") desk.x += 80;
+    if (reason === "mouse button")
+      win.webContents.emit("before-mouse-event", {}, { type: "mouseDown" });
+    if (reason === "key")
+      win.webContents.emit("before-input-event", {}, { type: "keyDown" });
+    if (reason === "timeout") t.mock.timers.tick(1000);
+    await turn();
+    assert.deepEqual(desk.keys, [], reason);
+    if (reason === "refused" || reason === "blur then refusal")
+      releases[0].reject(Error("refused"));
+    else releases[0].resolve();
+    await pending;
+    assert.deepEqual(desk.keys, [], reason);
+    assert.equal(win.listenerCount("blur"), 0);
+    assert.equal(win.listenerCount("focus"), 0);
+  }
+});
+
+test("an old Hyprland release cannot authorize a new remap", async () => {
+  const { desk, releases, blur, remap, down } = hyprland();
+  await remap();
+  blur();
+  await remap();
+  assert.equal(releases.length, 2);
+  assert.ok(releases[0].signal.aborted);
+  const pending = assert.rejects(down(), /took control/);
+  blur();
+  releases[0].resolve();
+  await turn();
+  assert.deepEqual(desk.keys, []);
+  releases[1].reject(Error("refused"));
+  await pending;
+  assert.deepEqual(desk.keys, []);
+});
+
+test("Hyprland checks the window again after the release has finished", async () => {
+  for (const where of ["other app", "bar"]) {
+    const { desk, releases, blur, focus, remap, down } = hyprland();
+    await remap();
+    blur();
+    releases[0].resolve();
+    await turn();
+    if (where === "bar") focus();
+    else desk.focus = "chat";
+    await assert.rejects(down(), /took control|target changed/);
+    assert.deepEqual(desk.keys, []);
+  }
+});
+
+for (const [when, read, steps] of [
+  ["while checking the first step", 2, []],
+  ["during the last cursor read", 3, []],
+  ["between a wait and a key", 3, [{ action: "wait" }]],
+]) {
+  test("Hyprland rejects a different window " + when, async () => {
+    const { desk, releases, blur, remap } = hyprland();
+    await remap();
+    blur();
+    releases[0].resolve();
+    await turn();
+    let reads = 0;
+    desk.driver.cursor = async () => {
+      if (++reads === read) desk.focus = "chat";
+      return { x: 500, y: 500 };
+    };
+    await assert.rejects(
+      desk.act([...steps, { action: "press", text: "down" }], true),
+      /took control|target changed/,
+    );
+    assert.deepEqual(desk.keys, []);
+  });
+}
+
+test("a failed Hyprland handoff pauses only the interrupted request", async () => {
+  const { desk, releases, blur, remap, down } = hyprland();
+  await remap();
+  blur();
+  releases[0].reject(Error("release failed"));
+  await assert.rejects(down(), /took control/);
+  assert.deepEqual(desk.keys, []);
+  await down();
+  assert.deepEqual(desk.keys, [["editor", "down"]]);
+});
+
+test("a deliberate click on the remapped bar never starts a release", async () => {
+  const { desk, win, releases, remap, down, blur } = hyprland();
+  win.once("focus", () =>
+    win.webContents.emit("before-mouse-event", {}, { type: "mouseDown" }),
+  );
+  await remap();
+  blur();
+  await assert.rejects(down(), /took control/);
+  assert.deepEqual(releases, []);
+  assert.deepEqual(desk.keys, []);
+});
+
+test("Hyprland does not repeat a reveal after Stop during a slow lookup", async () => {
+  const { desk, win, releases, remap } = hyprland();
+  const pending = Promise.withResolvers();
+  desk.driver.activeWindow = () => pending.promise;
+  const show = win.showInactive;
+  let calls = 0;
+  win.showInactive = () => {
+    calls++;
+    show();
+  };
+  await remap();
+  desk.stop();
+  pending.resolve({ pid: 10, address: "0x11" });
+  await turn();
+  assert.equal(calls, 1);
+  assert.deepEqual(releases, []);
+  assert.equal(win.listenerCount("blur"), 0);
+});
+
+test("a Hyprland bar that stays inactive never requests a focus change", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { desk, win, releases, remap, down } = hyprland();
+  win.showInactive = () => {};
+  await remap();
+  t.mock.timers.tick(500);
+  await down();
+  assert.deepEqual(desk.keys, [["editor", "down"]]);
+  assert.deepEqual(releases, []);
+});
 
 test("Mac app launches wait for the requested app file even with a localized name", async () => {
   for (const file of ["Notes.app", "Other.app"]) {

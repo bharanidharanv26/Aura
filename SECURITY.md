@@ -207,6 +207,8 @@ The GNOME helper checks the configured and most recently used input sources loca
 
 On Hyprland, `grim` can capture a display without a portal prompt. Input tools run as the current user. Never start Opensky as root or disable the Chromium sandbox to fix a launch failure.
 
+When Opensky brings back a bar it hid on Hyprland, it asks the local compositor which window has focus. It compares the process ID and window address for that handoff, discards titles and keeps the identifiers out of files, logs and AI requests.
+
 The [niri and Sway experiment](docs/linux.md#niri-and-sway) accepts four commands directly from the bar and disables voice and model requests. If session detection fails, Opensky exits before loading saved listening preferences. Keyboard commands are disabled because a focus change can redirect keystrokes. Compositor replies can include window titles. Opensky checks focus locally and retains only the window and process IDs and output name. Scrolling goes to the pointer, which can be over another window. `screenshot` uses `grim` without a portal prompt and `wl-copy` to replace the clipboard. Clipboard history tools may keep the image.
 
 See the [MIT license](LICENSE) for warranty terms.

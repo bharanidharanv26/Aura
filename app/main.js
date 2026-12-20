@@ -1046,6 +1046,7 @@ async function show({ listen = true } = {}) {
   if (!bar || bar.isDestroyed()) return;
   const opened =
     listen && !bar.isVisible() && !visibility?.parked && !setup?.active;
+  visibility?.cancelFocus?.();
   if (visibility) visibility.parked = false;
   if (!bar.isFocused()) {
     if (waylandOnly) {
@@ -1251,7 +1252,8 @@ function stop(message = "") {
   // Release the OCR pool with the session; a new one is built on demand.
   closeLabelWorker();
   voice = busy = holding = false;
-  visibility?.restore();
+  visibility?.cancelFocus?.();
+  visibility?.restore(false);
   presence?.setToolTip("Opensky");
   globalShortcut.unregister("Escape");
   ui("reset");
@@ -1327,12 +1329,20 @@ function arm() {
     async () => {
       if (reading) return;
       reading = true;
-      let current, typing, failed;
+      let current, typing, failed, movedAway;
       try {
         if (voiceHandoff) failed = !(await voiceHandoff);
         if (id !== monitor) return;
         current = await cursor();
         if (id !== monitor) return;
+        movedAway = !ownPointer && moved(current);
+        if (visibility?.handoff) {
+          const attempt = visibility.handoff;
+          failed ||= movedAway || !(await attempt.promise);
+          if (id !== monitor) return;
+          if (attempt !== visibility.handoff) return;
+          if (failed) visibility.cancelFocus();
+        }
         if (bar.isDestroyed()) return disarm();
         typing = driver.typing() || typedDuringVoice();
         if (typing && ownPointer && !bar.isFocused()) {
@@ -1357,12 +1367,7 @@ function arm() {
       }
       if (id !== monitor) return;
       if (bar.isDestroyed()) return disarm();
-      if (
-        failed ||
-        (!ownPointer && moved(current)) ||
-        typing ||
-        bar.isFocused()
-      ) {
+      if (failed || movedAway || typing || bar.isFocused()) {
         // A local lookup can still be waiting before a client exists.
         if (live) live.interrupt();
         else cancel();
@@ -1619,6 +1624,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     away = false;
   let atApp,
     typedIn,
+    returned,
     last = await cursor(),
     result = "";
   const check = async (reviewed = false) => {
@@ -1628,7 +1634,25 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     if (reviewed && process.platform === "win32") await inFront(() => check());
     if (split && physical && (await guard.otherScreen()) !== away)
       throw Error(needsFocus);
+    // Read the pointer after any pending release, then verify which window
+    // owns the keyboard. Both compositor lookups can take time.
+    const attempt = visibility?.handoff;
+    if (attempt) {
+      await attempt.promise;
+      signal.throwIfAborted();
+    }
     const current = await cursor();
+    if (attempt !== visibility?.handoff)
+      throw Error("Paused · You took control");
+    if (attempt || returned) {
+      const ready = await visibility.returned(signal, returned);
+      signal.throwIfAborted();
+      if (!ready) {
+        if (attempt && attempt === visibility.handoff) visibility.cancelFocus();
+        throw Error("Paused · You took control");
+      }
+      if (ready !== true) returned = ready;
+    }
     if (reviewed && !ownPointer) last = current;
     checkCapture?.();
     if (token !== epoch) throw Error("Cancelled");
@@ -1673,7 +1697,11 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       if (localOnly || a !== "click" || s.x == null) throw Error(needsFocus);
       background = true;
     }
-    if (!["label", "line", "box", "open", "record"].includes(a)) await check();
+    if (
+      (driver.hypr && a === "open") ||
+      !["label", "line", "box", "open", "record"].includes(a)
+    )
+      await check();
     status(doing(s));
     // Approval may move the pointer. Preserve the original destination for
     // model clicks that omitted a position. Explicit built-in commands keep
@@ -1779,6 +1807,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
     if (before.pressed) {
+      returned = null;
       Object.assign(hand, before.hands);
       tapPointer();
       await delay(55);
@@ -1825,6 +1854,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       if (!localOnly) await check();
       signal.throwIfAborted();
       const expected = await openProgram(s.text);
+      returned = null;
       if (!localOnly && expected && steps[index + 1]) {
         atApp = () => {
           const app = frontApp();
@@ -1993,6 +2023,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         await delay(12);
       }
     }
+    // A click or key can change focus. A wait, a move or a mark can't
+    // authorize a different window to receive the next step.
+    if (a.includes("click") || a === "press") returned = null;
     if (a === "type") guard.wrote(s.text);
     if (!localOnly) await delay(config.slow ? 250 : 55);
     await verify();
@@ -2697,6 +2730,7 @@ function windowFor(file, options) {
   return win;
 }
 function cleanup() {
+  visibility?.cancelFocus?.();
   browser.close();
   numbers.clear();
   guard.reset();
@@ -2783,7 +2817,7 @@ else
     }
     bar = windowFor("bar", compact);
     toBar = mail(bar.webContents);
-    visibility = new Visibility(bar);
+    visibility = new Visibility(bar, driver);
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;

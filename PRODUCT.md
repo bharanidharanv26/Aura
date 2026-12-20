@@ -542,6 +542,8 @@ On X11, Opensky temporarily clears held modifiers when sending clicks, scrolling
 
 On X11, Opensky checks the window receiving your keys before each character and after the last one. If focus changes, the rest of the text stops. A following key such as Tab stays tied to the same window while Opensky waits for the text to appear. A character already on its way can still reach another window. Longer passages take more time.
 
+On Hyprland, bringing the bar back after a capture can give it the keyboard. If that happens, Opensky waits for the bar to lose focus and for Hyprland to confirm the handoff. It checks that the original window has the keyboard before continuing. A failed handoff pauses the affected request.
+
 **Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
 
 On Windows, a button or link can briefly redraw during a typed or spoken request. Before a foreground click that didn’t need a question, Opensky can look once more after 100 ms. The original appearance must return, the system must confirm the same control in the same window, and no click or key press can intervene. It never repeats the input.
