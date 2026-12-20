@@ -307,7 +307,11 @@ const pages = {
                     if (await connect(prefs.provider, id)) go("ai");
                   }),
                 )
-              : tip(tr("Nothing found. Only models that can see are listed.")),
+              : tip(
+                  prefs.provider === "custom"
+                    ? tr("Nothing found. Try another name.")
+                    : tr("Nothing found. Only models that can see are listed."),
+                ),
           );
         };
         find.oninput();
