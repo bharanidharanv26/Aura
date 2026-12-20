@@ -298,7 +298,7 @@ class LocalVision {
                   instructions +
                   (this.here
                     ? taskRules
-                    : ' Reply with JSON only, {"answer":"short final answer","steps":[]} or {"answer":"","steps":[{"action":"scroll","dy":600}]}. ' +
+                    : ' Reply with JSON only, {"answer":"short final answer","steps":[]} or {"answer":"","steps":[{"action":"scroll","dy":600,"effect":"none"}]}. ' +
                       (studio
                         ? "Follow this schema: " + JSON.stringify(format(this))
                         : "")) +

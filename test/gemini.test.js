@@ -15,7 +15,9 @@ const {
 const image = "data:image/jpeg;base64,";
 const blue = image + "Ymx1ZQ==",
   red = image + "cmVk";
-const label = [{ action: "label", x: 500, y: 500, text: "Red" }];
+const label = [
+  { action: "label", effect: "none", x: 500, y: 500, text: "Red" },
+];
 const call = { id: "one", name: "desktop", args: { steps: label } };
 class Socket extends EventEmitter {
   readyState = 0;
@@ -329,7 +331,11 @@ test("an invalid later call prevents the entire group from running", async (t) =
     toolCall: {
       functionCalls: [
         call,
-        { ...call, id: "two", args: { steps: [{ action: "unknown" }] } },
+        {
+          ...call,
+          id: "two",
+          args: { steps: [{ action: "unknown", effect: "none" }] },
+        },
       ],
     },
   });
@@ -338,10 +344,24 @@ test("an invalid later call prevents the entire group from running", async (t) =
   assert.match(errors[0], /Unsupported action/);
   assert.equal(ws.readyState, 3);
 });
+test("Gemini rejects an unknown effect before the first action", async (t) => {
+  const { bot, actions, errors } = setup(t);
+  const ws = await start(bot);
+  await bot.ask("test");
+  const steps = [{ action: "click", effect: "unknown" }];
+  ws.message({
+    toolCall: {
+      functionCalls: [call, { ...call, id: "two", args: { steps } }],
+    },
+  });
+  await flush();
+  assert.deepEqual(actions, []);
+  assert.match(errors[0], /invalid response/);
+});
 test("Windows typing pauses spare the live deadline only during input", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const text = "x".repeat(5000);
-  const steps = [{ action: "type", text }];
+  const steps = [{ action: "type", effect: "none", text }];
   for (const provider of ["gemini", "routerlive"]) {
     let typed = 0;
     const { bot, errors } = setup(t, provider, {
@@ -382,7 +402,7 @@ test("a stalled action gets only the typing pause already incurred", async (t) =
   await start(bot);
   await bot.ask("write");
   t.mock.timers.tick(29000);
-  const steps = [{ action: "type", text: "x".repeat(5000) }];
+  const steps = [{ action: "type", effect: "none", text: "x".repeat(5000) }];
   const pending = bot.receive({ calls: [{ ...call, args: { steps } }] });
   t.mock.timers.tick(1000);
   t.mock.timers.tick(14);
@@ -665,10 +685,10 @@ test("Gemini Live keeps key guidance for authentication failures", async (t) => 
 });
 test("Google transcript fragments constrain the call like one transcript", async (t) => {
   const scroll = [
-    { action: "scroll", dy: 600 },
-    { action: "press", text: "space" },
+    { action: "scroll", effect: "none", dy: 600 },
+    { action: "press", effect: "none", text: "space" },
   ];
-  const click = [{ action: "click", x: 500, y: 500 }];
+  const click = [{ action: "click", effect: "none", x: 500, y: 500 }];
   for (const [fragments, steps, expected, error] of [
     [["Scroll", " up."], scroll, [[{ action: "scroll", dy: -600 }]]],
     [["Point at", " the Play", " button"], click, [], /marker/],
@@ -840,9 +860,9 @@ test("a fresh tool ID cannot repeat a desktop input within a turn, but the next 
     await flush();
     ws.message({ serverContent: { turnComplete: true } });
   };
-  const step = { action: "scroll", dy: 600 };
+  const step = { action: "scroll", effect: "none", dy: 600 };
   await scroll("a", step);
-  await scroll("b", { dy: 600, action: "scroll" });
+  await scroll("b", { dy: 600, action: "scroll", effect: "none" });
   assert.equal(actions.length, 1);
   assert.match(
     ws.sent.at(-1).toolResponse.functionResponses[0].response.output,
@@ -869,8 +889,8 @@ test("a final scroll transcript corrects direction, then closes the turn without
     id: "scroll",
     args: {
       steps: [
-        { action: "scroll", dy: 600 },
-        { action: "press", text: "space" },
+        { action: "scroll", effect: "none", dy: 600 },
+        { action: "press", effect: "none", text: "space" },
       ],
     },
   };
@@ -906,7 +926,7 @@ test("exact OpenRouter voice actions return a result without another response re
           status: "completed",
           call_id: "abc",
           arguments: JSON.stringify({
-            steps: [{ action: "press", text: "enter" }],
+            steps: [{ action: "press", effect: "none", text: "enter" }],
           }),
         },
       ],
@@ -940,7 +960,9 @@ test("the label reader can relocate a mark but cannot authorize a click", async 
         {
           ...call,
           id: "two",
-          args: { steps: [{ action: "click", x: 500, y: 500 }] },
+          args: {
+            steps: [{ action: "click", effect: "none", x: 500, y: 500 }],
+          },
         },
       ],
     },

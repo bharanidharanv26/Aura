@@ -135,7 +135,7 @@ test("LocalVision ignores parseable steps when generation stopped early", async 
   const message = {
     content: JSON.stringify({
       answer: "",
-      steps: [{ action: "scroll", dy: 90 }],
+      steps: [{ action: "scroll", effect: "none", dy: 90 }],
     }),
   };
   for (const reply of [
@@ -207,8 +207,11 @@ test("closed LocalVision client ignores ask, audio, and repeated fail calls", as
 
 test("LocalVision gives the model one retry when Opensky rejects its steps", async () => {
   const replies = [
-    { answer: "", steps: [{ action: "open", text: "YouTube" }] },
-    { answer: "", steps: [{ action: "open", text: "Safari" }] },
+    {
+      answer: "",
+      steps: [{ action: "open", effect: "none", text: "YouTube" }],
+    },
+    { answer: "", steps: [{ action: "open", effect: "none", text: "Safari" }] },
     { answer: "Opened", steps: [] },
   ];
   const prompts = [];
@@ -229,7 +232,9 @@ test("LocalVision gives the model one retry when Opensky rejects its steps", asy
   await client.ask("open youtube");
   assert.deepEqual(errors, []);
   assert.deepEqual(done, ["Opened"]);
-  assert.deepEqual(acted, [[{ action: "open", text: "browser" }]]);
+  assert.deepEqual(acted, [
+    [{ action: "open", effect: "none", text: "browser" }],
+  ]);
   assert.match(
     prompts[1],
     /rejected those steps before running them: Unsupported app/,
@@ -250,7 +255,7 @@ test("LocalVision stops after a second rejected batch without acting", async () 
         message: {
           content: JSON.stringify({
             answer: "",
-            steps: [{ action: "open", text: "YouTube" }],
+            steps: [{ action: "open", effect: "none", text: "YouTube" }],
           }),
         },
       });
@@ -353,6 +358,20 @@ test("the private model never repeats a click, or claims that it worked", async 
   await client.ask("Open the Share menu");
   assert.deepEqual(errors, []);
   assert.equal(actions.length, 1);
+  assert.match(done[0], /can’t tell if it’s finished/);
+});
+
+test("a rejected plan cannot erase the private model's last click", async () => {
+  const step = { action: "click", x: 510, y: 312, effect: "none" };
+  const { client, actions, done, errors } = onDevice([
+    { kind: "task" },
+    { steps: [step] },
+    { steps: [{ action: "open", text: "unlisted-app", effect: "none" }] },
+    { steps: [step] },
+  ]);
+  await client.ask("Show the sharing panel");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(actions, [step]);
   assert.match(done[0], /can’t tell if it’s finished/);
 });
 
