@@ -1130,6 +1130,90 @@ test("the bar and Stop stay visible while waiting for local speech recognition",
   assert.deepEqual(desk.ended, []);
 });
 
+test("only a final standalone spoken Stop closes the session before any picture or model request", async (t) => {
+  for (const words of [
+    "STOP",
+    "Stop listening!",
+    "停止？",
+    "停止 ！",
+    "停止聆听。",
+    "停止聆聽",
+    "중지.",
+    "듣기 중지",
+  ]) {
+    const { desk, client, push } = await spokenRequest(t);
+    client.speech.recognize = async () => words;
+    client.complete = t.mock.fn(async () => '{"kind":"task"}');
+    client.server = async () => "unused";
+    desk.picture = t.mock.fn(() => "data:image/jpeg;base64,YWJj");
+    push(10, true);
+    push(59);
+    await new Promise(setImmediate);
+    assert.equal(desk.api.voice, true, words);
+    push(1);
+    await new Promise(setImmediate);
+    assert.equal(client.complete.mock.callCount(), 0, words);
+    assert.equal(desk.picture.mock.callCount(), 0, words);
+    assert.equal(desk.api.voice, false, words);
+    assert.equal(client.closed, true, words);
+    assert.deepEqual(desk.sent, []);
+    assert.deepEqual(desk.ended, []);
+  }
+});
+
+test("a preview or pause after Stop still allows a longer spoken request", async (t) => {
+  const { desk, client, push } = await spokenRequest(t);
+  const heard = [];
+  client.point = async (text) => {
+    heard.push(text);
+    return true;
+  };
+  client.speech.recognize = async () => "Stop";
+  push(22, true);
+  await new Promise(setImmediate);
+  push(35);
+  await new Promise(setImmediate);
+  assert.equal(desk.api.voice, true);
+  assert.deepEqual(heard, []);
+  for (const words of [
+    "Stop the video",
+    "停止播放",
+    "중지 버튼",
+    "s\u0640top",
+  ]) {
+    client.speech.recognize = async () => words;
+    push(10, true);
+    push(60);
+    await new Promise(setImmediate);
+    assert.equal(heard.at(-1), words);
+    assert.equal(desk.api.voice, true);
+  }
+  desk.api.stop();
+});
+
+test("a late spoken Stop cannot cancel a newer turn or intercept typed Stop", async (t) => {
+  const { desk, client, push } = await spokenRequest(t);
+  const pending = Promise.withResolvers();
+  client.speech.recognize = () => pending.promise;
+  push(10, true);
+  push(60);
+  await new Promise(setImmediate);
+  const reply = Promise.withResolvers();
+  client.server = async () => "unused";
+  desk.picture = () => "data:image/jpeg;base64,YWJj";
+  client.complete = async (_, point, signal, options) =>
+    options?.schema ? '{"kind":"task"}' : reply.promise;
+  const typed = desk.api.run("Stop");
+  await new Promise(setImmediate);
+  pending.resolve("Stop");
+  await new Promise(setImmediate);
+  assert.equal(desk.api.voice, true);
+  reply.resolve('{"answer":"Received","steps":[]}');
+  await typed;
+  assert.equal(desk.ended.at(-1).text, "Received");
+  desk.api.stop();
+});
+
 async function localReply(t, { hidden = false, question = false } = {}) {
   const { desk, client, push } = await spokenRequest(t);
   if (hidden) desk.bar.hide();
@@ -1161,6 +1245,7 @@ async function localReply(t, { hidden = false, question = false } = {}) {
   t.after(() => desk.api.stop());
   return {
     desk,
+    client,
     push,
     pictures,
     async reply(step) {
@@ -1219,6 +1304,20 @@ test("Stop or new speech during a local reply invalidates the old action", async
     assert.deepEqual(desk.ended, []);
     assert.ok(!desk.asked);
   }
+});
+
+test("spoken Stop discards an in-flight action and takes no new picture", async (t) => {
+  const { desk, client, push, pictures, reply } = await localReply(t);
+  client.speech.recognize = async () => "Stop";
+  push(10, true);
+  push(60);
+  await new Promise(setImmediate);
+  assert.equal(desk.api.voice, false);
+  await reply(click);
+  assert.deepEqual(pictures, [["frame", false]]);
+  assert.deepEqual(desk.sent, []);
+  assert.deepEqual(desk.ended, []);
+  assert.ok(!desk.asked);
 });
 
 test("a local reply still requires the original target and an untouched bar", async (t) => {

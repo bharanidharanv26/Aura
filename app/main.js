@@ -35,6 +35,7 @@ const {
   languageCatalog,
   languageCode,
   languageInstructions,
+  spokenStop,
   whisperLanguage,
 } = require("./languages");
 const { LocalCommands, folders, programs, validate } = require("./commands");
@@ -2015,7 +2016,13 @@ function connect() {
       .join("\n"),
     cancel,
     shortcuts,
+    // Only current, final local transcripts reach this hook. Consume Stop
+    // before remembering a request, running a workflow or taking a picture.
     workflow: (text) => {
+      if (spokenStop(text)) {
+        stop();
+        return tr("Stopped");
+      }
       if (browserCommand(text)) {
         request = undefined;
         return tr("Type browser commands in the bar.");
