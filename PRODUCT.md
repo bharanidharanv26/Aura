@@ -886,7 +886,7 @@ The shortcut is Ctrl + Space. If that isn’t free, Opensky tries Alt + Space an
 
 | Rule | What must stay true |
 | --- | --- |
-| **HOME-1** | The menu only shows what works right now. While Opensky is busy, **Stop** is at the top. If the menu window closes unexpectedly, the next click recreates it with the current choices. |
+| **HOME-1** | The menu only shows what works right now. While Opensky is busy, **Stop** is at the top. If the menu window closes or its contents crash, the next click recreates it with the current choices. A late error from the old menu can’t open another one. |
 | **HOME-2** | If something is off, the way to fix it comes first. |
 | **HOME-3** | If your Mac or another app already uses a shortcut, Opensky says so instead of promising keys that do nothing. Back, Escape, Cancel and Close leave the previous shortcut working. |
 | **HOME-4** | Opening at login is your choice. Opensky then waits quietly: no bar, no microphone, no sharing. |
