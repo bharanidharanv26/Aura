@@ -353,8 +353,11 @@ class Gemini {
       .replace(/[.!?]+$/, "")
       .trim();
     const step = local(text, this.language);
+    const newTab = step?.action === "press" && step.text === "primary+t";
     turn.builtin =
-      step?.action === "scroll" || /^press space$/i.test(text) ? step : null;
+      step?.action === "scroll" || newTab || /^press space$/i.test(text)
+        ? step
+        : null;
     turn.target = /^(?:point (?:at|to)|highlight) (?:the )?(.{1,120})$/i.exec(
       text,
     )?.[1];
@@ -475,7 +478,10 @@ class Gemini {
       if (turn.builtin) {
         if (first.action !== turn.builtin.action)
           throw Error("Action did not match the spoken command.");
-        batches[0] = validate([turn.builtin]);
+        // Correct the command without dropping a reason to ask for review.
+        const step = { ...turn.builtin };
+        if (first.effect !== "none") step.effect = first.effect;
+        batches[0] = validate([step]);
       } else if (!["label", "box"].includes(first.action)) {
         throw Error("A pointing request can only draw a marker.");
       } else batches[0] = [first];
