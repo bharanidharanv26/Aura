@@ -137,6 +137,7 @@ const korean = {
   "Paused · Click the window on the shared screen, then carry on.":
     "일시 정지 · 공유 화면에서 작업할 창을 클릭한 후 계속하세요.",
   "Open it from the tray": "트레이에서 열기",
+  "Open it from the menu bar": "메뉴 막대에서 열기",
   "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
     "일반적인 단축키는 다른 앱에서 이미 사용 중입니다. 설정에서 원하는 키를 선택할 수 있습니다.",
   "Call it from anywhere": "어디서든 불러오세요",
@@ -157,6 +158,8 @@ const korean = {
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "필요할 때 {keys}를 누르세요. 트레이와 작업 표시줄에도 있습니다.",
   "Open it from the tray whenever you need it.": "필요할 때 트레이에서 여세요.",
+  "Open it from the menu bar whenever you need it.":
+    "필요할 때 메뉴 막대에서 여세요.",
   "Start using Opensky": "Opensky 시작하기",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "음성을 시작할 수 없습니다. 건너뛰고 입력한 뒤 나중에 다시 시도할 수 있습니다.",
@@ -920,6 +923,7 @@ const simplifiedChinese = {
   "Paused · Click the window on the shared screen, then carry on.":
     "已暂停 · 点击共享屏幕上的窗口，然后继续。",
   "Open it from the tray": "从托盘打开",
+  "Open it from the menu bar": "从菜单栏打开",
   "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
     "常用的快捷键已被其他应用占用。你可以在设置中自选按键。",
   "Call it from anywhere": "随时随地唤出",
@@ -939,6 +943,7 @@ const simplifiedChinese = {
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "需要时按 {keys}。它也在托盘和任务栏中。",
   "Open it from the tray whenever you need it.": "需要时从托盘打开。",
+  "Open it from the menu bar whenever you need it.": "需要时从菜单栏打开。",
   "Start using Opensky": "开始使用 Opensky",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "无法启动语音。你可以跳过并打字，稍后再试。",
@@ -1729,6 +1734,7 @@ const traditionalChinese = {
   "Paused · Click the window on the shared screen, then carry on.":
     "已暫停 · 按一下分享螢幕上的視窗，然後繼續。",
   "Open it from the tray": "從系統匣開啟",
+  "Open it from the menu bar": "從選單列開啟",
   "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
     "常用的快速鍵已被其他應用程式佔用。你可以在設定中自選按鍵。",
   "Call it from anywhere": "隨時隨地叫出",
@@ -1748,6 +1754,7 @@ const traditionalChinese = {
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "需要時按 {keys}。它也在系統匣和工作列中。",
   "Open it from the tray whenever you need it.": "需要時從系統匣開啟。",
+  "Open it from the menu bar whenever you need it.": "需要時從選單列開啟。",
   "Start using Opensky": "開始使用 Opensky",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "無法啟動語音。你可以略過並打字，稍後再試。",
