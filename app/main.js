@@ -2671,6 +2671,7 @@ async function run(input, command) {
   }
 }
 function windowFor(file, options) {
+  const type = mac ? "panel" : driver.windowTypes?.[file];
   const win = new BrowserWindow({
     frame: false,
     transparent: true,
@@ -2679,6 +2680,7 @@ function windowFor(file, options) {
     show: false,
     alwaysOnTop: true,
     skipTaskbar: true,
+    ...(type && { type }),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       sandbox: true,
@@ -2768,12 +2770,8 @@ else
         return callback(null);
       sharing.answer(callback);
     });
-    // GNOME forgets skipTaskbar when a window hides, then announces that it
-    // “is ready” each time it returns. A toolbar never gets that notification.
-    const type = driver.gnome ? { type: "toolbar" } : {};
     overlay = windowFor("overlay", {
       focusable: false,
-      ...(mac ? { type: "panel" } : type),
       ...primary().bounds,
     });
     overlay.setIgnoreMouseEvents(true);
@@ -2783,10 +2781,7 @@ else
       overlay.setContentProtection(false);
       unseen = new Unseen({ win: overlay, needed, showing: () => pointing });
     }
-    bar = windowFor("bar", {
-      ...compact,
-      ...(mac ? { type: "panel" } : type),
-    });
+    bar = windowFor("bar", compact);
     toBar = mail(bar.webContents);
     visibility = new Visibility(bar);
     if (waylandOnly)

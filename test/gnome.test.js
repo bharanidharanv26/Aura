@@ -73,6 +73,19 @@ test("use the portal on GNOME Wayland only", () => {
   assert(linux({ ...wayland, XDG_CURRENT_DESKTOP: "GNOME" }).gnome);
 });
 
+test("only GNOME uses a movable utility bar and a toolbar overlay", () => {
+  const env = { WAYLAND_DISPLAY: "wayland-0", XDG_CURRENT_DESKTOP: "GNOME" };
+  assert.deepEqual(linux(env).windowTypes, {
+    bar: "utility",
+    overlay: "toolbar",
+  });
+  assert.equal(linux({ XDG_CURRENT_DESKTOP: "GNOME" }).windowTypes, undefined);
+  assert.equal(
+    linux({ ...env, HYPRLAND_INSTANCE_SIGNATURE: "x" }).windowTypes,
+    undefined,
+  );
+});
+
 test("recording on the secondary display never guesses a source", () => {
   const screens = [0, 1920].map((x, i) => ({
     id: i + 1,
