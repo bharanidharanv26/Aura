@@ -54,7 +54,8 @@ async function run(target, mode) {
     );
 
   const home = mkdtempSync(join(process.env.RUNNER_TEMP, "Opensky test "));
-  const profile = "--user-data-dir=" + join(home, "profile");
+  const directory = join(home, "profile");
+  const profile = "--user-data-dir=" + directory;
   const env = launchEnvironment(process.env, home, mode);
   const opts = {
     env,
@@ -108,6 +109,30 @@ async function run(target, mode) {
         ["-n", "-o", "FSTYPE", "-T", exe],
         opts,
       ).trim();
+      // Distinguish a dropped switch from a rewritten command line. Only
+      // report comparisons with the disposable profile, never raw arguments.
+      let ownsLock = false;
+      try {
+        ownsLock = readlinkSync(join(directory, "SingletonLock")).endsWith(
+          "-" + pid,
+        );
+      } catch (e) {
+        if (e.code !== "ENOENT") throw e;
+      }
+      console.log(
+        mode,
+        target,
+        JSON.stringify({
+          newProcess: pid !== child.pid,
+          archive: target === exe,
+          mounted: /^fuse(\.|$)/.test(type),
+          profileFlag: args.some((s) => s.startsWith("--user-data-dir")),
+          exactProfile: args.includes(profile),
+          containsProfile: args.some((s) => s.includes(directory)),
+          ownsLock,
+          x11: args.filter((s) => s === "--ozone-platform=x11").length,
+        }),
+      );
       checkOwner({
         target,
         exe,

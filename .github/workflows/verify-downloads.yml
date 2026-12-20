@@ -255,8 +255,10 @@ jobs:
           prefix="Opensky-${TAG#v}-linux-x64"
           mkdir "launch test"
           mv -- "$prefix.AppImage" "$prefix" "launch test/"
-          for mode in x11 relaunch; do
+          failed=0
+          for mode in relaunch x11; do
             for program in "$prefix/opensky" "$prefix.AppImage"; do
-              xvfb-run -a node scripts/check-linux-launch.js "$PWD/launch test/$program" "$mode"
+              xvfb-run -a node scripts/check-linux-launch.js "$PWD/launch test/$program" "$mode" || failed=1
             done
           done
+          exit "$failed"
