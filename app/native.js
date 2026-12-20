@@ -146,10 +146,13 @@ function windows() {
   // Page Up through the arrows and Delete share scan codes with the keypad.
   // Without the extended flag, Num Lock makes Windows release Shift around them.
   const extended = new Set([33, 34, 35, 36, 37, 38, 39, 40, 46]);
+  // Browser apps use these extended scan codes to identify the arrow keys.
+  const arrows = { 37: 0x4b, 38: 0x48, 39: 0x4d, 40: 0x50 };
   function key(code, down, unicode = false) {
     const b = Buffer.alloc(40);
     b.writeUInt32LE(1);
-    b.writeUInt16LE(code, unicode ? 10 : 8);
+    b.writeUInt16LE(unicode ? 0 : code, 8);
+    b.writeUInt16LE(unicode ? code : (arrows[code] ?? 0), 10);
     b.writeUInt32LE(
       (unicode ? 4 : extended.has(code) ? 1 : 0) | (down ? 0 : 2),
       12,

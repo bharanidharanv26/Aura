@@ -27,6 +27,35 @@ const events = () =>
     .splice(0)
     .map((b) => ({ vk: b.readUInt16LE(8), flags: b.readUInt32LE(12) }));
 
+test("arrow key events carry their scan codes and Unicode keeps its characters", () => {
+  const take = () =>
+    sent.splice(0).map((event) => ({
+      key: event.readUInt16LE(8),
+      scan: event.readUInt16LE(10),
+      flags: event.readUInt32LE(12),
+    }));
+  for (const [arrow, key, scan] of [
+    ["up", 38, 0x48],
+    ["left", 37, 0x4b],
+    ["right", 39, 0x4d],
+    ["down", 40, 0x50],
+  ]) {
+    driver.press("shift+" + arrow);
+    assert.deepEqual(take(), [
+      { key: 16, scan: 0, flags: 0 },
+      { key, scan, flags: 1 },
+      { key, scan, flags: 3 },
+      { key: 16, scan: 0, flags: 2 },
+    ]);
+    // These four code points have the same values as the arrow virtual keys.
+    driver.type(String.fromCharCode(key));
+    assert.deepEqual(take(), [
+      { key: 0, scan: key, flags: 4 },
+      { key: 0, scan: key, flags: 6 },
+    ]);
+  }
+});
+
 test("a failed key release still lets every modifier up once", (t) => {
   const keys = [];
   t.mock.method(driver, "key", (code, down) => {
