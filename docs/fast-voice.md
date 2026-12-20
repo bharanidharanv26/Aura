@@ -16,7 +16,9 @@ When I say “scroll down”, my computer already knows which window has focus. 
 
 ### I want it to follow my screen as I talk
 
-In setup, choose **Use an API key** and paste a [Google AI Studio key](https://aistudio.google.com/apikey). It starts with **Gemini 4 Live**. Already have OpenRouter credits? Paste that key, then turn on **Live conversation** for **Gemini 3.8 Live**. Both stream microphone audio and sample your primary screen while listening, including quiet moments. Close private windows first. Press **Stop** to end sharing. [What leaves your computer](../SECURITY.md) · [API costs](costs.md)
+In setup, choose **Use an API key** and paste a [Google AI Studio key](https://aistudio.google.com/apikey). It starts with **Gemini 4 Live**. Already have OpenRouter credits? Paste that key, then turn on **Live conversation** for **Gemini 3.8 Live**. Both stream microphone audio and sample the selected screen while listening, even during silence. Close private windows on that screen before you start. Press **Stop** to end sharing. [What leaves your computer](../SECURITY.md) · [API costs](costs.md)
+
+On Mac and Windows, Opensky starts on the main display. If you have more than one, choose another under **Settings → More → Screen to share until you quit**. Changing the display ends the current session.
 
 In my [changing-screen test](latency.md), Gemini 4 Live took a median **1.31 seconds** after the voice clip ended to request a label for the new background color. That clock stops before the label appears.
 
