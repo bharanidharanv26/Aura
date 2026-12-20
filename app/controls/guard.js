@@ -176,12 +176,12 @@ class Guard {
     if (mode === "matters") return !!kind;
     return true;
   }
-  reset(keepAccess = false) {
+  reset(keepAccess = false, options) {
     this.controller?.abort();
     this.controller = new AbortController();
     this.capture = null;
     // A numbered selection spans two commands and needs the original AX references.
-    if (!keepAccess) this.access.close();
+    if (!keepAccess) this.access.close(options);
     this.observation = this.retry = this.cached = this.attempt = null;
     this.retryPoint = null;
     this.hovered = this.aimed = this.newest = null;
@@ -343,6 +343,7 @@ class Guard {
   }
   // The same, for a picture that was just taken.
   async focusedIn(hands = this.hands()) {
+    const { signal } = this;
     const asked = performance.now();
     const ask = () => this.focused().catch(() => null);
     let at = await ask();
@@ -350,11 +351,13 @@ class Guard {
     // window by then says nothing about this picture.
     for (let i = 0; i < 2 && at && !at.field; i++) {
       await this.delay(80);
+      if (signal.aborted) return null;
       const again = await ask();
       // What the person did since the first answer still counts.
       if (again?.window === at.window)
         at = { ...again, clicks: at.clicks, strokes: at.strokes };
     }
+    if (signal.aborted) return null;
     if (!at || performance.now() - asked <= late) return at;
     // It still counts if the person did nothing meanwhile.
     const now = this.hands();
@@ -606,6 +609,7 @@ class Guard {
         // An app that is busy can fail to answer for a moment. Only reading.
         for (let i = 0; i < 2 && !at; i++) {
           await this.delay(50);
+          signal.throwIfAborted();
           at = await this.focused();
         }
         signal.throwIfAborted();
@@ -889,11 +893,13 @@ class Guard {
             ? [5, 1000]
             : [4, 800];
       const until = performance.now() + limit;
+      signal.throwIfAborted();
       at = await this.focused();
       let quiet = 0,
         moved = looking && turned();
       for (let i = 0; i < rounds; i++) {
         await this.delay(100);
+        signal.throwIfAborted();
         const last = frame,
           from = at;
         [frame, at] = await Promise.all([next(), this.focused()]);

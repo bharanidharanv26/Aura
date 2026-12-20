@@ -194,7 +194,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     },
     "./controls/platform": {
       platformAccess: () => ({
-        close() {},
+        close: (options) => state.onClose?.(options),
         run: async (op, args) => state[op]?.(args) ?? null,
       }),
     },
@@ -562,6 +562,17 @@ test("the last letter may still be lifting when Enter is pressed", async (t) => 
 const type = { action: "type", text: "hi" };
 const press = { action: "press", text: "enter" };
 const click = { action: "click", x: 500, y: 500 };
+
+test("Windows keeps the keyboard reader warm between requests and releases it on Stop", async (t) => {
+  const desk = working(t);
+  const closes = [];
+  desk.onClose = (options) => closes.push(!!options?.keepWarm);
+  await desk.api.run("label Here");
+  assert.deepEqual(closes, [true, true]);
+  desk.api.stop();
+  assert.equal(closes.at(-1), false);
+});
+
 // A request whose answer arrives long after the bar let go of the keyboard.
 function working(t, options) {
   const desk = desktop(t, options);

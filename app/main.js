@@ -1231,10 +1231,10 @@ const sharing = createShare(async () => {
     ? portalSource(sources, screen.getAllDisplays(), selected)
     : null;
 });
-function cancel() {
+function cancel({ keepWarm = true } = {}) {
   browser.cancel();
   // Whisper interrupts at speech onset, before we know the next command.
-  guard.reset(numbers.active);
+  guard.reset(numbers.active, { keepWarm });
   disarm();
   voiceHandoff = undefined;
   epoch++;
@@ -1247,7 +1247,7 @@ function stop(message = "") {
   shortcuts.reset();
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
-  cancel();
+  cancel({ keepWarm: false });
   sharing.end();
   live?.close();
   live = null;
@@ -1276,7 +1276,7 @@ function finish(message, kind = "done") {
       ? paused(tr("Paused · The target changed. Ask again."))
       : unsure(tr);
   }
-  guard.reset(numbers.active);
+  guard.reset(numbers.active, { keepWarm: true });
   restPointer();
   visibility?.restore();
   presence?.setToolTip(voice ? listeningTip() : "Opensky");
