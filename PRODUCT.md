@@ -258,7 +258,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | **AI-5** | Opensky never switches to another AI by itself, and a failed ChatGPT request never turns into API charges. |
 | **AI-6** | Switching AI turns off **Share button names**, changes **Never** ask back to **Only when it matters**, and doesn’t carry over permission to listen when the bar opens. |
 | **AI-7** | A broken entry in ChatGPT’s list doesn’t hide the other models. When you change ChatGPT models in Settings, Opensky checks that your account offers the new model for pictures. If the check fails, you keep the current model. Opensky checks up to four models on your server with a tiny test picture, never your screen. Models that fail are disabled. If the server doesn’t support listing models, you can enter a name. That model must return a usable answer. If it answers but vision is uncertain, Opensky warns you before you choose it. A refused key or network failure still needs to be resolved first. |
-| **AI-8** | Servers on the internet need encryption (`https`). Servers on this computer and your home network don’t, but Opensky warns you about the home network. |
+| **AI-8** | HTTP works only for loopback addresses, private network IP addresses and device names such as `studio.local`. Opensky warns before using unencrypted HTTP on the network. Other hostnames require HTTPS even if they resolve to private addresses. |
 | **AI-9** | You can continue setup or press **Cancel** while the local model downloads or is checked. **Resume** keeps the bytes already downloaded. If a download exceeds the expected size, Opensky discards the partial file and starts from the beginning next time. Only completed files reduce the space required. Opensky checks each file against a built-in fingerprint before use and deletes a file that doesn’t match. If you press **Stop** while the model starts, Opensky discards the pending request. |
 | **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. Opensky starts it read-only, so it can’t change files. On a Mac, an npm installation of Codex can use Node from Homebrew when Opensky starts from Finder. If Node is missing, Opensky looks for another installation or offers setup. Replies and desktop requests must belong to the active turn, even when they arrive together with its start confirmation. |
 
@@ -320,8 +320,8 @@ Opensky can only see and click if your computer allows it. Each system does this
 | **PERM-3** | It notices by itself when you’ve turned something on. You don’t have to come back and press a button. |
 | **PERM-4** | Dragging always has another way: the **+** button in the same list. |
 | **PERM-5** | On a Mac, Opensky can remove its own old entry from the list if that entry is broken. Only after you press the button, and it can never give itself access. |
-| **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer. |
-| **PERM-7** | On GNOME either access row tests both permissions. After a successful test, setup shows both as on for this visit and lets you continue. Cancelling the dialog keeps the option to continue later. |
+| **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer. If Windows can’t read the selected screen, Opensky suggests checking screen capture in Windows Settings. It won’t try another way to capture the screen. |
+| **PERM-7** | On GNOME either access row tests both permissions. After a successful test, setup shows both as on for this visit and lets you continue. If GNOME gives only part of the access, Opensky drops that saved choice and waits for you to try again. Cancelling the dialog keeps the option to continue later. |
 
 ### Screens
 
@@ -470,7 +470,7 @@ Opensky understands many short requests by itself. They run at once, don’t nee
 
 | Rule | What must stay true |
 | --- | --- |
-| **CMD-1** | The whole sentence has to match. “Scroll down and then send it” isn’t a built-in command, so it goes to your AI in one piece. |
+| **CMD-1** | The whole sentence has to match. “Scroll down and then send it” isn’t a built-in command, so it goes to your AI in one piece. When Gemini Live has heard exactly “open a new tab” before the first action, it can send only the open-tab shortcut, once. The transcript alone sends no keys and the usual reviews still apply. |
 | **CMD-2** | “Hey Opensky”, “can you” and “please” are fine, but not needed. “Hey Opensky” doesn’t turn on the microphone. |
 | **CMD-3** | Built-in commands that you say or type run without a question, because you asked for exactly that. |
 | **CMD-4** | What comes after `type` is typed as it is, even if it looks like a command. |
@@ -534,7 +534,7 @@ On Windows, the pointer tip, label and click use the same physical pixel, even a
 
 On Linux there’s only one pointer, so Opensky moves yours. With **Slower mouse** on, it checks the target before the last move onto a button. That way the button can light up under the pointer without interrupting the click.
 
-On a scaled GNOME screen, Opensky works out how far to move from a recent pointer position reported by GNOME. It waits for GNOME to confirm where the pointer landed before clicking. If it can’t confirm the position, it pauses.
+On a scaled GNOME screen, Opensky works out how far to move from a recent pointer position reported by GNOME. If GNOME has just confirmed the pointer is already on the target, Opensky skips the move. It still checks the position before clicking. If the reading is missing, too old or off target, it pauses.
 
 If GNOME can’t identify the current keyboard layout, Opensky pauses before typing, pasting or sending a shortcut that depends on the layout.
 
@@ -576,7 +576,7 @@ The Windows helper that checks where keys go stays ready between requests. **Sto
 | **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step. |
 | **ACT-9** | While you type elsewhere, a voice task on Mac or Windows can still read, point and press a visible button directly. It rechecks the window and button before pressing. If it needs to borrow your pointer or use the keyboard, it pauses. |
 | **ACT-10** | If a shortcut fails, Opensky tries to release every key it pressed, in reverse order. One failed release can’t skip the rest. |
-| **ACT-11** | When the app reports a clear state before a single click, the same checkbox or switch must toggle, tab or radio button must be selected, or submenu must open or close. If Opensky can’t confirm that, it skips the remaining steps. |
+| **ACT-11** | When the app reports a clear state before a single click, the same checkbox or switch must toggle, tab or radio button must be selected, or submenu must open or close. If Opensky can’t confirm that, it skips the remaining steps. After clicking an unselected tab as the last step, Opensky waits briefly for the document to appear before showing the AI the new view. |
 | **ACT-12** | When Opensky knows which Mac or Windows app a launch will bring forward, it waits for that app and checks again before the next input. A different app coming forward can’t release the input. |
 | **ACT-13** | Each model response can use its screen once. A newer observation or Stop invalidates the previous one, even if the pixels match. A click after a click, typing, shortcut, scroll or app launch needs a new view. Reject the whole invalid batch before input. For the first spoken action in Gemini Live, compare the target with the picture available when the request began, even if newer video has arrived. |
 
@@ -1013,7 +1013,7 @@ There are four different things here, and it helps to keep them apart.
 
 | Rule | What must stay true |
 | --- | --- |
-| **LANG-1** | Every text in the app can be translated. Nothing is written straight into a screen. |
+| **LANG-1** | All app text can be translated, including tooltips, screen reader labels and permission messages. Nothing is written straight into a screen. The Gemini Live description names who receives your voice and screen in each language. |
 | **LANG-2** | There’s room for text that’s 40% longer than English, and for languages that read from right to left. |
 | **LANG-3** | If the speech program doesn’t know your language, Opensky says so instead of writing nonsense. |
 
@@ -1046,7 +1046,7 @@ Opensky keeps these in its own folder.
 | `workflows.json` | Your workflows, as plain text |
 | `models/` | The private AI, if you downloaded it |
 | `connector/` | Codex and its desktop tool host for ChatGPT. If an older copy lacks the host, choose ChatGPT in setup to add it from the verified package. |
-| `gnome-session` | On GNOME, the screen you allowed, so it doesn’t ask each time |
+| `gnome-session` | A token for the screen and remote control you let GNOME remember |
 
 ### Rules
 
@@ -1076,7 +1076,7 @@ Opensky keeps these in its own folder.
 | --- | --- |
 | X11 | Everything that Linux has |
 | Hyprland and Omarchy | One display. No numbers, and people set their own shortcuts |
-| GNOME with Wayland | Asks once through the system, and shows its own sign while sharing. No numbers |
+| GNOME with Wayland | Opensky starts its windows on X11 and uses the system portal for sharing. The AppImage starts its replacement before exiting so the app can open after the first mount goes away. GNOME asks before sharing and shows an indicator. No numbers |
 | niri and Sway | An experiment with four commands: `scroll`, `screenshot`, `open` and `label` |
 
 [How to set up each Linux desktop](docs/linux.md)

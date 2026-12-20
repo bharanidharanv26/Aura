@@ -950,6 +950,46 @@ test("waiting for a click to finish drawing ends on a screen that always moves",
     /target changed/,
   );
 });
+test("the cached result of a tab click waits for its document to paint", async () => {
+  const tab = { ...button, role: "tab", state: false };
+  const { guard } = setup({ snapshot: () => view(tab) });
+  await guard.observe("before");
+  const before = await guard.before(click, noop);
+  await guard.recheck(before, click);
+  let elapsed = 0;
+  guard.delay = async (ms) => {
+    elapsed += ms;
+  };
+  guard.read = async () =>
+    elapsed < 400 ? "second tab with first document" : "second document";
+  await guard.after(click, false, {
+    arrived: true,
+    settle: true,
+    target: before.target,
+  });
+  assert.equal(guard.takeFrame().frame, "second document");
+  assert.equal(guard.unverified, false);
+  assert.ok(elapsed <= 600);
+});
+test("an ordinary click or an already selected tab can still settle early", async () => {
+  for (const control of [button, { ...button, role: "tab", state: true }]) {
+    const { guard } = setup({ snapshot: () => view(control) });
+    await guard.observe("before");
+    let elapsed = 0;
+    guard.delay = async (ms) => {
+      elapsed += ms;
+    };
+    guard.read = async () => "changed";
+    await guard.after(click, false, {
+      arrived: true,
+      settle: true,
+      target: { control },
+    });
+    assert.equal(guard.takeFrame().frame, "changed");
+    assert.equal(elapsed, 200);
+  }
+});
+
 test("delayed local feedback counts and unrelated actions keep whole-frame checks", async () => {
   const { guard } = setup({ screen: ["clock", "local", "scrolled"] });
   guard.patchMatches = (baseline, current, step) => {

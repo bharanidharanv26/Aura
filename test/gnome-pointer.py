@@ -95,6 +95,73 @@ class KeyboardTest(unittest.TestCase):
         self.desktop.notify.assert_not_called()
 
 
+class GrantTest(unittest.TestCase):
+    def start(self, result, stopped=False, code=0):
+        d = portal["Desktop"](Mock(), Mock())
+        d.bus = Mock()
+        d.bus.get_unique_name.return_value = ":1.42"
+        d.play = Mock()
+        d.first_frame = lambda _deadline, done, _fail: done()
+        done, fail = Mock(), Mock()
+        d.start("saved", done, fail)
+        for reply in ({"session_handle": "/mock"}, {}, {}, result):
+            response = d.bus.signal_subscribe.call_args.args[-1]
+            if stopped and reply is result:
+                d.stop()
+            params = Mock()
+            params.unpack.return_value = (code if reply is result else 0, reply)
+            with patch.object(portal["GLib"], "Error", OSError):
+                response(None, None, None, None, None, params)
+        return d, done, fail
+
+    def test_incomplete_grants_cannot_be_remembered(self):
+        streams = [(7, {"size": (800, 600)})]
+        for devices, screens in (
+            (0, streams),
+            (1, streams),
+            (2, streams),
+            (3, []),
+            (3, streams * 2),
+            (3, [(7, {})]),
+            (3, [(7, {"size": (0, 600)})]),
+            (3, [(7, {"size": (800, 600), "position": (0,)})]),
+        ):
+            with self.subTest(devices=devices, screens=screens):
+                d, done, fail = self.start(
+                    dict(devices=devices, streams=screens, restore_token="saved")
+                )
+                done.assert_not_called()
+                fail.assert_called_once()
+                d.play.assert_not_called()
+                d.emit.assert_called_once_with({"event": "incomplete"})
+
+    def test_valid_one_time_share_needs_no_restore_token(self):
+        result = dict(devices=3, streams=[(7, {"size": (800, 600)})])
+        d, done, fail = self.start(result)
+        d.emit.assert_not_called()
+        d.play.assert_called_once()
+        done.assert_called_once()
+        fail.assert_not_called()
+
+    def test_stop_retains_a_complete_grant_without_starting_the_stream(self):
+        result = dict(
+            devices=3, streams=[(7, {"size": (800, 600)})], restore_token="new"
+        )
+        d, done, fail = self.start(result, stopped=True)
+        d.emit.assert_called_once_with({"event": "token", "token": "new"})
+        d.play.assert_not_called()
+        done.assert_not_called()
+        fail.assert_not_called()
+        d.loop.quit.assert_called_once()
+
+    def test_declining_does_not_change_the_saved_choice(self):
+        d, done, fail = self.start({}, code=1)
+        d.emit.assert_not_called()
+        d.play.assert_not_called()
+        done.assert_not_called()
+        fail.assert_called_once()
+
+
 class FrameTest(unittest.TestCase):
     def setUp(self):
         self.desktop = portal["Desktop"](Mock(), Mock())
@@ -161,6 +228,19 @@ class PointerCase(unittest.TestCase):
 
 
 class InitialPointerTest(PointerCase):
+    def test_zero_move_keeps_the_original_confirmation_deadline(self):
+        self.frame((320, 100), 1.9)
+        self.desktop.after_move(self.request, self.done, self.fail)
+        self.done.assert_called_once()
+        self.fail.assert_not_called()
+        self.desktop.notify.assert_not_called()
+        portal["GLib"].timeout_add.assert_not_called()
+        # Finishing a no-op must not refresh the observation for a later click.
+        self.time = 2.26
+        with self.assertRaises(RuntimeError):
+            self.desktop.click(self.request)
+        self.desktop.notify.assert_not_called()
+
     def test_stream_without_cursor_metadata_cannot_authorize_a_click(self):
         self.frame(None, 1.9)
         check = self.move()
@@ -239,6 +319,19 @@ class PointerTest(PointerCase):
             self.desktop.click(self.request)
         self.desktop.notify.assert_not_called()
 
+    def test_pending_confirmation_cannot_be_reused_by_a_repeated_move(self):
+        self.sample(320, 2.1)
+        check = self.move()
+        self.done.assert_not_called()
+        self.assertFalse(self.check())
+        self.fail.assert_called_once()
+        self.assertTrue(check())
+        with self.assertRaises(RuntimeError):
+            self.desktop.click(self.request)
+        self.sample(320, 2.2)
+        self.assertFalse(check())
+        self.done.assert_called_once()
+
     def test_superseded_timer_cannot_approve_a_new_move_to_the_same_point(self):
         check = self.move()
         self.sample(320, 2.1)
@@ -266,6 +359,26 @@ class ScaledPointerTest(PointerCase):
         self.desktop.size = (1648, 1030)
         self.pixels = (2884, 1802)
         self.request.update(x=710, y=460)
+
+    def test_repeated_target_needs_no_motion_or_second_frame(self):
+        self.frame((1442, 901), 1.9)
+        check = self.move()
+        self.frame((1243, 805), 2.1)
+        self.assertFalse(check())
+        self.done.assert_called_once()
+        self.done.reset_mock()
+        self.desktop.notify.reset_mock()
+        portal["GLib"].timeout_add.reset_mock()
+        self.desktop.after_move(self.request, self.done, self.fail)
+        self.done.assert_called_once()
+        self.fail.assert_not_called()
+        self.desktop.notify.assert_not_called()
+        portal["GLib"].timeout_add.assert_not_called()
+        # A one-pixel move before the click invalidates the old point.
+        self.frame((1244, 805), 2.2)
+        with self.assertRaises(RuntimeError):
+            self.desktop.click(self.request)
+        self.desktop.notify.assert_not_called()
 
     def test_fractional_scale_uses_logical_delta_and_waits_for_cursor(self):
         # GNOME 46 interprets an absolute (710, 460) as stream pixels,

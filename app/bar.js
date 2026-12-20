@@ -535,7 +535,13 @@ function capture() {
     const s = await navigator.mediaDevices
       .getDisplayMedia({ video: { frameRate: 24 }, audio: false })
       .catch((cause) => {
-        throw Error("Opensky couldn’t see the screen.", { cause });
+        // The source can fail even when Windows already allows sharing.
+        throw Error(
+          prefs?.platform === "win32" && cause?.name === "NotReadableError"
+            ? "Opensky couldn’t see the screen. Check screen capture in Windows Settings."
+            : "Opensky couldn’t see the screen.",
+          { cause },
+        );
       });
     if (v !== displayVersion) {
       s.getTracks().forEach((t) => t.stop());

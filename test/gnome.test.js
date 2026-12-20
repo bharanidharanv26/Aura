@@ -179,6 +179,69 @@ test("the GNOME helper only inherits desktop settings and a failed token save is
   assert(driver.ready());
 });
 
+test("a partial grant cannot force the next explicit share to reuse it", async () => {
+  for (const readOnly of [false, true]) {
+    let saved = "incomplete";
+    const fake = helper({
+      start: ({ id, token }, child) => {
+        if (token === "incomplete") {
+          child.say({ event: "incomplete" });
+          child.say({ id, error: "Missing devices" });
+        } else {
+          child.say({ event: "token", token: "complete" });
+          child.say({ id, monitor: { width: 800, height: 600 } });
+        }
+      },
+    });
+    const driver = gnome({ spawn: fake.spawn });
+    driver.portal.token = {
+      load: () => saved,
+      save: (next) => (saved = next),
+      clear: () => {
+        if (readOnly) throw Error("Read-only settings");
+        saved = null;
+      },
+    };
+    await assert.rejects(driver.open(), /Missing devices/);
+    assert.equal(fake.started.length, 1, "no automatic retry");
+    assert.equal(saved, readOnly ? "incomplete" : null);
+    assert(!driver.ready());
+    await driver.open();
+    driver.close();
+    await driver.open();
+    driver.close();
+    assert.deepEqual(
+      fake.sent.map((request) => request.token),
+      ["incomplete", null, "complete"],
+    );
+  }
+});
+
+test("a late incomplete grant cannot erase a different saved choice", async () => {
+  for (const original of [null, "old"]) {
+    let saved = original;
+    const fake = helper({
+      start: ({ id, token }, child) => {
+        if (token === "replacement")
+          return child.say({ id, monitor: { width: 800, height: 600 } });
+        saved = "replacement";
+        child.say({ event: "incomplete" });
+        child.say({ id, error: "Missing devices" });
+      },
+    });
+    const driver = gnome({ spawn: fake.spawn });
+    driver.portal.token = {
+      load: () => saved,
+      clear: () => (saved = null),
+    };
+    await assert.rejects(driver.open(), /Missing devices/);
+    assert.equal(saved, "replacement");
+    await driver.open();
+    driver.close();
+    assert.equal(fake.sent[1].token, "replacement");
+  }
+});
+
 test("approving an action clears the review click without pausing for new input", async () => {
   const fake = helper({});
   const driver = gnome({ spawn: fake.spawn });
@@ -429,6 +492,36 @@ test("keep the reason when GNOME declines and disconnects at once", async () => 
   await assert.rejects(driver.open(), /declined/);
   assert.deepEqual(ended, ["Screen sharing was declined."]);
 });
+
+// Use a fresh Xvfb server without the keyboard test's windows or focus changes.
+if (process.env.OPENSKY_TEST_GTK === "1")
+  test("GNOME wheel packets scroll the GTK pane under the pointer via X11", async (t) => {
+    assert.equal(process.platform, "linux");
+    const fake = helper({});
+    const driver = gnome({ spawn: fake.spawn });
+    await driver.open();
+    await driver.move({ x: 710, y: 460 });
+    await driver.scroll(600);
+    await driver.scroll(0);
+    await driver.scroll(-600);
+    driver.close();
+    await assert.rejects(driver.scroll(600), /sharing ended/);
+    const messages = fake.sent.slice(1);
+    assert.deepEqual(
+      messages.map(({ op }) => op),
+      ["move", "scroll", "scroll"],
+    );
+    const result = spawnSync(
+      "/usr/bin/python3",
+      ["-I", "-B", path.join(__dirname, "gtk-delivery.py")],
+      { input: JSON.stringify(messages), timeout: 15000 },
+    );
+    assert.equal(result.status, 0, String(result.stderr));
+    const [before, down, up] = JSON.parse(result.stdout);
+    t.diagnostic(`GTK vertical adjustment ${before} → ${down} → ${up}`);
+    assert.equal(before, 0);
+    assert(down > before && up < down, "the document must move both ways");
+  });
 
 test("setup explains the GNOME permission", () => {
   const state = (has) => permissions("linux", {}, false, {}, () => has, true);

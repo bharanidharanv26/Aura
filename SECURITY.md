@@ -201,9 +201,15 @@ The updater checks the file against the SHA-512 digest in the release metadata. 
 
 ## Linux permissions
 
-On GNOME with Wayland, Opensky uses the desktop portal. GNOME asks first and shows an indicator while sharing is on. Stop ends the sharing session, and only a new command or voice session starts another. If you let GNOME remember the choice, Opensky keeps a restore token in its settings folder, readable only by your user. To paste text your keyboard layout can’t type, Opensky briefly puts it on the clipboard, then restores what was there unless you copied something new.
+On GNOME with Wayland, Opensky uses the desktop portal. GNOME asks first and shows an indicator while sharing is on. Stop ends the sharing session, and only a new command or voice session starts another.
 
-The GNOME helper checks the configured and most recently used input sources locally. If the active layout is unknown, the helper stops before layout-dependent input. It checks again after preparing the clipboard and before sending the paste shortcut.
+When the packaged app needs to restart on X11 from a mounted AppImage, it starts the outer AppImage directly with its original arguments, environment and the X11 switch before it exits. This happens before loading a saved session. The outer path must be absolute and the running executable must be in the AppImage directory. There is no shell, permission request or automatic fallback on launch failure.
+
+If you let GNOME remember the choice, Opensky saves the restore token in its settings folder, readable only by your user. It needs keyboard and pointer access and one usable screen. If GNOME returns only part of that access, Opensky removes the matching saved choice and waits for your next request. If the file can’t be removed, Opensky ignores it until you save a new choice or quit. Cancelling the dialog leaves your saved choice alone. GNOME can replace a valid token as you press Stop. Saving the replacement does not restart sharing.
+
+Before clicking, Opensky checks the pointer position reported by GNOME. Skipping a move when the pointer is already there never extends the lifetime of that reading.
+
+The GNOME helper checks the configured and most recently used input sources locally. If the active layout is unknown, the helper stops before layout-dependent input. It checks again after preparing the clipboard and before sending the paste shortcut. To paste text your keyboard layout can’t type, Opensky briefly puts it on the clipboard, then restores what was there unless you copied something new.
 
 On Hyprland, `grim` can capture a display without a portal prompt. Input tools run as the current user. Never start Opensky as root or disable the Chromium sandbox to fix a launch failure.
 

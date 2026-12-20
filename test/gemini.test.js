@@ -820,6 +820,65 @@ test("Google transcript fragments constrain the call like one transcript", async
       );
   }
 });
+test("an exact new tab transcript permits one open shortcut and preserves review", async (t) => {
+  for (const [provider, effect] of [
+    ["gemini", "none"],
+    ["routerlive", "delete"],
+  ]) {
+    const { bot, actions, answers } = setup(t, provider);
+    await start(bot);
+    bot.audio(Buffer.alloc(bot.direct ? 640 : 960));
+    await flush();
+    for (const transcript of bot.direct
+      ? ["Open a", " new tab."]
+      : ["New tab."])
+      await bot.receive({ spoken: true, transcript });
+    assert.deepEqual(actions, []);
+    const close = { action: "press", text: "primary+w", effect };
+    const proposal = { ...call, args: { steps: [close, { ...close }] } };
+    await bot.receive({ calls: [proposal, { ...call, id: "two" }] });
+    await bot.receive({ calls: [{ ...proposal, id: "later" }] });
+    const open = { action: "press", text: "primary+t" };
+    if (effect !== "none") open.effect = effect;
+    assert.deepEqual(actions, [[open]]);
+    assert.deepEqual(answers, ["Done"]);
+  }
+});
+
+test("a different action or invalid later step cannot open a tab", async (t) => {
+  const open = { action: "press", text: "primary+t", effect: "none" };
+  for (const [steps, error] of [
+    [[{ action: "click", x: 10, y: 20, effect: "none" }], /did not match/],
+    [[open, { ...open, effect: "unknown" }], /invalid response/],
+  ]) {
+    const { bot, actions } = setup(t);
+    await start(bot);
+    await bot.ask("Open new tab");
+    await assert.rejects(
+      bot.receive({ calls: [{ ...call, args: { steps } }] }),
+      error,
+    );
+    assert.deepEqual(actions, []);
+  }
+});
+
+test("a longer, negative or dictated request is not a new tab shortcut", async (t) => {
+  for (const fragments of [
+    ["Open a new tab", " and find the weather"],
+    ["Don't open a new tab"],
+    ["Type open a new tab"],
+  ]) {
+    const { bot, actions } = setup(t);
+    await start(bot);
+    bot.audio(Buffer.alloc(640));
+    await flush();
+    for (const transcript of fragments)
+      await bot.receive({ spoken: true, transcript });
+    await bot.receive({ calls: [call] });
+    assert.deepEqual(actions, [label]);
+  }
+});
+
 test("Google pointing fragments read the frame's words once", async (t) => {
   let reads = 0;
   let frame = blue;

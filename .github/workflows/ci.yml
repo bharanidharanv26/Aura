@@ -52,10 +52,15 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo -n apt-get update -qq
-          sudo -n apt-get install -y --no-install-recommends xdotool python3-tk \
+          sudo -n apt-get install -y --no-install-recommends xdotool python3-tk gir1.2-gtk-3.0 \
             python3-gi gir1.2-gst-plugins-base-1.0 gsettings-desktop-schemas libxkbcommon0 xkb-data
           env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 OPENSKY_TEST_XVFB=1 \
             xvfb-run -a node --test test/keyboard-approval.test.js test/gnome.test.js
+      - name: Measure GTK scrolling through an isolated X11 adapter
+        if: runner.os == 'Linux'
+        run: |
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 OPENSKY_TEST_GTK=1 \
+            xvfb-run -a -s "-screen 0 1648x1030x24 -nolisten tcp" node --test test/gnome.test.js
       - name: Exercise Electron on the native desktop
         if: runner.os != 'Linux'
         run: npm run smoke
@@ -92,6 +97,32 @@ jobs:
         run: ./test/verify-windows.ps1
       - name: Package and inspect application
         run: npm run pack -- --publish never
+      - name: Launch the built AppImage and archive on X11 and check GNOME relaunch
+        if: >-
+          runner.os == 'Linux' && runner.environment == 'github-hosted' &&
+          github.repository == 'saadkamal/opensky' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+           (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+        env:
+          OPENSKY_LINUX_SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: |
+          set -euo pipefail
+          sudo -n apt-get install -y --no-install-recommends libfuse2
+          npm run dist:linux
+          version=$(node -p 'require("./package.json").version')
+          cd dist
+          bash ../scripts/verify-linux-launch.sh "$version"
+      - name: Compare the macOS source launch and development bundle identities
+        if: >-
+          runner.os == 'macOS' && runner.environment == 'github-hosted' &&
+          github.repository == 'saadkamal/opensky' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+           (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+        run: node scripts/check-mac-launch.js dist/mac*/Opensky.app
       - name: Build a local speech server for the Linux tests
         if: runner.os == 'Linux'
         run: npm run whisper -- --test-linux
