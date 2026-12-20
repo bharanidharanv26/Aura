@@ -172,7 +172,7 @@ Stop works from every state and goes straight to Idle.
 | Paused | The person opens the bar or uses an input the task needs. On Mac and Windows a voice request can keep reading, pointing or pressing a verified button while they type elsewhere | **Carry on** or Stop, or they type or open the bar again | `bar-paused` |
 | Recording | They asked to record | Time’s up or Stop | `bar-recording` |
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
-| Reply | There’s an answer | They ask again or hide it | `bar-reply`, `bar-long` |
+| Reply | There’s an answer | They ask again or choose **Close** to clear the finished reply and hide the bar | `bar-reply`, `bar-long` |
 
 ### Asking first
 

@@ -76,7 +76,7 @@ function loadBar(options = {}) {
       querySelector: () => null,
       createElement: (tag) => element(tag),
     },
-    screen: { availHeight: 900 },
+    screen: options.screen || { availHeight: 900 },
     getComputedStyle: () => ({ font: "14px sans-serif" }),
     setTimeout,
     clearTimeout,
@@ -154,6 +154,65 @@ function loadBar(options = {}) {
     submit: () => get("command").onsubmit({ preventDefault() {} }),
   };
 }
+
+test("one click dismisses a completed reply and leaves the next question usable", async () => {
+  const { ui, get, text, sent, submit } = loadBar();
+  await ui("end", { kind: "reply", text: "Over budget." });
+  const close = get("close-reply");
+  assert.equal(close.hidden, false);
+  assert.equal(close.getAttribute("aria-label"), "Close");
+  assert.equal(get("stop").hidden, true);
+  close.onclick();
+  assert.equal(get("sheet").hidden, true);
+  assert.equal(text("sheet"), "");
+  assert.equal(close.hidden, true);
+  assert.deepEqual(sent, [["hide"]]);
+  await ui("opened");
+  get("prompt").value = "What was the total?";
+  await submit();
+  assert.deepEqual(sent, [["hide"], ["command", "What was the total?"]]);
+});
+
+test("reply dismissal never replaces Stop or acts on a newer sheet", async () => {
+  const { ui, get, sent } = loadBar();
+  const close = get("close-reply");
+  await ui("busy", true);
+  await ui("answering", "Over");
+  assert.equal(close.hidden, true);
+  await ui("end", { kind: "reply", text: "Over budget." });
+  assert.equal(close.hidden, true);
+  assert.equal(get("stop").hidden, false);
+  await ui("busy", false);
+  assert.equal(close.hidden, false);
+  await ui("review", true);
+  assert.equal(close.hidden, true);
+  assert.equal(get("stop").hidden, false);
+  close.onclick();
+  assert.deepEqual(sent, []);
+});
+
+test("long pages follow the available height even while already open", async () => {
+  const screen = Object.assign(new EventTarget(), { availHeight: 1416 });
+  const { get, ui } = loadBar({ screen });
+  const heights = () =>
+    ["settings", "sheet"].map((id) => get(id).style.maxHeight);
+  assert.deepEqual(heights(), ["1350px", "1350px"]);
+  // A window can move before its next page opens, without a change event.
+  screen.availHeight = 876;
+  await ui("reset");
+  assert.deepEqual(heights(), ["810px", "810px"]);
+  get("settings").hidden = false;
+  screen.availHeight = 320;
+  screen.dispatchEvent(new Event("change"));
+  assert.deepEqual(heights(), ["254px", "254px"]);
+  // A nested Settings page hides the command bar.
+  get("command").offsetHeight = 0;
+  screen.dispatchEvent(new Event("change"));
+  assert.deepEqual(heights(), ["296px", "296px"]);
+  screen.availHeight = 1416;
+  screen.dispatchEvent(new Event("change"));
+  assert.deepEqual(heights(), ["1392px", "1392px"]);
+});
 
 for (const [id, name] of [
   ["prompt", "the prompt"],

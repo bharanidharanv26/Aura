@@ -317,13 +317,28 @@ app
         workArea: { ...display.workArea, height: 320 },
       });
       await open("main");
-      await run('$("settings").style.maxHeight = "296px"; fit()');
+      await run(`
+        Object.defineProperty(screen, "availHeight", { configurable: true, value: 320 });
+        screen.dispatchEvent(new Event("change"));
+      `);
       await check("innerWidth === 352 && innerHeight <= 297");
+      await check(
+        '$("settings").offsetHeight <= 296 && $("sheet").style.maxHeight === "254px"',
+      );
       await run('$("settings").scrollTop = $("settings").scrollHeight');
       assert(await run('$("settings").scrollTop > 0'));
+      assert(
+        await run(
+          '$("settings").getBoundingClientRect().bottom <= innerHeight + 1',
+        ),
+        "The bottom of Settings must stay inside the short window",
+      );
       // Each Back step returns to the row that opened that page.
       const top = await run('$("settings").scrollTop');
       await run(row("More") + ".click()");
+      await check(
+        '$("settings").style.maxHeight === "296px" && $("command").offsetHeight === 0',
+      );
       await run(row("Instructions") + ".click()");
       await run('$("settings").querySelector(".head button").click()');
       assert(await run("document.activeElement === " + row("Instructions")));
@@ -334,7 +349,9 @@ app
       assert.equal(await run('$("settings").scrollTop'), top);
     } finally {
       screen.getDisplayMatching = matchDisplay;
-      await run("setRoom(); fit()");
+      await run(
+        'delete screen.availHeight; screen.dispatchEvent(new Event("change"))',
+      );
     }
     console.log("Every settings page fits the bar and names its buttons");
 
@@ -934,6 +951,16 @@ app
       'document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); document.onkeydown(new KeyboardEvent("keydown", { key: "Escape" }))',
     );
     await until(() => !bar.isVisible(), "Esc to close the reply, then hide");
+    secondLaunch([], false);
+    await check('$("sheet").hidden && innerHeight === 42');
+    await run('finish({ kind: "reply", text: "Over budget. ".repeat(200) })');
+    await check(`${reply}.scrollHeight > ${reply}.clientHeight`);
+    await run(`${reply}.scrollTop = ${reply}.scrollHeight`);
+    await check(
+      `${reply}.scrollTop > 0 && $("close-reply").offsetWidth >= 30 && $("stop").hidden`,
+    );
+    await run('$("close-reply").click()');
+    await until(() => !bar.isVisible(), "Close to hide the reply and bar");
     secondLaunch([], false);
     await check(
       '$("sheet").hidden && innerWidth === 240 && innerHeight === 42',

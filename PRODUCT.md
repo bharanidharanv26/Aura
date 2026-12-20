@@ -363,7 +363,7 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 | Paused | You typed, or opened the bar, while it worked | **Carry on** or Stop. To ask for something else, type it or open the bar again |
 | Recording | You asked it to record the screen | Time’s up or Stop |
 | Done | It worked and there’s nothing to add | 2 seconds later |
-| Reply | There’s an answer to read | You ask something else or hide it |
+| Reply | There’s an answer to read | You ask something else or choose **Close** to clear the finished reply and hide the bar |
 
 ### Rules
 
@@ -821,7 +821,7 @@ On X11 it sends a picture of all your displays, not only the main one. There’s
 
 ## Settings
 
-Settings open inside the bar, one page at a time. There’s no Save button, except for your instructions. Changes count right away.
+Settings open inside the bar, one page at a time. If you move the bar to a shorter screen, open pages and replies adjust to fit. You can scroll to the last row and **Back** takes you to the row you left. There’s no Save button, except for your instructions. Changes count right away.
 
 | Page | What you can change | Starts as |
 | --- | --- | --- |

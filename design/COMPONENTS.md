@@ -109,6 +109,8 @@ The same sheet with a heading, one or two sentences and two buttons. For anythin
 
 `label` at 1.45 line height. Bold only for the answer itself. Lists and paragraphs are 10 apart. Grows to 262 high, then scrolls. If the answer is about something visible, ring it on the screen at the same time. Text can be selected and copied. Links open in the browser after showing where they go.
 
+When the answer is complete and Opensky is idle, **Close** stays in the bar above the scrolling text. It clears the answer and hides the bar. While Opensky is listening, working or waiting, **Stop** stays available.
+
 ## Settings page
 
 `.ph2` is its header · see `settings-ai`, `settings-voice`

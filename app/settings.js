@@ -788,9 +788,10 @@ function go(next) {
   if (back === from) positions.set(from, settings.scrollTop);
   page = next;
   draw1(title, back, pages[next]());
+  // Fit the page with or without the command bar before scrollTop is clamped.
+  refresh();
   const opener = settings.querySelector(`[data-page="${from}"]`);
   settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
-  refresh();
   if (opener) return opener.focus();
   // Start at the search field or the title, so Tab reaches the controls next.
   if (next !== "main")
