@@ -608,6 +608,110 @@ test("an unavailable local server cannot switch ChatGPT back to uploading microp
   await bot.ask("What is on my screen?");
   assert.deepEqual(events, ["frame"]);
 });
+test("ChatGPT must specify the image region before anything can be copied", async () => {
+  const region = { action: "copy_region", x: 30, y: 40, w: 200, h: 150 };
+  for (const fields of [{}, { w: 200 }, { x: 30, y: 40, h: 150 }]) {
+    const { bot, events } = client();
+    await bot.ask("Copy just the diagram");
+    const incomplete = { action: "copy_region", ...fields };
+    await bot.receive(
+      desktopCall(1, { action: "press", text: "tab" }, incomplete),
+    );
+    assert.deepEqual(events, ["frame"]);
+    const { id, result } = bot.server.messages.at(-1);
+    assert.equal(id, 1);
+    assert.equal(result.success, false);
+    assert.match(result.contentItems[0].text, /copy_region.*x, y, w.*h/);
+    assert.deepEqual(incomplete, { action: "copy_region", ...fields });
+    await bot.receive(desktopCall(2, region));
+    assert.deepEqual(events, ["frame", [region], "frame"]);
+    await assert.rejects(
+      bot.receive(desktopCall(3, incomplete)),
+      /Invalid (position|region)/,
+    );
+    assert.deepEqual(events, ["frame", [region], "frame"]);
+  }
+});
+test("an out-of-range ChatGPT click can be corrected before dispatch only", async () => {
+  const { bot, events } = client();
+  const bad = { action: "click", x: 1250, y: 615 };
+  const fixed = { action: "click", x: 475, y: 380 };
+  await bot.ask("Use the Copy button");
+  await bot.receive(desktopCall(1, bad));
+  const { result } = bot.server.messages.at(-1);
+  assert.equal(result.success, false);
+  assert.match(result.contentItems[0].text, /0 to 1000/);
+  assert.equal(bad.x, 1250);
+  assert.deepEqual(events, ["frame"]);
+  await bot.receive(desktopCall(2, fixed));
+  assert.deepEqual(events, ["frame", [fixed], "frame"]);
+  await assert.rejects(bot.receive(desktopCall(3, bad)), /Invalid position/);
+
+  let dispatched = 0;
+  const failing = client(Mock, {
+    act: async () => {
+      dispatched++;
+      throw Error("Invalid position");
+    },
+  }).bot;
+  await failing.ask("Use the Copy button");
+  await assert.rejects(
+    failing.receive(desktopCall(1, fixed)),
+    /Invalid position/,
+  );
+  assert.equal(dispatched, 1);
+  assert.equal(failing.server.messages.at(-1).method, "turn/start");
+});
+test("a failed correction keeps overlapping ChatGPT actions blocked", async () => {
+  const { bot, events } = client();
+  const incomplete = { action: "copy_region" };
+  await bot.ask("Copy the image");
+  await bot.receive(desktopCall(1, incomplete));
+  // More than one event can arrive before the caller handles the failure.
+  const failed = bot.receive(desktopCall(2, incomplete));
+  const overlap = bot.receive(
+    desktopCall(3, { action: "click", x: 10, y: 10 }),
+  );
+  await assert.rejects(failed, /Invalid position/);
+  await assert.rejects(overlap, /overlapping/);
+  assert.deepEqual(events, ["frame"]);
+});
+test("a corrected text copy leaves earlier steps alone", async () => {
+  const { bot, events } = client();
+  const select = { action: "press", text: "primary+a" };
+  const copy = { action: "press", text: "primary+c" };
+  await bot.ask("Select the sample text and copy it");
+  await bot.receive(desktopCall(1, select));
+  await bot.receive(desktopCall(2, { action: "copy_region" }));
+  const { result } = bot.server.messages.at(-1);
+  assert.equal(result.success, false);
+  assert.match(
+    result.contentItems[0].text,
+    /this call.*earlier actions.*copy text/,
+  );
+  await bot.receive(desktopCall(3, copy));
+  assert.deepEqual(events, ["frame", [select], "frame", [copy], "frame"]);
+});
+test("a rejected ChatGPT copy cannot survive Stop or finish silently as Done", async () => {
+  const { bot, events } = client();
+  await bot.ask("Copy the image");
+  await bot.receive(desktopCall(1, { action: "copy_region" }));
+  bot.interrupt();
+  await bot.receive(
+    desktopCall(2, { action: "copy_region", x: 1, y: 1, w: 30, h: 30 }),
+  );
+  assert.deepEqual(events, ["frame"]);
+  await bot.ask("Copy the image");
+  await bot.receive(desktopCall(3, { action: "copy_region" }));
+  await assert.rejects(
+    bot.receive({
+      method: "turn/completed",
+      params: { threadId: "test", turn: { id: "turn", status: "completed" } },
+    }),
+    /Invalid position/,
+  );
+  assert.deepEqual(events, ["frame", "frame"]);
+});
 test("ChatGPT can correct an oversized batch once before any actions run", async () => {
   const { bot, events } = client();
   await bot.ask("play");

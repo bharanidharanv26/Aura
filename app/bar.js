@@ -475,6 +475,14 @@ $("stop").onclick = () => sky.send("stop");
 $("carry").onclick = () => sky.send("next", "carry");
 document.onkeydown = (e) => {
   if (e.isComposing) return;
+  // Sending clears the prompt and turns Send into the microphone button.
+  // A held Enter on either control must not toggle voice.
+  if (
+    e.key === "Enter" &&
+    e.repeat &&
+    (e.target === input || e.target === $("go"))
+  )
+    return e.preventDefault();
   // The practice buttons are in a separate window. Cross over only at
   // the ends of the idle bar, leaving the usual Tab order intact inside it.
   if (

@@ -133,11 +133,13 @@ An AI has one tool, called `desktop`, and these are the only things it can do wi
 | `press` | Presses keys, such as Command + C | Only keys on a fixed list |
 | `type` | Types text | 5,000 characters |
 | `label`, `box`, `line` | Points something out to you | They never click |
-| `copy_region` | Copies part of the screen to the clipboard | |
+| `copy_region` | Copies an image of part of the screen to the clipboard | Requires a position, width and height. Missing coordinates never mean the whole screen. |
 | `record` | Records the screen without sound | 1 to 15 seconds |
 | `wait` | Waits 400 milliseconds | |
 
 With every step, the AI must also say what the step causes: pay, delete, send, move, run, agree or nothing. That can only make Opensky ask more often, never less.
+
+If DeepSeek omits the action list, sends it as text or gives too few or too many steps, Opensky can ask once for a fresh list. ChatGPT gets one chance to correct an oversized list, invalid screen coordinates or missing image bounds. Opensky discards the entire rejected call before any action runs. The correction uses the same screen and counts toward the 20 rounds. Stop and the usual target checks still apply.
 
 ### Rules
 
@@ -176,7 +178,7 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 | **SETUP-1** | Setup can always be finished. Every “no”, “not now” and failure has a way on. |
 | **SETUP-2** | Nothing is downloaded, installed or sent until someone presses the button for it. |
 | **SETUP-3** | Closing the window keeps what’s done. Opening Opensky again returns to the same step. |
-| **SETUP-4** | While you try your voice, nothing reaches an AI, and nothing you say is acted on outside the setup window. Closing setup, leaving this step or pressing Stop cancels the trial even while Whisper starts. |
+| **SETUP-4** | While you try your voice, nothing reaches an AI, and nothing you say is acted on outside the setup window. Closing setup, leaving this step or pressing Stop cancels the trial even while Whisper starts or transcribes a clip. |
 | **SETUP-5** | Practice uses the real bar and the real questions. The bar announces the instructions. Tab reaches the practice panel and Shift+Tab from the command field reaches **Skip** directly. No request is required to continue. |
 | **SETUP-6** | Someone who updates keeps their AI, keys and settings. They can open setup again under **Settings → More → Set up again**. |
 
@@ -373,7 +375,7 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 | **BAR-4** | It stays visible while your words become text. It hides for a screen capture or a click below it, then comes back, even if you interrupt with a new request. If you hid it, it stays hidden. |
 | **BAR-5** | The bar can’t approve anything. Questions have their own window. |
 | **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again. |
-| **BAR-7** | Everything in it works with the keyboard and has a name for screen readers. |
+| **BAR-7** | Everything in it works with the keyboard and has a name for screen readers. Holding Enter to send a typed request submits it once. Only a fresh press can start or stop listening. |
 | **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar. |
 
 ### Screens

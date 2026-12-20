@@ -155,6 +155,55 @@ function loadBar(options = {}) {
   };
 }
 
+for (const [id, name] of [
+  ["prompt", "the prompt"],
+  ["go", "the Send button"],
+])
+  test(`holding Enter on ${name} submits once and leaves voice alone`, async (t) => {
+    const { get, key, submit, sent, processors, ui } = loadBar();
+    t.after(() => ui("reset"));
+    const target = get(id);
+    const enter = async (repeat) => {
+      let prevented = false;
+      key({
+        target,
+        key: "Enter",
+        repeat,
+        preventDefault: () => (prevented = true),
+      });
+      if (!prevented) await submit();
+    };
+    get("prompt").value = "scroll down";
+    get("prompt").oninput();
+    assert.equal(get("go").title, "Send");
+    await enter(false);
+    assert.equal(get("go").title, "Start listening");
+    await enter(true);
+    assert.deepEqual(sent, [["command", "scroll down"]]);
+    assert.equal(processors.length, 0);
+
+    // A fresh Enter on the empty prompt starts listening. Holding it
+    // should not immediately stop listening again.
+    await enter(false);
+    await enter(true);
+    assert.equal(processors.length, 1);
+    assert.deepEqual(sent, [["command", "scroll down"]]);
+    await enter(false);
+    assert.deepEqual(sent.at(-1), ["stop"]);
+  });
+
+test("Enter repeat handling leaves composition, editing and Stop alone", () => {
+  const { key, get } = loadBar();
+  for (const event of [
+    { target: get("prompt"), key: "Enter", isComposing: true },
+    { target: get("prompt"), key: "ArrowDown" },
+    { target: get("stop"), key: "Enter" },
+    { target: get("carry"), key: "Enter" },
+    { target: get("gear"), key: "Enter" },
+  ])
+    key({ ...event, repeat: true, preventDefault: assert.fail });
+});
+
 test("practice is announced and reachable by Tab without submitting a command", async () => {
   const { ui, get, sent, key, text, active } = loadBar();
   const input = get("prompt");
