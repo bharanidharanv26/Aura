@@ -97,6 +97,15 @@ jobs:
         run: ./test/verify-windows.ps1
       - name: Package and inspect application
         run: npm run pack -- --publish never
+      - name: Compare the macOS source launch and development bundle identities
+        if: >-
+          runner.os == 'macOS' && runner.environment == 'github-hosted' &&
+          github.repository == 'saadkamal/opensky' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+           (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+        run: node scripts/check-mac-launch.js dist/mac*/Opensky.app
       - name: Build a local speech server for the Linux tests
         if: runner.os == 'Linux'
         run: npm run whisper -- --test-linux
