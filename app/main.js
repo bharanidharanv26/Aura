@@ -85,9 +85,10 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds, onlyRoom } = require("./bar-bounds");
+const { compact, BarBounds, watchDisplays } = require("./bar-bounds");
 const {
   Visibility,
+  MarkVisibility,
   everywhere,
   letGo,
   mail,
@@ -317,8 +318,9 @@ const shared = () => {
   return display;
 };
 const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
+const marks = new MarkVisibility(() => overlay);
 const guard = new Guard({
-  access: platformAccess(),
+  access: platformAccess((read) => marks.behind(read)),
   multiple,
   bounds: () => {
     if (
@@ -1178,7 +1180,7 @@ function clearOverlay() {
   clearTimeout(clearMarks);
   clearTimeout(pointerTimer);
   if (overlay && !overlay.isDestroyed()) {
-    overlay.hide();
+    marks.hide();
     if (pointing) overlay.setContentProtection(false);
     pointing = false;
     overlay.webContents.send("clear");
@@ -1402,7 +1404,7 @@ async function takeMedia(kind, arg) {
 function mark(s) {
   if (!overlay || overlay.isDestroyed()) return;
   if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
-  overlay.showInactive();
+  marks.show();
   overlay.webContents.send("mark", s);
   clearTimeout(clearMarks);
   clearTimeout(pointerTimer);
@@ -1420,7 +1422,7 @@ async function showPointer({ x, y }) {
   if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
   pointing = true;
   overlay.setContentProtection(true);
-  overlay.showInactive();
+  marks.show();
   const slow = !!config.slow;
   overlay.webContents.send("mark", { action: "pointer", x, y, slow });
   await delay(slow ? 720 : 220);
@@ -2783,9 +2785,10 @@ else
       )
         open();
     });
+    const unchanged = watchDisplays(screen, mac);
     function displayChanged(_, display, metrics) {
       if (bar.isDestroyed()) return;
-      if (onlyRoom(metrics)) return position();
+      if (unchanged(display, metrics)) return position();
       if (
         busy ||
         voice ||
