@@ -21,7 +21,11 @@ function loadBar(options = {}) {
       textContent: "",
       children,
       dataset: {},
-      style: {},
+      style: {
+        setProperty(name, value) {
+          this[name] = value;
+        },
+      },
       offsetHeight: 42,
       offsetWidth: 80,
       scrollTop: 0,
@@ -194,30 +198,30 @@ test("reply dismissal never replaces Stop or acts on a newer sheet", async () =>
 test("long pages follow the available height even while already open", async () => {
   const screen = Object.assign(new EventTarget(), { availHeight: 1416 });
   const { get, ui } = loadBar({ screen });
-  const heights = () =>
-    ["settings", "sheet"].map((id) => get(id).style.maxHeight);
-  assert.deepEqual(heights(), ["1350px", "1350px"]);
+  // The renderer smoke test checks how CSS divides this space between the
+  // command and each page, including Back before a resize callback.
+  const room = () => get("bar").style["--room"];
+  assert.equal(room(), "1392px");
   // A window can move before its next page opens, without a change event.
   screen.availHeight = 876;
   await ui("reset");
-  assert.deepEqual(heights(), ["810px", "810px"]);
+  assert.equal(room(), "852px");
   get("settings").hidden = false;
   screen.availHeight = 320;
   screen.dispatchEvent(new Event("change"));
-  assert.deepEqual(heights(), ["254px", "254px"]);
-  // Changing the page and restoring its scroll position happen before
-  // paint. Keep the previous layout measurements until the next frame.
+  assert.equal(room(), "296px");
   get("bar").classList.toggle("paged", true);
+  screen.availHeight = 260;
   screen.dispatchEvent(new Event("change"));
-  assert.deepEqual(heights(), ["296px", "296px"]);
-  get("command").offsetHeight = 0;
+  assert.equal(room(), "236px");
   get("bar").classList.toggle("paged", false);
+  screen.availHeight = 120;
   screen.dispatchEvent(new Event("change"));
-  assert.deepEqual(heights(), ["254px", "254px"]);
+  assert.equal(room(), "160px");
   screen.availHeight = 1416;
   get("bar").classList.toggle("paged", true);
   screen.dispatchEvent(new Event("change"));
-  assert.deepEqual(heights(), ["1392px", "1392px"]);
+  assert.equal(room(), "1392px");
 });
 
 for (const [id, name] of [

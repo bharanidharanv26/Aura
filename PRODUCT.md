@@ -874,7 +874,7 @@ Settings open inside the bar, one page at a time. If you move the bar to a short
 </tr>
 </table>
 
-**Code and tests.** [settings.js](app/settings.js) draws the pages. [options.js](app/options.js) is the list of what can be saved, and checks each value. Tests: [setup](test/setup.test.js), [connections](test/connections.test.js), [i18n](test/i18n.test.js).
+**Code and tests.** [settings.js](app/settings.js) draws the pages. [bar.css](app/bar.css) shares the available height between the command bar and the open page. [options.js](app/options.js) checks each value before it’s saved. See the [setup](test/setup.test.js), [connections](test/connections.test.js), [language](test/i18n.test.js) and [display resize](scripts/smoke.js) tests.
 
 ## Menus, shortcut and login
 

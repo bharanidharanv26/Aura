@@ -34,8 +34,7 @@ video.muted = true;
 
 // The window is transparent, so it must never be larger than what is drawn.
 // Grow it before the bar grows and shrink it after, or the edges are cut off.
-const commandHeight = 42;
-let size = { width: 240, height: commandHeight },
+let size = { width: 240, height: 42 },
   shrink;
 const measure = document.createElement("canvas").getContext("2d");
 function wantedWidth() {
@@ -74,13 +73,7 @@ new ResizeObserver(fit).observe(panel);
 // open pages on a screen change and read the work area when opening one.
 function setRoom() {
   const room = Math.max(160, (screen.availHeight || 800) - 24);
-  // Use the destination page's layout immediately. Measuring the old
-  // command row here can clamp the saved scroll position during Back.
-  const belowBar = panel.classList.contains("paged")
-    ? room
-    : room - commandHeight;
-  $("settings").style.maxHeight = belowBar + "px";
-  $("sheet").style.maxHeight = belowBar + "px";
+  panel.style.setProperty("--room", room + "px");
 }
 setRoom();
 screen.addEventListener?.("change", fit);

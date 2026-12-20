@@ -328,7 +328,38 @@ app
       `);
       await check("innerWidth === 352 && Math.abs(innerHeight - 296) <= 1");
       await check(
-        '$("settings").offsetHeight === 254 && $("sheet").style.maxHeight === "254px"',
+        '$("settings").offsetHeight === 254 && getComputedStyle($("sheet")).maxHeight === "254px"',
+      );
+      assert.deepEqual(
+        await run(`[1416, 876, 320].map(height => {
+          screen.availHeight = height;
+          setRoom();
+          return ["settings", "sheet"].map(id => getComputedStyle($(id)).maxHeight);
+        })`),
+        [
+          ["1350px", "1350px"],
+          ["810px", "810px"],
+          ["254px", "254px"],
+        ],
+      );
+      // Restoring a page can read layout before the next resize callback.
+      // Read immediately after drawing, in both directions.
+      assert.deepEqual(
+        await run(`(() => {
+          const sizes = () => [
+            $("command").offsetHeight, $("settings").offsetHeight,
+            getComputedStyle($("sheet")).maxHeight,
+          ];
+          draw1("More", "main", pages.more());
+          const more = sizes();
+          fit();
+          draw1(null, null, pages.main());
+          return [more, sizes()];
+        })()`),
+        [
+          [0, 296, "296px"],
+          [42, 254, "254px"],
+        ],
       );
       const layout = () =>
         run(`(() => {
@@ -358,7 +389,7 @@ app
       await run(row("More") + ".click()");
       assert.equal(await run('positions.get("main")'), before.top);
       await check(
-        '$("settings").style.maxHeight === "296px" && $("command").offsetHeight === 0',
+        'getComputedStyle($("settings")).maxHeight === "296px" && $("command").offsetHeight === 0',
       );
       await run(row("Instructions") + ".click()");
       await run('$("settings").querySelector(".head button").click()');
