@@ -16,6 +16,7 @@ const {
   navigation,
   LocalCommands,
   InvalidPosition,
+  UnsupportedCommand,
 } = require("./commands");
 const { View, desktopTool } = require("./zoom");
 const { complete } = require("./complete");
@@ -204,11 +205,13 @@ function frameHash(url) {
 
 // Ask for one new plan before dispatch. Never infer a full screenshot
 // from a missing rectangle, or run even the valid prefix of a bad batch.
-function correction(steps, error, view) {
+function correction(steps, error, { view, rounds }) {
   if (Array.isArray(steps) && steps.length > maxSteps)
     return `Send at most ${maxSteps} actions including waits, then inspect the screen before continuing.`;
   if (!view.region && error instanceof InvalidPosition)
     return "Give x and y from 0 to 1000 on the latest image. For copy_region give x, y, w and h of the requested image. To copy text, use the app's Copy command. If the target is unclear, ask the user.";
+  if (rounds === 1 && error instanceof UnsupportedCommand)
+    return error.message + ". " + error.hint;
 }
 
 class Subscription {
@@ -419,7 +422,7 @@ class Subscription {
       try {
         next = active.view.resolve(steps);
       } catch (error) {
-        const fix = !active.replanned && correction(steps, error, active.view);
+        const fix = !active.replanned && correction(steps, error, active);
         if (!fix) throw error;
         active.replanned = { round: active.rounds, error };
         active.reply = "";
