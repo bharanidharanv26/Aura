@@ -59,7 +59,7 @@ jobs:
       - name: Exercise Electron on the native desktop
         if: runner.os != 'Linux'
         run: npm run smoke
-      - name: Verify Windows arrow codes in a focused Chromium window
+      - name: Verify Windows arrows, typing and focus in local Chromium windows
         if: >-
           runner.os == 'Windows' && runner.arch == 'X64' &&
           runner.environment == 'github-hosted' &&
@@ -70,7 +70,10 @@ jobs:
             contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
         env:
           OPENSKY_ARROW_SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-        run: node scripts/run-window.js windows-arrows
+        shell: bash
+        run: |
+          node scripts/run-window.js windows-arrows
+          node scripts/run-window.js windows-readback
       - name: Check isolated browser actions
         shell: bash
         run: |
