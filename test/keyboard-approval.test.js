@@ -32,7 +32,11 @@ function desktop(platform, client, extra = {}) {
     press: (key) => state.keys.push([state.focus, key]),
     // A Mac gets a list of key events.
     type: (text) => state.keys.push([state.focus, [text].flat().join("")]),
-    ...(platform === "win32" && { active: () => state.focus }),
+    ...(platform === "win32" && {
+      active: () => state.focus,
+      cursorPixels: () => ({ x: state.x, y: 500 }),
+      monitorPixels: (bounds) => bounds,
+    }),
     ...(platform === "linux" && { keyboardTarget: async () => state.focus }),
   };
   const ipcMain = new EventEmitter();
@@ -53,10 +57,13 @@ function desktop(platform, client, extra = {}) {
         getPrimaryDisplay: () => ({ bounds, scaleFactor: 1 }),
         getCursorScreenPoint: () => ({ x: state.x, y: 500 }),
         dipToScreenPoint: (point) => point,
+        screenToDipPoint: (point) => point,
         dipToScreenRect: (_, rect) => rect,
       },
     },
     "./native": driver,
+    "./setup-window": {},
+    "./presence": {},
     "./linux": { linux: () => driver },
     "./updates": { Updates: class {} },
     "node:child_process": {

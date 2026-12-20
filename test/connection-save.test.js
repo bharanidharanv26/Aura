@@ -29,6 +29,9 @@ function session(initial = {}, env = {}, disk = {}) {
       },
     },
     "./native": {},
+    "./setup-window": {},
+    "./presence": {},
+    "./controls/review": { reviewing: () => false },
     "./updates": { Updates: class {} },
     "./controls/platform": { platformAccess: () => ({ close() {} }) },
     "./connections": {
