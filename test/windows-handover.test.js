@@ -91,6 +91,8 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       state.sent.push([state.front, text]);
       state.onType?.(text);
     },
+    cursorPixels: () => state.at ?? { x: 500, y: 500 },
+    monitorPixels: (estimate) => state.pixels ?? estimate,
     move() {},
     click: () => {
       state.sent.push(["click"]);
@@ -138,11 +140,19 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
         isRegistered: () => false,
       },
       screen: {
-        getPrimaryDisplay: () => ({ id: 1, bounds }),
+        getPrimaryDisplay: () => state.display ?? { id: 1, bounds },
         getAllDisplays: () => state.displays ?? [{ id: 1, bounds }],
-        getCursorScreenPoint: () => ({ x: 500, y: 500 }),
-        dipToScreenPoint: (point) => point,
-        dipToScreenRect: (_, rect) => rect,
+        getCursorScreenPoint: () => state.cursor ?? { x: 500, y: 500 },
+        screenToDipPoint: (p) => ({
+          x: Math.round(p.x / (state.display?.scaleFactor || 1)),
+          y: Math.round(p.y / (state.display?.scaleFactor || 1)),
+        }),
+        dipToScreenPoint: (point) => ({
+          x: Math.round(point.x * (state.display?.scaleFactor || 1)),
+          y: Math.round(point.y * (state.display?.scaleFactor || 1)),
+        }),
+        dipToScreenRect: (_, rect) =>
+          state.display ? { ...rect, width: 2561, height: 1440 } : rect,
       },
     },
     // Nothing really opens.
@@ -221,13 +231,18 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       visibility = { park: () => false, restore() {} };
       overlay = { isDestroyed: () => false, isVisible: () => true, hide() {},
         setBounds() {}, showInactive() {}, setContentProtection() {},
-        webContents: { send: (_, mark) => mark && state.marks.push(mark.text) } };
+        webContents: { send: (_, mark, pixel) => {
+          if (!mark) return;
+          state.marks.push(mark.text);
+          state.onMark?.(mark,pixel);
+        } } };
       guard.read = async () => String(state.frame);
       guard.delay = delay;
       live = { rate: 16000, interrupt: cancel, close() {},
         async ask(text) { state.question = text; arm(); } };
       return {
         run, act, stop, arm, finish, rested, choose,
+        point: (text) => guard.point(text),
         workOn(id) {
           workScreen.choose(id);
           guard.access.focus = async () => state.focused?.();
@@ -717,6 +732,124 @@ test("a brief keystroke between voice checks reserves the keyboard until the nex
   desk.api.arm();
   await desk.api.act([press], true);
   assert.deepEqual(desk.sent, [["notes", "enter"]]);
+});
+
+function scaled(t) {
+  const desk = working(t);
+  desk.display = {
+    id: 1,
+    scaleFactor: 1.5,
+    bounds: { x: 0, y: 0, width: 1707, height: 960 },
+  };
+  desk.pixels = { x: 0, y: 0, width: 2560, height: 1440 };
+  desk.cursor = { x: 1, y: 1 };
+  desk.at = { x: 1, y: 1 };
+  desk.driver.move = (place) => {
+    desk.at = place;
+  };
+  desk.driver.click = (place) => desk.sent.push(place);
+  return desk;
+}
+
+test("at 150% the pointer, label and click use one physical pixel, including the far edge", async (t) => {
+  for (const [x, y, expected] of [
+    [790, 10, { x: 2022, y: 14 }],
+    [1000, 1000, { x: 2559, y: 1439 }],
+  ]) {
+    const desk = scaled(t);
+    const marks = [];
+    desk.onMark = (mark, pixel) => {
+      if (mark.action !== "tap") marks.push([mark.action, pixel]);
+    };
+    await desk.api.act(
+      [
+        { action: "label", text: "Here", x, y },
+        { action: "click", x, y },
+      ],
+      true,
+    );
+    assert.deepEqual(desk.sent, [expected]);
+    assert.deepEqual(desk.at, { x: 1, y: 1 });
+    assert.deepEqual(marks, [
+      ["label", expected],
+      ["pointer", expected],
+    ]);
+  }
+});
+
+test("a model click without coordinates reviews the original physical cursor before any input", async (t) => {
+  for (const action of ["click", "double_click", "right_click"]) {
+    const desk = scaled(t);
+    desk.onAnswer = () => {
+      assert.equal(desk.sent.length, 0);
+      desk.at = { x: 600, y: 450 };
+    };
+    await desk.api.act([{ action }]);
+    const { step, hand } = desk.proposal;
+    assert.equal(hand, true);
+    assert.equal(step.x, 1000 / 2560);
+    assert.equal(step.y, 1000 / 1440);
+    assert.deepEqual(desk.sent, [{ x: 1, y: 1 }]);
+    assert.deepEqual(desk.at, { x: 600, y: 450 });
+  }
+});
+
+test("Chinese scroll shortcuts keep the pointed pane without a focus click", async (t) => {
+  for (const [text, dy] of [
+    ["往上滑", -600],
+    ["往下滑", 600],
+  ]) {
+    const desk = scaled(t);
+    desk.at = { x: 2022, y: 14 };
+    desk.driver.move = () => assert.fail("cursor moved");
+    desk.driver.scroll = (amount) => desk.sent.push(["wheel", amount, desk.at]);
+    await desk.api.run(text);
+    assert.equal(desk.question, undefined);
+    assert.deepEqual(desk.sent, [["wheel", dy, { x: 2022, y: 14 }]]);
+  }
+});
+
+test("a Windows control label points at the same pixel that UI Automation checks", async (t) => {
+  const desk = scaled(t);
+  desk.snapshot = () => ({
+    window: "editor",
+    controls: [
+      {
+        id: "go",
+        role: "button",
+        name: "Go",
+        x: 2015,
+        y: 7,
+        width: 15,
+        height: 15,
+      },
+    ],
+  });
+  desk.matches = () => true;
+  let shown;
+  desk.onMark = (_, pixel) => {
+    shown = pixel;
+  };
+  assert(await desk.api.point("point to the Go button"));
+  assert.deepEqual(shown, { x: 2022, y: 14 });
+});
+
+test("a change in the physical monitor during approval prevents the click", async (t) => {
+  for (const update of [
+    null,
+    { id: 2 },
+    { scaleFactor: 2 },
+    { rotation: 90 },
+  ]) {
+    const desk = scaled(t);
+    desk.onAnswer = () => {
+      if (update) desk.display = { ...desk.display, ...update };
+      else desk.pixels = { ...desk.pixels, width: 2559 };
+    };
+    await assert.rejects(desk.api.act([click]), /Display changed/);
+    assert.deepEqual(desk.sent, []);
+    assert.deepEqual(desk.at, { x: 1, y: 1 });
+  }
 });
 
 test("a foreground click uses the chosen screen, even with a negative origin", async (t) => {

@@ -5,14 +5,17 @@ const assert = require("node:assert/strict");
 // in its own process, so the platform override stays here.
 Object.defineProperty(process, "platform", { value: "win32" });
 const sent = [];
+const geometry = {};
 const user32 = {
   func: (signature) =>
-    signature.includes("SendInput")
-      ? (count, input) => {
-          sent.push(Buffer.from(input));
-          return count;
-        }
-      : () => 1,
+    /GetCursorPos|MonitorFromRect|GetMonitorInfoW/.test(signature)
+      ? (...args) => geometry[signature.match(/\w+(?=\()/)[0]](...args)
+      : signature.includes("SendInput")
+        ? (count, input) => {
+            sent.push(Buffer.from(input));
+            return count;
+          }
+        : () => 1,
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -26,6 +29,48 @@ const events = () =>
   sent
     .splice(0)
     .map((b) => ({ vk: b.readUInt16LE(8), flags: b.readUInt32LE(12) }));
+
+test("the monitor and cursor use signed pixel coordinates and reject stale display bounds", () => {
+  const estimate = { x: -2561, y: 0, width: 2561, height: 1440 };
+  geometry.MonitorFromRect = (rect, fallback) => {
+    assert.equal(fallback, 0);
+    assert.deepEqual(
+      [0, 4, 8, 12].map((i) => rect.readInt32LE(i)),
+      [-2561, 0, 0, 1440],
+    );
+    return 42;
+  };
+  geometry.GetMonitorInfoW = (id, info) => {
+    assert.equal(id, 42);
+    assert.equal(info.readUInt32LE(), 40);
+    [-2560, 0, 0, 1440].forEach((v, i) => info.writeInt32LE(v, 4 + i * 4));
+    return 1;
+  };
+  geometry.GetCursorPos = (point) => {
+    point.writeInt32LE(-17, 0);
+    point.writeInt32LE(52, 4);
+    return 1;
+  };
+  assert.deepEqual(driver.cursorPixels(), { x: -17, y: 52 });
+  assert.deepEqual(driver.monitorPixels(estimate, 1.5), {
+    x: -2560,
+    y: 0,
+    width: 2560,
+    height: 1440,
+  });
+  geometry.GetMonitorInfoW = (_, info) => {
+    info.writeInt32LE(1920, 12);
+    info.writeInt32LE(1080, 16);
+    return 1;
+  };
+  assert.throws(() => driver.monitorPixels(estimate, 1.5), /Display changed/);
+  geometry.GetMonitorInfoW = () => 0;
+  assert.throws(() => driver.monitorPixels(estimate, 1.5), /Display changed/);
+  geometry.MonitorFromRect = () => null;
+  assert.throws(() => driver.monitorPixels(estimate, 1.5), /Display changed/);
+  geometry.GetCursorPos = () => 0;
+  assert.throws(() => driver.cursorPixels(), /pointer|target/i);
+});
 
 test("arrow key events carry their scan codes and Unicode keeps its characters", () => {
   const take = () =>

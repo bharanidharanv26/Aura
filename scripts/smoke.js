@@ -926,6 +926,10 @@ app
     assert.equal(tip[0], 1);
     assert(Math.hypot(tip[1], tip[2]) < 4, "The tip is off by " + tip.slice(1));
     overlay.webContents.send("clear");
+    if (process.platform === "win32")
+      await require("./check-overlay-pixels").checkOverlayPixels(
+        overlay.webContents,
+      );
     // Level and upright lines are thinner than their stroke. Don't clip them.
     const line = { action: "line", x: 300, y: 300 };
     overlay.webContents.send("mark", { ...line, w: 400, h: 1 });

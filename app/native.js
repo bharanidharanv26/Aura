@@ -125,6 +125,9 @@ function quartz() {
 function windows() {
   const lib = ffi.load("user32.dll");
   const move = lib.func("int SetCursorPos(int, int)");
+  const getCursor = lib.func("int GetCursorPos(void *)");
+  const monitor = lib.func("void *MonitorFromRect(const void *, uint32_t)");
+  const info = lib.func("int GetMonitorInfoW(void *, void *)");
   const mouse = lib.func(
     "void mouse_event(uint32_t, uint32_t, uint32_t, uint32_t, uintptr_t)",
   );
@@ -177,6 +180,42 @@ function windows() {
     strokes,
     enterHeld: () => held(13) < 0,
     heldKeys: () => [...windowsKeys(held)],
+    cursorPixels() {
+      const p = Buffer.alloc(8);
+      if (!getCursor(p)) throw Error("Paused · The target changed. Ask again.");
+      return { x: p.readInt32LE(0), y: p.readInt32LE(4) };
+    },
+    // Electron rounds the size to whole DIPs. Use that estimate only to
+    // identify the monitor, never to calculate an input coordinate.
+    monitorPixels(estimate, scale = 1) {
+      const { x, y, width, height } = estimate;
+      const rect = Buffer.alloc(16);
+      [x, y, x + width, y + height].forEach((n, i) =>
+        rect.writeInt32LE(n, 4 * i),
+      );
+      const handle = monitor(rect, 0); // No nearest-monitor fallback.
+      const data = Buffer.alloc(40); // MONITORINFO
+      data.writeUInt32LE(data.length);
+      if (handle && info(handle, data)) {
+        const left = data.readInt32LE(4),
+          top = data.readInt32LE(8);
+        const actual = {
+          x: left,
+          y: top,
+          width: data.readInt32LE(12) - left,
+          height: data.readInt32LE(16) - top,
+        };
+        if (
+          actual.width > 0 &&
+          actual.height > 0 &&
+          Object.keys(actual).every(
+            (k) => Math.abs(actual[k] - estimate[k]) <= Math.ceil(scale),
+          )
+        )
+          return actual;
+      }
+      throw Error("Display changed. Ask again.");
+    },
     // The number Windows gives the main display, or null if that's unclear.
     // Chromium numbers the screens it captures in the same order.
     primaryScreen() {
