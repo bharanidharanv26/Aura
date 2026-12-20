@@ -85,6 +85,8 @@ Workflows with explicit control states use versioned templates. Existing lists k
 
 Opensky can read names, roles, locations and local identifiers for supported controls in the foreground window. On Mac and Windows it can also check visible controls in a background window on the shared display during a request. These checks use macOS Accessibility, Windows UI Automation or Linux AT-SPI on X11. They exclude editable values and password fields. They run during requests, never as a continuous background scan. Opensky drops the map when you stop or finish a task.
 
+On a Mac, the local Accessibility worker gets the bounds of Opensky’s visible windows before each point check so it can skip its own windows. On Windows, the local helper can compare the outside and visible edges of a maximized window. These measurements stay on the computer and aren’t saved.
+
 Pointing and workflow steps that name a control can search beyond the usual list. The search still has a time limit and visits at most 256 nodes on Mac and X11 or 512 on Windows. Reaching a limit with work left makes the local result unusable. Only the request to search further goes to the helper. Opensky matches the words locally.
 
 For a checkbox, switch, radio button, tab or expandable menu item, Opensky can keep one additional yes or no answer in memory. On Mac it accepts only a boolean or a numeric zero or one from these controls. The answer stays local, including when **Share button names** is on. It isn’t logged or saved. A screenshot can still show the control’s state.

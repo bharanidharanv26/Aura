@@ -654,7 +654,16 @@ class Guard {
       signal.throwIfAborted();
       // Only a foreground button can fall back to the real pointer, and
       // only if the helper confirms it didn't send anything.
-      if (ok === "unsent" && background) throw Error(needsFocus);
+      if (background && (ok === "unsent" || ok === "pointer"))
+        throw Error(needsFocus);
+      // A Windows button without InvokePattern was positively identified.
+      // Require the same control again at the final pointer check. A slow
+      // helper and a matching picture alone cannot substitute for that answer.
+      if (ok === "pointer") {
+        const watch = before.watch ?? this.watchClick(check);
+        if (!watch) stale();
+        return { ...before, verify: watch };
+      }
       if (ok === "unsent" && before.verify) stale();
       if (ok === "unsent")
         return { frame, target: item.target, unanswered: true };
