@@ -1,5 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { readFileSync } = require("node:fs");
 const { createRequire } = require("node:module");
 const { compileFunction, runInNewContext } = require("node:vm");
@@ -8,7 +11,7 @@ const { credentials, modelSettings } = require("../app/providers");
 
 // Run the real connection and settings handlers with a fake key store, disk
 // and provider. Each key check completes when the test chooses.
-function session(initial = {}, env = {}) {
+function session(initial = {}, env = {}, disk = {}) {
   const handlers = {};
   const checks = [];
   const writes = [];
@@ -36,22 +39,29 @@ function session(initial = {}, env = {}) {
         return check.promise;
       },
     },
-    "node:fs": { writeFileSync: (_, data) => writes.push(JSON.parse(data)) },
+    "node:fs": disk.fs || {
+      openSync: () => 1,
+      writeFileSync: (_, data) => writes.push(JSON.parse(data)),
+      closeSync() {},
+      renameSync() {},
+    },
   };
   const filename = require.resolve("../app/main");
   const load = createRequire(filename);
   const boot = compileFunction(
     readFileSync(filename, "utf8") +
-      `\nconfig = { provider: "chatgpt", ...initial };
+      `\nconfigPath = file;
+      config = { provider: "chatgpt", ...initial };
       setup = { owns: () => true, send() {}, ended() {}, stopTrial() {} };
       settings = () => ({ provider: provider(), model: config.models?.[provider()] });`,
-    ["require", "process", "initial"],
+    ["require", "process", "initial", "file"],
     { filename },
   );
   boot(
     (name) => mocks[name] ?? load(name),
     { platform: "win32", env: { ...env }, argv: [] },
     initial,
+    disk.file,
   );
   const invoke = (name, ...args) => handlers[name]({}, ...args);
   const connect = (model) =>
@@ -62,6 +72,51 @@ function session(initial = {}, env = {}) {
     });
   return { checks, writes, invoke, connect };
 }
+
+test("a partial settings write or failed replacement preserves the saved preferences", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-preferences-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "preferences.json");
+  const initial = { shortcut: "Control+Space", reviewMode: "all" };
+  const original = JSON.stringify(initial);
+  fs.writeFileSync(file, original, { mode: 0o600 });
+  let failure = "write";
+  const disk = {
+    file,
+    fs: {
+      ...fs,
+      writeFileSync(target, data, options) {
+        if (failure === "write") {
+          fs.writeFileSync(target, data.slice(0, 4), options);
+          throw Error("Disk full");
+        }
+        fs.writeFileSync(target, data, options);
+      },
+      renameSync(from, to) {
+        if (failure === "rename") throw Error("File in use");
+        fs.renameSync(from, to);
+      },
+    },
+  };
+  const { invoke } = session(initial, {}, disk);
+  for (failure of ["write", "rename"]) {
+    await assert.rejects(
+      async () => invoke("set", "reviewMode", "matters"),
+      /Disk full|File in use/,
+    );
+    assert.equal(readFileSync(file, "utf8"), original);
+    assert.deepEqual(fs.readdirSync(dir), ["preferences.json"]);
+  }
+  failure = "";
+  await invoke("set", "voice", false);
+  const saved = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(saved.reviewMode, "all");
+  assert.equal(saved.shortcut, initial.shortcut);
+  assert.equal(saved.voice, false);
+  if (process.platform !== "win32")
+    assert.equal(fs.statSync(file).mode & 0o077, 0);
+  assert.deepEqual(fs.readdirSync(dir), ["preferences.json"]);
+});
 
 test("Switch AI can check an inactive OpenRouter environment key without exposing it", async () => {
   const env = { OPENROUTER_API_KEY: "sk-or-synthetic" };

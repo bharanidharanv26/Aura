@@ -28,6 +28,7 @@ if (waylandOnly && !wayland) {
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
@@ -570,7 +571,22 @@ async function checkForUpdates() {
   await updates.check();
 }
 function write(next) {
-  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+  // A full disk must not truncate the previous shortcut, approvals or keys.
+  // Keep the new file private and on the same volume for replacement.
+  const data = JSON.stringify(next);
+  const staged = configPath + "." + randomUUID();
+  const fd = fs.openSync(staged, "wx", 0o600);
+  try {
+    try {
+      fs.writeFileSync(fd, data);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(staged, configPath);
+  } catch (error) {
+    fs.rmSync(staged, { force: true });
+    throw error;
+  }
   config = next;
 }
 // The text of a setting's window never decides more than that setting.
