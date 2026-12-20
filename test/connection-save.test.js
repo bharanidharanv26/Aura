@@ -14,6 +14,7 @@ const { credentials, modelSettings } = require("../app/providers");
 function session(initial = {}, env = {}, disk = {}) {
   const handlers = {};
   const checks = [];
+  const catalogs = [];
   const writes = [];
   const ipcMain = new EventEmitter();
   ipcMain.handle = (name, fn) => (handlers[name] = fn);
@@ -32,6 +33,20 @@ function session(initial = {}, env = {}, disk = {}) {
     "./setup-window": {},
     "./presence": {},
     "./controls/review": { reviewing: () => false },
+    "./codex": {
+      Server: class {
+        account() {
+          return true;
+        }
+        request(method) {
+          assert.equal(method, "model/list");
+          const catalog = Promise.withResolvers();
+          catalogs.push(catalog);
+          return catalog.promise;
+        }
+        close() {}
+      },
+    },
     "./updates": { Updates: class {} },
     "./controls/platform": { platformAccess: () => ({ close() {} }) },
     "./connections": {
@@ -73,8 +88,43 @@ function session(initial = {}, env = {}, disk = {}) {
       model,
       key: "synthetic-" + model,
     });
-  return { checks, writes, invoke, connect };
+  return { checks, writes, invoke, connect, catalogs };
 }
+
+test("a ChatGPT model change requires a current, available vision model", async () => {
+  const { invoke, writes, catalogs } = session({
+    provider: "chatgpt",
+    models: { chatgpt: "current" },
+  });
+  const choose = (model) => invoke("connect", { connection: "chatgpt", model });
+  const data = [
+    { model: "hidden", hidden: true, inputModalities: ["image"] },
+    { model: "text", inputModalities: ["text"] },
+    { model: "available", inputModalities: ["image"] },
+  ];
+  for (const id of ["missing", "hidden", "text"]) {
+    const pending = choose(id);
+    await Promise.resolve();
+    catalogs.shift()?.resolve({ data });
+    await assert.rejects(pending, /available ChatGPT vision model/);
+    assert.equal(writes.length, 0);
+  }
+  const pending = choose("available");
+  await Promise.resolve();
+  catalogs.shift().resolve({ data });
+  assert.equal((await pending).model, "available");
+  const late = choose("current");
+  await Promise.resolve();
+  await invoke("connect", { connection: "here", model: "qwen3-vl-2b" });
+  catalogs
+    .shift()
+    .resolve({ data: [{ model: "current", inputModalities: ["image"] }] });
+  assert.equal(await late, null);
+  assert.deepEqual(
+    writes.map((w) => w.provider),
+    ["chatgpt", "here"],
+  );
+});
 
 test("a partial settings write or failed replacement preserves the saved preferences", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-preferences-"));
