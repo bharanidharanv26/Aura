@@ -267,9 +267,17 @@ const trace = (text, values) => {
   originals.set(out, text);
   return out;
 };
-// The request as it was typed or heard, so nobody has to repeat it.
-let request = "",
+// Remember what the words meant when submitted. With numbers on screen,
+// even a bare "click" is a numbered selection. Once the badges disappear
+// a retry must never turn it into a plain click or a request to the AI.
+let request,
   acted = false;
+function rememberRequest(text) {
+  request = {
+    text,
+    number: numberCommand(text, numbers.active, config.language),
+  };
+}
 const paused = (message) => ({
   title: tr("Paused"),
   text: message.replace(/^[^·]+· /, ""),
@@ -570,7 +578,7 @@ function change(name, value) {
     workScreen.choose(value);
     // Discard the old stream, pending shares, context and any Carry on.
     stop();
-    request = "";
+    request = undefined;
     refreshSettings();
     return settings();
   }
@@ -2009,10 +2017,10 @@ function connect() {
     shortcuts,
     workflow: (text) => {
       if (browserCommand(text)) {
-        request = "";
+        request = undefined;
         return tr("Type browser commands in the bar.");
       }
-      request = text;
+      rememberRequest(text);
       acted = false;
       return isWorkflow(text) ? runWorkflow(text, true) : undefined;
     },
@@ -2185,7 +2193,7 @@ async function startListening(requested, automatic) {
       throw error;
     });
   if (requested !== epoch) return;
-  request = "";
+  request = undefined;
   driver.beginInput?.();
   const client = connect();
   if (requested !== epoch) return;
@@ -2366,7 +2374,7 @@ async function waitKeys(lifted, { signal, window, releasing, ...options }) {
 // model conversation, workflow files, or the bar's retry path.
 async function runBrowser(command) {
   if (reviewing()) return;
-  request = "";
+  request = undefined;
   stop();
   const { signal } = guard;
   const token = epoch;
@@ -2427,8 +2435,8 @@ ipcMain.on("command", (event, input) => {
   if (waylandOnly) return waylandCommand(event, input);
   const command = browserCommand(input);
   if (command) return runBrowser(command);
-  request = input;
-  return run(input);
+  rememberRequest(input);
+  return run(input, request.number);
 });
 // Buttons in the bar only name a step. They never carry a request or approve.
 let confirmUpdate;
@@ -2470,20 +2478,23 @@ ipcMain.on("next", (event, act, updateRequest) => {
   if (act !== "retry" && act !== "carry") return;
   // A live conversation has no words to repeat.
   if (!request) return ui("listen");
+  const { text, number } = request;
   const local =
-    shortcuts.match(request, config.language) || isWorkflow(request);
-  run(
+    number !== undefined ||
+    shortcuts.match(text, config.language) ||
+    isWorkflow(text);
+  return run(
     act === "retry" || local
-      ? request
+      ? text
       : "Carry on with this request. Part of it may already be done, so look at the screen first: " +
-          request,
+          text,
+    number,
   );
 });
-async function run(input) {
+async function run(input, command) {
   if (browserCommand(input))
     return end("note", tr("Type browser commands in the bar."));
   acted = false;
-  const command = numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
   const step =
     command === undefined
