@@ -21,7 +21,7 @@ printf 'scroll down\nwhat changed?\n' | node bin/opensky-cli.js
 | `--slow`          | Move the pointer slowly.                                  |
 | `-h`, `--help`    | Show usage.                                               |
 
-Text requests only. Voice is a follow-up.
+Text requests only. For the built-in `type` command, spaces and tabs after the first separating space are part of the text, including any at the end. Quote the whole request in your shell to keep them. The videos folder is Movies on a Mac and Videos on Windows and Linux.
 
 ## Choose a provider
 
@@ -54,6 +54,8 @@ Each model turn sends a screenshot to the provider you chose, along with your re
 On X11, the CLI captures the whole root window. With several monitors, that is every display, not just the primary one, so anything open on any screen goes to the provider. Close or move what you don't want to share. On Hyprland, macOS and Windows, only the primary display is captured.
 
 Provider keys stay in the CLI process. They're removed from the environment before any screen helper, input helper or app starts.
+
+On Windows, the CLI reports “Windows security software blocked screen capture.” when PowerShell returns that specific error. The request stops without retrying or printing the helper’s diagnostic output.
 
 ## Approve clicks and typing
 
@@ -99,7 +101,7 @@ With `--json`, every event is one JSON object per line on stdout:
 
 Action events contain the steps exactly as the model proposed them, including any text it types. If the model fills in a password or a message, that text appears on stdout. Treat `--json` output, and logs made from it, as sensitive.
 
-Each request ends with exactly one `done` or `error` event (`{"type":"error","message":"…"}`). Startup errors, such as a missing key, are printed on stderr before any event.
+Each request ends with exactly one `done` or `error` event (`{"type":"error","message":"…"}`). With `--json`, provider selection errors such as a missing key also produce one `error` event on stdout. Option parsing errors and failures starting the desktop driver go to stderr.
 
 ## Stop a request
 
