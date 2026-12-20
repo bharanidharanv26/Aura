@@ -106,6 +106,68 @@ const click = { action: "click", x: 500, y: 500 };
 const type = { action: "type", text: "hello" };
 const press = { action: "press", text: "enter" };
 
+// Only run in the new virtual display created by the Linux workflow.
+// Count what the two windows received, independently of the driver.
+if (process.env.OPENSKY_TEST_XVFB === "1")
+  test(
+    "X11 delivers text and Tab only to the approved window",
+    { timeout: 20000 },
+    async (t) => {
+      assert.equal(process.platform, "linux");
+      assert.match(process.env.DISPLAY, /^:\d+$/);
+      assert.match(process.env.XAUTHORITY, /\/xvfb-run\.[^/]+\/Xauthority$/);
+      const child = require("node:child_process").spawn(
+        "/usr/bin/python3",
+        ["-I", "-u", require("node:path").join(__dirname, "x11-fields.py")],
+        { stdio: ["pipe", "pipe", "inherit"] },
+      );
+      const lines = require("node:readline").createInterface({
+        input: child.stdout,
+      });
+      t.after(() => {
+        lines.close();
+        child.kill();
+      });
+      const output = lines[Symbol.asyncIterator]();
+      async function read(request) {
+        child.stdin.write(request + "\n");
+        const { done, value } = await output.next();
+        assert.equal(done, false, "The X11 test windows exited early");
+        return JSON.parse(value);
+      }
+      const native = linux();
+      // Accents and the euro sign need temporary key mappings on US X11.
+      const text = "a42 café é€";
+      for (const mode of ["same", "switch", "stop"]) {
+        assert.deepEqual(await read("reset"), ["", "", 0, 0]);
+        const desk = desktop("linux");
+        desk.driver.keyboardTarget = native.keyboardTarget;
+        desk.driver.press = native.press;
+        desk.driver.type = async (text, signal) => {
+          await native.type(text, signal);
+          if (mode === "switch") await read("switch");
+          if (mode === "stop") desk.stop();
+        };
+        desk.guard.read = async () => JSON.stringify(await read("state"));
+        const task = desk.act([
+          { action: "type", text },
+          { action: "press", text: "tab" },
+        ]);
+        if (mode === "same") await task;
+        else
+          await assert.rejects(
+            task,
+            mode === "switch" ? /target changed/ : /aborted|Cancelled/,
+          );
+        assert.deepEqual(desk.approvals, ["type"]);
+        assert.deepEqual(
+          await read("state"),
+          mode === "same" ? [text, "", 1, 0] : ["a", "", 0, 0],
+        );
+      }
+    },
+  );
+
 test("Mac app launches wait for the requested app file even with a localized name", async () => {
   for (const file of ["Notes.app", "Other.app"]) {
     const desk = desktop("darwin");
@@ -483,7 +545,7 @@ test("Stop aborts a running X11 typing helper before any later step", async () =
   };
   const pending = desk.act([type, press]);
   const signal = await Promise.race([started.promise, pending]);
-  desk.cancel();
+  desk.stop();
   helper.resolve();
   await assert.rejects(pending, /aborted|Cancelled/);
   assert.equal(signal?.aborted, true);
