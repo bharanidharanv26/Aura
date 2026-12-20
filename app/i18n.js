@@ -161,8 +161,8 @@ const korean = {
   Discard: "그만두기",
   "Ask me again": "다시 물어보기",
   "Did that work?": "제대로 되었나요?",
-  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "Opensky가 클릭했지만 화면이 바뀌지 않았습니다. 두 번 클릭하지 않도록 멈췄습니다.",
+  "Opensky couldn’t confirm the result. It stopped to avoid a second click.":
+    "Opensky가 결과를 확인하지 못했습니다. 두 번 클릭하지 않도록 멈췄습니다.",
   "Look again": "다시 보기",
   "Getting Opensky {version}": "Opensky {version} 받는 중",
   "It restarts in a few seconds and keeps your settings.":
@@ -922,8 +922,8 @@ const simplifiedChinese = {
   Discard: "放弃",
   "Ask me again": "再问我一次",
   "Did that work?": "成功了吗？",
-  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "Opensky 已点按，但屏幕没有变化。为避免重复点按，它已停止。",
+  "Opensky couldn’t confirm the result. It stopped to avoid a second click.":
+    "Opensky 无法确认结果。为避免重复点按，它已停止。",
   "Look again": "再看一次",
   "Getting Opensky {version}": "正在下载 Opensky {version}",
   "It restarts in a few seconds and keeps your settings.":
@@ -1711,8 +1711,8 @@ const traditionalChinese = {
   Discard: "放棄",
   "Ask me again": "再問我一次",
   "Did that work?": "成功了嗎？",
-  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "Opensky 已點按，但螢幕沒有變化。為避免重複點按，它已停止。",
+  "Opensky couldn’t confirm the result. It stopped to avoid a second click.":
+    "Opensky 無法確認結果。為避免重複點按，它已停止。",
   "Look again": "再看一次",
   "Getting Opensky {version}": "正在下載 Opensky {version}",
   "It restarts in a few seconds and keeps your settings.":

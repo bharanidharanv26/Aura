@@ -498,6 +498,40 @@ test("a fresh patch is checked at the raw click even if the app lacks controls",
   assert.deepEqual(events, ["ask"]);
 });
 
+test("control state stays local, even when sharing labels, and a late helper cannot waive it", async () => {
+  const box = { ...button, role: "checkbox", state: false };
+  const { guard } = setup({
+    snapshot: () => view(box),
+    matches: () => "late",
+  });
+  guard.access.focus = async () => ({ window: "private-window" });
+  const shared = await guard.observe("before", true);
+  assert.match(shared, /\["checkbox","Search",500,500\]/);
+  assert.doesNotMatch(shared, /state|true|false|local-only-id/);
+  const before = await guard.before(click, noop);
+  await assert.rejects(guard.recheck(before, click), /target changed/);
+});
+test("a state check needs both the expected result and a visible response", async () => {
+  const box = { ...button, role: "checkbox", state: false };
+  for (const answer of [true, "late", null]) {
+    const { guard } = setup({
+      snapshot: () => view(box),
+      matches: ({ control }) => (control.state ? answer : true),
+      screen: ["before", "before", answer === true ? "before" : "ring"],
+    });
+    await guard.observe("before");
+    const before = await guard.before(click, noop);
+    await guard.recheck(before, click);
+    const said = await guard.after(click, true, {
+      target: before.target,
+      arrived: true,
+    });
+    assert.match(said, /skipped/);
+    assert(guard.unverifiedClick);
+    assert.equal(box.state, false);
+  }
+});
+
 // Only the Windows desktop can give both input counters and the foreground
 // window synchronously. Use the default review level, as for a typed request.
 async function painted(options = {}) {
@@ -529,6 +563,42 @@ test("a brief Windows repaint can settle before a single verified press", async 
   await stable.guard.before(click, noop);
   assert.deepEqual(stable.waits, []);
   assert.deepEqual(stable.events, ["press"]);
+});
+test("a Windows repaint checks the original checkbox before the click and its new state afterward", async () => {
+  for (const outcome of ["toggled", "focus ring", "changed during wait"]) {
+    let checked = false;
+    const states = [];
+    const desk = await painted({
+      snapshot: () => view({ ...button, role: "checkbox", state: checked }),
+      screen: ["drawing", "before", "before", "ring"],
+      matches: ({ control }) => {
+        states.push(control.state);
+        return control.state === checked;
+      },
+    });
+    const { guard } = desk;
+    if (outcome === "changed during wait") {
+      desk.duringWait = () => (checked = true);
+      await assert.rejects(guard.before(click, noop), /target changed/);
+      assert.deepEqual(states, [false]);
+      continue;
+    }
+    const before = await guard.before(click, noop);
+    await guard.recheck(before, click);
+    await before.verify();
+    checked = outcome === "toggled";
+    await guard.after(
+      click,
+      { action: "press", text: "enter" },
+      {
+        target: before.target,
+        arrived: true,
+      },
+    );
+    assert.equal(guard.unverifiedClick, !checked);
+    assert.deepEqual(states, [false, false, true]);
+    assert.deepEqual(desk.waits, [100]);
+  }
 });
 test("a redraw can settle at the last pointer check, only once per click", async () => {
   const link = () => view({ ...button, role: "link" });

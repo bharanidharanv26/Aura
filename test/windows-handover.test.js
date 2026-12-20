@@ -7,6 +7,7 @@ const { EventEmitter } = require("node:events");
 const guard = require("../app/input-guard");
 const visibility = require("../app/visibility");
 const { Subscription } = require("../app/codex");
+const { windowsApps, openWindowsApp } = require("../app/windows-apps");
 
 // Run the real request, review and input code on a simulated Windows desktop.
 // Time only passes while Opensky waits, so every race here happens every time.
@@ -148,6 +149,18 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       },
     },
     "./native": driver,
+    "./windows-apps": {
+      windowsApps,
+      // Exercise the installed-app launcher without touching the real disk.
+      openWindowsApp: (name) =>
+        openWindowsApp(name, {
+          env: { LOCALAPPDATA: "D:\\Profile" },
+          exists: (file) =>
+            file === "D:\\Profile\\Google\\Chrome\\Application\\chrome.exe",
+          installed: () => false,
+          run: mocks["node:child_process"].spawn,
+        }),
+    },
     "./visibility": {
       ...visibility,
       letGo: (...args) => visibility.letGo(...args, "win32"),
@@ -856,6 +869,63 @@ test("text for an app waits for its new window, not the one that's open", async 
   await music.api.act([{ action: "open", text: "spotify" }, type]);
   assert.equal(music.sent.length, 2);
   assert(music.now < 1500, "waited " + music.now + " ms");
+});
+
+for (const [name, exe] of [
+  ["notes", "Notepad.exe"],
+  ["chrome", "Chrome.exe"],
+]) {
+  test(
+    "opening " +
+      name +
+      " holds text back from an unrelated window that appeared first",
+    async (t) => {
+      for (const arrives of [false, true]) {
+        const desk = working(t);
+        desk.later(300, () => {
+          desk.switchTo("another window");
+          desk.app = "other.exe";
+          desk.frame++;
+        });
+        if (arrives)
+          desk.later(1400, () => {
+            desk.switchTo("destination");
+            desk.app = exe;
+            desk.frame++;
+          });
+        await desk.api.look();
+        await desk.api.act([{ action: "open", text: name }, type]);
+        assert.deepEqual(
+          desk.sent,
+          arrives
+            ? [
+                ["destination", "h"],
+                ["destination", "i"],
+              ]
+            : [],
+        );
+      }
+    },
+  );
+}
+
+test("an app opened for typing must still be in front after a wait", async (t) => {
+  const desk = working(t);
+  desk.later(300, () => {
+    desk.switchTo("note");
+    desk.app = "notepad.exe";
+    desk.frame++;
+  });
+  desk.later(750, () => {
+    desk.switchTo("chat");
+    desk.app = "chat.exe";
+  });
+  await desk.api.look();
+  await assert.rejects(
+    desk.api.act([{ action: "open", text: "notes" }, { action: "wait" }, type]),
+    /target changed/,
+  );
+  assert.deepEqual(desk.sent, []);
 });
 
 test("held back text is explained as a pause, not as a click", async (t) => {
