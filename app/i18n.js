@@ -802,6 +802,8 @@ const korean = {
     "로컬 Whisper가 {seconds}초 안에 응답하지 않았습니다. 더 짧은 명령이나 더 작은 Whisper 모델을 사용하세요.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
+  "Choose an installed Ollama model with vision support.":
+    "설치된 Ollama 모델 중 화면을 볼 수 있는 모델을 선택하세요.",
 };
 
 const simplifiedChinese = {
@@ -1609,6 +1611,8 @@ const simplifiedChinese = {
     "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
+  "Choose an installed Ollama model with vision support.":
+    "请从已安装的 Ollama 模型中选择能看懂屏幕内容的模型。",
 };
 
 const traditionalChinese = {
@@ -2417,6 +2421,8 @@ const traditionalChinese = {
     "本機 Whisper 超過 {seconds} 秒仍未完成辨識。請縮短指令或改用較小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
+  "Choose an installed Ollama model with vision support.":
+    "請從已安裝的 Ollama 模型中選擇能看懂螢幕內容的模型。",
 };
 
 const translations = {

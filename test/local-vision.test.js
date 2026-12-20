@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const LocalVision = require("../app/local-vision");
+const { trouble } = require("../app/trouble");
+const { translate } = require("../app/i18n");
 
 const ok = (data) => ({ ok: true, json: async () => data });
 const studioInfo = () =>
@@ -61,6 +63,26 @@ test("LocalVision surfaces clean errors for JSON null and non-JSON 200 responses
   }
 });
 
+test("the bar explains when Ollama answered but the model cannot see", async () => {
+  const { client, errors } = setup(
+    { provider: "ollama", model: "test", frame: assert.fail },
+    async () => ok({ capabilities: ["completion"] }),
+  );
+  await client.ask("Describe this window");
+  assert.match(errors[0], /vision support/);
+  for (const locale of ["en", "ko", "zh-Hans", "zh-Hant"]) {
+    const tr = (text, values) => translate(locale, text, values);
+    const options = { connection: "ollama", platform: "win32", tr };
+    const page = trouble(errors[0], options);
+    assert.equal(page.text, tr(errors[0]));
+    if (locale !== "en") assert.notEqual(page.text, errors[0]);
+    assert.equal(page.right.act, "setup:ai");
+    const other = trouble(errors[0] + " Extra details", options);
+    assert.equal(other.id, "server");
+    assert.doesNotMatch(other.text, /Extra details/);
+  }
+});
+
 test("LocalVision explains a local model timeout instead of the abort message", async () => {
   const { client, errors, done } = setup({}, async (url) => {
     if (url.endsWith("/v1/models")) return studioInfo();
@@ -107,6 +129,23 @@ for (const provider of ["ollama", "studio"]) {
       assert.equal(requestSignal.reason, deadline.signal.reason);
       assert.equal(errors.length, 1);
       assert.match(errors[0], /local model took more than 120 seconds/);
+      const tr = (text, values) => translate("en", text, values);
+      const options = { connection: provider, platform: "win32", tr };
+      const page = trouble(errors[0], options);
+      assert.equal(page.text, errors[0]);
+      assert.equal(page.left.act, "setup:ai");
+      assert.equal(page.right.act, "retry");
+      // The main process remembers the untranslated template for localized errors.
+      const original = errors[0].replace("120", "{seconds}");
+      const translated = translate("ko", original, { seconds: 120 });
+      const localized = trouble(translated, {
+        ...options,
+        original,
+        tr: (text, values) => translate("ko", text, values),
+      });
+      assert.equal(localized.text, translated);
+      assert.equal(trouble(errors[0] + " Extra details", options).id, "server");
+      assert.equal(trouble("fetch failed", options).id, "server");
       assert.deepEqual(done, []);
     },
   );
