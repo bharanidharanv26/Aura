@@ -321,7 +321,7 @@ Opensky can only see and click if your computer allows it. Each system does this
 | **PERM-4** | Dragging always has another way: the **+** button in the same list. |
 | **PERM-5** | On a Mac, Opensky can remove its own old entry from the list if that entry is broken. Only after you press the button, and it can never give itself access. |
 | **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer. |
-| **PERM-7** | On GNOME either access row tests both permissions. After a successful test, setup shows both as on for this visit and lets you continue. Cancelling the dialog keeps the option to continue later. |
+| **PERM-7** | On GNOME either access row tests both permissions. After a successful test, setup shows both as on for this visit and lets you continue. If GNOME gives only part of the access, Opensky drops that saved choice and waits for you to try again. Cancelling the dialog keeps the option to continue later. |
 
 ### Screens
 
@@ -1046,7 +1046,7 @@ Opensky keeps these in its own folder.
 | `workflows.json` | Your workflows, as plain text |
 | `models/` | The private AI, if you downloaded it |
 | `connector/` | Codex and its desktop tool host for ChatGPT. If an older copy lacks the host, choose ChatGPT in setup to add it from the verified package. |
-| `gnome-session` | On GNOME, the screen you allowed, so it doesn’t ask each time |
+| `gnome-session` | A token for the screen and remote control you let GNOME remember |
 
 ### Rules
 

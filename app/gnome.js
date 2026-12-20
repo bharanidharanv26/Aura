@@ -66,7 +66,8 @@ class Portal {
     // must not start sharing again.
     this.allowed = false;
     // Replaced by the app so a later launch can skip the GNOME dialog.
-    this.token = { load: () => null, save: () => {} };
+    this.token = { load: () => null, save: () => {}, clear: () => {} };
+    this.skipRestore = false;
     // Called if sharing ends without Opensky asking for it.
     this.ended = () => {};
   }
@@ -113,7 +114,7 @@ class Portal {
       child.once("close", resolve);
       child.once("error", resolve);
     });
-    let connected;
+    let connected, restoring;
     const ready = new Promise((resolve) => (connected = resolve));
     let problem = "",
       data = Buffer.alloc(0),
@@ -184,9 +185,19 @@ class Portal {
               return ended("Invalid GNOME screen frame.");
             header = message;
           } else if (message.event === "ready") connected();
-          else if (message.event === "token") {
+          else if (message.event === "incomplete") {
+            // A late response belongs only to the choice this helper used.
+            try {
+              if (restoring && this.token.load() === restoring)
+                this.token.clear();
+            } catch {
+              // Read-only settings must not trap the next request in a loop.
+              this.skipRestore = true;
+            }
+          } else if (message.event === "token") {
             try {
               this.token.save(message.token);
+              this.skipRestore = false;
             } catch {
               // Sharing can continue. GNOME will ask again next time.
             }
@@ -202,7 +213,9 @@ class Portal {
     await Promise.race([ready, this.gone]);
     if (!current()) throw Error(failure || ENDED);
     this.contacted = true;
-    const { monitor } = await this.send("start", { token: this.token.load() });
+    restoring = this.skipRestore ? null : this.token.load();
+    const { monitor } = await this.send("start", { token: restoring });
+    restoring = null;
     if (!current()) throw Error(ENDED);
     this.bounds = monitor;
     this.rest();

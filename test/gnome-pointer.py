@@ -95,6 +95,73 @@ class KeyboardTest(unittest.TestCase):
         self.desktop.notify.assert_not_called()
 
 
+class GrantTest(unittest.TestCase):
+    def start(self, result, stopped=False, code=0):
+        d = portal["Desktop"](Mock(), Mock())
+        d.bus = Mock()
+        d.bus.get_unique_name.return_value = ":1.42"
+        d.play = Mock()
+        d.first_frame = lambda _deadline, done, _fail: done()
+        done, fail = Mock(), Mock()
+        d.start("saved", done, fail)
+        for reply in ({"session_handle": "/mock"}, {}, {}, result):
+            response = d.bus.signal_subscribe.call_args.args[-1]
+            if stopped and reply is result:
+                d.stop()
+            params = Mock()
+            params.unpack.return_value = (code if reply is result else 0, reply)
+            with patch.object(portal["GLib"], "Error", OSError):
+                response(None, None, None, None, None, params)
+        return d, done, fail
+
+    def test_incomplete_grants_cannot_be_remembered(self):
+        streams = [(7, {"size": (800, 600)})]
+        for devices, screens in (
+            (0, streams),
+            (1, streams),
+            (2, streams),
+            (3, []),
+            (3, streams * 2),
+            (3, [(7, {})]),
+            (3, [(7, {"size": (0, 600)})]),
+            (3, [(7, {"size": (800, 600), "position": (0,)})]),
+        ):
+            with self.subTest(devices=devices, screens=screens):
+                d, done, fail = self.start(
+                    dict(devices=devices, streams=screens, restore_token="saved")
+                )
+                done.assert_not_called()
+                fail.assert_called_once()
+                d.play.assert_not_called()
+                d.emit.assert_called_once_with({"event": "incomplete"})
+
+    def test_valid_one_time_share_needs_no_restore_token(self):
+        result = dict(devices=3, streams=[(7, {"size": (800, 600)})])
+        d, done, fail = self.start(result)
+        d.emit.assert_not_called()
+        d.play.assert_called_once()
+        done.assert_called_once()
+        fail.assert_not_called()
+
+    def test_stop_retains_a_complete_grant_without_starting_the_stream(self):
+        result = dict(
+            devices=3, streams=[(7, {"size": (800, 600)})], restore_token="new"
+        )
+        d, done, fail = self.start(result, stopped=True)
+        d.emit.assert_called_once_with({"event": "token", "token": "new"})
+        d.play.assert_not_called()
+        done.assert_not_called()
+        fail.assert_not_called()
+        d.loop.quit.assert_called_once()
+
+    def test_declining_does_not_change_the_saved_choice(self):
+        d, done, fail = self.start({}, code=1)
+        d.emit.assert_not_called()
+        d.play.assert_not_called()
+        done.assert_not_called()
+        fail.assert_called_once()
+
+
 class FrameTest(unittest.TestCase):
     def setUp(self):
         self.desktop = portal["Desktop"](Mock(), Mock())

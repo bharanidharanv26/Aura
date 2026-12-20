@@ -24,6 +24,7 @@ REMOTE = "org.freedesktop.portal.RemoteDesktop"
 CAST = "org.freedesktop.portal.ScreenCast"
 IDLE = "org.gnome.Mutter.IdleMonitor"
 KEYBOARD, POINTER = 1, 2
+REQUIRED_DEVICES = KEYBOARD | POINTER
 MONITOR = 1
 CURSOR_METADATA = 4
 POINTER_TIMEOUT = 0.35
@@ -197,6 +198,24 @@ class Activity:
         return self.touched > 0 and now - self.touched < self.RECENT
 
 
+def can_share(results):
+    """Only remember a choice that supplies both devices and one usable monitor."""
+    devices = results.get("devices", 0)
+    if not isinstance(devices, int) or devices & REQUIRED_DEVICES != REQUIRED_DEVICES:
+        return False
+    try:
+        ((node, monitor),) = results["streams"]
+        width, height = monitor["size"]
+        x, y = monitor.get("position", (0, 0))
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (
+        all(type(n) is int for n in (node, x, y, width, height))
+        and width > 0
+        and height > 0
+    )
+
+
 class Desktop:
     def __init__(self, loop, emit):
         self.loop = loop
@@ -231,9 +250,13 @@ class Desktop:
             self.bus.signal_unsubscribe(subscription)
             self.waiting = None
             code, results = params.unpack()
-            # GNOME replaces the token each time, so keep it even when stopping.
-            if results.get("restore_token"):
-                self.emit({"event": "token", "token": results["restore_token"]})
+            # Even a screen-only grant can be remembered. Restoring it would
+            # skip the chooser and fail again. Keep a full grant even on Stop.
+            if method == "Start" and code == 0:
+                if not can_share(results):
+                    self.emit({"event": "incomplete"})
+                elif results.get("restore_token"):
+                    self.emit({"event": "token", "token": results["restore_token"]})
             if self.stopping:
                 self.session = results.get("session_handle", self.session)
                 self.finish()
@@ -313,7 +336,7 @@ class Desktop:
                 lambda *_: self.closed(),
             )
             options = {
-                "types": V("u", KEYBOARD | POINTER),
+                "types": V("u", REQUIRED_DEVICES),
                 "persist_mode": V("u", KEEP_UNTIL_REVOKED),
             }
             if restore:
@@ -349,7 +372,7 @@ class Desktop:
             )
 
         def started(results):
-            if results.get("devices", 0) & 3 != 3 or not results.get("streams"):
+            if not can_share(results):
                 raise RuntimeError(
                     "Turn on “Allow Remote Interaction” and choose a display "
                     "when GNOME asks."
