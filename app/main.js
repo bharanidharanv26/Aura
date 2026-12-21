@@ -2174,6 +2174,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         settle: true,
         hand,
         target: before.target,
+        // A Linux scroll belongs to the pane under the shared pointer.
+        // Keep checking it while waiting for that pane to finish moving.
+        checkTakeover: !ownPointer && a === "scroll" ? check : null,
       });
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };

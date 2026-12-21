@@ -121,6 +121,36 @@ test("a scroll that bounces back cannot authorize a dependent click", async () =
   );
   assert.equal(guard.unverified, true);
 });
+test("takeover while a scroll settles prevents the next capture", async () => {
+  let reads = 0;
+  let moved = false;
+  const guard = desk(
+    async () => {
+      reads++;
+      return "shifted";
+    },
+    {
+      scrollChanged: () => true,
+      delay: async () => {
+        moved = true;
+      },
+    },
+  );
+  await guard.observe("start");
+  await guard.before(down, noop);
+  await assert.rejects(
+    guard.after(down, down, {
+      settle: true,
+      hand: { scroll: { x: 400, y: 600 } },
+      checkTakeover: async () => {
+        if (moved) throw Error("Paused · You took control");
+      },
+    }),
+    /You took control/,
+  );
+  assert.equal(reads, 1);
+  assert.equal(guard.takeFrame(), null);
+});
 test("a final launch must reach the named app even when another window opens", async () => {
   const guard = desk(async () => "wrong window");
   await guard.observe("first");

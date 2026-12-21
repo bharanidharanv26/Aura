@@ -952,7 +952,7 @@ class Guard {
   async after(
     step,
     more,
-    { arrived = false, settle = false, hand, target } = {},
+    { arrived = false, settle = false, hand, target, checkTakeover } = {},
   ) {
     if (!mutates(step)) return "";
     this.newest = null;
@@ -964,10 +964,15 @@ class Guard {
     if (!observation) return "";
     let hands;
     const next = async () => {
+      if (checkTakeover) await checkTakeover();
       signal.throwIfAborted();
       hands = this.hands();
       const frame = await this.read();
       signal.throwIfAborted();
+      if (checkTakeover) {
+        await checkTakeover();
+        signal.throwIfAborted();
+      }
       if (!frame) throw Error("No current screen. Paused.");
       return frame;
     };

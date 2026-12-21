@@ -82,7 +82,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
       keepFront: () => ({ stop() {} }),
     });
   }
-  if (options.platform) {
+  if (options.frontWindow) {
     stub("../app/controls/front", {
       frontWindow: options.frontWindow,
       frontApp: () => null,
@@ -138,7 +138,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
       bar=fakeBar;
       visibility={park(){},restore(){}};
       if (!fakeBar.options.media) guard.read=async()=>"same";
-      if (fakeBar.options.foreground || fakeBar.options.platform) {
+      if (fakeBar.options.foreground || fakeBar.options.frontWindow) {
         config = { oneWindow:true, reviewMode:"all", shareControls:true };
         if (fakeBar.options.foreground) windowOnly.foreground = fakeBar.options.foreground;
         fakeBar.showFromShortcut = show;
@@ -281,6 +281,34 @@ test("only a held Enter waits and takeover prevents dispatch", async (t) => {
     "Describe the third picture",
     "Describe the fourth picture",
   ]);
+});
+
+test("Linux takeover during a scroll result stops further screen reads and input", async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "workflows-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const scrolls = [];
+  let frames = 0;
+  const command = loadCommand(
+    t,
+    null,
+    { typing: () => false, scroll: (dy) => scrolls.push(dy) },
+    () => ({ x: frames >= 2 ? 180 : 100, y: 100 }),
+    {
+      platform: "linux",
+      access: { close() {}, run: async () => null },
+      media: () => {
+        frames++;
+        return "unchanged";
+      },
+    },
+  );
+  t.after(command.stop);
+  require("electron").app.getPath = () => directory;
+  await command({}, 'save workflow twice ["scroll down","scroll down"]');
+  await command({}, "run workflow twice");
+  assert.deepEqual(scrolls, [600]);
+  assert.equal(frames, 2);
+  assert.equal(command.last().kind, "paused");
 });
 
 test("GNOME asks to share for workflow replay only", async (t) => {
