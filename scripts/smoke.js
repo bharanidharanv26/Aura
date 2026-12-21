@@ -293,6 +293,16 @@ app
           (await bar.webContents.capturePage()).toPNG(),
         );
     }
+    await require("./smoke-diagnostics")({
+      bar,
+      driver,
+      open,
+      row,
+      run,
+      check,
+      access,
+      sample: sample[0],
+    });
     // With ChatGPT, people choose whether it hears them. Other AIs only say so.
     const choice = row("Turn speech into text");
     await open("voice");
