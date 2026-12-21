@@ -1672,6 +1672,36 @@ async function keyboardTarget(signal, check, expected) {
   if (!target) throw Error("Paused · The target changed. Ask again.");
   return target;
 }
+// Choosing a screen or pausing ends the previous Windows reader. A picture
+// can't wait for a cold reader, but an input must get a fresh answer. Pausing
+// immediately would close the new reader on every attempt to carry on.
+async function screenForInput(signal) {
+  const starting = windows && guard.access.warm?.(signal);
+  if (!starting) return guard.otherScreen();
+  const version = barFocusVersion;
+  const before = guard.hands();
+  const target = await inFront(() => signal.throwIfAborted());
+  const ready = await starting;
+  signal.throwIfAborted();
+  if (!ready) throw Error(needsFocus);
+  const away = await guard.otherScreen();
+  signal.throwIfAborted();
+  const now = guard.hands();
+  if (
+    bar.isFocused() ||
+    version !== barFocusVersion ||
+    !target ||
+    target !== driver.active() ||
+    now.clicks !== before.clicks ||
+    driver.pressing()
+  )
+    throw Error("Paused · You took control");
+  if (now.strokes !== before.strokes || driver.typing()) {
+    if (!voice) throw Error("Paused · You took control");
+    guard.concurrent = true;
+  }
+  return away;
+}
 async function execute(steps, localOnly, resolveStep, checkCapture) {
   checkCapture?.();
   if (typedDuringVoice()) guard.concurrent = true;
@@ -1711,6 +1741,15 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       throw Error("Display changed. Ask again.");
   };
   const split = multiple();
+  const checkPoint = ({ x, y }) => {
+    if (!(
+      x >= bounds.x &&
+      y >= bounds.y &&
+      x < bounds.x + bounds.width &&
+      y < bounds.y + bounds.height
+    ))
+      throw Error(needsFocus);
+  };
   let background = false,
     physical = false,
     away = false;
@@ -1773,18 +1812,10 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     physical = pointerInput || ["press", "type", "move", "open"].includes(a);
     if (voice && ownPointer && driver.typing()) guard.concurrent = true;
     if (split && physical) {
-      away = await guard.otherScreen();
+      away = await screenForInput(signal);
       signal.throwIfAborted();
       if (away == null) throw Error(needsFocus);
-      if (
-        pointerInput &&
-        s.x == null &&
-        (last.x < bounds.x ||
-          last.y < bounds.y ||
-          last.x >= bounds.x + bounds.width ||
-          last.y >= bounds.y + bounds.height)
-      )
-        throw Error(needsFocus);
+      if (pointerInput && s.x == null) checkPoint(last);
     }
     if (physical && (away || guard.concurrent || guard.backgroundWindow)) {
       if (localOnly || a !== "click" || s.x == null) throw Error(needsFocus);
@@ -1991,6 +2022,12 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         arrived = true;
       } else {
         await pointer.free(check);
+        // A command at the pointer can outlive a screen check or a drag.
+        // Check the click position and the pointer that receives the wheel.
+        if (split && pointerInput) {
+          checkPoint(at);
+          checkPoint(pointer.cursor());
+        }
         // Hovering only works while the real pointer stays there.
         if (pointerInput) await send(pointer.toScreen(at));
         else await driver.move(pointer.toScreen(at));
