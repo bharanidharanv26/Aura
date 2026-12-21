@@ -55,6 +55,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
           Object.entries(rect).map(([key, value]) => [key, value / 2]),
         ),
       dipToScreenRect: (_, rect) => rect,
+      screenToDipPoint: (point) => point,
     },
     systemPreferences: { isTrustedAccessibilityClient: () => true },
   });
@@ -471,7 +472,12 @@ test("stop, inactivity, a failed action and late input erase the entire lesson",
   await submit({}, "learn workflow original");
   await submit({}, "scroll down");
   const pending = submit({}, "scroll down 100");
-  await entered.promise;
+  await Promise.race([
+    entered.promise,
+    pending.then(() =>
+      assert.fail("Scroll finished without reaching the driver"),
+    ),
+  ]);
   submit.stop();
   await submit({}, "learn workflow replacement");
   gate.resolve();

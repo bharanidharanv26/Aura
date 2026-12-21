@@ -667,13 +667,19 @@ app
         await type(0, "https://gateway.example.com/v1");
         await type(2, "my-vision-model");
         await type(1, "synthetic-old");
-        await setup('$("next").click()');
+        assert.equal(await setup('$("next").disabled'), false);
+        const oldTest = setup('$("next").onclick()');
         await until(() => answers.length === 1, "the first test");
         await type(1, "synthetic-new");
         answers[0](says("Red, blue"));
-        await wait(150);
+        await oldTest;
         assert.equal(await button(), "Connect");
         assert.equal(await tag(), "");
+        assert.equal(await setup('$("next").disabled'), false);
+        assert.equal(
+          await setup('view.querySelectorAll(".field")[2].value'),
+          "my-vision-model",
+        );
         // An answer that was cut off is not a pass either.
         await setup('$("next").click()');
         await until(() => answers.length === 2, "the second test");
