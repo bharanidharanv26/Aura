@@ -140,11 +140,12 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     clicks: () => desk.clicks,
     strokes: () => desk.strokes,
     windowAt: async () => desk.window ?? null,
+    untouched: async (since) => desk.quiet?.(since) ?? false,
   });
   // The app does this with each picture for a request.
   const look = async () => {
     const frame = desk.picture();
-    guard.saw?.(frame);
+    guard.saw?.(frame, guard.hands());
     await guard.observe(frame);
     await guard.observation.focus;
   };
@@ -1010,6 +1011,152 @@ test("a click still stops when its target changed, whatever has the focus", asyn
   await assert.rejects(later.guard.recheck(before, click), changed);
 });
 
+// Nothing was sent, so the AI can decide again from a new picture. The checks
+// stay as strict as they are, and the same answer never runs by itself.
+const skip = async (desk, step, index = 0) => {
+  const error = await desk.guard.before(step, fine).then(
+    () => assert.fail("It was sent"),
+    (error) => error,
+  );
+  assert.match(error.message, changed);
+  return desk.guard.lookAgain(error, index);
+};
+test("a click whose target changed while the AI was thinking is decided again", async () => {
+  places.button = box(680, 430, 80, 40);
+  for (const counted of [true, false]) {
+    const desk = desktop();
+    if (!counted) desk.clicks = desk.strokes = null;
+    await desk.look();
+    desk.draw("button", 60);
+    assert.match(await skip(desk, click), /was not sent.*Inspect/);
+    // Another call from the same answer hasn't seen the new picture.
+    for (const step of [click, type, { action: "scroll", dy: 100 }])
+      await assert.rejects(desk.guard.before(step, fine), /new screen/);
+    await desk.look();
+    await desk.guard.before(click, fine);
+  }
+  // It can also change on the way there.
+  const desk = desktop();
+  await desk.look();
+  const before = await desk.guard.before(click, fine);
+  desk.draw("button", 60);
+  const error = await desk.guard.recheck(before, click).catch((e) => e);
+  assert.match(await desk.guard.lookAgain(error, 1), /first step ran/);
+});
+test("typing is decided again after something else appeared", async () => {
+  const window = { window: "browser", frame: places.browser, field: null };
+  for (const [focus, place] of [
+    [undefined, "words"],
+    [window, "video"],
+  ]) {
+    const desk = desktop({ focus });
+    await desk.look();
+    desk.draw(place, 60);
+    const said = await skip(desk, type, 2);
+    assert.match(said, /first 2 steps ran.*was not sent/);
+    assert.doesNotMatch(said, /Click where/);
+    await desk.look();
+    await desk.guard.before(type, fine);
+  }
+});
+test("where nobody knows who has the keyboard, only a click lets typing go on", async () => {
+  const desk = desktop({ focus: null });
+  desk.clicks = desk.strokes = null;
+  const from = performance.now();
+  // Since the picture, not since some other time.
+  desk.quiet = (since) => since >= from && since <= performance.now();
+  await desk.look();
+  desk.draw("clock", 60);
+  assert.match(await skip(desk, type), /Click where the text belongs/);
+  await desk.look();
+  // The picture is the same as the AI saw, but another window can have the keys.
+  assert.match(await skip(desk, type), /Click where the text belongs/);
+  await desk.look();
+  await desk.guard.before(click, fine);
+  desk.draw("caret", 60);
+  await desk.guard.after(click, type, { arrived: true, settle: true });
+  await desk.guard.before(type, fine);
+});
+test("text doesn't follow a click that wasn't sent", async () => {
+  const desk = desktop();
+  await desk.look();
+  desk.draw("button", 60);
+  await skip(desk, click);
+  await desk.look();
+  assert.match(await skip(desk, type), /Click where the text belongs/);
+  // Leaving a menu with Escape is fine.
+  await desk.look();
+  await desk.guard.before({ action: "press", text: "escape" }, fine);
+});
+test("a change is looked at again only twice, and only once it's calm", async () => {
+  const desk = desktop();
+  for (let shade = 10; shade <= 20; shade += 10) {
+    await desk.look();
+    desk.draw("button", shade * 5);
+    assert(await skip(desk, click));
+  }
+  await desk.look();
+  desk.draw("button", 200);
+  assert.equal(await skip(desk, click), null);
+  // A new request starts again.
+  desk.guard.reset();
+  await desk.look();
+  desk.draw("button", 10);
+  assert(await skip(desk, click));
+
+  const video = desktop({ focus: null });
+  await video.look();
+  let shade = 0;
+  video.onRead = () => video.draw("video", (shade = (shade + 40) % 240));
+  assert.equal(await skip(video, type), null);
+  assert(video.waits <= 15, "It waits only briefly");
+});
+test("another window, the person's own click and an answered question still end it", async () => {
+  // Another window or box has the keyboard.
+  for (const focus of [
+    { window: "chat", frame: places.browser, field: search },
+    { window: "browser", frame: places.browser, field: search },
+  ]) {
+    const desk = desktop();
+    await desk.look();
+    desk.focus = focus;
+    assert.equal(await skip(desk, type), null);
+  }
+  // The person chose another chat or pressed a key.
+  for (const what of ["clicks", "strokes"]) {
+    const desk = desktop();
+    await desk.look();
+    desk[what]++;
+    desk.draw("video", 60);
+    assert.equal(await skip(desk, type), null);
+  }
+  // Nobody can tell whether they did.
+  for (const focus of [
+    null,
+    { window: "browser", frame: places.browser, field: null },
+  ]) {
+    const desk = desktop({ focus });
+    desk.clicks = desk.strokes = null;
+    await desk.look();
+    desk.draw("video", 60);
+    assert.equal(await skip(desk, type), null);
+  }
+  // They allowed exactly what they saw.
+  const asked = desktop({
+    time: { review: true },
+    approve: (desk) => (desk.draw("button", 60), true),
+  });
+  await asked.look();
+  assert.equal(await skip(asked, click), null);
+  // Stop, and anything that isn't a changed picture.
+  const stopped = desktop();
+  await stopped.look();
+  stopped.draw("button", 60);
+  const error = await stopped.guard.before(click, fine).catch((e) => e);
+  stopped.onWait = () => stopped.guard.reset();
+  await assert.rejects(stopped.guard.lookAgain(error, 0), /abort/i);
+  assert.equal(await stopped.guard.lookAgain(Error("Cancelled"), 0), null);
+});
 test("a question about one app is never answered in another", async () => {
   const desk = desktop({
     time: { review: true },

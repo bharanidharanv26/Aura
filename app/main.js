@@ -533,6 +533,13 @@ const guard = new Guard({
     const frame = topFrame();
     return frame === undefined ? sharedArea() : frame;
   },
+  // GNOME can't count clicks, but it tells when somebody else presses a key or
+  // a button, and that ends the request. A click elsewhere moves the mouse too.
+  untouched: async (since) => {
+    if (!driver.gnome) return false;
+    sawPointer(await cursor());
+    return !driver.typing() && mouseMoved < since;
+  },
   bounds: () => {
     if (
       compositor ||
@@ -2339,7 +2346,8 @@ async function act(steps, localOnly = false, checkCapture) {
   try {
     const result = await runBatch(steps, localOnly, undefined, checkCapture);
     if (current === lesson && token === epoch) {
-      if (guard.unverified || guard.unverifiedClick) current.failed = true;
+      if (guard.unverified || guard.unverifiedClick || guard.skipped)
+        current.failed = true;
       else current.add(steps);
     }
     return result;
@@ -2360,7 +2368,23 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
     const hiding = hideThinkingBar();
     if (hiding) await hiding;
     if (token !== epoch || reviewing()) throw Error("Cancelled");
-    return await execute(steps, localOnly, resolveStep, checkCapture);
+    const progress = { index: 0 };
+    try {
+      return await execute(
+        steps,
+        localOnly,
+        resolveStep,
+        checkCapture,
+        progress,
+      );
+    } catch (error) {
+      // Only an AI that looks at the result can decide again.
+      const ai = !localOnly && !resolveStep && checkCapture;
+      const again = ai && token === epoch && !reviewing();
+      const said = again && (await guard.lookAgain(error, progress.index));
+      if (!said || token !== epoch) throw error;
+      return said;
+    }
   } finally {
     if (executing === token) executing = undefined;
   }
@@ -2441,7 +2465,7 @@ async function soundsClear(signal) {
     signal.throwIfAborted();
   }
 }
-async function execute(steps, localOnly, resolveStep, checkCapture) {
+async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
   checkCapture?.();
   if (windowOnly.active) scopedBatch(steps);
   if (typedDuringVoice()) guard.concurrent = true;
@@ -2548,6 +2572,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     return true;
   };
   for (const [index, step] of steps.entries()) {
+    progress.index = index;
     await soundsClear(signal);
     away = background = physical = false;
     if (steering) watchPointer(last);
