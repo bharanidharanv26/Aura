@@ -69,6 +69,30 @@ test("a correction arrives with the request it interrupts", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("a correction of an interrupted request can still act on the screen", async () => {
+  const sent = [];
+  const held = Promise.withResolvers();
+  const client = makeClient(async (_, { body }) => {
+    sent.push(JSON.parse(body));
+    if (sent.length === 1) return held.promise;
+    return Response.json({
+      choices: [{ message: { content: "It’s green now." } }],
+    });
+  }, []);
+  client.done = () => {};
+  const first = client.ask("Make the chart red");
+  await new Promise(setImmediate);
+  client.interrupt();
+  held.reject(new DOMException("stopped", "AbortError"));
+  await first;
+  await client.ask("No, I meant green");
+  assert.ok(sent[1].tools);
+  assert.ok(sent[1].messages.at(-1).content.some((c) => c.image_url));
+  // After an answer the same words are about the conversation again.
+  await client.ask("No, I meant green");
+  assert.equal(sent[2].tools, undefined);
+});
+
 test("truncated JSON text never reaches the final answer or history", async () => {
   const errors = [],
     answers = [];

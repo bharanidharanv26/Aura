@@ -64,6 +64,9 @@ function requestFailure(error) {
   }
 }
 
+// What the history says about a request that never got its answer.
+const interrupted =
+  "The user interrupted this before it was finished. Some of it may be done. Continue it only if the next request is about it.";
 class ChatCompletions {
   constructor(key, callbacks, request = fetch) {
     Object.assign(this, callbacks);
@@ -129,8 +132,11 @@ class ChatCompletions {
         if (turn.signal.aborted) return;
         audio = null;
       }
+      // “I meant green” about unfinished work asks for that work, not an answer.
       const dialogue =
-        !audio && conversation(text, this.history, this.preferences);
+        !audio &&
+        this.history.at(-1)?.content !== interrupted &&
+        conversation(text, this.history, this.preferences);
       const messages = dialogue || [
         { role: "system", content: instructions + "\n" + this.preferences },
         ...this.history,
@@ -307,11 +313,7 @@ class ChatCompletions {
   }
   interrupt() {
     // “No, make it green” only makes sense next to the request it corrects.
-    if (this.unfinished)
-      this.remember(
-        this.unfinished.text,
-        "The user interrupted this before it was finished. Some of it may be done. Continue it only if the next request is about it.",
-      );
+    if (this.unfinished) this.remember(this.unfinished.text, interrupted);
     this.unfinished = null;
     this.turn?.abort();
     this.speech.reset();
