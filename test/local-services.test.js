@@ -193,6 +193,8 @@ test("the English hint has no commands in it and never affects another language"
       language,
     );
   assert.match(hints.en, /tab, window/);
+  // Without this word "Run workflow daily report" becomes one made-up name.
+  assert.match(hints.en, /workflow/);
   assert.equal(hints.auto, null);
   assert.equal(hints.es, null);
   const commands = new LocalCommands();

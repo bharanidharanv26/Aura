@@ -221,7 +221,7 @@ async function discover(provider, request = fetch, checkSpeech = true) {
 // language is automatic there's no hint, because it pulls the clip towards its
 // own language.
 const vocabulary = {
-  en: "Chrome, Gmail, Google Docs, Excel, Slack, YouTube, Spotify, browser, tab, window, folder, desktop, spreadsheet, document, calendar, settings, button.",
+  en: "Chrome, Gmail, Google Docs, Excel, Slack, YouTube, Spotify, browser, tab, window, folder, desktop, spreadsheet, document, calendar, settings, button, workflow.",
   ar: "الحاسوب، الآلة الحاسبة، المتصفح، البريد، الإعدادات، التقويم.",
   hi: "डेस्कटॉप, कैलकुलेटर, ब्राउज़र, ईमेल, सेटिंग्स, कैलेंडर।",
   ja: "デスクトップ、電卓、ブラウザ、メール、設定、カレンダー。",
