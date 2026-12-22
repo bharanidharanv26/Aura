@@ -1,4 +1,5 @@
 // This process gets its own disposable profile from run-window.js.
+const assert = require("node:assert/strict");
 const { checkRunner, exercise } = require("./windows-arrow-fixture");
 checkRunner(process);
 const { app, BrowserWindow, screen } = require("electron");
@@ -11,6 +12,18 @@ const timer = setTimeout(() => app.exit(1), 20000);
 
 async function verify() {
   const driver = require("../app/native");
+  const primary = screen.getPrimaryDisplay();
+  const displayNumber = driver.primaryScreen();
+  assert(
+    Number.isSafeInteger(displayNumber),
+    "Cannot identify the primary display.",
+  );
+  const pixels = driver.monitorPixels(
+    screen.dipToScreenRect(null, primary.bounds),
+    primary.scaleFactor,
+  );
+  assert.equal(driver.screenNumber(pixels), displayNumber);
+  console.log("The Windows display number and physical bounds agree.");
   const ffi = require("koffi");
   const user = ffi.load("user32.dll");
   const send = user.func("uint32_t SendInput(uint32_t, const void *, int)");
