@@ -94,6 +94,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
       state.sent.push([state.front, text]);
       state.onType?.(text);
     },
+    frameOf: (window) => state.places?.[window] ?? null,
     cursorPixels: () => state.at ?? { x: 500, y: 500 },
     monitorPixels: (estimate) => state.pixels ?? estimate,
     move() {},
@@ -263,6 +264,24 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
         command: text => ipcMain.listeners("command")[0]({ sender: bar.webContents }, text),
         carry: () => ipcMain.listeners("next")[0]({ sender: bar.webContents }, "carry"),
         point: (text) => guard.point(text),
+        shared: () => shared().id,
+        cancel: () => cancel(),
+        place: () => followScreen(),
+        reads() {
+          guard.access.focus = async () => state.focused?.();
+        },
+        // Like an AI's answer to the picture it was just given.
+        async bound(steps) {
+          await this.look();
+          return bindScreen(await guard.read(), {
+            guard, act, shared, reviewing, reviewCount, media, patchMatches,
+          })(steps);
+        },
+        see(background, working) {
+          live = null;
+          config.provider = "here";
+          return connect().frame(background, working);
+        },
         workOn(id) {
           workScreen.choose(id);
           guard.access.focus = async () => state.focused?.();
@@ -975,6 +994,139 @@ test("a brief keystroke between voice checks reserves the keyboard until the nex
   desk.api.arm();
   await desk.api.act([press], true);
   assert.deepEqual(desk.sent, [["notes", "enter"]]);
+});
+
+function automatic(t, options) {
+  const desk = desktop(t, options);
+  const bounds = { x: 0, y: 0, width: 1000, height: 1000 };
+  desk.displays = [
+    { id: 1, bounds },
+    { id: 2, bounds: { ...bounds, x: 1000 } },
+  ];
+  desk.places = {
+    editor: { x: 1100, y: 100, width: 800, height: 700 },
+    "notepad.exe": { x: 200, y: 200, width: 500, height: 400 },
+  };
+  desk.focused = () =>
+    desk.places[desk.front] && {
+      window: desk.front,
+      frame: desk.places[desk.front],
+    };
+  desk.api.reads();
+  return desk;
+}
+
+test("a request works on the screen with the window in use, wherever that is", async (t) => {
+  const desk = automatic(t);
+  await submit(desk, "press enter");
+  assert.equal(desk.api.shared(), 2);
+  assert.deepEqual(desk.sent, [["editor", "enter"]]);
+  assert.deepEqual(ends(desk), ["done"]);
+  // The person moved the window. The next request follows it.
+  desk.places.editor.x = 100;
+  await submit(desk, "press enter");
+  assert.equal(desk.api.shared(), 1);
+  assert.equal(desk.sent.length, 2);
+});
+
+test("a chosen screen never follows the window in use", async (t) => {
+  const desk = automatic(t);
+  desk.api.workOn(1);
+  await submit(desk, "press enter");
+  assert.equal(desk.api.shared(), 1);
+  assert.deepEqual(desk.sent, []);
+  // The message says which screen it means.
+  assert.match(
+    desk.ended[0].text,
+    /window you want to use on Main screen \(1000 × 1000\)/,
+  );
+});
+
+test("a left monitor at 125% uses its pixel bounds to follow a window", async (t) => {
+  const desk = automatic(t);
+  desk.displays[1] = {
+    id: 2,
+    scaleFactor: 1.25,
+    bounds: { x: -2048, y: 0, width: 2048, height: 1152 },
+  };
+  desk.toPixels = (rect) =>
+    rect.x < 0 ? { x: -2560, y: 0, width: 2560, height: 1440 } : rect;
+  desk.places.editor = { x: -2500, y: 1200, width: 400, height: 200 };
+  desk.front = "editor";
+  desk.barFocused = false;
+  await desk.api.place();
+  assert.equal(desk.api.shared(), 2);
+});
+
+test("the screen stays the same until the request ends", async (t) => {
+  const desk = automatic(t);
+  desk.picture = () => "data:image/jpeg;base64,AAAA";
+  desk.api.cancel();
+  desk.front = "editor";
+  desk.barFocused = false;
+  assert.ok(await desk.api.see());
+  assert.equal(desk.api.shared(), 2);
+  // They look something up on the other screen meanwhile.
+  desk.front = "notepad.exe";
+  assert.ok(await desk.api.see());
+  assert.equal(desk.api.shared(), 2);
+  // A live conversation follows between requests, but not during one.
+  assert.ok(await desk.api.see(true, true));
+  assert.equal(desk.api.shared(), 2);
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 1);
+});
+
+test("an app that opens on the other screen is where the work goes on", async (t) => {
+  for (const touched of [false, true]) {
+    const desk = automatic(t);
+    desk.front = "editor";
+    desk.barFocused = false;
+    desk.app = "editor";
+    desk.api.cancel();
+    await desk.api.place();
+    assert.equal(desk.api.shared(), 2);
+    desk.later(500, () => {
+      desk.front = desk.app = "notepad.exe";
+      if (touched) desk.clicks++;
+    });
+    const steps = [
+      { action: "open", text: "notepad" },
+      { action: "type", text: "hello" },
+    ];
+    const result = await desk.api.bound(steps);
+    // The person went there themselves, so Opensky doesn't follow them.
+    if (touched) assert.match(result, /Something else may have the keyboard/);
+    else assert.match(result, /on another display now/);
+    assert.equal(desk.api.shared(), touched ? 2 : 1);
+    // Either way, the AI looks before anything is typed there.
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
+test("a live session follows focus, never mouse movement or a window split evenly", async (t) => {
+  const desk = automatic(t);
+  desk.picture = () => "data:image/jpeg;base64,AAAA";
+  desk.api.cancel();
+  desk.front = "editor";
+  desk.barFocused = false;
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
+  desk.cursor = { x: 80, y: 40 };
+  desk.front = "desktop";
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
+  desk.places.editor.x = 600;
+  desk.front = "editor";
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
+  desk.api.selectScreen(1);
+  desk.places.editor.x = 1100;
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 1);
+  desk.api.selectScreen("auto");
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
 });
 
 function scaled(t) {

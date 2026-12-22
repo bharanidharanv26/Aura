@@ -54,7 +54,9 @@ function desktop(platform, client, extra = {}) {
       globalShortcut: { unregister() {}, isRegistered: () => false },
       systemPreferences: { isTrustedAccessibilityClient: () => true },
       screen: {
-        getPrimaryDisplay: () => ({ bounds, scaleFactor: 1 }),
+        getPrimaryDisplay: () =>
+          state.displays?.[0] ?? { bounds, scaleFactor: 1 },
+        getAllDisplays: () => state.displays ?? [],
         getCursorScreenPoint: () => ({ x: state.x, y: 500 }),
         dipToScreenPoint: (point) => point,
         screenToDipPoint: (point) => point,
@@ -62,6 +64,7 @@ function desktop(platform, client, extra = {}) {
       },
     },
     "./native": driver,
+    "./controls/window-mac": { windows: () => [{ frame: state.foreground }] },
     "./setup-window": {},
     "./presence": {},
     "./linux": { linux: () => driver },
@@ -90,7 +93,7 @@ function desktop(platform, client, extra = {}) {
         return true;
       },
     },
-    "node:timers/promises": { setTimeout: async () => {} },
+    "node:timers/promises": { setTimeout: async (ms) => state.wait?.(ms) },
   };
   const filename = require.resolve("../app/main");
   const load = createRequire(filename);
@@ -104,6 +107,11 @@ function desktop(platform, client, extra = {}) {
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
       return { act, cancel, guard, config, arm, disarm,
+        place: () => followScreen(),
+        shared: () => shared().id,
+        listen() { voice = true; },
+        barFocused,
+        typeInBar: () => barTyped({ type: "keyDown" }),
         remap(win) {
           bar = win;
           return visibility = new Visibility(bar, driver);
@@ -114,7 +122,7 @@ function desktop(platform, client, extra = {}) {
   );
   const api = boot(
     (name) => mocks[name] ?? load(name),
-    { platform, env: {}, argv: [] },
+    { platform, env: {}, argv: [], pid: process.pid },
     state,
   );
   return Object.assign(state, api, { driver });
@@ -1035,3 +1043,131 @@ for (const platform of ["win32", "darwin"])
       }
     },
   );
+
+test("a Hyprland bar click can give focus back for speech, typing and Stop stay in control", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => {
+    tick = fn;
+    return {};
+  });
+  for (const action of [
+    "speak",
+    "type",
+    "refuse",
+    "stop",
+    "refocus",
+    "stuck",
+  ]) {
+    const { desk, win, releases, blur, focus, down } = hyprland();
+    desk.listen();
+    focus();
+    desk.barFocused();
+    if (action === "type") desk.typeInBar();
+    desk.arm();
+    await turn();
+    if (action === "type") {
+      assert.equal(releases.length, 0);
+      await assert.rejects(down(), /took control/);
+    } else {
+      assert.equal(releases.length, 1, action);
+      const work = down();
+      if (action === "stop") desk.stop();
+      if (action !== "stuck") blur();
+      if (action === "refocus") {
+        focus();
+        desk.barFocused();
+        blur();
+      }
+      if (action === "refuse") releases[0].reject(Error("refused"));
+      else releases[0].resolve();
+      if (action === "speak") await work;
+      else await assert.rejects(work, /took control|abort|cancel/i);
+    }
+    assert.deepEqual(
+      desk.keys,
+      action === "speak" ? [["editor", "down"]] : [],
+      action,
+    );
+    desk.disarm();
+  }
+});
+
+test("moving during a Hyprland voice response leaves the request running, returning to the bar pauses it", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => {
+    tick = fn;
+    return {};
+  });
+  const { desk, win, focus } = hyprland();
+  const ends = [];
+  win.webContents.send = (_, name, data) => {
+    if (name === "end") ends.push(data.kind);
+  };
+  desk.listen();
+  desk.arm();
+  await tick();
+  desk.x += 120;
+  await tick();
+  assert.deepEqual(ends, []);
+  focus();
+  await tick();
+  desk.disarm();
+  assert.deepEqual(ends, ["paused"]);
+});
+
+test("the first Linux voice click stops if a hand is moving or Stop arrives before input", async () => {
+  for (const kind of ["moving", "stop"]) {
+    const desk = desktop("linux");
+    desk.listen();
+    let saw = 0;
+    desk.wait = (ms) => {
+      if (ms !== 250) return;
+      saw++;
+      if (kind === "stop") desk.stop();
+      else desk.x += 60;
+    };
+    await assert.rejects(desk.act([click], true), /took control|cancel|abort/i);
+    assert.equal(saw, 1);
+    assert.deepEqual(desk.clicks, []);
+    assert.deepEqual(desk.moves, []);
+  }
+});
+
+test("Mac and X11 follow the foreground window on a display to the left", async () => {
+  for (const platform of ["darwin", "linux"]) {
+    const desk = desktop(platform, null, {
+      x11: platform === "linux",
+      frame: async () => desk.foreground,
+    });
+    const size = { y: 0, width: 1000, height: 1000 };
+    desk.displays = [
+      { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+      { id: 2, scaleFactor: 1, bounds: { ...size, x: -1000 } },
+    ];
+    desk.app = { pid: 6804 };
+    desk.foreground = { x: -950, y: 70, width: 800, height: 800 };
+    await desk.place();
+    assert.equal(desk.shared(), 2);
+    desk.foreground.x = 90;
+    desk.cancel();
+    await desk.place();
+    assert.equal(desk.shared(), 1);
+  }
+});
+
+test("Stop during a slow X11 lookup discards its screen selection", async () => {
+  const { promise, resolve } = Promise.withResolvers();
+  const desk = desktop("linux", null, { x11: true, frame: () => promise });
+  const size = { y: 0, width: 1000, height: 1000 };
+  desk.displays = [
+    { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+    { id: 2, scaleFactor: 1, bounds: { ...size, x: 1000 } },
+  ];
+  const placing = desk.place();
+  desk.cancel();
+  resolve({ x: 1100, y: 90, width: 400, height: 300 });
+  await placing;
+  assert.equal(desk.shared(), 1);
+  await desk.place();
+  assert.equal(desk.shared(), 2);
+});

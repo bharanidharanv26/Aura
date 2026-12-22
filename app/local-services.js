@@ -234,6 +234,27 @@ function timeoutError(error, signal, ms, text, tr) {
   });
 }
 const whisperTimeout = 30000;
+// Whisper normally encodes up to 30 seconds, even for a short command.
+// Keep the whole clip plus at least 512 positions of padding on slower
+// machines. Only shorten the bundled server's window for our mono PCM16.
+function speechWindow(audio) {
+  if (
+    audio.length <= 44 ||
+    audio.toString("latin1", 0, 4) !== "RIFF" ||
+    audio.toString("latin1", 8, 16) !== "WAVEfmt " ||
+    audio.readUInt32LE(16) !== 16 ||
+    audio.readUInt16LE(20) !== 1 ||
+    audio.readUInt16LE(22) !== 1 ||
+    audio.readUInt32LE(24) !== 16000 ||
+    audio.readUInt16LE(34) !== 16 ||
+    audio.toString("latin1", 36, 40) !== "data" ||
+    audio.readUInt32LE(40) !== audio.length - 44
+  )
+    return;
+  // One position per 20 ms at 16 kHz.
+  const positions = Math.max(1024, Math.ceil((audio.length - 44) / 640) + 512);
+  if (positions < 1500) return String(positions);
+}
 async function transcribe(wav, request, signal, language, tr) {
   const token = whisperLanguage(language);
   if (!token)
@@ -245,12 +266,13 @@ async function transcribe(wav, request, signal, language, tr) {
   const url = server
     ? await ready("whisper", request, signal)
     : endpoint("whisper");
+  const audio = Buffer.from(wav.split(",")[1], "base64");
   const form = new FormData();
-  form.append(
-    "file",
-    new Blob([Buffer.from(wav.split(",")[1], "base64")], { type: "audio/wav" }),
-    "command.wav",
-  );
+  form.append("file", new Blob([audio], { type: "audio/wav" }), "command.wav");
+  if (server?.inferenceMs >= 300) {
+    const size = speechWindow(audio);
+    if (size) form.append("audio_ctx", size);
+  }
   form.append("response_format", "json");
   form.append("temperature", "0");
   form.append("language", token);
@@ -261,14 +283,17 @@ async function transcribe(wav, request, signal, language, tr) {
     signal,
     AbortSignal.timeout(whisperTimeout),
   ]);
-  const timeout = (error) =>
-    timeoutError(
+  const timeout = (error) => {
+    if (server && !signal.aborted && error?.name === "TimeoutError")
+      server.inferenceMs = whisperTimeout;
+    return timeoutError(
       error,
       signal,
       whisperTimeout,
       "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.",
       tr,
     );
+  };
   const started = performance.now();
   const res = await request(url + "/inference", {
     method: "POST",

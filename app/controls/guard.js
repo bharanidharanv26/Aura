@@ -253,6 +253,15 @@ class Guard {
     await this.map();
     return (await this.looked) === window;
   }
+  // Discard the old screen's observations without clearing takeover or
+  // retry protection for the request.
+  moved() {
+    this.observation = this.cached = this.newest = this.capture = null;
+    this.hovered = this.aimed = null;
+    this.backgroundWindow = this.backgroundAnchor = null;
+    this.sights.clear();
+    this.typed = this.looked = null;
+  }
   // How often the person has clicked and pressed a key. Null if nobody counts.
   hands() {
     return { clicks: this.clicks() ?? null, strokes: this.strokes() ?? null };
