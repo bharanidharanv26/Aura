@@ -3192,7 +3192,7 @@ function connect() {
     done: (message) =>
       message.startsWith("Paused · ")
         ? stop(message)
-        : // It ended without a word after a step that wasn't sent.
+        : // It ended without a word although a step is still missing.
           guard.unfinished && /^done[.!]?$/i.test(message)
           ? stop("Paused · The target changed. Ask again.")
           : finish(

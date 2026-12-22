@@ -1296,6 +1296,8 @@ class Guard {
         waiting ||
         (step.action === "type" && elsewhereNow(this.aimed, at)));
     this.lost = lost;
+    // The keys that were meant to follow are still missing.
+    this.unfinished = lost && clicked;
     this.unseen = (same && !sent) || unconfirmed;
     this.unverified = this.unseen || lost;
     // Reaching a point lets typing follow. By itself it doesn't confirm

@@ -250,10 +250,14 @@ test("keys don't follow a click the person made right after Opensky's", async ()
       settle: true,
       hand: { clicks: 0, own: { clicks: 1 }, ...hand },
     });
-    return [desk.guard.unverified, said];
+    return [desk.guard.unverified, said, desk.guard.unfinished];
   };
-  const [stopped, said] = await after(2, { keys: true });
+  const [stopped, said, unfinished] = await after(2, { keys: true });
   assert.equal(stopped, true);
+  // A bare “Done” from the AI isn't true then.
+  assert.equal(unfinished, true);
+  assert.equal((await after(1, { keys: true }))[2], false);
+  assert.equal((await after(2, { keys: false }))[2], false);
   assert.match(said, /may have the keyboard now.*skipped/);
   // Opensky's own click can open another window, and the text belongs there.
   assert.equal((await after(1, { keys: true }))[0], false);
