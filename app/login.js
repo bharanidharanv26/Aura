@@ -112,7 +112,7 @@ class Login {
   // An update saves the AppImage under its new name and removes the old one. If
   // the file our entry starts is gone, let it start this one. Leave the rest of
   // the entry and anything someone changed as it is.
-  repair() {
+  repair(appImage = this.env.APPIMAGE) {
     if (this.platform !== "linux" || !this.app?.isPackaged) return;
     try {
       const entry = this.entry();
@@ -123,15 +123,17 @@ class Login {
       if (!file || fs.existsSync(file)) return;
       fs.writeFileSync(
         this.file,
-        text.replace(line, () => this.exec()),
+        text.replace(line, () => this.exec(appImage)),
       );
     } catch {
       // Settings shows what’s wrong with it. Opensky still opens.
     }
   }
-  exec() {
-    const { execPath, defaultApp, argv, env } = this;
-    return "Exec=" + entryValue(command(execPath, defaultApp, argv, env));
+  exec(APPIMAGE = this.env.APPIMAGE) {
+    const { execPath, defaultApp, argv } = this;
+    return (
+      "Exec=" + entryValue(command(execPath, defaultApp, argv, { APPIMAGE }))
+    );
   }
   enabled() {
     if (!this.available()) return false;

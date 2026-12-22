@@ -290,6 +290,19 @@ test("Check now joins a download that already started", async () => {
   await check;
   assert.deepEqual(events, [address, "Restart", "stop", "install"]);
 });
+test("an update that gets a new file name on Linux says so", async () => {
+  const names = [];
+  let renamed;
+  const { client, engine } = await daily([], {
+    renamed: (file) => names.push(file),
+  });
+  engine.on = (event, listener) => {
+    if (event === "appimage-filename-updated") renamed = listener;
+  };
+  await client.check(false);
+  renamed("/apps/Opensky-0.10.1-linux-x64.AppImage");
+  assert.deepEqual(names, ["/apps/Opensky-0.10.1-linux-x64.AppImage"]);
+});
 test("a rejected update takes its offer back", async () => {
   let fail;
   const { client, engine, events, offers } = await daily();

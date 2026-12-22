@@ -112,6 +112,11 @@ test("Linux still starts at login after an update renamed the AppImage", () => {
     /^X-GNOME-Autostart-Delay=10$/m,
   );
   assert.equal(login(file("0.9.11")).enabled(), true);
+
+  // An update that installs while the old copy quits already knows the name.
+  fs.renameSync(file("0.9.11"), file("0.9.12"));
+  login(file("0.9.11")).repair(file("0.9.12"));
+  assert.deepEqual(starts(), [file("0.9.12"), LOGIN_FLAG]);
 });
 test("Linux leaves an entry that's off, changed or someone else's alone", (t) => {
   const xdg = temp();

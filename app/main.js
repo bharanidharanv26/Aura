@@ -709,6 +709,7 @@ const updates = new Updates({
       });
     });
   },
+  renamed: (file) => login.repair(file),
   // An update is waiting, or was taken back.
   offered: () => {
     presence?.refresh();

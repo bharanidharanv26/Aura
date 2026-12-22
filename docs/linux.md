@@ -114,7 +114,7 @@ Keyboard commands including `type` and `press` are disabled because a focus chan
 
 In a regular session, **Settings → Open at login** is optional. It writes `~/.config/autostart/opensky.desktop`, or uses `$XDG_CONFIG_HOME` if you set it. The entry runs the AppImage when Opensky is an AppImage, otherwise the installed executable, and adds `--login`. A login start waits in the tray without the bar, microphone or screen sharing. Press the shortcut or choose **Ask Opensky** to begin. Turning the setting off removes the file.
 
-An update can save the AppImage under a new name and remove the old one. The next time Opensky opens, it points its own entry to the new file. It does that only if the old file is gone and you haven’t changed the `Exec` line.
+An update can save the AppImage under a new name and remove the old one. Opensky then points its own entry to the new file, or does so the next time it opens. It does that only if the old file is gone and you haven’t changed the `Exec` line.
 
 Each entry Opensky writes carries `X-Opensky-Managed=true`. Opensky only changes or removes a regular file with that marker. Opensky leaves symlinks and files without that marker alone. If it finds one, it shows the setting as off and asks you to move the entry before it creates its own. An entry you disabled with `Hidden=true` or `X-GNOME-Autostart-enabled=false` counts as off, and turning the setting off removes it.
 
@@ -129,7 +129,7 @@ For a desktop launcher that works while Opensky is closed, save `~/.local/share/
 Type=Application
 Name=Opensky
 Comment=Control your desktop by voice or text
-Exec=/home/you/Applications/Opensky-0.9.10-linux-x64.AppImage
+Exec=/home/you/Applications/Opensky.AppImage
 Icon=opensky
 Terminal=false
 ```
