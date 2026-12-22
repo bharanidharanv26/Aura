@@ -222,3 +222,18 @@ test("every request gets exactly one answer, also when something fails", async (
   });
   assert.equal(calls, 1);
 });
+
+test("a large X11 display ID can round across the 32-bit boundary", () => {
+  const raw = (0x4c2dn << 40n) | 0xffffffffn;
+  const display = { id: Number(raw) };
+  const desktop = new WorkScreen(
+    {
+      getPrimaryDisplay: () => display,
+      getAllDisplays: () => [display],
+    },
+    { x11: true },
+  );
+  const compact = source("screen:255:0", "4294967295");
+  assert.equal(desktop.source([compact]), compact);
+  assert.equal(desktop.source([source("screen:255:0", "4294967280")]), null);
+});

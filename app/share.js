@@ -82,7 +82,10 @@ function x11Source(source, id) {
   )
     return false;
   const low = Number(source.display_id);
-  return low <= 0xffffffff && id - (id % 2 ** 32) + low === id;
+  // A 56-bit ID can round up into the next group of 2^32. Subtract the
+  // unrounded low part first to recover the original high bits.
+  const high = Math.round((id - low) / 2 ** 32);
+  return low <= 0xffffffff && high * 2 ** 32 + low === id;
 }
 
 // Electron names the display of each screen, except on Windows when it
