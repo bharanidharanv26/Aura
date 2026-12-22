@@ -1081,6 +1081,16 @@ test("where nobody knows who has the keyboard, only a click lets typing go on", 
   await desk.guard.after(click, type, { arrived: true, settle: true });
   await desk.guard.before(type, fine);
 });
+test("a shortcut has no text box to click, so the AI hears what else works", async () => {
+  const desk = desktop({ focus: null });
+  desk.clicks = desk.strokes = null;
+  desk.quiet = () => true;
+  await desk.look();
+  desk.draw("clock", 60);
+  const said = await skip(desk, { action: "press", text: "ctrl+s" }, []);
+  assert.match(said, /visible button instead of the keys/);
+  assert.doesNotMatch(said, /text belongs/);
+});
 test("text doesn't follow a click that wasn't sent", async () => {
   const desk = desktop();
   await desk.look();

@@ -991,7 +991,9 @@ class Guard {
       count && `Only the first ${count > 1 ? count + " steps" : "step"} ran.`,
       "The screen changed before the next step, so it was not sent. Remaining actions were skipped. Inspect the new image and decide again.",
       this.unplaced &&
-        "Which box has the keyboard is not known now, even if one looks selected. Click the box where the text belongs first, in the same call as the text.",
+        (step.action === "press"
+          ? "Which window has the keyboard is not known now, even if one looks active. Use a visible button instead of the keys, or click the box they are for first, in the same call."
+          : "Which box has the keyboard is not known now, even if one looks selected. Click the box where the text belongs first, in the same call as the text."),
       count &&
         `${this.unplaced ? "Apart from that click, do" : "Do"} not repeat a step that ran.`,
     ]
