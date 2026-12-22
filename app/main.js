@@ -1608,6 +1608,8 @@ async function release() {
     handedBack = performance.now();
     if (focused) bar.blur();
     await lastApp.restore(guard.signal, 3);
+    // macOS can take a while, and the ring only starts to fade in after that.
+    handedBack = performance.now();
     return;
   }
   if (!focused) {
@@ -3160,7 +3162,10 @@ function connect() {
         prepare();
       }
       await settled;
-      if (background !== true) await rested();
+      if (background !== true) {
+        await voiceHandoff;
+        await rested();
+      }
       if (token !== epoch || reviewing()) return "";
       const count = reviewCount();
       countInput();
