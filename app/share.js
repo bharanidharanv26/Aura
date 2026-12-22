@@ -48,17 +48,14 @@ class WorkScreen {
   source(sources, number) {
     const display = this.display();
     const { id } = display;
-    if (id !== this.screen.getPrimaryDisplay().id) {
-      const matches = sources.filter((s) => s.display_id === String(id));
-      if (matches.length) return matches.length === 1 ? matches[0] : null;
-      if (!number || sources.length < 2 || sources.length !== this.all().length)
-        return null;
-      return primarySource(sources, id, () => number(display));
-    }
     if (sources.length === 1 && (this.x11 || !sources[0].display_id)) {
       const [source] = sources;
       const displays = this.all();
-      if (!source.display_id && displays.length > 1) return null;
+      if (
+        !source.display_id &&
+        (displays.length > 1 || id !== this.screen.getPrimaryDisplay().id)
+      )
+        return null;
       if (
         this.x11 &&
         this.id == null &&
@@ -68,7 +65,9 @@ class WorkScreen {
       )
         return source;
     }
-    return primarySource(sources, id, number && (() => number(display)));
+    return primarySource(sources, id, () =>
+      number && sources.length === this.all().length ? number(display) : null,
+    );
   }
 }
 
@@ -101,9 +100,17 @@ function primarySource(sources, id, number) {
   if (named.length) return only(named);
   if (sources.length <= 1) return sources[0]?.display_id ? null : only(sources);
   if (!number || sources.some((s) => s.display_id)) return null;
-  const main = number();
-  if (!Number.isSafeInteger(main) || main < 0) return null;
-  return only(sources.filter((s) => s.id === `screen:${main}:0`));
+  // Check the whole enumeration before selecting one. Filtering for an
+  // exact ID first could hide a second claim such as screen:0:1.
+  const screens = new Map();
+  for (const source of sources) {
+    const match = /^screen:(0|[1-9]\d*):0$/.exec(source.id);
+    if (!match) return null;
+    const index = Number(match[1]);
+    if (!Number.isSafeInteger(index) || screens.has(index)) return null;
+    screens.set(index, source);
+  }
+  return screens.get(number()) ?? null;
 }
 
 // Finding the screens can take a second. Speaking or asking for something else

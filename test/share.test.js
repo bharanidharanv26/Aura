@@ -119,6 +119,39 @@ test("Opensky shares nothing when it can't tell which screen is the main one", (
   );
 });
 
+test("unnamed Windows sources need a distinct number for every active display", () => {
+  const main = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } };
+  const other = { id: 2, bounds: { ...main.bounds, x: 1920 } };
+  const work = new WorkScreen({
+    getPrimaryDisplay: () => main,
+    getAllDisplays: () => [main, other],
+  });
+  const first = source("screen:0:0");
+  const second = source("screen:1:0");
+  for (const display of [main, other]) {
+    if (display === other) work.choose(other.id);
+    const number = () => 0;
+    assert.equal(work.source([second, first], number), first);
+    for (const conflicting of [
+      source("screen:0:1"),
+      source("screen:00:0"),
+      source("screen:1:extra"),
+      source("window:1:0"),
+    ])
+      assert.equal(work.source([first, conflicting], number), null);
+    assert.equal(
+      work.source([first, second, source("screen:2:0")], number),
+      null,
+    );
+  }
+  // Even if the count matches, duplicate non-selected numbers make the
+  // enumeration ambiguous.
+  assert.equal(
+    primarySource([first, second, second], main.id, () => 0),
+    null,
+  );
+});
+
 test("the person chooses a screen for this run, never the pointer or source order", () => {
   const main = { id: 5, bounds: { x: 0, y: 0, width: 1000, height: 700 } };
   const editor = { id: 8, bounds: { ...main.bounds, x: -1000 } };
