@@ -118,7 +118,7 @@ flowchart TD
 
 **An example.** You say “Scroll down”. That’s a built-in command, so the page moves and nothing leaves your computer. Then you say “Tell Sam we’re over budget”. That isn’t built in, so your words and a picture of the screen go to your AI. It answers with steps: click the message box, type the words, press Return. Opensky checks the steps, clicks and types. Return would send the message, so it stops and shows you the exact words. You say “Allow”. It checks that you’re still in the same window, presses Return once, and looks at the screen again to see whether it worked.
 
-**A live conversation is different.** With Gemini Live or OpenAI Realtime, the AI hears you directly. Gemini Live also gets your screen about once a second while it listens. The checks, the questions and Stop are the same.
+**A live conversation is different.** With Gemini Live or OpenAI Realtime, the AI hears you directly. Gemini Live also gets your screen about once a second while it listens. The checks, the questions and Stop are the same. If Google supplies matching written text, the finished reply can restore missing spaces between transcription fragments. This never changes a command.
 
 ### The 14 actions
 
@@ -419,9 +419,9 @@ On Linux, setup checks for Whisper on this computer. It checks again when you re
 
 **Changing your mind while it works.** Say what you want instead. When speech is turned into text on your computer, Opensky stops the earlier request as soon as it recognizes a word, not at the first sound. A door, a cough or a keyboard doesn’t interrupt it. Until it knows what a sound was, it doesn’t start the next step.
 
-**In a noisy room.** A fan or a hissing headset never goes quiet. After three seconds Opensky knows how loud the room is, and waits for quiet compared with that. Other people’s voices still count as speech.
+**In a noisy room.** A fan or a hissing headset never goes quiet. After three seconds Opensky knows how loud the room is, from the quietest moments in that time, and waits for quiet compared with that. It keeps only loudness levels, in memory. Other people’s voices still count as speech.
 
-When detecting the start of a local request, Opensky limits how much a short noise like a key tap counts. The audio itself stays the same. If Whisper takes 300 ms or more to warm up or transcribe a clip, Opensky skips word previews until it sees a faster result. A preview still running when you pause gives way to your final words.
+When detecting the start of a local request, Opensky limits how much a short noise like a key tap counts. The audio itself stays the same. If the bundled Whisper takes 300 ms or more to warm up or transcribe a clip, Opensky skips word previews until it sees a faster result. A preview still running when you pause gives way to your final words. On a slow warm-up, slow reading or timeout, the bundled recognizer processes less padding on the next short command. It still receives the whole clip. Opensky never resends a timed-out clip.
 
 **Stopping by voice.** When Whisper turns your speech into text locally, say “Stop” or “Stop listening” on its own. Opensky waits for the end of the sentence so you can still say “Stop the video”. During a spoken approval, “Stop” declines that action. Press **Stop** to end the session immediately, including when the AI hears you directly or speech recognition misses a word.
 
@@ -524,6 +524,10 @@ On ChatGPT, OpenAI Responses, compatible gateways and local vision connections t
 
 **With several screens** on a Mac, Windows or X11, Opensky works where you do. Each request uses the screen with the window you’re in, or the one with your pointer if no window is open. It stays on that screen until the request ends, even if you click somewhere else meanwhile. If Opensky opens an app and that appears on another screen, it takes a new picture there before the next step. The bar and questions open on the same screen. A built-in command such as “scroll down” or “click” works at your pointer, whichever screen that’s on.
 
+A live conversation can share another screen when you switch windows between requests, even while you’re quiet. Moving the pointer alone doesn’t switch it.
+
+On Windows, when multiple capture sources omit display IDs, Opensky requires a different screen number for each active display. It checks the selected secondary screen against its Windows device name and pixel bounds. If the list is incomplete or ambiguous, it shares nothing.
+
 To keep it on one screen, choose that under **Settings → More → Screen to share until you quit**. For example, put a video editor in the middle of the second screen, select that screen and ask Opensky to press Play while you type on the first. Changing the choice ends the current session. A chosen screen never changes by itself, wherever you click or point. If Opensky needs you to choose a window, the pause names the chosen screen and gives its size as shown in Settings. Click the window you want there and choose **Carry on**.
 
 A window counts as being on a screen when more than half of it is there, and so is the box that gets the keys. If it’s split more evenly between two screens, Opensky pauses.
@@ -534,7 +538,7 @@ On Windows, the first command after choosing a screen or pressing **Carry on** c
 
 | Rule | What must stay true |
 | --- | --- |
-| **SEE-1** | Opensky shares one screen at a time. Without a choice, that’s the one you use when a request starts, and it only changes during the request if Opensky itself opens a window elsewhere. A live conversation can change screens between requests, never during one. A choice in Settings lasts until you quit. If the chosen screen goes away, sharing stops until you choose again. GNOME uses its own screen chooser. |
+| **SEE-1** | Opensky shares one screen at a time. Without a choice, that’s the one you use when a request starts, and it only changes during the request if Opensky itself opens a window elsewhere. A live conversation can change screens between requests, never during one. A choice in Settings lasts until you change it or quit. If the chosen screen goes away, sharing stops until you choose again. GNOME uses its own screen chooser. |
 | **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs. |
 | **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. Opensky says so before it starts, and Stop ends it. |
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
@@ -596,7 +600,7 @@ The Windows helper that checks where keys go stays ready between requests. **Sto
 | **ACT-4** | If nothing visibly changed, Opensky says that it isn’t sure. It never claims that something worked just because it clicked. After a final click, a window that appears on the next look counts as a result. A blinking caret alone doesn’t. |
 | **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. If a drag begins while it borrows your mouse, it gives it back without clicking. Ordinary mouse movement doesn’t interrupt a request. Linux doesn’t say whether a button is down, so there Opensky waits up to 5 seconds for the shared pointer to rest, and then pauses. |
 | **ACT-6** | If Opensky uses the clipboard to type, it restores what you had there unless you copied something else. If it can’t confirm the clipboard still holds its own text in time, it skips the paste and leaves any newer copy alone. |
-| **ACT-7** | If the display changes while it’s working, it stops. The Dock or taskbar making room doesn’t count. A Mac can also signal a brightness change without naming a display setting. Opensky continues only if the same displays, main screen, positions, sizes, rotation and scale are confirmed. |
+| **ACT-7** | A change to the display layout stops work. A focus change cannot redirect pending input. If Opensky’s own step opens a window on another display in automatic mode, it skips the remaining actions and looks again. The Dock or taskbar making room doesn’t count as a layout change. A Mac can also signal a brightness change without naming a display setting. Opensky continues only if the same displays, main screen, positions, sizes, rotation and scale are confirmed. |
 | **ACT-8** | Windows can block input to apps running as administrator. If Windows accepts only part of a step or none of it, Opensky stops and asks you to check what happened before finishing the step yourself. It can’t tell why Windows blocked it. |
 | **ACT-9** | While you type elsewhere, a voice task on Mac or Windows can still read, point and press a visible button directly. It rechecks the window and button before pressing. If it needs to borrow your pointer or use the keyboard, it pauses. |
 | **ACT-10** | If a shortcut fails, Opensky tries to release every key it pressed, in reverse order. One failed release can’t skip the rest. |
@@ -876,7 +880,7 @@ Settings open inside the bar, one page at a time. If you move the bar to a short
 | **Open at login** | Whether it starts with your computer | Off |
 | **More → What you can say** | Nothing. It’s a list to try | |
 | **More → Instructions** | Up to 3,000 characters that go with every request | Empty |
-| **More → Screen to share until you quit** | Which display Opensky sees, marks and records with multiple displays | The screen I’m using |
+| **More → Screen to share until you quit** | Which display Opensky sees, marks and records on Mac, Windows or X11 with multiple displays | The screen I’m using |
 | **More → One window only** | Limit typed requests to one window on Mac, Windows or X11. Open the bar with the shortcut from that window and type `use this window` | Off |
 | **More → Slower mouse** | Moves slowly, so you can follow along | Off |
 | **More → Share button names** | Helps your AI find things. Names can include private text | Off |
@@ -1106,6 +1110,8 @@ Opensky keeps these in its own folder.
 | Sends clicks and keys with | macOS itself | Windows itself | `xdotool` on X11, `wlrctl` and `wtype` on Hyprland, the system’s portal on GNOME |
 | Reads button names with | Accessibility | UI Automation | AT-SPI, on X11 |
 
+The published Windows download is x64. The [Windows ARM check](.github/workflows/windows-arm.yml) builds a separate development package on Windows 11 ARM. It checks the processor type of the app, input library and both local servers before testing speech and a question about a sample picture. It does not publish an installer. The x64 package keeps its second speech program for older PCs.
+
 **Linux isn’t one system.** What works depends on the desktop:
 
 | Desktop | What works |
@@ -1184,9 +1190,10 @@ flowchart LR
 | Check | What it does | When |
 | --- | --- | --- |
 | `npm run check` | Formatting and all automated tests, with pretend desktops and pretend AIs | Every code change |
-| `npm run smoke` | Opens real Opensky windows with a pretend screen. Doesn’t contact an AI | Anything people see, or that touches the desktop |
+| `npm run smoke` | Opens real Opensky windows with simulated displays. Checks screen selection, delayed capture and Stop with [two screens](scripts/screen-fixture.js). Doesn’t contact an AI | Anything people see, or that touches the desktop |
 | `npm run smoke:browser` | Waits for the local page to render. Checks isolation, named controls, missing previews, refusal, page changes, Stop and cleanup | Each desktop CI run |
-| [Windows input checks](scripts/windows-readback.js) | Check arrow events and typed text in temporary Chromium windows. A window change or cancellation must stop typing. | Trusted pull requests and pushes to main on GitHub-hosted Windows |
+| [X11 screen check](scripts/x11-capture.js) | Open and release a stream twice and verify that both colored panels swap sides on a fresh 1920 × 1200 virtual display | Trusted builds on GitHub-hosted Linux |
+| [Windows input checks](scripts/windows-readback.js) | Verify one native click at the center of a local button, wheel movement, arrow events and typed text in temporary Chromium windows. A window change or cancellation must stop typing. | Trusted pull requests and pushes to main on GitHub-hosted Windows |
 | `npm run bench:desktop` and `npm run bench:desktop:window` | [Verify task outcomes](docs/desktop-benchmarks.md) in memory and in a hidden Electron window, counting wrong actions and false pauses | Each desktop CI run |
 | `npm run test:voice` | [How well it hears spoken requests](docs/fast-voice.md) in a quiet and a noisy room, and what interrupts it. Needs the built speech server and a Mac’s voices | Changes to voice |
 | `npm run test:understanding` | [How well a real AI carries out everyday tasks](docs/desktop-benchmarks.md#everyday-tasks-with-a-real-ai) in stand-in apps. Uses your ChatGPT plan | Changes to what the AI is told, run by hand |

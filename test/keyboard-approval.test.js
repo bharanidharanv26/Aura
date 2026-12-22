@@ -68,6 +68,7 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
       },
     },
     "./native": driver,
+    "./controls/window-mac": { windows: () => [{ frame: state.foreground }] },
     "./setup-window": {},
     "./presence": {},
     "./linux": { linux: () => driver },
@@ -96,7 +97,9 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
         return true;
       },
     },
-    "node:timers/promises": { setTimeout: wait },
+    "node:timers/promises": {
+      setTimeout: async (ms) => (await wait(ms), state.wait?.(ms)),
+    },
   };
   const filename = require.resolve("../app/main");
   const load = createRequire(filename);
@@ -119,6 +122,8 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
           barFocused();
           if (working) finish("Paused. You took over.", "paused");
         },
+        listen() { voice = true; },
+        barFocused,
         typeInBar: () => barTyped({ type: "keyDown" }),
         remap(win) {
           bar = win;
@@ -130,7 +135,7 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
   );
   const api = boot(
     (name) => mocks[name] ?? load(name),
-    { platform, env: {}, argv: [] },
+    { platform, env: {}, argv: [], pid: process.pid },
     state,
   );
   return Object.assign(state, api, { driver });
@@ -1015,12 +1020,15 @@ test("X11 works on the screen with the window, or the pointer on an empty deskto
     // managers put it when the last window closes.
     [undefined, 1500, 2],
     [{ x: -100, y: -100, width: 1, height: 1 }, 1500, 2],
-    // Something has it, but the place is unknown.
-    [null, 1500, 2],
+    // Something has it, but the place is unknown. Stay where it was.
+    [null, 1500, 1],
     // The file manager's desktop is one window over both.
     [{ ...size, x: 0, width: 2000 }, 1500, 2],
   ]) {
-    const desk = desktop("linux", null, { frame: async () => frame });
+    const desk = desktop("linux", null, {
+      x11: true,
+      frame: async () => frame,
+    });
     desk.displays = [
       { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
       { id: 2, scaleFactor: 1, bounds: { ...size, x: 1000 } },
@@ -1204,3 +1212,127 @@ for (const platform of ["win32", "darwin"])
       }
     },
   );
+
+test("a Hyprland bar click can give focus back for speech, typing and Stop stay in control", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => {
+    tick = fn;
+    return {};
+  });
+  for (const action of [
+    "speak",
+    "type",
+    "refuse",
+    "stop",
+    "refocus",
+    "stuck",
+  ]) {
+    const { desk, win, releases, blur, focus, down } = hyprland();
+    desk.listen();
+    focus();
+    desk.barFocused();
+    if (action === "type") desk.typeInBar();
+    desk.arm();
+    await turn();
+    if (action === "type") {
+      assert.equal(releases.length, 0);
+      await assert.rejects(down(), /took control/);
+    } else {
+      assert.equal(releases.length, 1, action);
+      const work = down();
+      if (action === "stop") desk.stop();
+      if (action !== "stuck") blur();
+      if (action === "refocus") {
+        focus();
+        desk.barFocused();
+        blur();
+      }
+      if (action === "refuse") releases[0].reject(Error("refused"));
+      else releases[0].resolve();
+      if (action === "speak") await work;
+      else await assert.rejects(work, /took control|abort|cancel/i);
+    }
+    assert.deepEqual(
+      desk.keys,
+      action === "speak" ? [["editor", "down"]] : [],
+      action,
+    );
+    desk.disarm();
+  }
+});
+
+test("moving during a Hyprland voice response leaves the request running, returning to the bar pauses it", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => {
+    tick = fn;
+    return {};
+  });
+  const { desk, win, focus } = hyprland();
+  const ends = [];
+  win.webContents.send = (_, name, data) => {
+    if (name === "end") ends.push(data.kind);
+  };
+  desk.listen();
+  desk.arm();
+  await tick();
+  desk.x += 120;
+  await tick();
+  assert.deepEqual(ends, []);
+  focus();
+  await tick();
+  desk.disarm();
+  assert.deepEqual(ends, ["paused"]);
+});
+
+test("Stop while a Linux voice click waits for the mouse to rest leaves it alone", async () => {
+  const desk = desktop("linux");
+  desk.listen();
+  let waits = 0;
+  desk.wait = () => {
+    desk.x += 60;
+    if (++waits === 3) desk.stop();
+  };
+  await assert.rejects(desk.act([click], true), /cancel|abort/i);
+  assert.equal(waits, 3);
+  assert.deepEqual(desk.clicks, []);
+  assert.deepEqual(desk.moves, []);
+});
+
+test("Mac and X11 follow the foreground window on a display to the left", async () => {
+  for (const platform of ["darwin", "linux"]) {
+    const desk = desktop(platform, null, {
+      x11: platform === "linux",
+      frame: async () => desk.foreground,
+    });
+    const size = { y: 0, width: 1000, height: 1000 };
+    desk.displays = [
+      { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+      { id: 2, scaleFactor: 1, bounds: { ...size, x: -1000 } },
+    ];
+    desk.app = { pid: 6804 };
+    desk.foreground = { x: -950, y: 70, width: 800, height: 800 };
+    await desk.place();
+    assert.equal(desk.shared(), 2);
+    desk.foreground.x = 90;
+    desk.cancel();
+    await desk.place();
+    assert.equal(desk.shared(), 1);
+  }
+});
+
+test("Stop during a slow X11 lookup discards its screen selection", async () => {
+  const { promise, resolve } = Promise.withResolvers();
+  const desk = desktop("linux", null, { x11: true, frame: () => promise });
+  const size = { y: 0, width: 1000, height: 1000 };
+  desk.displays = [
+    { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+    { id: 2, scaleFactor: 1, bounds: { ...size, x: 1000 } },
+  ];
+  const placing = desk.place();
+  desk.cancel();
+  resolve({ x: 1100, y: 90, width: 400, height: 300 });
+  await placing;
+  assert.equal(desk.shared(), 1);
+  await desk.place();
+  assert.equal(desk.shared(), 2);
+});

@@ -18,7 +18,7 @@ When I say “scroll down”, my computer already knows which window has focus. 
 
 In setup, choose **Use an API key** and paste a [Google AI Studio key](https://aistudio.google.com/apikey). It starts with **Gemini 4 Live**. Already have OpenRouter credits? Paste that key, then turn on **Live conversation** for **Gemini 3.8 Live**. Both stream microphone audio and sample the selected screen while listening, even during silence. Close private windows on that screen before you start. Press **Stop** to end sharing. [What leaves your computer](../SECURITY.md) · [API costs](costs.md)
 
-If you have more than one display, Opensky follows the one you’re using between requests. To share only one, choose it under **Settings → More → Screen to share until you quit**. Changing the choice ends the current session.
+On Mac, Windows and X11, switching windows while listening can share another entire screen, even while you’re quiet. To keep another display private, choose a screen in **Settings → More → Screen to share until you quit** before listening. Changing the setting ends the current session.
 
 In my [changing-screen test](latency.md), Gemini 4 Live took a median **1.31 seconds** after the voice clip ended to request a label for the new background color. That clock stops before the label appears.
 

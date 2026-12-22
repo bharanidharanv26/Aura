@@ -199,37 +199,44 @@ function linux(env = process.env, exec = run) {
         : x11Focus,
     // Where that window is. X11 has one coordinate space for all displays.
     // Undefined if no window has the keyboard, and null if that's unclear.
-    frame:
-      env.WAYLAND_DISPLAY || hypr
-        ? undefined
-        : async (signal) => {
-            if (!(await x11Focus(signal))) return;
-            // The keys can go to a tiny window inside the one people see, as in
-            // Java apps. Without -f, xdotool looks for the outer one.
-            const found = (
-              await exec(
-                "xdotool",
-                ["getwindowfocus", "getwindowgeometry", "--shell"],
-                undefined,
-                signal,
-              )
-            ).toString();
-            const [window, x, y, width, height] = [
-              "WINDOW",
-              "X",
-              "Y",
-              "WIDTH",
-              "HEIGHT",
-            ].map((name) =>
-              Number(RegExp(`^${name}=(-?\\d{1,10})$`, "m").exec(found)?.[1]),
-            );
-            return window > 1 &&
-              [x, y].every(Number.isInteger) &&
-              width > 0 &&
-              height > 0
-              ? { x, y, width, height }
-              : null;
-          },
+    frame: !x11
+      ? undefined
+      : async (signal) => {
+          const focused = await x11Focus(signal);
+          if (!focused) return;
+          // The keys can go to a tiny window inside the one people see, as in
+          // Java apps. Without -f, xdotool looks for the outer one.
+          const found = (
+            await exec(
+              "xdotool",
+              ["getwindowfocus", "getwindowgeometry", "--shell"],
+              undefined,
+              signal,
+            )
+          )
+            .toString()
+            .split(/\r?\n/);
+          const [window, x, y, width, height] = [
+            "WINDOW",
+            "X",
+            "Y",
+            "WIDTH",
+            "HEIGHT",
+          ].map((name) => {
+            const fields = found.filter((line) => line.startsWith(name + "="));
+            if (fields.length !== 1) return NaN;
+            const value = fields[0].slice(name.length + 1);
+            return /^-?\d{1,10}$/.test(value) ? Number(value) : NaN;
+          });
+          if (focused !== (await x11Focus(signal))) return null;
+          return window > 1 &&
+            window <= 0xffffffff &&
+            [x, y].every(Number.isInteger) &&
+            width > 0 &&
+            height > 0
+            ? { x, y, width, height }
+            : null;
+        },
     // Electron's X11 shortcut can't reach a native Wayland client.
     approvalKeys: hypr
       ? async (signal) => (await hyprWindow(signal))?.xwayland === true
@@ -323,11 +330,14 @@ function linux(env = process.env, exec = run) {
           dy > 0 ? "5" : "4",
         ]);
     },
-    async press(value, signal) {
+    async press(value, signal, expected) {
       supported();
       signal?.throwIfAborted();
       const { mods, key } = chord(value);
       if (hypr) {
+        if (expected && target(await hyprWindow(signal)) !== expected)
+          throw Error("Paused · The target changed. Ask again.");
+        signal?.throwIfAborted();
         const wtypeMods = mods.map((m) => (m === "super" ? "logo" : m));
         await exec("wtype", [
           ...wtypeMods.flatMap((m) => ["-M", m]),
@@ -356,6 +366,10 @@ function linux(env = process.env, exec = run) {
       supported();
       signal?.throwIfAborted();
       if (hypr) {
+        // A guard can wait on a different helper. Ask the compositor who
+        // owns the keyboard after that wait, just before sending the text.
+        if (check) await check();
+        signal?.throwIfAborted();
         const window = await hyprWindow(signal);
         const current = target(window);
         if (
@@ -368,7 +382,6 @@ function linux(env = process.env, exec = run) {
         // in XWayland. Never redirect the text to another display or clipboard.
         if (window.xwayland)
           throw Error("Paused · Open the app in Wayland mode to type.");
-        if (check) await check();
         signal?.throwIfAborted();
         await exec("wtype", ["-"], text, signal);
       } else {

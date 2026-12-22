@@ -33,6 +33,7 @@ test("X11 reads the actual keyboard focus and rejects ambiguous window IDs", asy
 test("X11 says where the focused window is", async () => {
   let output =
     "WINDOW=6291463\nX=-1910\nY=24\nWIDTH=800\nHEIGHT=600\nSCREEN=0\n";
+  const valid = output;
   let focus = "6291470\n";
   const driver = linux({ DISPLAY: ":0" }, async (file, args) => {
     assert.equal(file, "xdotool");
@@ -53,11 +54,18 @@ test("X11 says where the focused window is", async () => {
     "WINDOW=1\nX=0\nY=0\nWIDTH=800\nHEIGHT=600",
     "WINDOW=6291463\nX=0\nY=0\nWIDTH=0\nHEIGHT=600",
     "WINDOW=6291463\nX=0\nWIDTH=800\nHEIGHT=600",
+    valid + "X=300\n",
+    valid.replace("6291463", "4294967296"),
   ])
     assert.equal(await driver.frame(), null);
   for (focus of ["0", "1"]) assert.equal(await driver.frame(), undefined);
   // Wayland has no place to ask for.
   assert.equal(linux(hypr, assert.fail).frame, undefined);
+  const windows = ["10", "11"];
+  const changed = linux({ DISPLAY: ":0" }, async (_, args) =>
+    args.length === 2 ? windows.shift() : valid,
+  );
+  assert.equal(await changed.frame(), null);
 });
 test("Hyprland focus recovery only keeps a valid window address and process", async () => {
   const { signal } = new AbortController();
@@ -272,4 +280,27 @@ test("meta maps to logo for wtype on Hyprland and stays super for xdotool on X11
   assert.deepEqual(x11Calls, [
     ["xdotool", ["key", "--clearmodifiers", "super+d"], undefined, undefined],
   ]);
+});
+
+test("Hyprland rechecks the native target after a slow final guard", async () => {
+  const { signal } = new AbortController();
+  const native = { pid: process.pid + 32, address: "0x123", xwayland: false };
+  let focus = native;
+  const sent = [];
+  const driver = linux(hypr, async (file, args, text) => {
+    if (file === "hyprctl") return JSON.stringify(focus);
+    sent.push([file, text]);
+  });
+  const expected = await driver.keyboardTarget(signal);
+  await assert.rejects(
+    driver.type("a", signal, expected, async () => {
+      focus = { ...native, address: "0x124" };
+    }),
+    /target changed/,
+  );
+  await assert.rejects(
+    driver.press("enter", signal, expected),
+    /target changed/,
+  );
+  assert.deepEqual(sent, []);
 });

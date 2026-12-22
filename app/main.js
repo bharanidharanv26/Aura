@@ -425,8 +425,8 @@ const windowOnly = new WindowOnly(
       fetchWindowIcons: false,
     }),
 );
-// GNOME asks which screen to share, and Hyprland works with one.
-const manyScreens = !waylandOnly && !compositor;
+// GNOME uses the portal's screen picker. Hyprland supports one output.
+const manyScreens = !linux || driver.x11;
 const multiple = () =>
   !windowOnly.active && manyScreens && workScreen.all().length > 1;
 // On GNOME the person picks which display to share.
@@ -798,7 +798,7 @@ function write(next) {
 }
 // The text of a setting's window never decides more than that setting.
 function change(name, value) {
-  if (manyScreens && name === "workScreen") {
+  if (manyScreens && !windowOnly.active && name === "workScreen") {
     workScreen.choose(value);
     // Discard the old stream, pending shares, context and any Carry on.
     stop();
@@ -1524,11 +1524,12 @@ function handBack() {
   if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
   handedBack = performance.now();
   const version = barFocusVersion;
-  if (linux) voiceHandoff = linuxReleased(version, epoch);
+  if (driver.hypr) voiceHandoff = hyprlandReleased(version, guard.signal);
+  else if (linux) voiceHandoff = linuxReleased(version, epoch);
   else if (letGo(bar, origin(), driver.focus) && bar.isFocused())
     voiceHandoff = voiceReleased(previous, version, epoch);
 }
-// Linux gives the keyboard back the way it does for a typed request.
+// X11 and GNOME give the keyboard back the way they do for a typed request.
 async function linuxReleased(version, token) {
   const current = () =>
     token === epoch && version === barFocusVersion && !bar.isDestroyed();
@@ -1537,6 +1538,28 @@ async function linuxReleased(version, token) {
     for (let i = 0; i < 10 && current() && bar.isFocused(); i++)
       await delay(40);
     return current() && !bar.isFocused();
+  } catch {
+    return false;
+  }
+}
+// Hyprland can report success before XWayland delivers the blur. Never
+// release focus for a stale turn or dispatch a key on a successful exit
+// code alone. The batch still checks its own target before each key.
+async function hyprlandReleased(version, signal) {
+  const current = () =>
+    !signal.aborted && version === barFocusVersion && !bar.isDestroyed();
+  try {
+    const active = await driver.activeWindow(signal);
+    if (!current() || !bar.isFocused() || active?.pid !== process.pid)
+      return false;
+    await driver.release(signal);
+    for (let i = 0; i < 10 && current() && bar.isFocused(); i++)
+      await delay(40);
+    if (!current() || bar.isFocused()) return false;
+    const target = await driver.activeWindow(signal);
+    return (
+      current() && !bar.isFocused() && !!target && target.pid !== process.pid
+    );
   } catch {
     return false;
   }
@@ -1553,6 +1576,7 @@ function barFocused() {
   if (voice) holding = busy && !hearing ? "interrupted" : "clicked";
 }
 function barTyped({ type }) {
+  if (driver.hypr && voiceHandoff && type === "keyDown") barFocusVersion++;
   if (
     type === "keyDown" &&
     (holding === "clicked" || holding === "interrupted")
@@ -1623,10 +1647,14 @@ const sharing = createShare(async () => {
     thumbnailSize: { width: 0, height: 0 },
   });
   if (!driver.gnome)
-    return workScreen.source(sources, (display) =>
-      display.id === primary().id
-        ? driver.primaryScreen?.()
-        : driver.screenNumber?.(screen.dipToScreenRect(null, display.bounds)),
+    return workScreen.source(
+      sources,
+      windows
+        ? (display) =>
+            display.id === screen.getPrimaryDisplay().id
+              ? driver.primaryScreen()
+              : driver.screenNumber(monitorPixels(display))
+        : undefined,
     );
   return selected === driver.portal.bounds
     ? portalSource(sources, screen.getAllDisplays(), selected)
@@ -1635,32 +1663,50 @@ const sharing = createShare(async () => {
 // Without a chosen screen, a request works on the one with the window the person
 // is in, or with their pointer if there is none. It stays there until it ends,
 // so the picture, the checks and the input are always about the same screen.
-let placed;
+// Between requests, live video follows the window, and never the pointer alone.
+let placed,
+  displayVersion = 0;
 const pointerDisplay = () =>
   screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
 const barDisplay = () => screen.getDisplayMatching(bar.getBounds());
-async function windowDisplay() {
+// Undefined without a window, and null if it's unclear which screen it's on.
+async function windowDisplay(signal = guard.signal) {
   let frame;
   if (windows) {
     const window = bar.isFocused()
       ? previous
-      : await inFront(() => guard.signal.throwIfAborted());
+      : await inFront(() => signal.throwIfAborted());
     frame = window && driver.frameOf?.(window);
-    if (frame) frame = screen.screenToDipRect(null, frame);
   } else if (mac) frame = topFrame();
   else {
     frame = await x11Frame();
-    if (frame && coversAll(frame)) return null;
-    const scale = primary().scaleFactor;
-    for (const side in frame) frame[side] /= scale;
+    if (frame === null) return null;
+    if (frame && coversAll(frame)) return;
   }
-  return frame ? screen.getDisplayMatching(frame) : null;
+  if (!frame) return;
+  // Compare in the window's own units, also when two screens have different
+  // scales. More than half of it must be on one screen.
+  const [found] = workScreen.all().filter((display) => {
+    const rect = areaOf(display);
+    const overlap = (start, size) =>
+      Math.max(
+        0,
+        Math.min(frame[start] + frame[size], rect[start] + rect[size]) -
+          Math.max(frame[start], rect[start]),
+      );
+    return (
+      2 * overlap("x", "width") * overlap("y", "height") >
+      frame.width * frame.height
+    );
+  });
+  return found ?? null;
 }
 // A command at the pointer is about what's under it, whatever has the keyboard.
 const atPointer = (steps) =>
   steps.length === 1 &&
   steps[0].x == null &&
   (steps[0].action === "scroll" || steps[0].action.includes("click"));
+const idleDisplay = () => !busy && executing === undefined && !reviewing();
 // Run this on the right screen, unless the request ends first.
 async function inPlace(run) {
   const token = epoch;
@@ -1668,18 +1714,28 @@ async function inPlace(run) {
   if (token !== epoch) throw Error("Cancelled");
   return run();
 }
-async function followScreen({ pointer = false, again = false } = {}) {
+async function followScreen({ pointer = false, idle = false } = {}) {
   if (!multiple() || !workScreen.automatic || numbers.active) return;
   const token = epoch;
-  if (placed === token && !again) return;
-  try {
-    if (voiceHandoff) await voiceHandoff;
-    const display = (!pointer && (await windowDisplay())) || pointerDisplay();
-    if (token === epoch) workOn(display);
-  } catch {
-    // Stay where it was. The checks before each input still decide.
-  }
-  if (token === epoch && !again) placed = token;
+  if (!idle && placed === token) return;
+  const { signal } = guard;
+  if (voiceHandoff && !(await voiceHandoff)) return;
+  // When it's unclear, stay where it was. The checks before each input still
+  // decide.
+  let display = pointer
+    ? undefined
+    : await windowDisplay(signal).catch(() => null);
+  if (display === undefined && !idle) display = pointerDisplay();
+  if (
+    signal.aborted ||
+    token !== epoch ||
+    numbers.active ||
+    reviewing() ||
+    (idle && !idleDisplay())
+  )
+    return;
+  if (display) workOn(display);
+  if (!idle) placed = token;
 }
 // The last two pictures for an AI, and the last two of the display before. A
 // live conversation can still answer one of those.
@@ -1688,16 +1744,19 @@ let left = { pictures };
 function workOn(display) {
   const from = shared();
   if (!workScreen.follow(display.id)) return false;
+  displayVersion++;
   left = { pictures, display: from };
   pictures = [];
   // An open picture, and anything read from it, is about the other screen.
+  guard.moved();
   sharing.end();
   ui("release");
-  guard.moved();
+  clearOverlay();
   return true;
 }
 // An app can open on another screen, or a link can bring a window forward there.
 // Opensky did that itself, so it goes on there, unless the person did something.
+// It never opens or clicks anything again.
 async function followedStep(action, { hand, atApp }) {
   const from = shared().id;
   const touched = () => {
@@ -1716,7 +1775,7 @@ async function followedStep(action, { hand, atApp }) {
     signal.throwIfAborted();
     if (touched()) return false;
     if (atApp && !atApp()) continue;
-    const display = await windowDisplay();
+    const display = await windowDisplay(signal);
     signal.throwIfAborted();
     if (display && display.id !== from)
       return !touched() && !bar.isFocused() && workOn(display);
@@ -2763,7 +2822,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
-        await driver.press(s.text, signal);
+        await driver.press(s.text, signal, target);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
       }
@@ -3051,13 +3110,14 @@ function connect() {
       watchEscape();
       progress(text);
     },
+    displayVersion: () => displayVersion,
     frame: async (background = false, working = false) => {
       const token = epoch;
       // A live conversation follows the person too, but only between requests.
-      const idle = !working && !busy && executing === undefined && !reviewing();
       if (background !== true) await followScreen();
-      else if (idle) await followScreen({ again: true });
-      if (token !== epoch) return "";
+      else if (!working && idleDisplay()) await followScreen({ idle: true });
+      if (token !== epoch || reviewing()) return "";
+      const version = displayVersion;
       // Keep the sharing indicator and Stop button visible between commands.
       if (background !== true) {
         const hiding = hideThinkingBar();
@@ -3086,6 +3146,7 @@ function connect() {
         hands: guard.hands(),
         frame: await media("frame", phase),
       };
+      if (version !== displayVersion) return "";
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
       if (token !== epoch || count !== reviewCount() || reviewing()) return "";
@@ -4001,7 +4062,7 @@ else
       workScreen.removed(display.id);
       displayChanged(event, display);
     });
-    if (!compositor) screen.on("display-added", displayChanged);
+    if (manyScreens || waylandOnly) screen.on("display-added", displayChanged);
     // A login launch waits in the tray; the shortcut and tray menu still work.
     bar.once("ready-to-show", () => {
       barReady = true;

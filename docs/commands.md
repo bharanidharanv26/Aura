@@ -159,7 +159,9 @@ On Mac and Windows, Opensky has its own blue pointer. It shows where Opensky is 
 - **A request to hover** moves your real pointer and leaves it there, because a menu closes when the pointer leaves.
 - **Typing in another app** can continue during a voice request. Opensky can read, point or press a visible button directly. If it needs the keyboard or would have to move your mouse, it pauses. Opening the bar during work also pauses it.
 
-**Using two screens.** Opensky works on the display with the window you’re using. To let it work on one while you type on the other, place the editor in the middle of the display you want Opensky to work on. In **Settings → More → Screen to share until you quit**, choose that display. Leave the editor visible, click into your notes on the other screen and ask “Click the Play button”. Opensky checks the button and its window again before pressing it. If it needs focus, click the editor and choose **Carry on**. The setting also controls screenshots, live sharing and recordings. Changing it stops the current session. The next launch follows you again.
+**Using two screens.** On Mac, Windows and X11, Opensky works on the display with the window you’re using. Live video can switch screens as you change windows between requests. Moving your pointer alone leaves it where it is.
+
+To let it work on one screen while you type on the other, or to keep your notes private, place the video editor in the middle of the display you want Opensky to work on. In **Settings → More → Screen to share until you quit**, choose that display. Leave the editor visible, click into your notes on the other screen and ask “Click the Play button”. Opensky checks the button and its window again before pressing it. If it needs focus, click the editor and choose **Carry on**. The setting also controls screenshots, live sharing and recordings. Changing it stops the current session. Choose **The screen I’m using** or quit and reopen Opensky to follow your windows again.
 
 To stop, press or say **Stop**, or press <kbd>Esc</kbd>.
 

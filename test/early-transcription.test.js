@@ -859,3 +859,97 @@ test("a remote audio provider gets no speculative request", async () => {
   assert.equal(signals.length, 0);
   assert.deepEqual(actions, []);
 });
+
+function roomSpeech() {
+  const { Speech } = require("../app/speech");
+  const clips = [],
+    reads = [];
+  const speech = new Speech(
+    () => {},
+    (audio) => clips.push(audio),
+    undefined,
+    16000,
+  );
+  speech.useLocalTranscription(async (audio) => {
+    reads.push(Buffer.from(audio.split(",")[1], "base64").subarray(44));
+    return "Stop listening.";
+  });
+  const push = (count, level) => {
+    const data = Buffer.alloc(640);
+    for (let j = 0; j < 640; j += 2)
+      data.writeInt16LE(j % 4 ? level : -level, j);
+    for (let i = 0; i < count; i++) speech.push(data);
+  };
+  return { speech, push, clips, reads };
+}
+
+test("steady headset noise is never read as a request and a spoken stop over it ends", async () => {
+  const { push, reads, clips } = roomSpeech();
+  push(240, 900);
+  await tick();
+  assert.equal(reads.length, 0);
+  // Until it knows the room, the noise looks like speech. Ending that puts the
+  // bar back to waiting.
+  assert.equal(clips.length, 1);
+  push(15, 5400);
+  push(65, 900);
+  await tick();
+  assert.equal(reads.length, 1);
+  assert.equal(clips.length, 2);
+  push(300, 900);
+  assert.equal(reads.length, 1);
+  assert.equal(clips.length, 2);
+});
+
+test("learning the noise level keeps a soft first word, then follows a quieter room", async () => {
+  const { push, reads, clips } = roomSpeech();
+  push(60, 850);
+  push(12, 2100);
+  for (let i = 0; i < 6; i++) {
+    push(3, 850);
+    push(12, 5100);
+  }
+  push(70, 850);
+  await tick();
+  assert.equal(clips.length, 1);
+  const data = reads[0];
+  const samples = new Int16Array(data.buffer, data.byteOffset, data.length / 2);
+  assert.equal(samples.filter((x) => Math.abs(x) === 2100).length, 12 * 320);
+  assert.equal(samples.filter((x) => Math.abs(x) === 5100).length, 72 * 320);
+  push(70, 0);
+  push(15, 580);
+  push(65, 0);
+  await tick();
+  assert.equal(clips.length, 2);
+});
+
+test("a pending local task survives a learned hum until the Stop fixture starts", async () => {
+  const task = Promise.withResolvers();
+  const { client, signals, actions } = setup(LocalVision, () => task.promise);
+  const hum = Buffer.alloc(640);
+  for (let i = 0; i < 320; i++)
+    hum.writeInt16LE(Math.round(800 * Math.sin((i * Math.PI) / 80)), i * 2);
+  for (let i = 0; i < 240; i++) client.audio(hum);
+  await tick();
+  assert.equal(signals.length, 1);
+  for (let i = 0; i < 50; i++) client.audio(hum);
+  assert(!signals[0].aborted);
+  const stop = readFileSync(join(__dirname, "fixtures", "stop-listening.pcm"));
+  for (let i = 0; i < 15; i++) {
+    const block = Buffer.from(stop.subarray(i * 640, (i + 1) * 640));
+    for (let j = 0; j < 640; j += 2)
+      block.writeInt16LE(
+        Math.min(
+          32767,
+          Math.max(-32768, block.readInt16LE(j) + hum.readInt16LE(j)),
+        ),
+        j,
+      );
+    client.audio(block);
+  }
+  assert(signals[0].aborted);
+  task.resolve("Scroll down.");
+  await tick();
+  assert.deepEqual(actions, []);
+  client.close();
+});

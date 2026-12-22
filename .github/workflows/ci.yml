@@ -109,6 +109,10 @@ jobs:
           OPENSKY_LINUX_SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
         run: |
           set -euo pipefail
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 XDG_SESSION_TYPE=x11 \
+            GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" OPENSKY_LINUX_SOURCE="$OPENSKY_LINUX_SOURCE" \
+            xvfb-run -a -s "-screen 0 1920x1200x24 -nolisten tcp" node scripts/run-window.js x11-capture
           sudo -n apt-get install -y --no-install-recommends libfuse2
           npm run dist:linux
           version=$(node -p 'require("./package.json").version')

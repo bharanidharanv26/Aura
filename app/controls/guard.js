@@ -264,15 +264,13 @@ class Guard {
     return (await this.looked) === window;
   }
   // The work goes on, on another screen. What was seen on the old one says
-  // nothing about it.
+  // nothing about it. A takeover, or a step that may not have worked, still counts.
   moved() {
     this.observation = this.cached = this.newest = this.capture = null;
     this.hovered = this.aimed = null;
     this.backgroundWindow = this.backgroundAnchor = null;
     this.sights.clear();
-    this.unverified = this.unverifiedClick = false;
-    this.lost = this.unseen = false;
-    this.reason = null;
+    this.typed = this.looked = null;
   }
   // How often the person has clicked and pressed a key. Null if nobody counts.
   hands() {

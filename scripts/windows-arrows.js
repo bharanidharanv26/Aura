@@ -1,10 +1,12 @@
 // This process gets its own disposable profile from run-window.js.
+const assert = require("node:assert/strict");
+const { setTimeout: delay } = require("node:timers/promises");
 const { checkRunner, exercise } = require("./windows-arrow-fixture");
 checkRunner(process);
 const assert = require("node:assert/strict");
 const { setTimeout: delay } = require("node:timers/promises");
 const { app, BrowserWindow, screen } = require("electron");
-const { firstWheel } = require("./windows-wheel-fixture");
+const { firstWheel, firstClick } = require("./windows-wheel-fixture");
 
 app.setPath("userData", process.argv[2]);
 app.commandLine.appendSwitch("disable-background-networking");
@@ -13,6 +15,18 @@ const timer = setTimeout(() => app.exit(1), 20000);
 
 async function verify() {
   const driver = require("../app/native");
+  const primary = screen.getPrimaryDisplay();
+  const displayNumber = driver.primaryScreen();
+  assert(
+    Number.isSafeInteger(displayNumber),
+    "Cannot identify the primary display.",
+  );
+  const pixels = driver.monitorPixels(
+    screen.dipToScreenRect(null, primary.bounds),
+    primary.scaleFactor,
+  );
+  assert.equal(driver.screenNumber(pixels), displayNumber);
+  console.log("The Windows display number and physical bounds agree.");
   const ffi = require("koffi");
   const user = ffi.load("user32.dll");
   const send = user.func("uint32_t SendInput(uint32_t, const void *, int)");
@@ -53,7 +67,7 @@ async function verify() {
     win.focus();
     page.focus();
     await exercise(win, driver, send, console.log);
-    const elapsed = await firstWheel({
+    const target = {
       win,
       driver,
       toPixels: (p) => screen.dipToScreenPoint(p),
@@ -61,7 +75,10 @@ async function verify() {
         const child = at(p);
         return child && ancestor(child, 2 /* GA_ROOT */);
       },
-    });
+    };
+    await firstClick(target);
+    console.log("One native click reached the center of the local button.");
+    const elapsed = await firstWheel(target);
     console.log(
       "One native wheel moved the local Chromium document. Verified in",
       elapsed,

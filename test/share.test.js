@@ -5,31 +5,31 @@ const assert = require("node:assert/strict");
 // in its own process, so the platform override stays here.
 Object.defineProperty(process, "platform", { value: "win32" });
 let devices = [];
+let names = [];
+let monitor;
+
 const asked = [];
-// Which output a rectangle is on, or none.
-let output = () => null;
 const user32 = {
   func: (signature) =>
     signature.includes("EnumDisplayDevicesW")
       ? (name, index, out, flags) => {
           asked.push({ name, flags, size: out.readUInt32LE(0) });
           if (index >= devices.length) return 0;
-          out.write(`\\\\.\\DISPLAY${index + 1}`, 4, "utf16le");
           out.writeUInt32LE(devices[index], 324);
+          if (names[index]) out.write(names[index], 4, "utf16le");
           return 1;
         }
-      : signature.includes("MonitorFromRect")
-        ? (rect, flags) => {
-            assert.equal(flags, 0, "never the nearest one");
-            return output(rect.readInt32LE(0));
+      : signature.includes("GetMonitorInfoW")
+        ? (_, out) => {
+            if (!monitor) return 0;
+            assert.equal(out.readUInt32LE(0), 104);
+            monitor.rect.forEach((value, i) =>
+              out.writeInt32LE(value, 4 + i * 4),
+            );
+            out.write(monitor.name, 40, "utf16le");
+            return 1;
           }
-        : signature.includes("GetMonitorInfoW")
-          ? (monitor, out) => {
-              assert.equal(out.readUInt32LE(0), 104);
-              out.write(monitor, 40, "utf16le");
-              return 1;
-            }
-          : () => 1,
+        : () => 1,
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -40,6 +40,7 @@ require.cache[koffi] = {
 };
 const { primaryScreen, screenNumber } = require("../app/native");
 const { createShare, primarySource, WorkScreen } = require("../app/share");
+const { twoScreens } = require("../scripts/screen-fixture");
 
 const source = (id, display_id = "") => ({ id, display_id, name: id });
 const later = () => {
@@ -64,18 +65,6 @@ test("Windows says which screen number is the main one", () => {
     devices = unclear;
     assert.equal(primaryScreen(), null);
   }
-});
-
-test("Windows says which screen number any other display has", () => {
-  devices = [1, 0, 5, 1];
-  output = (x) => (x < 0 ? "\\\\.\\DISPLAY4" : "\\\\.\\DISPLAY3");
-  assert.equal(screenNumber({ x: -1920, y: 0, width: 1920, height: 1080 }), 3);
-  assert.equal(screenNumber({ x: 0, y: 0, width: 2560, height: 1440 }), 2);
-  // An output that's switched off or unknown can't be the one.
-  output = () => "\\\\.\\DISPLAY2";
-  assert.equal(screenNumber({ x: 0, y: 0, width: 1, height: 1 }), null);
-  output = () => null;
-  assert.equal(screenNumber({ x: 0, y: 0, width: 1, height: 1 }), null);
 });
 
 test("the main screen is shared even when Windows leaves its name out", () => {
@@ -131,6 +120,39 @@ test("Opensky shares nothing when it can't tell which screen is the main one", (
   );
 });
 
+test("unnamed Windows sources need a distinct number for every active display", () => {
+  const main = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } };
+  const other = { id: 2, bounds: { ...main.bounds, x: 1920 } };
+  const work = new WorkScreen({
+    getPrimaryDisplay: () => main,
+    getAllDisplays: () => [main, other],
+  });
+  const first = source("screen:0:0");
+  const second = source("screen:1:0");
+  for (const display of [main, other]) {
+    if (display === other) work.choose(other.id);
+    const number = () => 0;
+    assert.equal(work.source([second, first], number), first);
+    for (const conflicting of [
+      source("screen:0:1"),
+      source("screen:00:0"),
+      source("screen:1:extra"),
+      source("window:1:0"),
+    ])
+      assert.equal(work.source([first, conflicting], number), null);
+    assert.equal(
+      work.source([first, second, source("screen:2:0")], number),
+      null,
+    );
+  }
+  // Even if the count matches, duplicate non-selected numbers make the
+  // enumeration ambiguous.
+  assert.equal(
+    primarySource([first, second, second], main.id, () => 0),
+    null,
+  );
+});
+
 test("the person chooses a screen for this run, never the pointer or source order", () => {
   const main = { id: 5, bounds: { x: 0, y: 0, width: 1000, height: 700 } };
   const editor = { id: 8, bounds: { ...main.bounds, x: -1000 } };
@@ -177,6 +199,8 @@ test("the person chooses a screen for this run, never the pointer or source orde
   displays.pop();
   work.choose(5);
   assert.equal(work.display(), main);
+  assert.equal(work.automatic, false);
+  work.choose("auto");
   assert.equal(work.options().length, 0);
   assert.equal(new WorkScreen(screen).display(), main);
 });
@@ -263,6 +287,7 @@ test("X11 can match Electron's 32-bit capture ID to one active output", () => {
       String(BigInt.asUintN(32, id + (0x55n << 8n))),
     );
     screen.getAllDisplays = () => [display, second];
+    assert.equal(work.source([monitor]), null, "an incomplete list is unsafe");
     assert.equal(work.source([other, monitor]), monitor);
     assert.equal(work.follow(second.id), true);
     assert.equal(work.source([other, monitor]), other);
@@ -272,7 +297,37 @@ test("X11 can match Electron's 32-bit capture ID to one active output", () => {
     screen.getAllDisplays = () => [display, second, twin];
     assert.equal(work.follow(display.id), true);
     assert.equal(work.source([other, monitor]), null);
+    assert.equal(
+      work.source([other, monitor, source("screen:317:0", String(twin.id))]),
+      null,
+      "the source count matches but two displays claim the same short ID",
+    );
   }
+});
+
+test("a delayed X11 share needs the same displays as the capture fixture", async () => {
+  const main = { id: 60, bounds: { x: 0, y: 0, width: 1280, height: 1024 } };
+  const { displays, sources } = twoScreens(main);
+  let active = displays;
+  const work = new WorkScreen(
+    { getPrimaryDisplay: () => main, getAllDisplays: () => active },
+    { x11: true },
+  );
+  const open = async (current) => {
+    const slow = later();
+    const answers = [];
+    const share = createShare(async () => work.source(await slow.promise));
+    const pending = share.answer((answer) => answers.push(answer));
+    active = current;
+    slow.resolve(sources);
+    await pending;
+    return answers;
+  };
+  assert.deepEqual(await open(displays), [{ video: sources[1] }]);
+  work.choose(main.id);
+  assert.deepEqual(await open(displays), [{ video: sources[1] }]);
+  // Even an exact ID can't reconcile two sources with one active display.
+  assert.deepEqual(await open([main]), [null]);
 });
 
 test("speaking while the share opens doesn't cancel it, but Stop does", async () => {
@@ -314,4 +369,64 @@ test("every request gets exactly one answer, also when something fails", async (
     throw Error("window closed");
   });
   assert.equal(calls, 1);
+});
+
+test("a large X11 display ID can round across the 32-bit boundary", () => {
+  const raw = (0x4c2dn << 40n) | 0xffffffffn;
+  const display = { id: Number(raw) };
+  const desktop = new WorkScreen(
+    {
+      getPrimaryDisplay: () => display,
+      getAllDisplays: () => [display],
+    },
+    { x11: true },
+  );
+  const compact = source("screen:255:0", "4294967295");
+  assert.equal(desktop.source([compact]), compact);
+  assert.equal(desktop.source([source("screen:255:0", "4294967280")]), null);
+});
+
+test("the chosen secondary screen can be identified without DirectX in any source order", (t) => {
+  const main = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } };
+  const left = {
+    id: 2,
+    bounds: { x: -2560, y: -360, width: 2560, height: 1440 },
+  };
+  const desktop = new WorkScreen({
+    getPrimaryDisplay: () => main,
+    getAllDisplays: () => [left, main],
+  });
+  desktop.choose(left.id);
+  const first = source("screen:0:0"),
+    second = source("screen:2:0");
+  devices = [5, 0, 1];
+  names = ["main", "inactive", "left"];
+  monitor = { rect: [-2560, -360, 0, 1080], name: "left" };
+  t.after(() => {
+    devices = names = [];
+    monitor = null;
+  });
+  const number = (display) => screenNumber(display.bounds);
+  for (const order of [
+    [first, second],
+    [second, first],
+  ])
+    assert.equal(desktop.source(order, number), second);
+  assert.equal(desktop.source([first], number), null);
+  assert.equal(desktop.source([first, second, second], number), null);
+  assert.equal(
+    desktop.source([source("screen:0:0", "1"), second], number),
+    null,
+  );
+  assert.equal(desktop.source([first, source("screen:2:extra")], number), null);
+  // A stale rectangle must never silently select a replacement display.
+  monitor.rect = [0, 0, 1920, 1080];
+  assert.equal(desktop.source([first, second], number), null);
+  monitor.rect = [-2560, -360, 0, 1080];
+  devices[2] = 0;
+  assert.equal(desktop.source([first, second], number), null);
+  devices[2] = 1;
+  devices[1] = 1;
+  names[1] = "left";
+  assert.equal(desktop.source([first, second], number), null);
 });

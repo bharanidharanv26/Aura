@@ -52,6 +52,10 @@ const korean = {
     "일시 정지 · 새 화면을 기다리고 있습니다.",
   "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "Opensky가 첫 부분을 했지만 끝났는지 알 수 없습니다. 화면을 확인한 뒤 다음 단계를 요청하세요.",
+  "Your voice and the screen with the active window go to {service} until you stop.":
+    "중지할 때까지 음성과 활성 창이 있는 화면이 {service}에 전송됩니다.",
+  "Your voice and the screen with the active window go to {service} until you stop. This can cost money.":
+    "중지할 때까지 음성과 활성 창이 있는 화면이 {service}에 전송됩니다. 요금이 부과될 수 있습니다.",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "중지할 때까지 음성과 화면이 {service}(으)로 전송됩니다. 요금이 발생할 수 있습니다.",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
@@ -966,6 +970,10 @@ const simplifiedChinese = {
   "Paused · Waiting for a new screen.": "已暂停 · 正在等待新画面。",
   "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "Opensky 已完成第一部分，但无法确定是否已全部完成。请查看屏幕，然后提出下一步。",
+  "Your voice and the screen with the active window go to {service} until you stop.":
+    "在你停止前，语音和活动窗口所在的屏幕会发送给 {service}。",
+  "Your voice and the screen with the active window go to {service} until you stop. This can cost money.":
+    "在你停止前，语音和活动窗口所在的屏幕会发送给 {service}。这可能会产生费用。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "在你停止之前，声音和屏幕会持续发送给 {service}。可能会产生费用。",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
@@ -1881,6 +1889,10 @@ const traditionalChinese = {
   "Paused · Waiting for a new screen.": "已暫停 · 正在等候新畫面。",
   "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "Opensky 已完成第一部分，但無法確定是否已全部完成。請查看螢幕，然後提出下一步。",
+  "Your voice and the screen with the active window go to {service} until you stop.":
+    "在你停止前，語音和使用中視窗所在的螢幕會傳送給 {service}。",
+  "Your voice and the screen with the active window go to {service} until you stop. This can cost money.":
+    "在你停止前，語音和使用中視窗所在的螢幕會傳送給 {service}。這可能會產生費用。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "在你停止之前，聲音和螢幕會持續傳送給 {service}。可能會產生費用。",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":

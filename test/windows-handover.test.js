@@ -1179,6 +1179,22 @@ test("a window that hangs over the edge a little is still on its screen", async 
   assert.equal(desk.sent.length, 1);
 });
 
+test("a left monitor at 125% uses its pixel bounds to follow a window", async (t) => {
+  const desk = automatic(t);
+  desk.displays[1] = {
+    id: 2,
+    scaleFactor: 1.25,
+    bounds: { x: -2048, y: 0, width: 2048, height: 1152 },
+  };
+  desk.toPixels = (rect) =>
+    rect.x < 0 ? { x: -2560, y: 0, width: 2560, height: 1440 } : rect;
+  desk.places.editor = { x: -2500, y: 1200, width: 400, height: 200 };
+  desk.front = "editor";
+  desk.barFocused = false;
+  await desk.api.place();
+  assert.equal(desk.api.shared(), 2);
+});
+
 test("the screen stays the same until the request ends", async (t) => {
   const desk = automatic(t);
   desk.picture = () => "data:image/jpeg;base64,AAAA";
@@ -1248,6 +1264,31 @@ test("an app that opens on the other screen is where the work goes on", async (t
     // Either way, the AI looks before anything is typed there.
     assert.deepEqual(desk.sent, []);
   }
+});
+
+test("a live session follows focus, never mouse movement or a window split evenly", async (t) => {
+  const desk = automatic(t);
+  desk.picture = () => "data:image/jpeg;base64,AAAA";
+  desk.api.cancel();
+  desk.front = "editor";
+  desk.barFocused = false;
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
+  desk.cursor = { x: 80, y: 40 };
+  desk.front = "desktop";
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
+  desk.places.editor.x = 600;
+  desk.front = "editor";
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
+  desk.api.selectScreen(1);
+  desk.places.editor.x = 1100;
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 1);
+  desk.api.selectScreen("auto");
+  assert.ok(await desk.api.see(true));
+  assert.equal(desk.api.shared(), 2);
 });
 
 function scaled(t) {

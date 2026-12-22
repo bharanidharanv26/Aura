@@ -35,13 +35,18 @@ class WorkScreen {
   // X11 builds an ID from the display's maker and model. It can be too long for
   // JavaScript to hold exactly, but it's still the same number each time.
   unique(id, displays = this.all()) {
-    if (!Number.isInteger(id) || id === -1 || id === -10) return;
+    if (
+      !(this.x11 ? Number.isInteger(id) : Number.isSafeInteger(id)) ||
+      id === -1 ||
+      id === -10
+    )
+      return;
     const matches = displays.filter((d) => d.id === id);
     if (matches.length === 1) return matches[0];
   }
   choose(id) {
     if (!this.options().some((d) => d.id === id)) throw Error(missing);
-    this.id = id !== "auto" && this.all().length > 1 ? id : undefined;
+    this.id = id === "auto" ? undefined : id;
     this.followed = undefined;
     this.disconnected = false;
   }
@@ -55,7 +60,7 @@ class WorkScreen {
   }
   removed(id) {
     // Even if the OS reuses the ID, don't share a replacement unasked.
-    if (!this.automatic && this.id === id) this.disconnected = true;
+    if (this.id === id) this.disconnected = true;
     if (this.followed === id) this.followed = undefined;
   }
   display() {
@@ -68,26 +73,30 @@ class WorkScreen {
   // `number` asks Windows for the number of a display.
   source(sources, number) {
     const display = this.display();
+    const { id } = display;
     const displays = this.all();
-    // The other screens can be missing from the list, so ask which one it is.
-    if (sources.length === 1 && !sources[0].display_id && displays.length > 1)
+    if (
+      sources.length === 1 &&
+      !sources[0].display_id &&
+      (displays.length > 1 || id !== this.screen.getPrimaryDisplay().id)
+    )
       return null;
     if (this.x11) {
-      const found = sources.filter((s) => x11Source(s, display.id));
-      const alike = displays.filter((d) =>
-        found.some((s) => x11Source(s, d.id)),
-      );
-      if (
-        found.length === 1 &&
-        alike.length === 1 &&
-        alike[0].id === display.id
-      )
-        return found[0];
+      // Several different displays can have the same low 32 bits. Require
+      // a unique match in both directions, including exact IDs.
+      const matches = (source, display) =>
+        source.display_id === String(display.id) ||
+        x11Source(source, display.id);
+      const found = sources.filter((s) => matches(s, display));
+      if (found.length) {
+        if (found.length !== 1 || sources.length !== displays.length)
+          return null;
+        const owners = displays.filter((d) => matches(found[0], d));
+        return owners.length === 1 && owners[0].id === id ? found[0] : null;
+      }
     }
-    return primarySource(
-      sources,
-      display.id,
-      number && (() => number(display)),
+    return primarySource(sources, id, () =>
+      number && sources.length === displays.length ? number(display) : null,
     );
   }
 }
@@ -106,25 +115,36 @@ function x11Source(source, id) {
   )
     return false;
   const low = Number(source.display_id);
-  return low <= 0xffffffff && id - (id % 2 ** 32) + low === id;
+  // A 56-bit ID can round up into the next group of 2^32. Subtract the
+  // unrounded low part first to recover the original high bits.
+  const high = Math.round((id - low) / 2 ** 32);
+  return low <= 0xffffffff && high * 2 ** 32 + low === id;
 }
 
 // Electron names the display of each screen, except on Windows when it
 // captures without DirectX. There `screen:<number>:0` carries the number
-// Windows gives the display, and `number()` asks Windows for this one's.
+// Windows gives the display, and `number()` asks Windows for the selected one.
 function primarySource(sources, id, number) {
   const only = (list) => (list.length === 1 ? list[0] : null);
   const named = sources.filter((s) => s.display_id === String(id));
   if (named.length) return only(named);
   if (sources.length <= 1) return sources[0]?.display_id ? null : only(sources);
   if (!number || sources.some((s) => s.display_id)) return null;
-  const main = number();
-  if (!Number.isSafeInteger(main)) return null;
-  return only(sources.filter((s) => s.id.startsWith(`screen:${main}:`)));
+  // Check the whole enumeration before selecting one. Filtering for an
+  // exact ID first could hide a second claim such as screen:0:1.
+  const screens = new Map();
+  for (const source of sources) {
+    const match = /^screen:(0|[1-9]\d*):0$/.exec(source.id);
+    if (!match) return null;
+    const index = Number(match[1]);
+    if (!Number.isSafeInteger(index) || screens.has(index)) return null;
+    screens.set(index, source);
+  }
+  return screens.get(number()) ?? null;
 }
 
 // Finding the screens can take a second. Speaking or asking for something else
-// in that time must not withdraw the share. Only Stop does.
+// in that time must not withdraw the share. Stop and display changes do.
 function createShare(find) {
   let session = 0;
   return {
