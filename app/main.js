@@ -1651,6 +1651,9 @@ async function followedStep(action, { hand, atApp }) {
       (k) => hand[k] != null && now[k] - hand[k] > (hand.own[k] ?? 0),
     );
   };
+  // Linux doesn't say what the person clicked. Only an app that Opensky just
+  // opened is surely its own doing.
+  if (hand.clicks == null && action !== "open") return false;
   const { signal } = guard;
   // An app can take a moment to come forward.
   for (let i = 0; i < (action === "open" ? 12 : 1); i++) {
@@ -2418,6 +2421,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000))
         throw Error("Pointer outside the shared display.");
       s = { ...s, x, y };
+      steering = false;
     }
     // Bind each key step before review. An earlier click may legitimately
     // select a window, but approval must never transfer to another one.

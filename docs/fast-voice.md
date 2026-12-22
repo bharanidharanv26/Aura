@@ -89,6 +89,23 @@ Both medians fall in my **200–300 ms** target range for a familiar voice short
 
 [OpenAI’s visual reaction test](https://openai.com/index/meet-skydive/) starts when new information appears on screen and ends at a click. A full desktop task can require many such decisions. The scroll timings above answer a different question and can’t establish a speed advantage over [Skydive](https://learn.chatgpt.com/docs/features/skydive).
 
+## How well it hears
+
+On a Mac, [this test](../scripts/check-voice.js) streams 16 spoken requests in two macOS voices through the voice pipeline and the packaged speech server, at the speed of a microphone. It adds room noise to the audio and plays noises while a request is under way. Nothing is recorded or sent. Pass the folder with the speech server, such as the one in an installed app.
+
+```sh
+npm run test:voice -- /Applications/Opensky.app/Contents/Resources/whisper
+```
+
+| Room | 0.9.9, requests that ended | Now, requests that ended | Now, every word right | From the end of speech |
+| --- | ---: | ---: | ---: | ---: |
+| Quiet | 32 of 32 | 32 of 32 | 26 | 0.91 s |
+| Fan | 0 of 32 | 32 of 32 | 18 | 0.76 s |
+| Loud fan | 0 of 32 | 32 of 32 | 15 | 0.74 s |
+| Hum | 0 of 32 | 32 of 32 | 25 | 0.72 s |
+
+While Opensky worked on a request, 12 of 15 doors, coughs and similar noises stopped it in 0.9.9. Now 2 of 15 did, when Whisper heard a word in one. All 32 spoken corrections still interrupted. These are synthetic voices and noises on one Mac, measured on 22 December 2026. A wrong word doesn’t always matter, because the AI is told that words can be misheard.
+
 ## Run the test
 
 To inspect the published data without a microphone, model, key or network connection, run `npm run results` from the Opensky checkout.
