@@ -66,7 +66,13 @@ app.whenReady().then(async () => {
         other: await other.run("return box.value"),
         count: await editor.run("return window.count"),
       }),
-    place: (x, y) => editor.win.setPosition(+x, +y),
+    // Windows shrinks a window that moves to a display with a smaller scale.
+    place: async (x, y) => {
+      for (let i = 0; i < 2; i++) {
+        editor.win.setBounds({ x: +x, y: +y, width: 400, height: 300 });
+        await new Promise((done) => setTimeout(done, 100));
+      }
+    },
     // Where the middle of the button is on the desktop.
     where: async () => {
       const { x, y } = editor.win.getContentBounds();
