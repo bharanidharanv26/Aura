@@ -10,6 +10,20 @@ const { googleLocationError } = require("./trouble");
 
 const jpeg = "data:image/jpeg;base64,";
 const frameInterval = 1000;
+// Google can split a word as easily as it splits two words. Only restore
+// a space at a transcript boundary if the visible text for this same turn
+// agrees character for character. Never use it to interpret a command.
+const spacingLimit = 16384;
+function finalReply({ reply, written, splits }) {
+  if (!written || !splits?.size || written.length <= reply.length) return reply;
+  let at = 0;
+  for (let i = 0; i < written.length; i++) {
+    if (written[i] === reply[at]) at++;
+    else if (written[i] !== " " || written[i - 1] === " " || !splits.has(at))
+      return reply;
+  }
+  return at === reply.length ? written : reply;
+}
 
 // Before the socket opens, a transport error says nothing about the API key.
 // Match only known codes. The error text can contain a credential or URL.
@@ -419,7 +433,13 @@ class Gemini {
         : e.transcript;
       this.expect(turn, turn.heard);
     }
+    if (e.visible && turn.written !== null) {
+      const text = (turn.written ?? "") + e.visible;
+      turn.written = text.length <= spacingLimit ? text : null;
+    }
     if (e.delta) {
+      if (this.direct && turn.reply && turn.reply.length < spacingLimit)
+        (turn.splits ??= new Set()).add(turn.reply.length);
       turn.reply += e.delta;
       this.status(turn.reply);
       // Audio playback can outlast the transcript by more than a second.
@@ -441,7 +461,7 @@ class Gemini {
       turn.controller.abort();
       this.turn = null;
       clearTimeout(this.timer);
-      this.done(turn.reply.trim() || "Done");
+      this.done(finalReply(turn).trim() || "Done");
       this.renewIfIdle();
     }
   }

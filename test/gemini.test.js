@@ -1265,3 +1265,59 @@ test("both Gemini transports preserve a bound control and detect the same target
     assert.deepEqual(actions, []);
   }
 });
+
+test("Gemini can restore missing spaces only where matching visible text confirms a split", async (t) => {
+  const { bot, answers, actions, status } = setup(t);
+  const ws = await start(bot);
+  async function reply(chunks, parts) {
+    await bot.ask("Read that back");
+    for (const text of chunks)
+      ws.message({ serverContent: { outputTranscription: { text } } });
+    for (const part of parts)
+      ws.message({ serverContent: { modelTurn: { parts: [part] } } });
+    ws.message({ serverContent: { turnComplete: true } });
+    return answers.at(-1);
+  }
+  const chunks = ["Ya", "buscaste", "eso:", "las", "fotos", "telé", "fono."];
+  assert.equal(
+    await reply(chunks, [
+      { text: "Ya buscaste eso:" },
+      { text: " las fotos teléfono." },
+    ]),
+    "Ya buscaste eso: las fotos teléfono.",
+  );
+  assert.equal(await reply(chunks, []), chunks.join(""));
+  assert.equal(
+    await reply(["co", "mputer"], [{ text: "co mputer", thought: true }]),
+    "computer",
+  );
+  assert.equal(
+    await reply(["5", "00"], [{ text: "5 00", thought: "true" }]),
+    "500",
+  );
+  assert.equal(
+    await reply(["New", "York"], [{ text: "New York is a city" }]),
+    "NewYork",
+  );
+  assert.equal(
+    await reply(["Open", "sky"], [{ text: "O pen sky" }]),
+    "Opensky",
+  );
+  assert.equal(
+    await reply(["500", " grams."], [{ text: "50 0 grams." }]),
+    "500 grams.",
+  );
+  assert.equal(await reply(["東京", "駅"], []), "東京駅");
+  assert.equal(
+    await reply(
+      [],
+      [
+        { text: "Some private thought", thought: true },
+        { text: "A different reply." },
+      ],
+    ),
+    "Done",
+  );
+  assert(!status.some((s) => s.includes("private thought")));
+  assert.deepEqual(actions, []);
+});
