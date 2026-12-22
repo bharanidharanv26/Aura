@@ -196,7 +196,11 @@ class ChatCompletions {
               402: label + " needs more credits.",
               429: label + " rate limit reached. Try again shortly.",
             }[res.status] ||
-              label + " returned " + res.status + ". Check model availability.",
+              label +
+                " returned " +
+                res.status +
+                // From 500 on it's the server that failed, not the request.
+                (res.status < 500 ? ". Check model availability." : "."),
           );
         const message = await this.read(
           res,
