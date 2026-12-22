@@ -290,6 +290,12 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
           config.provider = "here";
           return connect().frame(background, working);
         },
+        // What a live conversation does once it hears a whole request.
+        async answer(frame, steps) {
+          guard.saw(frame, guard.hands());
+          await guard.observe(frame, false);
+          return live.bind(frame)(steps);
+        },
         workOn(id) {
           workScreen.choose(id);
           guard.access.focus = async () => state.focused?.();
@@ -1173,6 +1179,31 @@ test("the screen stays the same until the request ends", async (t) => {
   assert.equal(desk.api.shared(), 2);
   assert.ok(await desk.api.see(true));
   assert.equal(desk.api.shared(), 1);
+});
+
+test("a picture of the screen it just left never leads to a step on the new one", async (t) => {
+  for (const shown of ["left", "before that", "new"]) {
+    const desk = automatic(t);
+    // No picture is compared before this key.
+    const tab = { action: "press", text: "tab" };
+    let taken = 0;
+    desk.picture = () =>
+      `data:image/jpeg;base64,${desk.api.shared()}${++taken}`;
+    desk.api.cancel();
+    desk.front = "editor";
+    desk.barFocused = false;
+    const pictures = [await desk.api.see(true), await desk.api.see(true)];
+    assert.equal(desk.api.shared(), 2);
+    // They click a window on the other screen while they speak.
+    desk.front = "notepad.exe";
+    pictures.push(await desk.api.see(true));
+    assert.equal(desk.api.shared(), 1);
+    const frame = pictures[["before that", "left", "new"].indexOf(shown)];
+    const answer = desk.api.answer(frame, [tab]);
+    if (shown === "new") await answer;
+    else await assert.rejects(answer, /target changed/);
+    assert.equal(desk.sent.length, shown === "new" ? 1 : 0);
+  }
 });
 
 test("an app that opens on the other screen is where the work goes on", async (t) => {

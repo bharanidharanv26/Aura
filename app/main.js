@@ -1647,8 +1647,15 @@ async function followScreen({ pointer = false, again = false } = {}) {
   }
   if (token === epoch && !again) placed = token;
 }
+// The last two pictures for an AI, and the last two of the display before. A
+// live conversation can still answer one of those.
+let pictures = [];
+let left = { pictures };
 function workOn(display) {
+  const from = shared();
   if (!workScreen.follow(display.id)) return false;
+  left = { pictures, display: from };
+  pictures = [];
   // An open picture, and anything read from it, is about the other screen.
   sharing.end();
   ui("release");
@@ -1707,6 +1714,8 @@ function stop(message = "") {
   clearTimeout(escapeTimer);
   cancel({ keepWarm: false });
   sharing.end();
+  pictures = [];
+  left = { pictures };
   live?.close();
   live = null;
   // Ends GNOME's screen sharing. Only a new command or voice session opens it.
@@ -2930,6 +2939,7 @@ function connect() {
       guard.observe(frame, share && config.shareControls === true),
     bind: (frame) =>
       bindScreen(frame, {
+        display: left.pictures.includes(frame) ? left.display : shared(),
         guard,
         act,
         shared,
@@ -3041,6 +3051,7 @@ function connect() {
         guard.saw(frame, hands);
       if (token !== epoch || count !== reviewCount() || reviewing()) return "";
       if (background !== true) offerStop(token);
+      pictures = [frame, ...pictures].slice(0, 2);
       return frame;
     },
     arm,
