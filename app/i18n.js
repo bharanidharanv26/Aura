@@ -428,6 +428,8 @@ const korean = {
     "“화면 보기”가 켜집니다. Mac에 “종료 후 다시 열기”가 나오면 선택하세요.",
   "Not now": "나중에",
   "Add Opensky to the list": "Opensky를 목록에 추가",
+  "A key is still held down. Press Ctrl, Shift and Alt once, then choose Carry on.":
+    "키가 계속 눌려 있습니다. Ctrl, Shift, Alt를 한 번씩 누른 다음 계속하기를 선택하세요.",
   "Paused. You took over.": "일시 정지됨. 직접 조작하셨습니다.",
   Paused: "일시 정지됨",
   "Carry on": "계속하기",
@@ -1307,6 +1309,8 @@ const simplifiedChinese = {
     "这会打开“查看屏幕”。如果 Mac 显示“退出并重新打开”，请选择它。",
   "Not now": "暂时不要",
   "Add Opensky to the list": "将 Opensky 添加到列表",
+  "A key is still held down. Press Ctrl, Shift and Alt once, then choose Carry on.":
+    "有按键仍处于按下状态。请依次按一下 Ctrl、Shift 和 Alt，然后选择“继续”。",
   "Paused. You took over.": "已暂停。你接管了操作。",
   Paused: "已暂停",
   "Carry on": "继续",
@@ -2224,6 +2228,8 @@ const traditionalChinese = {
     "這會開啟「查看螢幕」。如果 Mac 顯示「結束並重新打開」，請選擇它。",
   "Not now": "暫時不要",
   "Add Opensky to the list": "將 Opensky 加入清單",
+  "A key is still held down. Press Ctrl, Shift and Alt once, then choose Carry on.":
+    "有按鍵仍處於按下狀態。請依序按一下 Ctrl、Shift 和 Alt，然後選擇「繼續」。",
   "Paused. You took over.": "已暫停。你接手了操作。",
   Paused: "已暫停",
   "Carry on": "繼續",

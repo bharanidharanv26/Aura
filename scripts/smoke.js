@@ -1464,13 +1464,8 @@ app
       offset = 17;
       items = null;
       await send("screenshot");
-      if (process.platform === "linux") {
-        await check('mode==="paused" && said==="Paused. You took over."');
-        assert.equal(items, null);
-      } else {
-        await until(() => items, "a screenshot while the mouse moves");
-        await check('said==="Screenshot copied"');
-      }
+      await until(() => items, "a screenshot while the mouse moves");
+      await check('said==="Screenshot copied"');
       // Typing takes over everywhere.
       firstRead = true;
       offset = 0;
