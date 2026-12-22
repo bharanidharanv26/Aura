@@ -33,18 +33,21 @@ test("X11 reads the actual keyboard focus and rejects ambiguous window IDs", asy
 test("X11 says where the focused window is", async () => {
   let output =
     "WINDOW=6291463\nX=-1910\nY=24\nWIDTH=800\nHEIGHT=600\nSCREEN=0\n";
+  let focus = "6291470\n";
   const driver = linux({ DISPLAY: ":0" }, async (file, args) => {
     assert.equal(file, "xdotool");
-    assert.deepEqual(args, [
-      "getwindowfocus",
-      "-f",
-      "getwindowgeometry",
-      "--shell",
-    ]);
+    if (args.length === 2) {
+      assert.deepEqual(args, ["getwindowfocus", "-f"]);
+      return Buffer.from(focus);
+    }
+    // A Java app gives the keys to a dot inside its window. Without -f, xdotool
+    // finds the window around it.
+    assert.deepEqual(args, ["getwindowfocus", "getwindowgeometry", "--shell"]);
     return Buffer.from(output);
   });
   const frame = { x: -1910, y: 24, width: 800, height: 600 };
   assert.deepEqual(await driver.frame(), frame);
+  // Not knowing the place isn't the same as knowing there's no window.
   for (output of [
     "",
     "WINDOW=1\nX=0\nY=0\nWIDTH=800\nHEIGHT=600",
@@ -52,6 +55,7 @@ test("X11 says where the focused window is", async () => {
     "WINDOW=6291463\nX=0\nWIDTH=800\nHEIGHT=600",
   ])
     assert.equal(await driver.frame(), null);
+  for (focus of ["0", "1"]) assert.equal(await driver.frame(), undefined);
   // Wayland has no place to ask for.
   assert.equal(linux(hypr, assert.fail).frame, undefined);
 });

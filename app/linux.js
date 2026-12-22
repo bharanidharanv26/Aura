@@ -198,14 +198,18 @@ function linux(env = process.env, exec = run) {
         ? undefined
         : x11Focus,
     // Where that window is. X11 has one coordinate space for all displays.
+    // Undefined if no window has the keyboard, and null if that's unclear.
     frame:
       env.WAYLAND_DISPLAY || hypr
         ? undefined
         : async (signal) => {
+            if (!(await x11Focus(signal))) return;
+            // The keys can go to a tiny window inside the one people see, as in
+            // Java apps. Without -f, xdotool looks for the outer one.
             const found = (
               await exec(
                 "xdotool",
-                ["getwindowfocus", "-f", "getwindowgeometry", "--shell"],
+                ["getwindowfocus", "getwindowgeometry", "--shell"],
                 undefined,
                 signal,
               )

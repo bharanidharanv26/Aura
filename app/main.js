@@ -473,15 +473,29 @@ const coversAll = (frame) =>
       frame.y + frame.height >= y + height
     );
   });
-const x11Frame = async () =>
-  (await driver.frame?.(guard.signal).catch(() => null)) ?? null;
+// Undefined if no window in view has the keyboard. Some window managers park it
+// on a dot outside every display when the last window closes.
+async function x11Frame() {
+  if (!driver.frame) return null;
+  const frame = await driver.frame(guard.signal).catch(() => null);
+  const inView = ({ x, y, width, height }) =>
+    frame.x < x + width &&
+    frame.y < y + height &&
+    frame.x + frame.width > x &&
+    frame.y + frame.height > y;
+  if (frame && !workScreen.all().some((display) => inView(areaOf(display))))
+    return;
+  return frame;
+}
 // Where the window with the keyboard is. Windows and X11 can say it at once.
 // Null on a Mac, where another way of asking also names the box with the keys.
 // The desktop itself is on every screen, so it's on the shared one too.
 async function windowFrame() {
   if (linux) {
     const frame = await x11Frame();
-    return frame && coversAll(frame) ? sharedArea() : frame;
+    // Without a window in view, keys can't reach one on another screen.
+    const none = frame === undefined || (frame && coversAll(frame));
+    return none ? sharedArea() : frame;
   }
   if (!windows) return null;
   const window = driver.active();

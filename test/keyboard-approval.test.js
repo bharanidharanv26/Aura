@@ -963,6 +963,11 @@ test("X11 works on the screen with the window, or the pointer on an empty deskto
   for (const [frame, x, expected] of [
     [window(1200), 100, 2],
     [window(100), 1500, 1],
+    // Nothing has the keyboard, or only a dot out of view, where some window
+    // managers put it when the last window closes.
+    [undefined, 1500, 2],
+    [{ x: -100, y: -100, width: 1, height: 1 }, 1500, 2],
+    // Something has it, but the place is unknown.
     [null, 1500, 2],
     // The file manager's desktop is one window over both.
     [{ ...size, x: 0, width: 2000 }, 1500, 2],
@@ -975,7 +980,8 @@ test("X11 works on the screen with the window, or the pointer on an empty deskto
     desk.x = x;
     await desk.place();
     assert.equal(desk.shared(), expected);
-    assert.equal(await desk.guard.otherScreen(), frame ? false : null);
+    const away = frame === null ? null : false;
+    assert.equal(await desk.guard.otherScreen(), away);
   }
 });
 // Linux has one pointer for both of them.
