@@ -1,16 +1,25 @@
-// XWayland can focus a bar that Hyprland was asked to show without focus.
-// Remember the foreground just before showing it. A blur by itself is not
-// proof that the compositor returned the keyboard to that window.
+const sameWindow = (a, b) => a?.pid === b.pid && a.address === b.address;
+
+// Hyprland can give the bar the keyboard although it was asked to show it
+// without. Remember the foreground just before showing it. A blur by itself is
+// not proof that the compositor returned the keyboard to that window.
 function remap(win, driver) {
   const controller = new AbortController();
   const { signal } = controller;
   const { webContents } = win;
   const { promise, resolve } = Promise.withResolvers();
-  const attempt = { hidden: true, promise, cancel: () => finish(false) };
-  let target, timer, focused, started, released, blurred;
+  // `expected` until the bar gets the keyboard once. Nobody clicked it then.
+  const attempt = {
+    hidden: true,
+    expected: true,
+    promise,
+    cancel: () => finish(false),
+  };
+  let target, timer, focused, released, blurred, quiet;
   function finish(result) {
     if (signal.aborted) return;
     controller.abort();
+    attempt.expected = false;
     clearTimeout(timer);
     win.off("focus", focus);
     win.off("blur", blur);
@@ -22,21 +31,39 @@ function remap(win, driver) {
   function input(_, event) {
     if (event.type === "mouseDown" || event.type === "keyDown") finish(false);
   }
+  // A timeout can end the watch, never approve a pending release. The next step
+  // waits for it.
+  function watch(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => finish(!focused && !win.isDestroyed() && !win.isFocused()),
+      ms,
+    );
+  }
   function blur() {
-    if (!started) return finish(false);
     blurred = true;
     if (released) finish(target);
   }
   async function focus() {
     if (focused || !target || target.pid === process.pid) return finish(false);
     focused = true;
+    attempt.expected = false;
+    watch(250);
     try {
-      const active = await driver.activeWindow(signal);
-      if (signal.aborted) return;
-      if (win.isDestroyed() || !win.isFocused() || active?.pid !== process.pid)
-        return finish(false);
-      started = true;
-      await driver.release(signal);
+      let active, before;
+      // Moving the mouse can bring their window back first. An answer from
+      // before that is out of date.
+      do {
+        before = blurred;
+        active = await driver.activeWindow(signal);
+        if (signal.aborted) return;
+        if (win.isDestroyed()) return finish(false);
+      } while (blurred !== before);
+      if (!sameWindow(active, target)) {
+        if (blurred || !win.isFocused() || active?.pid !== process.pid)
+          return finish(false);
+        await driver.release(signal, target);
+      }
       released = true;
       if (blurred) finish(target);
     } catch {
@@ -47,12 +74,7 @@ function remap(win, driver) {
     if (signal.aborted || win.isDestroyed()) return finish(false);
     target = previous;
     attempt.hidden = false;
-    clearTimeout(timer);
-    // A timeout can end the watch, never approve a pending release.
-    timer = setTimeout(
-      () => finish(!focused && !win.isDestroyed() && !win.isFocused()),
-      250,
-    );
+    watch(quiet ? 80 : 250);
     win.on("focus", focus);
     win.on("blur", blur);
     webContents.on("before-input-event", input);
@@ -63,12 +85,15 @@ function remap(win, driver) {
   // Don't hide Stop behind a slow helper.
   win.once("closed", attempt.cancel);
   timer = setTimeout(() => reveal(null), 100);
-  driver
-    .activeWindow(signal)
-    .catch(() => null)
-    .then((previous) => {
-      if (attempt.hidden) reveal(previous);
-    });
+  Promise.all([
+    driver.activeWindow(signal).catch(() => null),
+    driver.quiet?.(signal).then(
+      () => (quiet = true),
+      () => {},
+    ),
+  ]).then(([previous]) => {
+    if (attempt.hidden) reveal(previous);
+  });
   return attempt;
 }
 
@@ -107,11 +132,9 @@ class Visibility {
     if (!result || attempt !== this.handoff || signal.aborted) return false;
     const target = expected ?? result;
     if (target !== true) {
-      const same = (window) =>
-        window?.pid === target.pid && window.address === target.address;
-      if (result !== true && !same(result)) return false;
+      if (result !== true && !sameWindow(result, target)) return false;
       const current = await this.hypr.activeWindow(signal).catch(() => null);
-      if (!same(current)) return false;
+      if (!sameWindow(current, target)) return false;
     }
     if (
       attempt !== this.handoff ||
