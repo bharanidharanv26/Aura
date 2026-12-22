@@ -32,18 +32,20 @@ function isLoud(data) {
 // of the last three seconds are the room itself.
 class Room {
   levels = [];
+  floor = 0;
+  limit = audible;
   // A single hit on a key can carry more energy than a whole vowel. When
   // waiting for speech to begin, cap what its peak counts for. The audio itself
   // stays the same.
   loud(data, limitPeaks) {
     const level = power(data);
-    let limit = audible;
     this.levels.push(level);
     if (this.levels.length > 150) {
       this.levels.shift();
-      const floor = this.levels.toSorted((a, b) => a - b)[7];
-      limit = Math.max(audible, floor * 3 ** 2);
+      this.floor = this.levels.toSorted((a, b) => a - b)[7];
+      this.limit = Math.max(audible, this.floor * 3 ** 2);
     }
+    const { limit } = this;
     return (limitPeaks ? power(data, limit * 4 ** 2) : level) > limit;
   }
 }
@@ -68,6 +70,7 @@ const slow = 600;
 // What belongs to the clip being spoken now.
 const clipState = [
   ...["parts", "active", "loud", "quiet", "attempts", "partialBlocks", "sound"],
+  "limit",
   ...["pending", "partialRequest", "held", "wordless", "late", "skipPreviews"],
 ];
 class Speech {
@@ -107,6 +110,8 @@ class Speech {
   }
   // Turn what was said so far into text, and note how long that took.
   async read(signal) {
+    // Whisper can make up words for a clip that is only the room.
+    if (!this.sound) return "";
     const started = performance.now();
     const audio = wave(Buffer.concat(this.parts), this.rate);
     const text = await this.recognize(audio, signal);
@@ -271,6 +276,16 @@ class Speech {
     this.quiet = 0;
     this.active = false;
   }
+  // The noise of a room starts a clip before anyone knows that it's the room.
+  // Then keep only what stands out from it, and a moment before that. Twice the
+  // level of the room is enough here, so that a soft first word stays.
+  settle() {
+    this.limit = this.room.limit;
+    const clear = this.parts.map((data) => power(data) > this.room.floor * 4);
+    const first = clear.findIndex((loud, i) => loud && clear[i + 1]);
+    this.parts = this.parts.slice(first < 0 ? -14 : Math.max(0, first - 14));
+    this.sound = first < 0 ? 0 : clear.filter(Boolean).length;
+  }
   push(bytes) {
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
@@ -289,8 +304,10 @@ class Speech {
         this.active = true;
         this.partialBlocks = 0;
         this.sound = onsetBlocks;
+        this.limit = this.room.limit;
       }
     } else {
+      if (this.room.limit > 2 * this.limit) this.settle();
       this.loud = loud ? this.loud + 1 : 0;
       if (loud) this.sound++;
       const limit = this.recognize ? thinkingBlocks : this.pauseBlocks;

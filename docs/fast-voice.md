@@ -99,12 +99,12 @@ npm run test:voice -- /Applications/Opensky.app/Contents/Resources/whisper
 
 | Room | 0.9.9, requests that ended | Now, requests that ended | Now, every word right | From the end of speech |
 | --- | ---: | ---: | ---: | ---: |
-| Quiet | 32 of 32 | 32 of 32 | 26 | 0.91 s |
-| Fan | 0 of 32 | 32 of 32 | 18 | 0.76 s |
-| Loud fan | 0 of 32 | 32 of 32 | 15 | 0.74 s |
+| Quiet | 32 of 32 | 32 of 32 | 25 | 0.91 s |
+| Fan | 0 of 32 | 32 of 32 | 21 | 0.80 s |
+| Loud fan | 0 of 32 | 32 of 32 | 15 | 0.69 s |
 | Hum | 0 of 32 | 32 of 32 | 25 | 0.72 s |
 
-While Opensky worked on a request, 12 of 15 doors, coughs and similar noises stopped it in 0.9.9. Now 2 of 15 did, when Whisper heard a word in one. All 32 spoken corrections still interrupted. These are synthetic voices and noises on one Mac, measured on 22 December 2026. While the same Mac was busy with other work, up to 3 of 32 requests in the loudest room came out without usable text. A wrong word doesn’t always matter, because the AI is told that words can be misheard.
+While Opensky worked on a request, 12 of 15 doors, coughs and similar noises stopped it in 0.9.9. Now 1 or 2 of 15 do, when Whisper hears a word in one. All 32 spoken corrections still interrupted. These are synthetic voices and noises on one Mac, measured on 22 December 2026. The Mac was busy with other work during the last run. A wrong word doesn’t always matter, because the AI is told that words can be misheard.
 
 ## Run the test
 

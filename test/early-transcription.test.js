@@ -754,6 +754,84 @@ test("a steady noise becomes the room, and a request in it still ends", async ()
   assert.equal(clips.length, before + 1);
 });
 
+test("words said before the noise of a room is known stay in the request", async () => {
+  const { Speech } = require("../app/speech");
+  const clips = [];
+  const speech = new Speech(
+    () => {},
+    (audio) => clips.push(Buffer.from(audio.split(",")[1], "base64")),
+    undefined,
+    16000,
+  );
+  const push = (n, value) => {
+    for (let i = 0; i < n; i++) {
+      const data = Buffer.alloc(640);
+      for (let j = 0; j < 640; j += 2) data.writeInt16LE(value, j);
+      speech.push(data);
+    }
+  };
+  push(60, 900);
+  // A soft first word, below three times the noise.
+  push(12, 2100);
+  for (let word = 0; word < 6; word++) {
+    push(3, 900);
+    push(12, 5000);
+  }
+  push(70, 900);
+  assert.equal(clips.length, 1);
+  const samples = new Int16Array(clips[0].buffer.slice(44));
+  assert.equal(samples.filter((sample) => sample === 2100).length, 12 * 320);
+  assert.equal(samples.filter((sample) => sample === 5000).length, 72 * 320);
+  assert.ok(samples.length < 180 * 320, String(samples.length / 320));
+});
+
+test("the noise of a room isn’t part of the first request in it", async () => {
+  const { Speech } = require("../app/speech");
+  for (const spoken of [true, false]) {
+    const heard = [];
+    const submitted = [];
+    const speech = new Speech(
+      () => {},
+      async (audio, pending) =>
+        submitted.push({
+          text: await speech.transcript(
+            audio,
+            new AbortController().signal,
+            pending,
+          ),
+          brief: pending.brief,
+        }),
+      undefined,
+      16000,
+    );
+    // Whisper can make up words for a clip without any.
+    speech.useLocalTranscription(async (audio) => {
+      heard.push(Buffer.from(audio.split(",")[1], "base64").length - 44);
+      return "thank you";
+    });
+    speech.onPartial = null;
+    const push = async (n, value) => {
+      for (let i = 0; i < n; i++) {
+        const data = Buffer.alloc(640);
+        for (let j = 0; j < 640; j += 2) data.writeInt16LE(value, j);
+        speech.push(data);
+        await tick();
+      }
+    };
+    // A loud fan. It takes three seconds to know that this is the room.
+    await push(170, 900);
+    if (spoken) await push(50, 5000);
+    await push(70, 900);
+    // The noise ends by itself, without a message.
+    const noise = { text: "", brief: true };
+    const words = { text: "thank you", brief: false };
+    assert.deepEqual(submitted, spoken ? [noise, words] : [noise]);
+    // The words, a moment before them and the pause at the end.
+    for (const size of heard) assert.ok(size / 640 <= 130, String(size / 640));
+    assert.equal(heard.length > 0, spoken);
+  }
+});
+
 test("speech reports partial text while the user speaks", async () => {
   const { Speech } = require("../app/speech");
   const partials = [];
