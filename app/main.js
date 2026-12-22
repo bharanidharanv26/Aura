@@ -2669,7 +2669,8 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     if (windowOnly.active && a === "click" && !before.pressed)
       throw Error(unsupported);
     if (background && !before.pressed) throw Error(needsFocus);
-    let arrived = false;
+    let arrived = false,
+      still;
     // What the person does from here on isn't part of this step. `own` is what
     // Opensky is about to add to the counts. A Mac counts its shortcuts too.
     let hand;
@@ -2714,8 +2715,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         settle: true,
         hand,
         target: before.target,
-        // Another window can get the keyboard while the page still moves.
-        checkTakeover: !ownPointer && a === "scroll" ? check : null,
+        // Another window can get the keyboard while the page still moves. So it
+        // can between a click and the text for it.
+        checkTakeover:
+          !ownPointer &&
+          (a === "scroll" || (a.includes("click") && hand.keys && still))
+            ? check
+            : null,
+        still,
       });
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
@@ -2873,7 +2880,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         await clicking(last);
         // Without a hand on the mouse meanwhile, that's where the click went.
         // Then typing can follow into a box that was selected already.
+        const clicked = performance.now();
         arrived = !tookMouse(last, await position());
+        still = () => mouseMoved < clicked;
       }
       if (a === "scroll") {
         await check();
