@@ -40,6 +40,7 @@ require.cache[koffi] = {
 };
 const { primaryScreen, screenNumber } = require("../app/native");
 const { createShare, primarySource, WorkScreen } = require("../app/share");
+const { twoScreens } = require("../scripts/screen-fixture");
 
 const source = (id, display_id = "") => ({ id, display_id, name: id });
 const later = () => {
@@ -302,6 +303,31 @@ test("X11 can match Electron's 32-bit capture ID to one active output", () => {
       "the source count matches but two displays claim the same short ID",
     );
   }
+});
+
+test("a delayed X11 share needs the same displays as the capture fixture", async () => {
+  const main = { id: 60, bounds: { x: 0, y: 0, width: 1280, height: 1024 } };
+  const { displays, sources } = twoScreens(main);
+  let active = displays;
+  const work = new WorkScreen(
+    { getPrimaryDisplay: () => main, getAllDisplays: () => active },
+    { x11: true },
+  );
+  const open = async (current) => {
+    const slow = later();
+    const answers = [];
+    const share = createShare(async () => work.source(await slow.promise));
+    const pending = share.answer((answer) => answers.push(answer));
+    active = current;
+    slow.resolve(sources);
+    await pending;
+    return answers;
+  };
+  assert.deepEqual(await open(displays), [{ video: sources[1] }]);
+  work.choose(main.id);
+  assert.deepEqual(await open(displays), [{ video: sources[1] }]);
+  // Even an exact ID can't reconcile two sources with one active display.
+  assert.deepEqual(await open([main]), [null]);
 });
 
 test("speaking while the share opens doesn't cancel it, but Stop does", async () => {

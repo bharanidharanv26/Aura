@@ -21,6 +21,7 @@ const {
 } = require("electron");
 const { setTimeout: wait } = require("node:timers/promises");
 const assert = require("node:assert/strict");
+const { twoScreens } = require("./screen-fixture");
 const { translate } = require("../app/i18n");
 const fs = require("node:fs");
 const dir = fs.mkdtempSync(
@@ -528,16 +529,13 @@ app
     await open("more");
     const pause = row("Pause when I move the mouse");
     assert.equal(await run(`!!${pause}`), process.platform === "linux");
-    if (process.platform !== "linux" || driver.x11) {
+    const canChooseScreen = process.platform !== "linux" || driver.x11;
+    if (canChooseScreen) {
       const all = screen.getAllDisplays;
       const main = screen.getPrimaryDisplay();
-      const second = {
-        ...main,
-        id: main.id === 42 ? 43 : 42,
-        label: "Video editor",
-      };
+      const { displays } = twoScreens(main);
       try {
-        screen.getAllDisplays = () => [main, second];
+        screen.getAllDisplays = () => displays;
         await run('sky.invoke("settings").then(applyPrefs)');
         const editor = row("Screen 2");
         await check(`${editor}?.textContent.includes("Video editor")`);
@@ -1673,15 +1671,14 @@ app
     await check('voice && stream && context?.state==="running"');
     await run('$("stop").click()');
     await check(idle);
-    // A slow share survives the next request and ends with Stop. Two screens
-    // without names stand in for Windows capturing without DirectX.
+    // A slow share survives the next request and ends with Stop. Simulate
+    // the displays as well as the sources, even on a single-screen runner.
     {
+      const all = screen.getAllDisplays;
       const getSources = desktopCapturer.getSources;
-      const screens = [0, 1].map((n) => ({
-        id: `screen:${n}:0`,
-        name: `Screen ${n + 1}`,
-        display_id: n ? String(screen.getPrimaryDisplay().id) : "",
-      }));
+      const { displays, sources: screens } = twoScreens(
+        screen.getPrimaryDisplay(),
+      );
       let found;
       let asked = 0;
       desktopCapturer.getSources = () => {
@@ -1690,6 +1687,10 @@ app
       };
       displayAnswers = [];
       try {
+        screen.getAllDisplays = () => displays;
+        // The host's foreground window must not decide this test's target.
+        if (canChooseScreen)
+          await run(`sky.invoke("set", "workScreen", ${displays[0].id})`);
         const open = () =>
           run(
             'window.shareError = ""; capture().catch((e) => { window.shareError = e.message; }); 0',
@@ -1722,8 +1723,11 @@ app
           'window.shareError === "Opensky couldn’t see the screen." && !opening',
         );
       } finally {
+        screen.getAllDisplays = all;
         desktopCapturer.getSources = getSources;
         displayAnswers = null;
+        if (canChooseScreen)
+          await run('sky.invoke("set", "workScreen", "auto")');
       }
       if (process.platform === "win32") {
         // Ask this computer which screen is the main one. No picture is taken.
