@@ -381,6 +381,36 @@ test("a late incomplete grant cannot erase a different saved choice", async () =
   }
 });
 
+test("the helper hears where the bar was before the next picture", async () => {
+  const pixels = Buffer.alloc(8);
+  const fake = helper({
+    frame: ({ id }, child) =>
+      child.say({ id, width: 2, height: 1, bytes: 8 }, pixels),
+    leaving: ({ id }, child) => child.say({ id, error: "No picture yet." }),
+  });
+  const driver = gnome({ spawn: fake.spawn });
+  // Hiding the bar must never start sharing by itself.
+  driver.leaving([0, 0, 1, 1]);
+  assert.equal(fake.started.length, 0);
+  await driver.open();
+  driver.leaving([0.4, 0, 0.2, 0.05]);
+  const shot = await driver.screenshot();
+  assert.deepEqual(shot.image, pixels);
+  assert.deepEqual(
+    fake.sent.slice(1).map(({ op, area }) => [op, area]),
+    [
+      ["leaving", [0.4, 0, 0.2, 0.05]],
+      ["frame", undefined],
+    ],
+  );
+  driver.leaving(null);
+  assert.equal(fake.sent.at(-1).area, null);
+  driver.close();
+  await new Promise(setImmediate);
+  driver.leaving([0, 0, 1, 1]);
+  assert.equal(fake.started.length, 1);
+});
+
 test("approving an action clears the review click without pausing for new input", async () => {
   const fake = helper({});
   const driver = gnome({ spawn: fake.spawn });

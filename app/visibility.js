@@ -74,9 +74,22 @@ function remap(win, driver) {
 
 // Only restore a window we parked ourselves. User-initiated hides take priority.
 class Visibility {
-  constructor(win, driver) {
+  // `leaving` hears about it right before the bar hides, and whether the bar
+  // has been there long enough to be in the latest picture.
+  constructor(win, driver, leaving = () => {}) {
     this.win = win;
     if (driver?.hypr) this.hypr = driver;
+    this.leaving = leaving;
+    this.shown = -Infinity;
+  }
+  hide() {
+    if (this.win.isVisible())
+      this.leaving(performance.now() - this.shown > 150);
+    this.win.hide();
+  }
+  show() {
+    this.shown = performance.now();
+    this.win.showInactive();
   }
   cancelFocus() {
     if (this.handoff?.hidden) this.parked = true;
@@ -84,7 +97,7 @@ class Visibility {
     this.handoff = null;
   }
   reveal() {
-    if (!this.hypr) return this.win.showInactive();
+    if (!this.hypr) return this.show();
     this.cancelFocus();
     this.handoff = remap(this.win, this.hypr);
   }
@@ -131,7 +144,7 @@ class Visibility {
         return false;
     }
     this.parked = true;
-    this.win.hide();
+    this.hide();
     return true;
   }
   // Temporarily reveal a bar we hid for capture. Hide it again before
@@ -140,14 +153,26 @@ class Visibility {
     if (!this.parked || this.win.isDestroyed()) return;
     if (visible) this.reveal();
     else if (this.handoff?.hidden) this.cancelFocus();
-    else if (!this.win.isFocused()) this.win.hide();
+    else if (!this.win.isFocused()) this.hide();
   }
   restore(recover = true) {
     if (!this.parked) return;
     this.parked = false;
     if (!this.win.isDestroyed() && !this.win.isVisible())
-      recover ? this.reveal() : this.win.showInactive();
+      recover ? this.reveal() : this.show();
   }
+}
+
+// The part of a display that a window covers, from 0 to 1.
+function coverage(window, { bounds }) {
+  const part = (start, size, from, length) => {
+    const low = Math.max(0, (start - from) / length),
+      high = Math.min(1, (start + size - from) / length);
+    return high > low ? [low, high - low] : null;
+  };
+  const across = part(window.x, window.width, bounds.x, bounds.width),
+    down = part(window.y, window.height, bounds.y, bounds.height);
+  return across && down && [across[0], down[0], across[1], down[1]];
 }
 
 // The pointer lives in a display-sized window. Keep it out of Mac AX hit
@@ -255,6 +280,7 @@ function mail(page) {
 module.exports = {
   Visibility,
   MarkVisibility,
+  coverage,
   everywhere,
   letGo,
   mail,

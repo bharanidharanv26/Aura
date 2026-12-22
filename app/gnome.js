@@ -387,6 +387,11 @@ function gnome(options) {
       await portal.resume();
       return portal.bounds;
     },
+    // Opensky hides its bar right after this. The next picture waits until the
+    // bar has left it. Never start sharing for this.
+    leaving(area) {
+      if (portal.bounds) portal.send("leaving", { area }).catch(() => {});
+    },
     // Raw BGRA pixels. There is no image to compress or decode on the way.
     screenshot: () => portal.call("frame"),
     async move({ x, y }) {
