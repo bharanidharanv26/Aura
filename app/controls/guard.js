@@ -815,7 +815,7 @@ class Guard {
       if (!--looks) {
         if (await this.painted(before, step)) break;
         if (!(await this.watchPlace(before, step, area)))
-          redrawn(step, area, !!before.place.movement);
+          redrawn(step, area, !!before.place?.movement);
         // Everything above counts again after that.
         looks = 1;
         continue;
@@ -958,7 +958,7 @@ class Guard {
   // as a notification. Only once for each step, and nothing is sent meanwhile.
   async watchPlace(before, step, area) {
     const { place } = before;
-    if (!this.movement || place.movement !== undefined) return false;
+    if (!this.movement || !place || place.movement !== undefined) return false;
     place.movement = null;
     // A whole window says too little about where the keys go.
     if (keys(step) && !area?.field) return false;
@@ -983,7 +983,7 @@ class Guard {
   // it's still this one, and only an ordinary click may follow.
   async lively(before, step, now, area) {
     const { frame, target, place } = before;
-    const { movement, ordinary, background } = place;
+    const { movement, ordinary, background } = place ?? {};
     if (!movement || (keys(step) && !area?.field)) return false;
     if (!ordinary && !movement.rest(frame, now)) return false;
     const known = keys(step) || (target && step.action === "click");
@@ -1119,7 +1119,7 @@ class Guard {
         const again = watched && (await this.read());
         signal.throwIfAborted();
         if (!watched || !(await this.lively(before, step, again)))
-          redrawn(step, null, !!before.place.movement);
+          redrawn(step, null, !!before.place?.movement);
       }
     }
     if (before.focus) {
