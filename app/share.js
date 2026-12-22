@@ -3,8 +3,9 @@
 // on another day can mean a different screen.
 const missing = "Choose a screen in Settings → More.";
 class WorkScreen {
-  constructor(screen) {
+  constructor(screen, { x11 = false } = {}) {
     this.screen = screen;
+    this.x11 = x11;
   }
   get automatic() {
     return this.id == null;
@@ -67,13 +68,22 @@ class WorkScreen {
   // `number` asks Windows for the number of a display.
   source(sources, number) {
     const display = this.display();
-    const count = this.all().length;
-    // With one of each, there is nothing to mix up.
-    if (count === 1 && sources.length === 1 && this.automatic)
-      return sources[0];
+    const displays = this.all();
     // The other screens can be missing from the list, so ask which one it is.
-    if (sources.length === 1 && !sources[0].display_id && count > 1)
+    if (sources.length === 1 && !sources[0].display_id && displays.length > 1)
       return null;
+    if (this.x11) {
+      const found = sources.filter((s) => x11Source(s, display.id));
+      const alike = displays.filter((d) =>
+        found.some((s) => x11Source(s, d.id)),
+      );
+      if (
+        found.length === 1 &&
+        alike.length === 1 &&
+        alike[0].id === display.id
+      )
+        return found[0];
+    }
     return primarySource(
       sources,
       display.id,
@@ -82,15 +92,21 @@ class WorkScreen {
   }
 }
 
-// On X11, Electron keeps the last 32 bits of the number it gave the display.
-// That number can be rounded here, so allow for the difference.
-function sameDisplay(name, id) {
-  if (name === String(id)) return 0;
-  if (!name || !(id >= 2 ** 32)) return Infinity;
-  const apart = Math.abs(Number(name) - (id % 2 ** 32));
-  const limit = Number.isSafeInteger(id) ? 0 : 4;
-  const distance = Math.min(apart, 2 ** 32 - apart);
-  return distance <= limit ? distance : Infinity;
+// Electron 45's X11 desktop capturer stores the EDID display ID in a
+// uint32_t map. The screen API returns the full 56-bit ID as a Number.
+// Rebuild it from the source's low bits so both round the same way.
+function x11Source(source, id) {
+  if (
+    !Number.isInteger(id) ||
+    id < 2 ** 40 ||
+    id > 2 ** 56 ||
+    typeof source.display_id !== "string" ||
+    !/^screen:\d+:0$/.test(source.id) ||
+    !/^[1-9]\d{0,9}$/.test(source.display_id)
+  )
+    return false;
+  const low = Number(source.display_id);
+  return low <= 0xffffffff && id - (id % 2 ** 32) + low === id;
 }
 
 // Electron names the display of each screen, except on Windows when it
@@ -98,10 +114,8 @@ function sameDisplay(name, id) {
 // Windows gives the display, and `number()` asks Windows for this one's.
 function primarySource(sources, id, number) {
   const only = (list) => (list.length === 1 ? list[0] : null);
-  const distances = sources.map((s) => sameDisplay(s.display_id, id));
-  const nearest = Math.min(...distances);
-  if (nearest < Infinity)
-    return only(sources.filter((_, i) => distances[i] === nearest));
+  const named = sources.filter((s) => s.display_id === String(id));
+  if (named.length) return only(named);
   if (sources.length <= 1) return sources[0]?.display_id ? null : only(sources);
   if (!number || sources.some((s) => s.display_id)) return null;
   const main = number();

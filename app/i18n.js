@@ -1,4 +1,9 @@
 const korean = {
+  "Paused · Open the app in Wayland mode to type.":
+    "일시 정지 · 입력하려면 앱을 Wayland 모드로 여세요.",
+  "Opensky checks one picture of your screen on this computer, then discards it.":
+    "Opensky가 이 컴퓨터에서 화면을 한 번 캡처해 확인한 뒤 삭제합니다.",
+  "Check screen": "화면 확인",
   "Replace text in “{name}”?": "“{name}”의 텍스트를 바꿀까요?",
   "Choose an option for “{name}”?": "“{name}”의 항목을 선택할까요?",
   "Inside “{scope}”.": "“{scope}” 안에 있습니다.",
@@ -164,13 +169,15 @@ const korean = {
   "Main screen": "기본 화면",
   "The screen I’m using": "사용 중인 화면",
   "Follows the window you work in": "작업 중인 창을 따라갑니다",
-  "Paused · Click the window on the shared screen ({screen}), then carry on.":
-    "일시 정지 · 공유 화면({screen})에서 사용할 창을 클릭한 다음 계속하세요.",
   "Screen {number}": "화면 {number}",
   "Choose a screen in Settings → More.":
     "설정 → 더 보기에서 화면을 선택하세요.",
   "Paused · Click the window on the shared screen, then carry on.":
     "일시 정지 · 공유 화면에서 작업할 창을 클릭한 후 계속하세요.",
+  "Click the window you want to use, then choose Carry on.":
+    "작업할 창을 클릭한 다음 계속하기를 선택하세요.",
+  "Click the window you want to use on {screen}, then choose Carry on.":
+    "{screen}에서 작업할 창을 클릭한 다음 계속하기를 선택하세요.",
   "Open it from the tray": "트레이에서 열기",
   "Open it from the menu bar": "메뉴 막대에서 열기",
   "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
@@ -304,9 +311,9 @@ const korean = {
   "Opensky isn’t allowed to click": "Opensky에 클릭 권한이 없습니다",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "“클릭 및 입력”을 켜면 Opensky가 마무리합니다.",
-  "Windows protects this window": "Windows에서 이 창을 보호합니다",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "관리자 권한으로 실행 중이라 Opensky가 클릭할 수 없습니다. 이 단계만 직접 하신 뒤 계속하세요.",
+  "Windows blocked this step": "Windows에서 이 단계를 차단했습니다",
+  "This can happen in apps running as administrator. Check the result and finish this step before you carry on.":
+    "관리자 권한으로 실행 중인 앱에서 이런 일이 생길 수 있습니다. 결과를 확인하고 이 단계를 직접 마친 뒤 계속하세요.",
   "ChatGPT needs you to sign in": "ChatGPT에 로그인해야 합니다",
   "Sign in to carry on. Your settings are still here.":
     "계속하려면 로그인하세요. 설정은 그대로 있습니다.",
@@ -907,6 +914,11 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Paused · Open the app in Wayland mode to type.":
+    "已暂停 · 请以 Wayland 模式打开应用以便输入。",
+  "Opensky checks one picture of your screen on this computer, then discards it.":
+    "Opensky 会在这台电脑上检查一张屏幕截图，然后将其删除。",
+  "Check screen": "检查屏幕",
   "Replace text in “{name}”?": "替换“{name}”中的文字？",
   "Choose an option for “{name}”?": "为“{name}”选择选项？",
   "Inside “{scope}”.": "位于“{scope}”内。",
@@ -1047,12 +1059,14 @@ const simplifiedChinese = {
   "Main screen": "主屏幕",
   "The screen I’m using": "我正在使用的屏幕",
   "Follows the window you work in": "跟随你正在使用的窗口",
-  "Paused · Click the window on the shared screen ({screen}), then carry on.":
-    "已暂停 · 请点击共享屏幕（{screen}）上的窗口，然后继续。",
   "Screen {number}": "屏幕 {number}",
   "Choose a screen in Settings → More.": "在设置 → 更多中选择屏幕。",
   "Paused · Click the window on the shared screen, then carry on.":
     "已暂停 · 点击共享屏幕上的窗口，然后继续。",
+  "Click the window you want to use, then choose Carry on.":
+    "点击要操作的窗口，然后选择“继续”。",
+  "Click the window you want to use on {screen}, then choose Carry on.":
+    "点击{screen}上要操作的窗口，然后选择“继续”。",
   "Open it from the tray": "从托盘打开",
   "Open it from the menu bar": "从菜单栏打开",
   "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
@@ -1176,9 +1190,9 @@ const simplifiedChinese = {
   "Opensky isn’t allowed to click": "Opensky 没有点按权限",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "打开“点按和输入”，Opensky 就会替你完成。",
-  "Windows protects this window": "Windows 保护了此窗口",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "它以管理员身份运行，因此 Opensky 无法在此点按。你可以自己完成这一步，然后继续。",
+  "Windows blocked this step": "Windows 阻止了这一步操作",
+  "This can happen in apps running as administrator. Check the result and finish this step before you carry on.":
+    "以管理员身份运行的应用可能会出现这种情况。请检查结果，手动完成这一步后再继续。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登录",
   "Sign in to carry on. Your settings are still here.":
     "登录后即可继续。你的设置仍在。",
@@ -1813,6 +1827,11 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Paused · Open the app in Wayland mode to type.":
+    "已暫停 · 請以 Wayland 模式開啟應用程式以便輸入。",
+  "Opensky checks one picture of your screen on this computer, then discards it.":
+    "Opensky 會在這部電腦上檢查一張螢幕截圖，然後將其刪除。",
+  "Check screen": "檢查螢幕",
   "Replace text in “{name}”?": "取代「{name}」中的文字？",
   "Choose an option for “{name}”?": "為「{name}」選擇選項？",
   "Inside “{scope}”.": "位於「{scope}」內。",
@@ -1953,12 +1972,14 @@ const traditionalChinese = {
   "Main screen": "主螢幕",
   "The screen I’m using": "我正在使用的螢幕",
   "Follows the window you work in": "跟隨你正在使用的視窗",
-  "Paused · Click the window on the shared screen ({screen}), then carry on.":
-    "已暫停 · 請點一下分享螢幕（{screen}）上的視窗，然後繼續。",
   "Screen {number}": "螢幕 {number}",
   "Choose a screen in Settings → More.": "在設定 → 更多中選擇螢幕。",
   "Paused · Click the window on the shared screen, then carry on.":
     "已暫停 · 按一下分享螢幕上的視窗，然後繼續。",
+  "Click the window you want to use, then choose Carry on.":
+    "按一下要操作的視窗，然後選擇「繼續」。",
+  "Click the window you want to use on {screen}, then choose Carry on.":
+    "按一下{screen}上要操作的視窗，然後選擇「繼續」。",
   "Open it from the tray": "從系統匣開啟",
   "Open it from the menu bar": "從選單列開啟",
   "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
@@ -2082,9 +2103,9 @@ const traditionalChinese = {
   "Opensky isn’t allowed to click": "Opensky 沒有點按權限",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "開啟「點按與輸入」，Opensky 就會替你完成。",
-  "Windows protects this window": "Windows 保護了此視窗",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "它以系統管理員身分執行，因此 Opensky 無法在此點按。你可以自己完成這一步，然後繼續。",
+  "Windows blocked this step": "Windows 已阻止這一步操作",
+  "This can happen in apps running as administrator. Check the result and finish this step before you carry on.":
+    "以系統管理員身分執行的應用程式可能會遇到這種情況。請檢查結果，手動完成這一步後再繼續。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登入",
   "Sign in to carry on. Your settings are still here.":
     "登入後即可繼續。你的設定仍在。",

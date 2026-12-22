@@ -30,7 +30,7 @@ Opensky can click and type in apps with your desktop permissions. A model can mi
 | Built-in commands | No model call. Screenshots replace the clipboard contents. Recordings go to local files. Clipboard managers and sync services may keep copies. Stop any live session first if you want to end sharing. |
 | Ollama or MonstarX Studio | Text and screenshots go to the selected local vision server. For speech, Whisper receives command audio on this computer. An exact built-in transcript runs locally without a vision call. Whisper can mishear commands. |
 | MiniCPM Live | While listening, one second of audio and a screen image at a time go to Studio’s local MiniCPM server. Replies are text only. The server writes temporary media on disk. A crash or forced exit may leave files behind. |
-| ChatGPT via Codex | Prompts and selected screenshots go to ChatGPT through a local Codex process. While **Settings → Voice → Turn speech into text on this computer** is on, microphone audio stays here. It’s on by default in the macOS and Windows apps. While it’s off, voice clips go to ChatGPT if the model accepts audio. It’s off by default on Linux, even if [a Whisper server](docs/local.md#using-whisper-with-a-chatgpt-subscription) is running, and it stays off after an update if you turned it off before. The same page shows who hears you. With local transcription, exact navigation and screenshot commands run locally. Other spoken requests send the transcript and a screenshot to ChatGPT. If Whisper fails, voice stops. Opensky uses a temporary thread with a desktop tool. For identical screenshots, Opensky usually sends an unchanged-screen note with the action result and any enabled control hints. If the screen changed and the next request only waits, Opensky sends the settled image once more even if it is identical. This can add one image to the model input per screen change. Codex manages sign-in and may keep local logs or apply its own policies. |
+| ChatGPT via Codex | Prompts and selected screenshots go to ChatGPT through a local Codex process. While **Settings → Voice → Turn speech into text on this computer** is on, microphone audio stays here. It’s on by default in the macOS and Windows apps. While it’s off, voice clips go to ChatGPT if the model accepts audio. On Linux it starts off. Choosing **Turn on microphone** during setup with [local Whisper](docs/local.md#using-whisper-with-a-chatgpt-subscription) turns local transcription on. Updating the app preserves your choice. The same page shows who hears you. With local transcription, exact navigation and screenshot commands run locally. Other spoken requests send the transcript and a screenshot to ChatGPT. If Whisper fails, voice stops. Opensky uses a temporary thread with a desktop tool. For identical screenshots, Opensky usually sends an unchanged-screen note with the action result and any enabled control hints. If the screen changed and the next request only waits, Opensky sends the settled image once more even if it is identical. This can add one image to the model input per screen change. Codex manages sign-in and may keep local logs or apply its own policies. |
 | Private on this computer | Nothing. Whisper and the Qwen3-VL model both run here. The one-time model download comes from [Hugging Face](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF), which receives your IP address. |
 | OpenAI API | Whisper transcribes speech on this computer. For model requests, OpenAI receives your text, recent conversation, tool results and a current screenshot. Requests ask OpenAI not to store the response. Exact built-in commands bypass OpenAI. |
 | OpenAI Realtime | OpenAI receives microphone audio while Opensky is listening, plus prompts and selected screen images. |
@@ -62,6 +62,8 @@ Use [trusted local servers](docs/local.md). Disable Ollama cloud features and St
 ### While Gemini Live is listening
 
 **Sharing continues through silence.** A private notification or someone talking nearby can become part of the session. Opensky samples your selected screen at up to one frame per second and sends extra images with typed commands and the results of actions. In text-only mode, it sends images on demand.
+
+On Windows, the bar uses the current monitor track, playback count and sample time to decide whether to wait briefly for a newer frame. It keeps no extra image. Stop cancels the wait and releases the track. After waiting, Opensky checks for cancellation and verifies the same track is still live and unmuted before drawing.
 
 ### Browser commands
 
@@ -98,6 +100,8 @@ For a checkbox, switch, radio button, tab or expandable menu item, Opensky can k
 With each picture for a request, and again before it types, Opensky also asks the system which control has the keyboard. It keeps only a random or hashed identifier and a position, for any kind of control including a password field. This check never asks for the control’s name or text. The answer stays in memory on your computer and isn’t logged or sent.
 
 On Windows, a read-only helper starts when the bar opens. It answers keyboard focus questions and can separately recheck a supported control at a given point in the foreground window. Each recheck reads the current window and control again. The helper can’t press a button. It looks only when asked and can stay ready between requests. Pending focus checks are cancelled when their request ends. The helper exits on **Stop**, when Opensky quits or after 10 minutes without work.
+
+If the Windows UI Automation helpers fail to start three times in a row, Opensky stops trying to launch them until the app restarts. A failed check doesn’t authorize input.
 
 With multiple Windows displays, the first action after the helper closes can wait up to 4.8 seconds for it to start. Its startup reply contains no window information. Opensky then asks for the current focus and checks the selected display. **Stop** cancels the wait. A timeout or an ambiguous window prevents input.
 
@@ -190,6 +194,8 @@ The audit inspects installed dependencies, runs [npm audit](https://docs.npmjs.c
 
 Opensky uses NSIS and ZIP for Windows. The packaging tool also declares a peer for Squirrel.Windows, which brings in an older copy of [glob](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g). The project [npm configuration](.npmrc) disables automatic peer installation. `npm ls --all` reports that missing Squirrel peer. The [dependency check](scripts/check-dependencies.js) allows that specific omission and fails on other dependency problems. The [packaging check](scripts/verify-package.js) also rejects build tools such as `glob` in the desktop app.
 
+The Mac packaging tools use a pinned version of [plist](https://github.com/advisories/GHSA-rwwr-mcmf-whxp) to read and write property lists. This build dependency stays out of the packaged app.
+
 These checks cover known npm advisories and package integrity. They cannot establish that all code is safe. They do not audit external model servers, downloaded weights or services you connect to Opensky.
 
 ## Mac permissions
@@ -217,6 +223,8 @@ The updater checks the file against the SHA-512 digest in the release metadata. 
 
 ## Linux permissions
 
+Linux voice setup checks the local Whisper server at `127.0.0.1` on port 8178 or the configured `OPENSKY_WHISPER_PORT`. The health check sends no audio, follows no redirects and starts no microphone. It runs when you reach the microphone step and when you come back from the voice guide.
+
 On GNOME with Wayland, Opensky uses the desktop portal. GNOME asks first and shows an indicator while sharing is on. Stop ends the sharing session, and only a new command or voice session starts another.
 
 When the packaged app needs to restart on X11 from a mounted AppImage, it starts the outer AppImage directly with its original arguments, environment and the X11 switch before it exits. This happens before loading a saved session. The outer path must be absolute and the running executable must be in the AppImage directory. There is no shell, permission request or automatic fallback on launch failure.
@@ -227,9 +235,9 @@ Before clicking, Opensky checks the pointer position reported by GNOME. Skipping
 
 The GNOME helper checks the configured and most recently used input sources locally. If the active layout is unknown, the helper stops before layout-dependent input. It checks again after preparing the clipboard and before sending the paste shortcut. To paste text your keyboard layout can’t type, Opensky briefly puts it on the clipboard, then restores what was there unless you copied something new.
 
-On Hyprland, `grim` can capture a display without a portal prompt. Input tools run as the current user. Never start Opensky as root or disable the Chromium sandbox to fix a launch failure.
+On Hyprland, `grim` can capture a display without a portal prompt. On Hyprland and X11, pressing **Check screen** in setup tests one picture locally and discards it. On X11, Electron can report only the low 32 bits of a screen ID for capture. Opensky checks that form only with one active display and one screen source, and only when reconstructing the display ID gives the same value. Input tools run as the current user. Never start Opensky as root or disable the Chromium sandbox to fix a launch failure.
 
-When Opensky brings back a bar it hid on Hyprland, it asks the local compositor which window has focus. It compares the process ID and window address for that handoff, discards titles and keeps the identifiers out of files, logs and AI requests.
+When Opensky brings back a bar it hid on Hyprland, it asks the local compositor which window has focus. It compares the process ID and window address for that handoff and before sending keys, discards titles and keeps the identifiers out of files, logs and AI requests. A local check of the XWayland flag prevents sending text to incompatible windows.
 
 The [niri and Sway experiment](docs/linux.md#niri-and-sway) accepts four commands directly from the bar and disables voice and model requests. If session detection fails, Opensky exits before loading saved listening preferences. Keyboard commands are disabled because a focus change can redirect keystrokes. Compositor replies can include window titles. Opensky checks focus locally and retains only the window and process IDs and output name. Scrolling goes to the pointer, which can be over another window. `screenshot` uses `grim` without a portal prompt and `wl-copy` to replace the clipboard. Clipboard history tools may keep the image.
 

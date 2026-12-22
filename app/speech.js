@@ -1,3 +1,5 @@
+const { canPreviewSpeech } = require("./local-services");
+
 // The renderer sends 20 ms mono PCM16 blocks at the provider’s native rate.
 function wave(data, rate = 24000) {
   const h = Buffer.alloc(44);
@@ -16,9 +18,10 @@ function wave(data, rate = 24000) {
   return "data:audio/wav;base64," + Buffer.concat([h, data]).toString("base64");
 }
 const audible = 380 ** 2;
-function power(data) {
+function power(data, ceiling = Infinity) {
   let sum = 0;
-  for (let i = 0; i < data.length; i += 2) sum += data.readInt16LE(i) ** 2;
+  for (let i = 0; i < data.length; i += 2)
+    sum += Math.min(data.readInt16LE(i) ** 2, ceiling);
   return sum / (data.length / 2);
 }
 function isLoud(data) {
@@ -29,13 +32,19 @@ function isLoud(data) {
 // of the last three seconds are the room itself.
 class Room {
   levels = [];
-  loud(data) {
+  // A single hit on a key can carry more energy than a whole vowel. When
+  // waiting for speech to begin, cap what its peak counts for. The audio itself
+  // stays the same.
+  loud(data, limitPeaks) {
     const level = power(data);
+    let limit = audible;
     this.levels.push(level);
-    if (this.levels.length <= 150) return level > audible;
-    this.levels.shift();
-    const floor = this.levels.toSorted((a, b) => a - b)[7];
-    return level > Math.max(audible, floor * 3 ** 2);
+    if (this.levels.length > 150) {
+      this.levels.shift();
+      const floor = this.levels.toSorted((a, b) => a - b)[7];
+      limit = Math.max(audible, floor * 3 ** 2);
+    }
+    return (limitPeaks ? power(data, limit * 4 ** 2) : level) > limit;
   }
 }
 function noTranscript(client, pending) {
@@ -50,15 +59,16 @@ function noTranscript(client, pending) {
 // for the beginning of the next word to register.
 const thinkingBlocks = 60;
 const onsetBlocks = 4;
+const previewBlocks = 15;
 // Less sound than this, without any words in it, wasn't somebody speaking.
 const briefBlocks = 15;
 // A computer that needs this many milliseconds for a clip has none to spare for
-// previews and guesses that the next word throws away.
+// guesses that the next word throws away.
 const slow = 600;
 // What belongs to the clip being spoken now.
 const clipState = [
   ...["parts", "active", "loud", "quiet", "attempts", "partialBlocks", "sound"],
-  ...["pending", "partialRequest", "held", "wordless", "late"],
+  ...["pending", "partialRequest", "held", "wordless", "late", "skipPreviews"],
 ];
 class Speech {
   // `working` says whether an earlier request is still under way.
@@ -88,7 +98,11 @@ class Speech {
     this.pending = null;
   }
   discardPartial() {
-    this.partialRequest?.controller.abort();
+    if (!this.partialRequest) return;
+    // Cancelling the response doesn't guarantee the server stopped working.
+    // Give the rest of this utterance to the final transcript.
+    this.skipPreviews = true;
+    this.partialRequest.controller.abort();
     this.partialRequest = null;
   }
   // Turn what was said so far into text, and note how long that took.
@@ -100,8 +114,16 @@ class Speech {
     return text?.trim();
   }
   startPartial() {
-    if (!this.onPartial || this.took > slow) return;
-    if (this.parts.length < 12 || this.parts.length > 150) return;
+    const every = previewBlocks * 20;
+    if (
+      !this.onPartial ||
+      this.skipPreviews ||
+      this.parts.length < 12 ||
+      this.parts.length > 150 ||
+      this.took >= every ||
+      !canPreviewSpeech(every)
+    )
+      return;
     const controller = new AbortController();
     const request = { controller };
     this.partialRequest = request;
@@ -236,6 +258,7 @@ class Speech {
     this.held = this.wordless = false;
     this.partialBlocks = 0;
     this.sound = 0;
+    this.skipPreviews = false;
     this.attempts = 0;
     this.parts = [];
     this.loud = 0;
@@ -245,7 +268,7 @@ class Speech {
   push(bytes) {
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
-    const loud = this.room.loud(data);
+    const loud = this.room.loud(data, !this.active && !!this.recognize);
     this.parts.push(data);
     if (!this.active) {
       if (this.parts.length > 14) this.parts.shift();
@@ -277,7 +300,8 @@ class Speech {
       if (talking && !this.partialRequest) {
         this.partialBlocks++;
         // Find out sooner whether to stop the work under way.
-        if (this.partialBlocks >= (this.held && !this.wordless ? 8 : 15)) {
+        const enough = this.held && !this.wordless ? 8 : previewBlocks;
+        if (this.partialBlocks >= enough) {
           this.partialBlocks = 0;
           this.startPartial();
         }

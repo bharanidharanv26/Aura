@@ -17,6 +17,11 @@ let packaged = null;
 function usePackagedWhisper(server) {
   packaged = server;
 }
+function canPreviewSpeech(intervalMs) {
+  // The packaged server transcribes silence at startup. Use its time until
+  // a real clip gives us a better estimate. Keep neither clip.
+  return (packaged?.inferenceMs ?? 0) < intervalMs;
+}
 class WhisperUnavailable extends Error {
   constructor(
     text = "The service at {url} did not report ready. Check the whisper-server port and model.",
@@ -304,6 +309,7 @@ async function transcribe(wav, request, signal, language, tr) {
   hurried ||= performance.now() - started > unhurried;
   const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
+  if (server) server.inferenceMs = performance.now() - started;
   const trimmed = cleanTranscript(text, language);
   if (hint && hint.replace(/[.。]+$/u, "") === trimmed) return "";
   return /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
@@ -315,10 +321,12 @@ async function transcribe(wav, request, signal, language, tr) {
 module.exports = {
   WhisperUnavailable,
   usePackagedWhisper,
+  canPreviewSpeech,
   studioId,
   endpoint,
   localModel,
   ready,
+  whisperReady,
   discover,
   localSetup,
   studioModel,

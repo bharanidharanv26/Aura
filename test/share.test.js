@@ -226,24 +226,53 @@ test("without a choice, the shared screen follows the window in use", () => {
   assert.equal(work.display(), main);
 });
 
-test("X11 names a screen by the end of its display’s number", () => {
-  // Electron keeps 32 bits of the number it gives a display on X11, and
-  // JavaScript rounds the longest ones.
-  const low = 0x4c2d1234;
-  const id = 0x4c2d * 2 ** 40 + low;
-  const near = source("screen:77:0", String((id % 2 ** 32) + 1));
-  const other = source("screen:78:0", "12");
-  assert.equal(primarySource([other, near], id), near);
-  assert.equal(primarySource([near], id), near);
-  // Two that are equally close can't be told apart.
-  const twin = source("screen:79:0", String((id % 2 ** 32) - 1));
-  assert.equal(primarySource([near, twin], id), null);
-  // A short number has to match exactly.
-  assert.equal(primarySource([source("screen:1:0", "43")], 42), null);
-});
-
 test("a lone mismatched source is never the chosen display", () => {
   assert.equal(primarySource([source("screen:1:0", "7")], 42), null);
+});
+
+test("X11 can match Electron's 32-bit capture ID to one active output", () => {
+  // Chromium combines the EDID manufacturer, product hash and XRandR output.
+  // The latter can lose a bit or two in Electron's JavaScript Number.
+  for (const manufacturer of [0x1234n, 0x4c2dn]) {
+    const id = (manufacturer << 40n) | (0x12345678n << 8n) | 0x43n;
+    const display = { id: Number(id) };
+    const screen = {
+      getPrimaryDisplay: () => display,
+      getAllDisplays: () => [display],
+    };
+    const compact = String(BigInt.asUintN(32, id));
+    const monitor = source("screen:315:0", compact);
+    const work = new WorkScreen(screen, { x11: true });
+    assert.equal(work.source([monitor]), monitor);
+    assert.equal(new WorkScreen(screen).source([monitor]), null);
+    for (const other of [
+      source("screen:315:0", String(Number(compact) + 256)),
+      source("screen:315:0", "0" + compact),
+      source("window:315:0", compact),
+      source("screen:315:0", Number(compact)),
+      source("screen:315:0", "4294967296"),
+    ])
+      assert.equal(work.source([other]), null);
+    assert.equal(work.source([monitor, monitor]), null);
+    screen.getAllDisplays = () => [{ id: 7 }];
+    assert.equal(work.source([monitor]), null);
+    // With several screens, the number still says which one this is.
+    const second = { id: Number(id + (0x55n << 8n)) };
+    const other = source(
+      "screen:316:0",
+      String(BigInt.asUintN(32, id + (0x55n << 8n))),
+    );
+    screen.getAllDisplays = () => [display, second];
+    assert.equal(work.source([other, monitor]), monitor);
+    assert.equal(work.follow(second.id), true);
+    assert.equal(work.source([other, monitor]), other);
+    assert.equal(work.source([monitor]), null);
+    // Two of the same model from different makers can end the same way.
+    const twin = { id: display.id + 2 ** 40 };
+    screen.getAllDisplays = () => [display, second, twin];
+    assert.equal(work.follow(display.id), true);
+    assert.equal(work.source([other, monitor]), null);
+  }
 });
 
 test("speaking while the share opens doesn't cancel it, but Stop does", async () => {
