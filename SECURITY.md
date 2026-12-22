@@ -235,6 +235,8 @@ If you let GNOME remember the choice, Opensky saves the restore token in its set
 
 Before clicking, Opensky checks the pointer position reported by GNOME. Skipping a move when the pointer is already there never extends the lifetime of that reading.
 
+Before a picture, Opensky hides its bar. The GNOME helper compares a few spots where the bar was, in memory, and holds the picture back until they have changed or 0.4 seconds have passed. The checks before input still compare the whole picture. Hiding the bar never starts sharing.
+
 The GNOME helper checks the configured and most recently used input sources locally. If the active layout is unknown, the helper stops before layout-dependent input. It checks again after preparing the clipboard and before sending the paste shortcut. To paste text your keyboard layout can’t type, Opensky briefly puts it on the clipboard, then restores what was there unless you copied something new.
 
 On Hyprland, `grim` can capture a display without a portal prompt. On Hyprland and X11, pressing **Check screen** in setup tests one picture locally and discards it. On X11, Electron can report only the low 32 bits of a screen ID for capture. Opensky accepts that form only if it can reconstruct the display ID, the source and display counts agree, and the match is unique in both directions. Input tools run as the current user. Never start Opensky as root or disable the Chromium sandbox to fix a launch failure.

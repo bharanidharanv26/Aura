@@ -85,6 +85,34 @@ test("Windows first paint after voice startup keeps the target focused", () => {
   assert.equal(visibility.park(), false);
 });
 
+test("whoever takes pictures hears about the bar right before it hides", (t) => {
+  let now = 1000;
+  t.mock.method(performance, "now", () => now);
+  const win = fakeWindow();
+  const heard = [];
+  const visibility = new Visibility(win, {}, (seen) =>
+    heard.push([seen, win.isVisible()]),
+  );
+  visibility.park();
+  assert.deepEqual(heard, [[true, true]]);
+  // It was back too briefly to be in the latest picture for sure.
+  visibility.restore();
+  now += 100;
+  visibility.park();
+  assert.deepEqual(heard.at(-1), [false, true]);
+  // Shown for a question, and hidden again after it.
+  visibility.review(true);
+  now += 2000;
+  visibility.review(false);
+  assert.deepEqual(heard.at(-1), [true, true]);
+  // Nothing to say about a bar that is already hidden, or that has the keyboard.
+  visibility.review(false);
+  visibility.restore(false);
+  win.setFocused(true);
+  assert.equal(visibility.park(), false);
+  assert.equal(heard.length, 3);
+});
+
 test("first paint never reveals a Windows bar already parked for capture", () => {
   const win = fakeWindow();
   const visibility = new Visibility(win);

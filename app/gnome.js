@@ -98,6 +98,18 @@ function portalDisplay(displays, selected) {
   return matches.length === 1 ? matches[0] : null;
 }
 
+// The part of the chosen display that a window covers, from 0 to 1.
+function portalArea(window, { bounds }) {
+  const part = (start, size, from, length) => {
+    const low = Math.max(0, (start - from) / length),
+      high = Math.min(1, (start + size - from) / length);
+    return high > low ? [low, high - low] : null;
+  };
+  const across = part(window.x, window.width, bounds.x, bounds.width),
+    down = part(window.y, window.height, bounds.y, bounds.height);
+  return across && down && [across[0], down[0], across[1], down[1]];
+}
+
 function portalSource(sources, displays, selected) {
   const display = portalDisplay(displays, selected);
   if (!display || !Number.isSafeInteger(display.id) || display.id < 0)
@@ -355,6 +367,11 @@ function gnome(options) {
       await portal.resume();
       return portal.bounds;
     },
+    // Opensky hides its bar right after this. The next picture waits until the
+    // bar has left it. Never start sharing for this.
+    leaving(area) {
+      if (portal.bounds) portal.send("leaving", { area }).catch(() => {});
+    },
     // Raw BGRA pixels. There is no image to compress or decode on the way.
     screenshot: () => portal.call("frame"),
     async move({ x, y }) {
@@ -390,6 +407,7 @@ module.exports = {
   isGnomeWayland,
   usesX11Overlay,
   needsX11Relaunch,
+  portalArea,
   portalDisplay,
   portalSource,
   Portal,

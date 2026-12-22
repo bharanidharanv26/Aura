@@ -26,6 +26,7 @@ if (waylandOnly && !wayland) {
   return app.exit(1);
 }
 const {
+  portalArea,
   portalDisplay,
   portalSource,
   needsX11Relaunch,
@@ -2043,6 +2044,17 @@ function arm() {
     driver.hypr ? 140 : 45,
   ));
 }
+// GNOME's latest picture can still show the bar after it's gone.
+function barLeaves(seen) {
+  let area = null;
+  try {
+    area = portalArea(bar.getBounds(), shared());
+    if (!area) return; // It's on another display.
+  } catch {
+    // Without its place, the next picture only waits for a moment.
+  }
+  driver.leaving(seen ? area : null);
+}
 let requestId = 0;
 const requests = new Map();
 ipcMain.on("result", (event, id, value, error) => {
@@ -3995,7 +4007,7 @@ else
     bar = windowFor("bar", compact);
     if (windows) trueFocus(bar, () => driver.active());
     toBar = mail(bar.webContents);
-    visibility = new Visibility(bar, driver);
+    visibility = new Visibility(bar, driver, driver.leaving && barLeaves);
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;
