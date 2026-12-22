@@ -4011,12 +4011,12 @@ else
     if (windows) trueFocus(bar, () => driver.active());
     toBar = mail(bar.webContents);
     visibility = new Visibility(bar, driver);
+    driver.steady?.().catch(() => {});
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;
       });
     bar.on("focus", barFocused);
-    driver.steady?.().catch(() => {});
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));
     bar.setBounds(layout.place(primary().workArea, null));
     if (mac)
