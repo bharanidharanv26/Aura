@@ -525,7 +525,7 @@ function topFrame() {
 // Whether nobody used the mouse or keyboard since then. X11 answers in whole
 // seconds, rounded down, so the next one can be needed to be sure. Opensky's own
 // input counts too.
-async function rested(since, signal) {
+async function unusedSince(since, signal) {
   for (let i = 0; i < 12; i++) {
     if (i) await delay(100);
     signal.throwIfAborted();
@@ -551,7 +551,7 @@ const guard = new Guard({
   // a button, and that ends the request. A click elsewhere moves the mouse too.
   // X11 tells how long ago anyone used the mouse or keyboard. Hyprland doesn't.
   untouched: async (since) => {
-    if (driver.x11) return rested(since, guard.signal);
+    if (driver.x11) return unusedSince(since, guard.signal);
     if (!driver.gnome) return false;
     sawPointer(await cursor());
     return !driver.typing() && mouseMoved < since;
