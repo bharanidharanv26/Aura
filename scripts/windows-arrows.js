@@ -2,7 +2,7 @@
 const { checkRunner, exercise } = require("./windows-arrow-fixture");
 checkRunner(process);
 const { app, BrowserWindow, screen } = require("electron");
-const { firstWheel } = require("./windows-wheel-fixture");
+const { firstWheel, firstClick } = require("./windows-wheel-fixture");
 
 app.setPath("userData", process.argv[2]);
 app.commandLine.appendSwitch("disable-background-networking");
@@ -51,7 +51,7 @@ async function verify() {
     win.focus();
     page.focus();
     await exercise(win, driver, send, console.log);
-    const elapsed = await firstWheel({
+    const target = {
       win,
       driver,
       toPixels: (p) => screen.dipToScreenPoint(p),
@@ -59,7 +59,10 @@ async function verify() {
         const child = at(p);
         return child && ancestor(child, 2 /* GA_ROOT */);
       },
-    });
+    };
+    await firstClick(target);
+    console.log("One native click reached the center of the local button.");
+    const elapsed = await firstWheel(target);
     console.log(
       "One native wheel moved the local Chromium document. Verified in",
       elapsed,
