@@ -91,6 +91,12 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a npm run bench:desktop:window
           else npm run bench:desktop:window
           fi
+      - name: Check that real scrolls are noticed
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a npm run bench:scroll
+          else npm run bench:scroll
+          fi
       - name: Test Windows signature checks with simulated certificates
         if: runner.os == 'Windows'
         shell: pwsh
