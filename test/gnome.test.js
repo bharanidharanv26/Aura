@@ -7,6 +7,7 @@ const {
   gnome,
   isGnomeWayland,
   portalDisplay,
+  portalPoint,
   portalSource,
 } = require("../app/gnome");
 const { linux } = require("../app/linux");
@@ -104,6 +105,144 @@ test("recording on the secondary display never guesses a source", () => {
     null,
   );
   assert.equal(portalSource(sources, screens, null), null);
+});
+
+// With larger text, GNOME still counts in its own units, and Electron divides
+// every position by the text scale and rounds outward. These numbers come from
+// GNOME 50 on Ubuntu 26.04 with two monitors.
+test("larger GNOME text doesn't hide which display was chosen", () => {
+  const area = ([x, y, width, height]) => ({ x, y, width, height });
+  for (const [scaleFactor, reported, chosen] of [
+    // Text at 90%, 117%, 140% and 200%.
+    [
+      0.90625,
+      [
+        [0, 0, 2119, 1192],
+        [2118, 0, 1767, 994],
+      ],
+      [
+        [0, 0, 1920, 1080],
+        [1920, 0, 1600, 900],
+      ],
+    ],
+    [
+      1.171875,
+      [
+        [0, 0, 1639, 922],
+        [1638, 0, 1366, 768],
+      ],
+      [
+        [0, 0, 1920, 1080],
+        [1920, 0, 1600, 900],
+      ],
+    ],
+    [
+      1.40625,
+      [
+        [0, 0, 1366, 768],
+        [1365, 0, 1139, 640],
+      ],
+      [
+        [0, 0, 1920, 1080],
+        [1920, 0, 1600, 900],
+      ],
+    ],
+    [
+      2,
+      [
+        [0, 0, 960, 540],
+        [960, 0, 800, 450],
+      ],
+      [
+        [0, 0, 1920, 1080],
+        [1920, 0, 1600, 900],
+      ],
+    ],
+    // Text at 117% with the first monitor at 200%, then at 150%.
+    [
+      2.34375,
+      [
+        [0, 0, 820, 461],
+        [819, 0, 1366, 768],
+      ],
+      [
+        [0, 0, 960, 540],
+        [960, 0, 1600, 900],
+      ],
+    ],
+    [
+      2.34375,
+      [
+        [0, 0, 1093, 615],
+        [1092, 0, 1366, 768],
+      ],
+      [
+        [0, 0, 1280, 720],
+        [1280, 0, 1600, 900],
+      ],
+    ],
+    // Usual text, with the first monitor at 200%.
+    [
+      2,
+      [
+        [0, 0, 960, 540],
+        [960, 0, 1600, 900],
+      ],
+      [
+        [0, 0, 960, 540],
+        [960, 0, 1600, 900],
+      ],
+    ],
+  ]) {
+    const displays = reported.map((bounds, id) => ({
+      id,
+      scaleFactor,
+      bounds: area(bounds),
+    }));
+    const sources = [{ display_id: "0" }, { display_id: "1" }];
+    for (const [i, rectangle] of chosen.entries()) {
+      const selected = { ...area(rectangle), positioned: true };
+      const why = `${scaleFactor}: ${rectangle}`;
+      assert.equal(portalDisplay(displays, selected), displays[i], why);
+      assert.equal(portalSource(sources, displays, selected), sources[i], why);
+      // An unlisted, unplaced or repeated screen is never guessed.
+      const other = displays[1 - i];
+      assert.equal(portalDisplay([other], selected), null, why);
+      assert.equal(
+        portalDisplay(displays, { ...selected, positioned: false }),
+        null,
+      );
+      assert.equal(
+        portalDisplay([...displays, displays[i]], selected),
+        null,
+        why,
+      );
+      for (const change of [{ width: 1700 }, { height: 1000 }, { y: 200 }])
+        assert.equal(
+          portalDisplay(displays, { ...selected, ...change }),
+          null,
+          why,
+        );
+    }
+  }
+});
+
+test("a pointer near the edge stays on its display with larger GNOME text", () => {
+  const chosen = { x: 1920, y: 0, width: 1920, height: 1080 };
+  const display = {
+    scaleFactor: 1.5,
+    bounds: { x: 1280, y: 0, width: 1280, height: 720 },
+  };
+  const { x, y } = portalPoint({ x: 3830, y: 1070 }, chosen, display);
+  assert(x > 2540 && x < 2560 && y > 700 && y < 720, `${x}, ${y}`);
+  assert(portalPoint({ x: 1000, y: 5 }, chosen, display).x < 1280);
+  const same = { scaleFactor: 1, bounds: chosen };
+  assert.deepEqual(portalPoint({ x: 2000, y: 9 }, chosen, same), {
+    x: 2000,
+    y: 9,
+  });
+  assert.equal(portalPoint(null, chosen, display), null);
+  assert.equal(portalPoint({ x: 1, y: 1 }, null, null), null);
 });
 
 test("the portal checks pointer positions and keyboard layouts before input", (t) => {
