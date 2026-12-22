@@ -1267,6 +1267,31 @@ app
         await check(
           `!$("go").hidden && $("go").contains(document.elementFromPoint(${micCenter}, 21))`,
         );
+        // The bar can change while the button is down. That draws the icon
+        // again, and Chromium drops a click whose first element is gone.
+        await run(`globalThis.presses = [];
+          globalThis.press = (event) => {
+            event.preventDefault();
+            presses.push(event.type);
+          };
+          for (const type of ["mousedown", "click"])
+            $("go").addEventListener(type, press);`);
+        const mouse = (type) =>
+          bar.webContents.sendInputEvent({
+            type,
+            x: Math.round(micCenter),
+            y: 21,
+            button: "left",
+            clickCount: 1,
+          });
+        mouse("mouseMove");
+        mouse("mouseDown");
+        await check('presses.join() === "mousedown"');
+        await run("refresh()");
+        mouse("mouseUp");
+        await check('presses.join() === "mousedown,click"');
+        await run(`for (const type of ["mousedown", "click"])
+          $("go").removeEventListener(type, press);`);
         await run("panel.onmouseleave()");
         console.log("Pointing at the microphone keeps its click target");
         // A microphone that macOS turned off leads to its switch, not to Whisper.
