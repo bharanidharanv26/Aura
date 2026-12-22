@@ -30,6 +30,31 @@ test("X11 reads the actual keyboard focus and rejects ambiguous window IDs", asy
   for (output of ["", "0", "1", "11\n22", "-42", "4294967296", "unknown"])
     assert.equal(await driver.keyboardTarget(controller.signal), null);
 });
+test("X11 says where the focused window is", async () => {
+  let output =
+    "WINDOW=6291463\nX=-1910\nY=24\nWIDTH=800\nHEIGHT=600\nSCREEN=0\n";
+  const driver = linux({ DISPLAY: ":0" }, async (file, args) => {
+    assert.equal(file, "xdotool");
+    assert.deepEqual(args, [
+      "getwindowfocus",
+      "-f",
+      "getwindowgeometry",
+      "--shell",
+    ]);
+    return Buffer.from(output);
+  });
+  const frame = { x: -1910, y: 24, width: 800, height: 600 };
+  assert.deepEqual(await driver.frame(), frame);
+  for (output of [
+    "",
+    "WINDOW=1\nX=0\nY=0\nWIDTH=800\nHEIGHT=600",
+    "WINDOW=6291463\nX=0\nY=0\nWIDTH=0\nHEIGHT=600",
+    "WINDOW=6291463\nX=0\nWIDTH=800\nHEIGHT=600",
+  ])
+    assert.equal(await driver.frame(), null);
+  // Wayland has no place to ask for.
+  assert.equal(linux(hypr, assert.fail).frame, undefined);
+});
 test("Hyprland focus recovery only keeps a valid window address and process", async () => {
   const { signal } = new AbortController();
   let output = JSON.stringify({

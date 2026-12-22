@@ -54,7 +54,13 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
       globalShortcut: { unregister() {}, isRegistered: () => false },
       systemPreferences: { isTrustedAccessibilityClient: () => true },
       screen: {
-        getPrimaryDisplay: () => ({ bounds, scaleFactor: 1 }),
+        getPrimaryDisplay: () =>
+          state.displays?.[0] ?? { bounds, scaleFactor: 1 },
+        getAllDisplays: () => state.displays ?? [],
+        getDisplayMatching: ({ x, width }) =>
+          state.displays.findLast((d) => d.bounds.x <= x + width / 2),
+        getDisplayNearestPoint: ({ x }) =>
+          state.displays.findLast((d) => d.bounds.x <= x),
         getCursorScreenPoint: () => ({ x: state.x, y: 500 }),
         dipToScreenPoint: (point) => point,
         screenToDipPoint: (point) => point,
@@ -104,6 +110,8 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
       return { act, cancel, guard, config, arm, disarm,
+        place: () => followScreen(),
+        shared: () => shared().id,
         remap(win) {
           bar = win;
           return visibility = new Visibility(bar, driver);
@@ -948,6 +956,27 @@ test("darwin can type in an app that never names its window", async () => {
   desk.focus = "7:0";
   await desk.act([type]);
   assert.deepEqual(desk.keys, [["7:0", "hello"]]);
+});
+test("X11 works on the screen with the window, or the pointer on an empty desktop", async () => {
+  const size = { y: 0, width: 1000, height: 1000 };
+  const window = (x, width = 600) => ({ x, y: 100, width, height: 700 });
+  for (const [frame, x, expected] of [
+    [window(1200), 100, 2],
+    [window(100), 1500, 1],
+    [null, 1500, 2],
+    // The file manager's desktop is one window over both.
+    [{ ...size, x: 0, width: 2000 }, 1500, 2],
+  ]) {
+    const desk = desktop("linux", null, { frame: async () => frame });
+    desk.displays = [
+      { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+      { id: 2, scaleFactor: 1, bounds: { ...size, x: 1000 } },
+    ];
+    desk.x = x;
+    await desk.place();
+    assert.equal(desk.shared(), expected);
+    assert.equal(await desk.guard.otherScreen(), frame ? false : null);
+  }
 });
 // Linux has one pointer for both of them.
 test("linux keeps typing while the mouse moves", async () => {

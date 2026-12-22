@@ -449,8 +449,8 @@ const monitorPixels = (display) => {
   );
 };
 // The shared screen in the units that windows and controls are measured in.
-const sharedArea = () => {
-  const display = shared();
+const sharedArea = () => areaOf(shared());
+const areaOf = (display) => {
   if (windows) return monitorPixels(display);
   const scale = linux ? display.scaleFactor : 1;
   const { x, y, width, height } = display.bounds;
@@ -461,12 +461,28 @@ const sharedArea = () => {
     height: height * scale,
   };
 };
+// On X11, a file manager can draw the empty desktop as one window over every
+// display. It says nothing about the one somebody is using.
+const coversAll = (frame) =>
+  workScreen.all().every((display) => {
+    const { x, y, width, height } = areaOf(display);
+    return (
+      frame.x <= x &&
+      frame.y <= y &&
+      frame.x + frame.width >= x + width &&
+      frame.y + frame.height >= y + height
+    );
+  });
+const x11Frame = async () =>
+  (await driver.frame?.(guard.signal).catch(() => null)) ?? null;
 // Where the window with the keyboard is. Windows and X11 can say it at once.
 // Null on a Mac, where another way of asking also names the box with the keys.
 // The desktop itself is on every screen, so it's on the shared one too.
 async function windowFrame() {
-  if (linux)
-    return (await driver.frame?.(guard.signal).catch(() => null)) ?? null;
+  if (linux) {
+    const frame = await x11Frame();
+    return frame && coversAll(frame) ? sharedArea() : frame;
+  }
   if (!windows) return null;
   const window = driver.active();
   if (driver.desktop?.(window)) return sharedArea();
@@ -1584,7 +1600,9 @@ async function windowDisplay() {
     frame = window && driver.frameOf?.(window);
     if (frame) frame = screen.screenToDipRect(null, frame);
   } else if (mac) frame = topFrame();
-  else if ((frame = await windowFrame())) {
+  else {
+    frame = await x11Frame();
+    if (frame && coversAll(frame)) return null;
     const scale = primary().scaleFactor;
     for (const side in frame) frame[side] /= scale;
   }
