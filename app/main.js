@@ -108,7 +108,7 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds, watchDisplays } = require("./bar-bounds");
+const { compact, BarBounds, trim, watchDisplays } = require("./bar-bounds");
 const {
   Visibility,
   MarkVisibility,
@@ -1316,11 +1316,18 @@ setupHandler("testAccess", async (event) => {
   }
 });
 const layout = new BarBounds();
+const trimBar = () => {
+  if (!windows || !layout.last) return;
+  const { scaleFactor } = screen.getDisplayMatching(bar.getBounds());
+  trim(bar, layout.last, scaleFactor, driver.resize);
+};
 function position(size) {
   const bounds = bar.getBounds();
   const next = layout.fit(screen, bounds, size);
-  if (Object.keys(next).some((key) => next[key] !== bounds[key]))
+  if (Object.keys(next).some((key) => next[key] !== bounds[key])) {
     bar.setBounds(next);
+    trimBar();
+  }
   // macOS draws the shadow from the shape of the window's contents.
   if (mac) bar.invalidateShadow();
 }
@@ -1457,6 +1464,7 @@ async function bringBar() {
     bar.setBounds(place);
     // Between displays with another scale, Windows sizes it for the old one.
     if (windows) bar.setBounds(place);
+    trimBar();
   } catch {
     // It opens where it was.
   }
@@ -4001,6 +4009,8 @@ else
         previous = undefined;
       });
     bar.on("focus", barFocused);
+    // Dragged to another display, Windows sizes it again.
+    if (windows) bar.on("moved", trimBar);
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));
     bar.setBounds(layout.place(primary().workArea, null));
     if (mac)
