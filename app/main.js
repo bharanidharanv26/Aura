@@ -1441,12 +1441,14 @@ let voiceHandoff;
 // Windows can report the destination before Electron reports the blur. Wait
 // within the usual foreground deadline and only for this handoff.
 async function voiceReleased(target, version, token) {
-  if (!target) return false;
   const current = () =>
     token === epoch && version === barFocusVersion && !bar.isDestroyed();
   const active = () => {
     const window = driver.active();
-    return window === target && bar.isFocused() ? null : window;
+    // Opened from an empty desktop, the bar has no window to go back to. Then
+    // it only has to let go.
+    const waits = !target || window === target;
+    return waits && bar.isFocused() ? null : window;
   };
   try {
     const window = await foreground(
@@ -1459,9 +1461,8 @@ async function voiceReleased(target, version, token) {
     );
     return (
       current() &&
-      window === target &&
       !bar.isFocused() &&
-      driver.active() === target
+      (!target || (window === target && driver.active() === target))
     );
   } catch {
     return false;
@@ -1753,8 +1754,8 @@ function finish(message, kind = "done") {
 const cursor = () =>
   compositor ? driver.cursor() : screen.getCursorScreenPoint();
 // On a Mac and on Windows, Opensky has its own pointer, so people can keep
-// using their mouse. On Linux it still drives the only one there is, and
-// moving that takes over.
+// using their mouse. On Linux it still drives the only one there is. It waits
+// until that rests, and a hand on the mouse during a click takes over.
 const ownPointer = !linux;
 const pointer = new Pointer({
   driver,
@@ -1763,6 +1764,26 @@ const pointer = new Pointer({
 });
 const tookMouse = (from, to) =>
   !ownPointer && movedDuringAction(config.pointerMode, from, to);
+// When the person last moved the shared pointer, as far as we saw.
+let mouseMoved = -Infinity;
+let strayed = watchMovement();
+function sawPointer(place) {
+  if (!strayed(place)) return;
+  mouseMoved = performance.now();
+  strayed = watchMovement(config.pointerMode);
+}
+// Somebody can be dragging a file, and Linux doesn't say if a button is down.
+// Opensky takes the pointer only once it rests, and gives up after 5 seconds.
+async function pointerRests(check) {
+  const deadline = performance.now() + 5000;
+  for (;;) {
+    const place = await check();
+    const now = performance.now();
+    if (now - mouseMoved >= 250) return place;
+    if (now >= deadline) throw Error("Paused · You took control");
+    await delay(40);
+  }
+}
 let monitor, voiceStrokes;
 // A whole keystroke can fit between two timer ticks. Only compare counts
 // while the model is working, never across our own keys or an approval.
@@ -1780,22 +1801,22 @@ function arm() {
     countInput();
     voiceStrokes = driver.strokes?.();
   }
-  const moved = watchMovement(config.pointerMode);
+  strayed = watchMovement(config.pointerMode);
   let reading = false;
   const id = (monitor = setInterval(
     async () => {
       if (reading) return;
       reading = true;
-      let current, typing, failed, movedAway;
+      let typing, failed;
       try {
         if (voiceHandoff) failed = !(await voiceHandoff);
         if (id !== monitor) return;
-        current = await cursor();
+        const place = !ownPointer && (await cursor());
         if (id !== monitor) return;
-        movedAway = !ownPointer && moved(current);
+        if (place) sawPointer(place);
         if (visibility?.handoff) {
           const attempt = visibility.handoff;
-          failed ||= movedAway || !(await attempt.promise);
+          failed ||= !(await attempt.promise);
           if (id !== monitor) return;
           if (attempt !== visibility.handoff) return;
           if (failed) visibility.cancelFocus();
@@ -1824,11 +1845,20 @@ function arm() {
       }
       if (id !== monitor) return;
       if (bar.isDestroyed()) return disarm();
-      if (failed || movedAway || typing || bar.isFocused()) {
+      if (failed || typing || bar.isFocused()) {
         // A local lookup can still be waiting before a client exists.
         if (live) live.interrupt();
         else cancel();
-        finish(tr("Paused. You took over."), "paused");
+        if (typing && !bar.isFocused() && driver.keyStuck?.())
+          finish(
+            paused(
+              tr(
+                "A key is still held down. Press Ctrl, Shift and Alt once, then choose Carry on.",
+              ),
+            ),
+            "notice",
+          );
+        else finish(tr("Paused. You took over."), "paused");
       }
     },
     driver.hypr ? 140 : 45,
@@ -2248,7 +2278,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
   };
   let background = false,
     physical = false,
-    away = false;
+    away = false,
+    // On Linux, the shared pointer is Opensky's until this step is done.
+    steering = false;
   let atApp,
     typedIn,
     returned,
@@ -2282,11 +2314,12 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       }
       if (ready !== true) returned = ready;
     }
-    if (reviewed && !ownPointer) last = current;
+    if (!ownPointer && (reviewed || !steering)) last = current;
+    if (!ownPointer && !steering) sawPointer(current);
     checkCapture?.();
     if (token !== epoch) throw Error("Cancelled");
     if (
-      tookMouse(last, current) ||
+      (steering && tookMouse(last, current)) ||
       bar.isFocused() ||
       (driver.typing() && !background && (physical || !guard.concurrent))
     )
@@ -2307,6 +2340,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
   for (const [index, step] of steps.entries()) {
     await soundsClear(signal);
     away = background = physical = false;
+    // Opensky's own move isn't the person's.
+    if (steering) strayed = watchMovement(config.pointerMode);
+    steering = false;
     let s = step;
     if (resolveStep) {
       await check();
@@ -2321,6 +2357,11 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     const pointerInput = a.includes("click") || a === "scroll";
     physical = pointerInput || ["press", "type", "move", "open"].includes(a);
     if (voice && ownPointer && driver.typing()) guard.concurrent = true;
+    // Without a place, it means where the person is pointing.
+    if (!ownPointer && pointerInput && s.x == null) {
+      await pointerRests(check);
+      steering = true;
+    }
     if (split && physical) {
       // Without it, a Mac can't say which window has the keyboard either.
       if (mac && a !== "open" && !trusted()) throw Error(needsAccess);
@@ -2460,8 +2501,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         settle: true,
         hand,
         target: before.target,
-        // A Linux scroll belongs to the pane under the shared pointer.
-        // Keep checking it while waiting for that pane to finish moving.
+        // Another window can get the keyboard while the page still moves.
         checkTakeover: !ownPointer && a === "scroll" ? check : null,
       });
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
@@ -2578,7 +2618,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         else await driver.move(pointer.toScreen(at));
       }
     } else if (p) {
-      const start = last;
+      steering = false;
+      const start = await pointerRests(check);
+      steering = true;
       const frames = config.slow ? 16 : 1;
       const verifyClick = a.includes("click") && !localOnly;
       if (pointerInput && visibility.park(p)) await delay(35);
@@ -2621,6 +2663,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         await check();
         await driver.scroll(s.dy);
       }
+      // It arrived. Where the mouse goes now makes no difference to it.
+      steering = false;
+      strayed = watchMovement(config.pointerMode);
     }
     if (a === "press") {
       await checkKeys();

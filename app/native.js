@@ -208,6 +208,7 @@ function windows() {
     },
     typing: () => windowsTyping(held),
     beginInput: keyboard.begin,
+    keyStuck: keyboard.stuck,
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     clicks: () => held.clicks(),
     strokes,

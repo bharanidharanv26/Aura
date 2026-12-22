@@ -1,6 +1,6 @@
 # Linux and Omarchy
 
-The 0.9.9 Linux x64 downloads support **X11** and **Omarchy with Hyprland** on one active display. You can also use the [GNOME desktop portal on Wayland](#gnome-on-wayland) or try a limited local mode on [niri and Sway](#niri-and-sway). Run it as your regular user.
+The 0.9.9 Linux x64 downloads support **X11**, and **Omarchy with Hyprland** on one active display. On X11 with several displays, Opensky works on the one you’re using. You can also use the [GNOME desktop portal on Wayland](#gnome-on-wayland) or try a limited local mode on [niri and Sway](#niri-and-sway). Run it as your regular user.
 
 ## 1. Install the desktop tools
 
@@ -82,7 +82,7 @@ Opensky asks GNOME for permission through the desktop portal. It doesn’t need 
 
 **Set a shortcut.** GNOME doesn’t let Opensky register Ctrl + Space. In GNOME **Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts**, add one that runs `opensky`, and another that runs `opensky --stop`. Use the full path if it isn’t in your `PATH`.
 
-**Take back control.** Move the mouse, click or press any key while Opensky works.
+**Take back control.** Click or press any key while Opensky works. Moving the mouse doesn’t interrupt it, except during a click.
 
 Opensky waits for GNOME to confirm the pointer position before clicking. Recording requires an exact match between the selected display and the source Electron offers. If the match is missing or ambiguous, recording stops.
 
@@ -145,7 +145,7 @@ For niri or Sway, use the four commands [above](#niri-and-sway). On other suppor
 | `type Hello` | The word “Hello” appears in the document when focus returns. |
 | `scroll down` | Point at a scrollable page and check that it moves. |
 
-If you use display scaling, check that the pointer lands where you expect. **Stop if a click is off target.** On Linux, Opensky can detect pointer movement during a task but can’t reliably detect when you start typing.
+If you use display scaling, check that the pointer lands where you expect. **Stop if a click is off target.** On Linux, Opensky can’t reliably detect when you start typing. Press **Stop** or click the bar first.
 
 ## If something doesn’t work
 

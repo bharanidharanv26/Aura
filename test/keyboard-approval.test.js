@@ -8,7 +8,7 @@ const { linux } = require("../app/linux");
 
 // Run the real batch dispatcher and Guard on a desktop with two windows.
 // The screen image is identical when only the keyboard focus changes.
-function desktop(platform, client, extra = {}) {
+function desktop(platform, client, extra = {}, wait = async () => {}) {
   const state = {
     client,
     focus: "editor",
@@ -90,7 +90,7 @@ function desktop(platform, client, extra = {}) {
         return true;
       },
     },
-    "node:timers/promises": { setTimeout: async () => {} },
+    "node:timers/promises": { setTimeout: wait },
   };
   const filename = require.resolve("../app/main");
   const load = createRequire(filename);
@@ -300,7 +300,6 @@ test("Hyprland never sends a key after a failed or interrupted handoff", async (
     "Stop",
     "bar",
     "window",
-    "pointer",
     "mouse button",
     "key",
   ]) {
@@ -316,7 +315,6 @@ test("Hyprland never sends a key after a failed or interrupted handoff", async (
     if (reason === "Stop") desk.stop();
     if (reason === "bar") focus();
     if (reason === "window") desk.focus = "chat";
-    if (reason === "pointer") desk.x += 80;
     if (reason === "mouse button")
       win.webContents.emit("before-mouse-event", {}, { type: "mouseDown" });
     if (reason === "key")
@@ -332,6 +330,18 @@ test("Hyprland never sends a key after a failed or interrupted handoff", async (
     assert.equal(win.listenerCount("blur"), 0);
     assert.equal(win.listenerCount("focus"), 0);
   }
+});
+
+test("moving the mouse during a Hyprland handoff doesn’t stop a key", async () => {
+  const { desk, releases, blur, remap, down } = hyprland();
+  await remap();
+  const pending = down();
+  await turn();
+  desk.x += 80;
+  blur();
+  releases[0].resolve();
+  await pending;
+  assert.deepEqual(desk.keys, [["editor", "down"]]);
 });
 
 test("an old Hyprland release cannot authorize a new remap", async () => {
@@ -797,9 +807,9 @@ test("X11 still allows Tab in the same window, with or without review", async ()
   }
 });
 
-test("X11 checks for takeover, Stop and a stale screen between characters", async () => {
+test("X11 checks for Stop, another window and a stale screen between characters", async () => {
   for (const [why, error] of [
-    ["moved", /took control/],
+    ["switched", /target changed/],
     ["stopped", /aborted|Cancelled/],
     ["stale", /stale screen/],
     ["missing", /target changed/],
@@ -808,7 +818,7 @@ test("X11 checks for takeover, Stop and a stale screen between characters", asyn
     let stale = false;
     desk.driver.keyboardTarget = async () => {
       if (desk.keys.length) {
-        if (why === "moved") desk.x += 100;
+        if (why === "switched") return "chat";
         if (why === "stopped") desk.cancel();
         if (why === "stale") stale = true;
         if (why === "missing") return null;
@@ -861,7 +871,7 @@ test("Stop aborts a running X11 typing helper before any later step", async () =
   assert.deepEqual(desk.keys, []);
 });
 
-test("Stop and pointer takeover during a pending focus lookup prevent dispatch", async () => {
+test("Stop during a pending focus lookup prevents dispatch, a moving mouse doesn’t", async () => {
   for (const stop of [true, false]) {
     const desk = desktop("linux");
     const lookup = Promise.withResolvers();
@@ -877,8 +887,9 @@ test("Stop and pointer takeover during a pending focus lookup prevent dispatch",
     if (stop) desk.cancel();
     else desk.x += 100;
     lookup.resolve("editor");
-    await assert.rejects(pending, stop ? /aborted|Cancelled/ : /took control/);
-    assert.deepEqual(desk.keys, []);
+    if (stop) await assert.rejects(pending, /aborted|Cancelled/);
+    else await pending;
+    assert.deepEqual(desk.keys, stop ? [] : [["editor", "enter"]]);
   }
 });
 
@@ -938,13 +949,55 @@ test("darwin can type in an app that never names its window", async () => {
   await desk.act([type]);
   assert.deepEqual(desk.keys, [["7:0", "hello"]]);
 });
-test("linux still stops when the mouse moves, because there is only one", async () => {
+// Linux has one pointer for both of them.
+test("linux keeps typing while the mouse moves", async () => {
   const desk = desktop("linux");
   const { press } = desk.driver;
-  desk.driver.press = (key) => (press(key), (desk.x += 200), desk.frame++);
+  desk.driver.press = (key) => (press(key), (desk.x += 200));
   const tab = { action: "press", text: "tab" };
-  await assert.rejects(desk.act([tab, tab]), /You took control/);
-  assert.equal(desk.keys.length, 1);
+  await desk.act([tab, tab]);
+  assert.equal(desk.keys.length, 2);
+});
+test("linux takes the pointer once it rests, never from a moving hand", async (t) => {
+  let time = 0;
+  t.mock.method(performance, "now", () => time);
+  for (const [moving, clicks] of [
+    [0, 1],
+    [1200, 1],
+    [Infinity, 0],
+  ]) {
+    time = 0;
+    // Dragging a file, for one, keeps moving it.
+    const pass = async (ms) => {
+      time += ms;
+      if (time < moving && !desk.moves.length) desk.x += 15;
+    };
+    const desk = desktop("linux", null, {}, pass);
+    const { read } = desk.guard;
+    desk.guard.read = async () => (await pass(20), read());
+    desk.driver.move = (p) => {
+      desk.moves.push([time, p.x]);
+      desk.x = p.x;
+    };
+    const task = desk.act([{ action: "click", x: 700, y: 500 }]);
+    if (clicks) await task;
+    else await assert.rejects(task, /You took control/);
+    assert.equal(desk.clicks.length, clicks);
+    if (!clicks) {
+      assert.deepEqual(desk.moves, []);
+      assert.ok(time >= 5000 && time < 6000, String(time));
+    } else if (moving) {
+      const [[at]] = desk.moves;
+      assert.ok(at >= moving + 200 && at < moving + 600, String(at));
+    }
+  }
+});
+test("a hand on the mouse during a Linux click still takes over", async () => {
+  const desk = desktop("linux");
+  desk.driver.move = (p) => (desk.x = p.x + 70);
+  const task = desk.act([{ action: "click", x: 700, y: 500 }]);
+  await assert.rejects(task, /You took control/);
+  assert.deepEqual(desk.clicks, []);
 });
 // On Linux a highlight on the last few frames of a slow approach can change
 // the very picture we are checking. Only the last move should enter the button.

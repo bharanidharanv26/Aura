@@ -82,6 +82,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     focus: (window) => state.switchTo(state.lands ?? window),
     typing: () => guard.windowsTyping(held),
     beginInput: held.begin,
+    keyStuck: held.stuck,
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     enterHeld: () => held(ENTER) < 0,
     heldKeys: () => [...guard.windowsKeys(held)],
@@ -420,6 +421,9 @@ test("a paused local lookup cannot start a new AI request", async (t) => {
 
 for (const [name, key] of [
   ["Hangul", 0x15],
+  ["Kanji", 0x19],
+  ["Caps Lock", 0x14],
+  ["F13", 0x7c],
   ["Play/Pause", 0xb3],
 ]) {
   test(`a latched ${name} key allows a typed request, a fresh press pauses it`, async (t) => {
@@ -519,6 +523,53 @@ test("a slow bar blur does not cancel an untouched Windows description request",
     assert.deepEqual(desk.ended, []);
     assert.deepEqual(desk.sent, []);
   }
+});
+
+test("a stuck Ctrl key still pauses, and the pause says what to do", async (t) => {
+  const desk = desktop(t);
+  desk.down.add(CTRL);
+  await desk.api.command("Describe this window.");
+  await desk.tick();
+  assert.deepEqual(ends(desk), ["notice"]);
+  assert.match(desk.ended[0].text, /still held down.*Ctrl, Shift and Alt/);
+  assert.equal(desk.ended[0].right.act, "carry");
+  // Pressing it once lets go of it. Then the request goes on.
+  desk.down.delete(CTRL);
+  desk.question = undefined;
+  await desk.api.carry();
+  await desk.tick();
+  assert.match(desk.question, /Describe this window/);
+  assert.equal(desk.ended.length, 1);
+  // A key pressed during the request is still the person taking over.
+  desk.down.add(CTRL);
+  await desk.tick();
+  assert.deepEqual(ends(desk), ["notice", "paused"]);
+  assert.deepEqual(desk.sent, []);
+});
+
+test("a bar opened from an empty desktop can hand over before speech", async (t) => {
+  const desk = desktop(t);
+  desk.api.previous = undefined;
+  await desk.api.listen();
+  await desk.pass(50);
+  desk.stubborn = true;
+  desk.front = "bar";
+  desk.barFocused = true;
+  desk.api.barFocused();
+  // Windows takes a moment to say that the bar let go.
+  const focused = desk.bar.isFocused;
+  const until = desk.now + 60;
+  desk.bar.isFocused = () => desk.now < until || focused();
+  desk.api.arm();
+  await desk.pass(45);
+  await desk.tick();
+  assert.deepEqual(desk.ended, []);
+  // One that never lets go still pauses.
+  desk.bar.isFocused = () => true;
+  desk.api.barFocused();
+  desk.api.arm();
+  await desk.tick();
+  assert.deepEqual(ends(desk), ["paused"]);
 });
 
 test("a slow bar blur never excuses new input, refocus, Stop or a different window", async (t) => {

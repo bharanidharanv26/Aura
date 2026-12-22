@@ -78,7 +78,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Live conversation](#your-ai) | ✅ | ✅ | ✅ | Google, OpenAI and OpenRouter keys |
 | [Speech included in the app](#voice) | ✅ | 🟡 | ➖ | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you |
 | [Built-in commands](#built-in-commands) | ✅ | ✅ | ✅ | niri and Sway only have four |
-| [Its own pointer](#clicking-and-typing) | ✅ | ✅ | ➖ | On Linux it moves your real pointer. On Windows 10 its pointer blinks |
+| [Its own pointer](#clicking-and-typing) | ✅ | ✅ | ➖ | On Linux it moves your real pointer, once your hand rests. On Windows 10 its pointer blinks |
 | [Asking first](#asking-first) | ✅ | ✅ | ✅ | |
 | [Saying “Allow”](#asking-first) | ✅ | ✅ | 🟡 | Needs Whisper on Linux |
 | [Pointing things out](#pointing-things-out) | ✅ | ✅ | ✅ | |
@@ -522,15 +522,19 @@ On Windows, a shared monitor can still show an earlier video frame just after a 
 
 On ChatGPT, OpenAI Responses, compatible gateways and local vision connections that use desktop tools, the model can request a close-up for a small target. Opensky crops the original pixels before reducing the size. A close-up can reveal finer text and cost another model request. Live video keeps its usual framing.
 
-On a Mac or Windows with multiple displays, choose **Settings → More → Screen to share until you quit**. For example, put a video editor in the middle of the second screen, select that screen and ask Opensky to press Play while you type on the first. Changing screens ends the current session. Moving your mouse or clicking another app never switches the shared display. If Opensky needs you to choose a window, the pause names the selected screen and gives its size as shown in Settings. Click the window you want there and choose **Carry on**.
+**With several screens** on a Mac, Windows or X11, Opensky works where you do. Each request uses the screen with the window you’re in, or the one with your pointer if no window is open. It stays on that screen until the request ends, even if you click somewhere else meanwhile. If Opensky opens an app and that appears on another screen, it takes a new picture there before the next step. The bar and questions open on the same screen. A built-in command such as “scroll down” or “click” works at your pointer, whichever screen that’s on.
 
-On Windows, the first command after choosing a screen or pressing **Carry on** can take a moment while Opensky checks which window has the keyboard. If it can’t confirm the target, it pauses. A command at your pointer, such as “click” or “scroll down”, must still be on the shared screen when it runs.
+To keep it on one screen, choose that under **Settings → More → Screen to share until you quit**. For example, put a video editor in the middle of the second screen, select that screen and ask Opensky to press Play while you type on the first. Changing the choice ends the current session. A chosen screen never changes by itself, wherever you click or point. If Opensky needs you to choose a window, the pause names the chosen screen and gives its size as shown in Settings. Click the window you want there and choose **Carry on**.
+
+A window counts as being on a screen when more than half of it is there, and so is the box that gets the keys. If it’s split more evenly between two screens, Opensky pauses.
+
+On Windows, the first command after choosing a screen or pressing **Carry on** can take a moment while Opensky checks which window has the keyboard. If it can’t confirm the target, it pauses. A command at your pointer must still be on the shared screen when it runs.
 
 ### Rules
 
 | Rule | What must stay true |
 | --- | --- |
-| **SEE-1** | Opensky shares one screen. The main screen is the default on Mac and Windows. Choosing another lasts until you quit. If the chosen screen goes away, sharing stops until you choose again. GNOME uses its own screen chooser. |
+| **SEE-1** | Opensky shares one screen at a time. Without a choice, that’s the one you use when a request starts, and it only changes during the request if Opensky itself opens a window elsewhere. A live conversation can change screens between requests, never during one. A choice in Settings lasts until you quit. If the chosen screen goes away, sharing stops until you choose again. GNOME uses its own screen chooser. |
 | **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs. |
 | **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. Opensky says so before it starts, and Stop ends it. |
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
@@ -548,7 +552,7 @@ On a Mac and on Windows, Opensky has its own blue pointer, so you can see where 
 
 On Windows, the pointer tip, label and click use the same physical pixel, even at 150% scaling. A change of display interrupts the action. Arrow keys include scan codes so browser apps can identify each key on press and release.
 
-On Linux there’s only one pointer, so Opensky moves yours. With **Slower mouse** on, it checks the target before the last move onto a button. That way the button can light up under the pointer without interrupting the click.
+On Linux there’s only one pointer, so Opensky moves yours. You can keep using the mouse while it thinks or types. Before a click or a scroll it waits until the pointer has rested for a quarter of a second, because you could be dragging something. If your hand moves the mouse during the click itself, it pauses. With **Slower mouse** on, it checks the target before the last move onto a button. That way the button can light up under the pointer without interrupting the click.
 
 On a scaled GNOME screen, Opensky works out how far to move from a recent pointer position reported by GNOME. If GNOME has just confirmed the pointer is already on the target, Opensky skips the move. It still checks the position before clicking. If the reading is missing, too old or off target, it pauses.
 
@@ -570,7 +574,7 @@ Some Windows buttons can only be clicked with a mouse. When Windows identifies o
 
 With **Share button names** on, your AI can pick a control directly from the current picture’s list. Opensky checks the same control in the same window and asks as usual. If a button chosen this way doesn’t support a direct press, Opensky pauses.
 
-When checking whether a maximized window fits on the shared screen, Opensky can leave out an invisible resize border that Windows identifies. The whole visible window and the box receiving the keys must still fit.
+When checking whether a maximized window fits on the shared screen, Opensky can leave out an invisible resize border that Windows identifies. More than half of the visible window and the whole box receiving the keys must be on that screen.
 
 If the app can say whether a checkbox is ticked, Opensky checks that too. A ring around the box can mean it has the keyboard even if the tick didn’t change. In that case Opensky stops and offers **Look again**. On Windows, Opensky can use the helper that’s already running to check the control again without waiting for another copy to start.
 
@@ -590,7 +594,7 @@ The Windows helper that checks where keys go stays ready between requests. **Sto
 | **ACT-2** | The target is checked again right before the click, and before Opensky’s own pointer gets there. If it moved or changed, Opensky stops. |
 | **ACT-3** | Typing and keys only go to the window they were meant for, and to the box in it that had the keyboard. If another window is in front, or none for longer than a moment, or another box has the keyboard, or the words in the box were changed by someone else, Opensky stops. It can check this on a Mac, on Windows and on X11. On Wayland, the whole screen has to look the same. If an app doesn’t say which box has the keyboard, the check gets stricter, never weaker. If you click something or press a key right after Opensky’s own click or keys, or click while it types, the rest of the text doesn’t follow you there. On Linux, Opensky can’t count your clicks, so the whole window has to look the same. |
 | **ACT-4** | If nothing visibly changed, Opensky says that it isn’t sure. It never claims that something worked just because it clicked. After a final click, a window that appears on the next look counts as a result. A blinking caret alone doesn’t. |
-| **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. If a drag begins while it borrows your mouse, it gives it back without clicking. Ordinary mouse movement on Mac and Windows doesn’t interrupt a request. |
+| **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. If a drag begins while it borrows your mouse, it gives it back without clicking. Ordinary mouse movement doesn’t interrupt a request. Linux doesn’t say whether a button is down, so there Opensky waits up to 5 seconds for the shared pointer to rest, and then pauses. |
 | **ACT-6** | If Opensky uses the clipboard to type, it restores what you had there unless you copied something else. If it can’t confirm the clipboard still holds its own text in time, it skips the paste and leaves any newer copy alone. |
 | **ACT-7** | If the display changes while it’s working, it stops. The Dock or taskbar making room doesn’t count. A Mac can also signal a brightness change without naming a display setting. Opensky continues only if the same displays, main screen, positions, sizes, rotation and scale are confirmed. |
 | **ACT-8** | Windows can block input to apps running as administrator. If Windows accepts only part of a step or none of it, Opensky stops and asks you to check what happened before finishing the step yourself. It can’t tell why Windows blocked it. |
@@ -600,7 +604,7 @@ The Windows helper that checks where keys go stays ready between requests. **Sto
 | **ACT-12** | When Opensky knows which Mac or Windows app a launch will bring forward, it waits for that app and checks again before the next input. A different app coming forward can’t release the input. |
 | **ACT-13** | Each model response can use its screen once. A newer observation or Stop invalidates the previous one, even if the pixels match. A click after a click, typing, shortcut, scroll or app launch needs a new view. Reject the whole invalid batch before input. For the first spoken action in Gemini Live, compare the target with the picture available when the request began, even if newer video has arrived. |
 | **ACT-14** | With **Share button names** on, a full view can include up to 48 one-use references. A click by reference must be the only step, with no coordinates. Recheck the original control after approval and just before input. A missing, ambiguous, changed or unsupported target stops the action. Never retry it as a click at a point. |
-| **ACT-15** | After an AI scroll, look for movement in the requested direction near the pointer. On Linux, check for takeover before and after each result capture. If the person moves the shared pointer, pause before reading another frame. After typing, check the field when its location is known. An unrelated change elsewhere cannot confirm either action. Check late results without sending the input again. |
+| **ACT-15** | After an AI scroll, look for movement in the requested direction near the pointer. On Linux, check for Stop and a change of window before and after each result capture. Where the mouse goes after the scroll doesn’t matter. After typing, check the field when its location is known. An unrelated change elsewhere cannot confirm either action. Check late results without sending the input again. |
 | **ACT-16** | Repeated or alternating ineffective actions pause the request. Give a specific next step. **Look again** can inspect the result of a model request but cannot replay input. A local workflow or number stays local. |
 | **ACT-17** | One window only checks the same window before and after capture and before input. Only native button presses, plain text, navigation keys, waits and marks are eligible. Keep live sharing, global shortcuts, pointer fallback, recording and copying out of this mode. |
 
@@ -699,7 +703,7 @@ You never have to fight Opensky for your computer.
 | Type in another app | Voice can keep working on Mac and Windows when Opensky can tell the windows apart. A conflicting step pauses |
 | Open the bar while it works | Pauses. **Carry on** continues |
 | Click the bar while it only listens | Nothing on a Mac and on Windows. It gives the keyboard back when you speak, unless you typed in it. On Linux, your next request pauses |
-| Move your mouse | Nothing on a Mac and on Windows. On Linux, it pauses |
+| Move your mouse | Nothing. On Linux it waits for the mouse to rest before a click or a scroll, and pauses if you move it during one |
 | Choose **Stop** in the menu bar or tray | The same as Stop, even when the bar is hidden |
 | Run `opensky --stop` | The same, for a shortcut on Linux |
 
@@ -712,10 +716,10 @@ You never have to fight Opensky for your computer.
 | **STOP-3** | A late answer from an AI can’t start anything again. A request that reaches a closed connection can’t take a new picture or replace the last reply. |
 | **STOP-4** | Stop can’t undo a click that already reached an app, and Opensky doesn’t pretend that it can. |
 | **STOP-5** | **Carry on** looks at the screen before resuming a request, because part of the work may be done already. If no words came through yet and the microphone is still on, the bar returns to **Listening** with the same microphone. |
-| **STOP-6** | On Windows, a Hangul/Kana or Play/Pause key already stuck down when you send a request or start listening doesn’t count as typing. Pressing it again counts as keyboard use. |
+| **STOP-6** | On Windows, a key that doesn’t type anything and is already stuck down when you send a request or start listening doesn’t count as typing. That covers input method keys such as Hangul or Kanji, Caps Lock, F13 to F24, and media and volume keys. Pressing it again counts as keyboard use. Another key that stays down, such as Ctrl, still pauses, because it would change what Opensky types. The pause says so. |
 | **STOP-7** | Opening the bar during work pauses it. A pending local search can’t go on to ask the AI, and a delayed app launch is cancelled. On Windows, the next spoken request can give the keyboard back unless you typed in the bar. |
 
-On Linux, people can choose how much mouse movement pauses Opensky, under **Settings → More**. Opensky can’t always tell there that you’ve started typing, so use Stop or the mouse. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
+On Linux, people can choose how much mouse movement counts, under **Settings → More**. Opensky can’t always tell there that you’ve started typing, so use Stop or click the bar. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
 
 **Code and tests.** `stop`, `cancel` and `finish` in [main.js](app/main.js), and [input-guard.js](app/input-guard.js) to notice that you’ve taken over. Tests: [input guard](test/input-guard.test.js), [Windows handover](test/windows-handover.test.js), [window lifecycle](test/window-lifecycle.test.js), and the [smoke test](scripts/smoke.js) in a real window.
 
@@ -872,11 +876,11 @@ Settings open inside the bar, one page at a time. If you move the bar to a short
 | **Open at login** | Whether it starts with your computer | Off |
 | **More → What you can say** | Nothing. It’s a list to try | |
 | **More → Instructions** | Up to 3,000 characters that go with every request | Empty |
-| **More → Screen to share until you quit** | Which display Opensky sees, marks and records on a Mac or Windows with multiple displays | Main screen |
+| **More → Screen to share until you quit** | Which display Opensky sees, marks and records with multiple displays | The screen I’m using |
 | **More → One window only** | Limit typed requests to one window on Mac, Windows or X11. Open the bar with the shortcut from that window and type `use this window` | Off |
 | **More → Slower mouse** | Moves slowly, so you can follow along | Off |
 | **More → Share button names** | Helps your AI find things. Names can include private text | Off |
-| **More → Pause when I move the mouse** | How much movement counts. Linux only | Easily |
+| **More → Pause when I move the mouse** | How much movement counts, during a click and before it. Linux only | Easily |
 | **More → Updates** | Automatic updates, and **Check now** | On |
 | **More → Set up again** | Opens setup | |
 
@@ -1184,6 +1188,8 @@ flowchart LR
 | `npm run smoke:browser` | Waits for the local page to render. Checks isolation, named controls, missing previews, refusal, page changes, Stop and cleanup | Each desktop CI run |
 | [Windows input checks](scripts/windows-readback.js) | Check arrow events and typed text in temporary Chromium windows. A window change or cancellation must stop typing. | Trusted pull requests and pushes to main on GitHub-hosted Windows |
 | `npm run bench:desktop` and `npm run bench:desktop:window` | [Verify task outcomes](docs/desktop-benchmarks.md) in memory and in a hidden Electron window, counting wrong actions and false pauses | Each desktop CI run |
+| `npm run test:voice` | [How well it hears spoken requests](docs/fast-voice.md) in a quiet and a noisy room, and what interrupts it. Needs the built speech server and a Mac’s voices | Changes to voice |
+| `npm run test:understanding` | [How well a real AI carries out everyday tasks](docs/desktop-benchmarks.md#everyday-tasks-with-a-real-ai) in stand-in apps. Uses your ChatGPT plan | Changes to what the AI is told, run by hand |
 | `npm run audit:deps` | Checks the packages we depend on | Changes to packages |
 | `npm run pack` | Builds the app on your computer, as **Opensky Dev** | Changes to packaging |
 
@@ -1209,7 +1215,7 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 | The tile you drag into System Settings stays at the bottom of the screen. It should follow the window | [Permissions](#permissions) |
 | The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs | [Pointing things out](#pointing-things-out) |
 | Numbers, and finding a button by its name, don’t work on Wayland | [Numbers](#numbers) |
-| Opensky can share just one display at a time. Some Windows configurations can only identify the main one | [Seeing the screen](#seeing-the-screen) |
+| Opensky sees just one display at a time, and needs a new picture for a window on another one. GNOME shares the display picked in its dialog. Hyprland needs a single one | [Seeing the screen](#seeing-the-screen) |
 
 ## Your first day
 
