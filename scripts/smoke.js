@@ -517,14 +517,18 @@ app
         await run('sky.invoke("settings").then(applyPrefs)');
         const editor = row("Screen 2");
         await check(`${editor}?.textContent.includes("Video editor")`);
+        // It follows the person until they choose a screen.
+        await check("prefs.screens[0].selected && prefs.screens.length === 3");
         await run(`${editor}.click()`);
-        await check('prefs.screens[1]?.selected && page === "more"');
-        assert.equal((await prefs()).screens[1].selected, true);
+        await check('prefs.screens[2]?.selected && page === "more"');
+        assert.equal((await prefs()).screens[2].selected, true);
         assert.equal(saved().workScreen, undefined);
         screen.getAllDisplays = () => [main];
         await run('sky.invoke("settings").then(applyPrefs)');
-        await check("prefs.screens.length === 1 && !prefs.screens[0].selected");
-        await run(`${row("Main screen")}.click()`);
+        await check(
+          "prefs.screens.length === 2 && !prefs.screens.some((s) => s.selected)",
+        );
+        await run(`${row("The screen I’m using")}.click()`);
         await check("!prefs.screens.length");
       } finally {
         screen.getAllDisplays = all;

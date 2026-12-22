@@ -415,6 +415,10 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 
 **When it thinks you’re done.** A whole local shortcut such as “Scroll down” can run after 0.26 seconds of quiet. For longer requests Opensky gives you 1.2 seconds to find the next word. If the AI gets a voice clip directly, Opensky waits 1.2 seconds, or 0.9 seconds with ChatGPT’s **Fast** mode.
 
+**Changing your mind while it works.** Say what you want instead. When speech is turned into text on your computer, Opensky stops the earlier request as soon as it recognizes a word, not at the first sound. A door, a cough or a keyboard doesn’t interrupt it. Until it knows what a sound was, it doesn’t start the next step.
+
+**In a noisy room.** A fan or a hissing headset never goes quiet. After three seconds Opensky knows how loud the room is, and waits for quiet compared with that. Other people’s voices still count as speech.
+
 **Stopping by voice.** When Whisper turns your speech into text locally, say “Stop” or “Stop listening” on its own. Opensky waits for the end of the sentence so you can still say “Stop the video”. During a spoken approval, “Stop” declines that action. Press **Stop** to end the session immediately, including when the AI hears you directly or speech recognition misses a word.
 
 ### Rules
@@ -427,12 +431,13 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 | **VOICE-4** | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself. |
 | **VOICE-5** | Opening at login never turns on the microphone. |
 | **VOICE-6** | Opensky never saves your voice. |
-| **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. |
+| **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. A short noise without words isn’t a request, so nothing is said about it. |
 | **VOICE-8** | If the microphone delivers nothing for 5 seconds, for example because it was unplugged, listening ends. A quiet room is fine. |
 | **VOICE-9** | Voice is never the only way. Anything you can say, you can type. |
 | **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. A live voice connection hears you the whole time, and decides by itself when you’re done. |
 | **VOICE-11** | Releasing the screen after a request leaves the microphone alone, even if it’s still starting. If the cancelled request was still opening the screen, the next request can start immediately. A late screen belongs only to the cancelled request and is released. Stop releases both the screen and the microphone. |
 | **VOICE-12** | A final, standalone local voice command to stop ends the current session without a new picture, model request or desktop action. A partial transcript, typed message or late result from an older turn cannot trigger it. |
+| **VOICE-13** | When speech is turned into text on your computer, only recognized words interrupt a request that’s under way. No new step starts until it’s clear whether a sound was speech. **Stop** and Esc never wait for that. |
 
 ### Screens
 
@@ -448,7 +453,7 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 </tr>
 </table>
 
-**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. Tests: [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js).
+**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. Tests: [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
 
 ## Built-in commands
 

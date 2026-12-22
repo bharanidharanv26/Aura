@@ -242,6 +242,7 @@ class Subscription {
       },
       this.prepare,
       this.rate,
+      this.working,
     );
     if (this.localVoice) {
       this.shortcuts ??= new LocalCommands();
@@ -337,7 +338,7 @@ class Subscription {
       );
       if (this.closed || g !== this.generation) return;
       this.voiceTurn = null;
-      if (!text) return noTranscript(this);
+      if (!text) return noTranscript(this, pending);
       this.partial?.(text);
       const workflow = this.workflow?.(text);
       if (workflow) {

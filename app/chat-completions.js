@@ -80,6 +80,7 @@ class ChatCompletions {
       (audio, pending) => this.ask(null, audio, pending),
       this.prepare,
       this.rate,
+      this.working,
     );
   }
   audio(data) {
@@ -99,7 +100,7 @@ class ChatCompletions {
         this.status("Transcribing locally…");
         text = await this.speech.transcript(audio, turn.signal, pending);
         if (turn.signal.aborted) return;
-        if (!text) return noTranscript(this);
+        if (!text) return noTranscript(this, pending);
         this.partial?.(text);
         const workflow = this.workflow?.(text);
         if (workflow) {

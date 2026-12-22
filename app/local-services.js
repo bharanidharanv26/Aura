@@ -212,8 +212,11 @@ async function discover(provider, request = fetch, checkSpeech = true) {
   };
 }
 // Short utterances in these scripts are prone to homophones and romanization.
-// Use nouns only. An echoed hint must never be an executable command.
+// Use nouns only. An echoed hint must never be an executable command. While the
+// language is automatic there's no hint, because it pulls the clip towards its
+// own language.
 const vocabulary = {
+  en: "Chrome, Gmail, Google Docs, Excel, Slack, YouTube, Spotify, browser, tab, window, folder, desktop, spreadsheet, document, calendar, settings, button.",
   ar: "الحاسوب، الآلة الحاسبة، المتصفح، البريد، الإعدادات، التقويم.",
   hi: "डेस्कटॉप, कैलकुलेटर, ब्राउज़र, ईमेल, सेटिंग्स, कैलेंडर।",
   ja: "デスクトップ、電卓、ブラウザ、メール、設定、カレンダー。",
@@ -229,6 +232,17 @@ function timeoutError(error, signal, ms, text, tr) {
   });
 }
 const whisperTimeout = 30000;
+// Whisper fills every clip up to 30 seconds and reads all of it, 50 positions
+// a second. A computer without a graphics chip feels that wait. There a short
+// request gets a shorter reading, which misses about one more word in a hundred.
+const unhurried = 300;
+let hurried = false;
+function positions(audio) {
+  if (!hurried || audio.length < 44) return;
+  const seconds = audio.readUInt32LE(40) / audio.readUInt32LE(28);
+  const needed = Math.max(1024, Math.ceil(seconds * 50) + 512);
+  if (needed < 1500) return String(needed);
+}
 async function transcribe(wav, request, signal, language, tr) {
   const token = whisperLanguage(language);
   if (!token)
@@ -240,18 +254,17 @@ async function transcribe(wav, request, signal, language, tr) {
   const url = server
     ? await ready("whisper", request, signal)
     : endpoint("whisper");
+  const audio = Buffer.from(wav.split(",")[1], "base64");
   const form = new FormData();
-  form.append(
-    "file",
-    new Blob([Buffer.from(wav.split(",")[1], "base64")], { type: "audio/wav" }),
-    "command.wav",
-  );
+  form.append("file", new Blob([audio], { type: "audio/wav" }), "command.wav");
   form.append("response_format", "json");
   form.append("temperature", "0");
   form.append("language", token);
   form.append("translate", "false");
   const hint = vocabulary[token];
   if (hint) form.append("prompt", hint);
+  const short = positions(audio);
+  if (short) form.append("audio_ctx", short);
   const requestSignal = AbortSignal.any([
     signal,
     AbortSignal.timeout(whisperTimeout),
@@ -264,6 +277,7 @@ async function transcribe(wav, request, signal, language, tr) {
       "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.",
       tr,
     );
+  const started = performance.now();
   const res = await request(url + "/inference", {
     method: "POST",
     body: form,
@@ -287,6 +301,7 @@ async function transcribe(wav, request, signal, language, tr) {
     throw Error("Local speech recognition failed. Check whisper-server.");
   });
   if (requestSignal.aborted) throw timeout(requestSignal.reason);
+  hurried ||= performance.now() - started > unhurried;
   const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
   const trimmed = cleanTranscript(text, language);

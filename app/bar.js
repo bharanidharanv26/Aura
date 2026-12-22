@@ -293,6 +293,7 @@ function finish({ kind, text, notice: problem }) {
   clearTimeout(startErrorTimer);
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
+  if (kind === "missed" && !text) return show(voice ? "listening" : "idle");
   if (kind === "missed" || kind === "note") {
     show("idle");
     hint = text;

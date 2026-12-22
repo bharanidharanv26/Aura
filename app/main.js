@@ -1343,7 +1343,8 @@ async function show({ listen = true } = {}) {
       previous = target;
     } else previous = driver.active?.();
   }
-  if (away) await bringBar();
+  // With one display there's nothing to find out, so it shows at once.
+  if (away && manyScreens && workScreen.all().length > 1) await bringBar();
   if (bar.isDestroyed()) return;
   bar.show();
   bar.focus();
@@ -1355,7 +1356,6 @@ async function show({ listen = true } = {}) {
 }
 // It opens on the screen in use, unless the person dragged it somewhere.
 async function bringBar() {
-  if (!manyScreens || workScreen.all().length < 2) return;
   try {
     const display = (await windowDisplay()) ?? pointerDisplay();
     const place = layout.open(display.workArea, bar.getBounds());
@@ -1618,7 +1618,7 @@ async function followedStep(action, { hand, atApp }) {
 }
 function cancel({ keepWarm = true } = {}) {
   browser.cancel();
-  // Whisper interrupts at speech onset, before we know the next command.
+  // Words can interrupt before we know the whole command.
   guard.reset(numbers.active, { keepWarm });
   disarm();
   voiceHandoff = undefined;
@@ -1686,7 +1686,7 @@ function finish(message, kind = "done") {
       guard.unverifiedLaunch ||
       kind === "notice" ||
       kind === "paused" ||
-      kind === "missed"
+      (kind === "missed" && message)
     )
       forgetLesson();
     else if (lesson.failed) {
@@ -2143,6 +2143,14 @@ async function screenForInput(signal) {
   }
   return away;
 }
+// Something was heard, and it could be “stop” or a door. Find out before the
+// next step. A clip ends by itself, and so does turning it into text.
+async function soundsClear(signal) {
+  while (live?.speech?.unclear) {
+    await delay(25);
+    signal.throwIfAborted();
+  }
+}
 async function execute(steps, localOnly, resolveStep, checkCapture) {
   checkCapture?.();
   if (windowOnly.active) scopedBatch(steps);
@@ -2247,6 +2255,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     return true;
   };
   for (const [index, step] of steps.entries()) {
+    await soundsClear(signal);
     away = background = physical = false;
     let s = step;
     if (resolveStep) {
@@ -2726,6 +2735,7 @@ function connect() {
       .filter(Boolean)
       .join("\n"),
     cancel,
+    working: () => busy,
     shortcuts,
     // Only current, final local transcripts reach this hook. Consume Stop
     // before remembering a request, running a workflow or taking a picture.
@@ -2796,7 +2806,9 @@ function connect() {
               ? "done"
               : "reply",
           ),
-    missed: () => finish(tr("Didn’t catch that. Try again?"), "missed"),
+    // A door or a cough isn't a request that went wrong.
+    missed: (brief) =>
+      finish(brief ? "" : tr("Didn’t catch that. Try again?"), "missed"),
     preview: () => visibility?.restore(),
     // A local model can take up to two minutes per picture. Bring back only
     // the bar we hid, without taking focus. Before acting or getting a close-up,

@@ -1909,9 +1909,10 @@ test("a local reply can act once with the bar out of the way", async (t) => {
 
 test("Stop or new speech during a local reply invalidates the old action", async (t) => {
   for (const interrupt of ["stop", "speech", "stop while hiding"]) {
-    const { desk, push, reply } = await localReply(t);
+    const { desk, client, push, reply } = await localReply(t);
+    client.speech.recognize = async () => "Make it blue";
     if (interrupt === "stop") desk.api.stop();
-    else if (interrupt === "speech") push(10, true);
+    else if (interrupt === "speech") push(14, true);
     else desk.later(1, desk.api.stop);
     await reply({ ...click, effect: "none" });
     assert.equal(desk.bar.isVisible(), true);
@@ -1919,6 +1920,22 @@ test("Stop or new speech during a local reply invalidates the old action", async
     assert.deepEqual(desk.sent, []);
     assert.deepEqual(desk.ended, []);
     assert.ok(!desk.asked);
+  }
+});
+
+test("a sound holds back the next action only until it’s clear what it was", async (t) => {
+  for (const words of ["", "No, wait"]) {
+    const { desk, client, push, reply } = await localReply(t);
+    client.speech.recognize = async () => words;
+    desk.onClick = () => (desk.frame = "data:image/jpeg;base64,ZGVm");
+    push(10, true);
+    // The rest of the sound arrives while the answer is about to be used.
+    desk.later(40, () => push(4, true));
+    await reply({ ...click, effect: "none" });
+    assert.deepEqual(desk.sent, words ? [] : [["click"]]);
+    assert.equal(desk.api.voice, true);
+    if (words) assert.deepEqual(desk.ended, []);
+    else assert.equal(desk.ended.at(-1).text, "Done");
   }
 });
 

@@ -429,7 +429,12 @@ test("a failed early request retries only the completed clip", async () => {
 test("long speech and repeated pauses bound the amount of early local work", async () => {
   for (const long of [true, false]) {
     const { input, signals, actions } = setup(LocalVision, () => "Scroll up.");
-    if (long) input(150, true);
+    // Real speech has gaps. An unbroken sound is taken for the room.
+    if (long)
+      for (let word = 0; word < 15; word++) {
+        input(9, true);
+        input(1);
+      }
     for (let pause = 0; pause < 4; pause++) {
       input(8);
       input(4, true);
@@ -443,6 +448,173 @@ test("long speech and repeated pauses bound the amount of early local work", asy
     assert.equal(signals.length, long ? 1 : 3);
     assert.deepEqual(actions, [{ action: "scroll", dy: -600 }]);
   }
+});
+
+// A pipeline that is already working on an earlier request.
+function busySpeech(recognize) {
+  const { Speech } = require("../app/speech");
+  const events = [];
+  const speech = new Speech(
+    () => {
+      // Clients forget what they were hearing when a request is interrupted.
+      speech.reset();
+      events.push("start");
+    },
+    async (audio, pending) => {
+      const { signal } = pending.controller;
+      const text = await speech.transcript(audio, signal, pending);
+      events.push("submit " + text);
+    },
+    undefined,
+    16000,
+    () => true,
+  );
+  speech.useLocalTranscription(
+    recognize,
+    (text) => events.push("partial " + text),
+    (text) => complete(text, new LocalCommands(), "en"),
+  );
+  const input = async (n, level = 0) => {
+    for (let i = 0; i < n; i++) {
+      speech.push(Buffer.alloc(640, level));
+      await tick();
+    }
+  };
+  return { speech, events, input };
+}
+
+test("a noise never interrupts the work under way", async () => {
+  const { speech, events, input } = busySpeech(async () => "");
+  for (let noise = 0; noise < 3; noise++) {
+    await input(20, 20);
+    await input(70);
+  }
+  assert.deepEqual(events, []);
+  assert.equal(speech.unclear, false);
+});
+
+test("words interrupt the work under way as soon as they’re recognized", async () => {
+  for (const early of [true, false]) {
+    let calls = 0;
+    const { events, input } = busySpeech(async () =>
+      ++calls > 1 || early ? "make it blue instead" : "",
+    );
+    await input(4, 20);
+    assert.deepEqual(events, []);
+    await input(8, 20);
+    assert.deepEqual(
+      events,
+      early ? ["start", "partial make it blue instead"] : [],
+    );
+    await input(20, 20);
+    await input(70);
+    assert.equal(events[0], "start");
+    assert.equal(events.at(-1), "submit make it blue instead");
+    assert.equal(events.filter((event) => event === "start").length, 1);
+  }
+});
+
+test("a stop too short for a preview still interrupts before the pause ends", async () => {
+  const { events, input } = busySpeech(async () => "Stop.");
+  await input(9, 20);
+  await input(5);
+  assert.deepEqual(events, []);
+  await input(1);
+  assert.deepEqual(events, ["start"]);
+});
+
+test("a slow computer decides about each clip after it ends, and Stop drops both", async () => {
+  for (const stopped of [false, true]) {
+    const answers = [];
+    const { speech, events, input } = busySpeech((audio, signal) => {
+      const { promise, resolve, reject } = Promise.withResolvers();
+      signal.addEventListener("abort", () => reject(signal.reason));
+      answers.push(resolve);
+      return promise;
+    });
+    speech.took = 5000;
+    await input(20, 20);
+    await input(65);
+    assert.equal(answers.length, 1);
+    await input(20, 20);
+    await input(65);
+    assert.equal(answers.length, 2);
+    assert.equal(speech.unclear, true);
+    if (stopped) speech.reset();
+    assert.equal(speech.unclear, !stopped);
+    answers[0]("open the second result");
+    await tick();
+    // The first clip had words. A later noise doesn’t take them away.
+    answers[1]("");
+    await tick();
+    assert.deepEqual(
+      events,
+      stopped ? [] : ["start", "submit open the second result"],
+    );
+    assert.equal(speech.unclear, false);
+  }
+});
+
+test("a slow computer makes no previews and one early guess", async () => {
+  let calls = 0;
+  const { speech, events, input } = busySpeech(async () => {
+    calls++;
+    return "";
+  });
+  // Each answer updates the measurement, so keep it slow.
+  Object.defineProperty(speech, "took", { get: () => 5000, set() {} });
+  await input(60, 20);
+  assert.equal(calls, 0);
+  for (let pause = 0; pause < 3; pause++) {
+    await input(8);
+    await input(6, 20);
+  }
+  assert.equal(calls, 1);
+  assert.deepEqual(events, []);
+});
+
+test("a cough while nothing is running isn’t a request that went wrong", async () => {
+  for (const [length, brief] of [
+    [8, true],
+    [20, false],
+  ]) {
+    const { client, input } = setup(LocalVision, () => "");
+    client.interrupt();
+    const missed = [];
+    client.missed = (...args) => missed.push(args);
+    input(length, true);
+    input(60);
+    await tick();
+    assert.deepEqual(missed, [[brief]]);
+  }
+});
+
+test("a steady noise becomes the room, and a request in it still ends", async () => {
+  const { Speech } = require("../app/speech");
+  const clips = [];
+  const speech = new Speech(
+    () => {},
+    (audio) => clips.push(audio),
+    undefined,
+    16000,
+  );
+  const push = (n, value) => {
+    for (let i = 0; i < n; i++) {
+      const data = Buffer.alloc(640);
+      for (let j = 0; j < 640; j += 2) data.writeInt16LE(value, j);
+      speech.push(data);
+    }
+  };
+  push(230, 900);
+  const before = clips.length;
+  for (let word = 0; word < 6; word++) {
+    push(12, 5000);
+    push(3, 900);
+  }
+  push(60, 900);
+  assert.equal(clips.length, before + 1);
+  push(300, 900);
+  assert.equal(clips.length, before + 1);
 });
 
 test("speech reports partial text while the user speaks", async () => {
