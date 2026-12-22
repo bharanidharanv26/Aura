@@ -25,6 +25,17 @@ if (waylandOnly && !wayland) {
   );
   return app.exit(1);
 }
+const {
+  portalDisplay,
+  portalSource,
+  needsX11Relaunch,
+  relaunchX11,
+} = require("./gnome");
+// Electron selects its display platform before running this file. Relaunch
+// before loading providers or taking the single-instance lock so both the
+// browser and GPU process start on X11, with the original environment intact.
+if (needsX11Relaunch(process.env, process.argv, process.platform))
+  return relaunchX11(app);
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -49,6 +60,7 @@ const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
 const { DeepSeek, deepseekModels } = require("./deepseek");
 const {
   ready,
+  whisperReady,
   discover,
   transcribe,
   endpoint,
@@ -136,7 +148,6 @@ const {
   reviewCount,
 } = require("./controls/review");
 const { paste } = require("./paste");
-const { portalDisplay, portalSource, relaunchX11 } = require("./gnome");
 const { createShare, WorkScreen } = require("./share");
 const { Login, LOGIN_FLAG } = require("./login");
 const {
@@ -204,14 +215,7 @@ const shortcuts = new LocalCommands();
 // actual input and capture, including native Wayland clients.
 // GNOME does the same through its desktop portal.
 const compositor = Boolean(driver.hypr || driver.gnome);
-if (compositor) app.commandLine.appendSwitch("ozone-platform", "x11");
-// Electron selects Wayland or X11 before running this file. Let the GNOME
-// relaunch pass the original environment to Opensky itself, once.
-const relaunch =
-  driver.gnome &&
-  !process.argv.includes("--stop") &&
-  !process.argv.some((arg) => arg.startsWith("--ozone-platform="));
-const providerEnv = relaunch ? {} : takeProviderEnvironment(process.env);
+const providerEnv = takeProviderEnvironment(process.env);
 const mac = process.platform === "darwin";
 const windows = process.platform === "win32";
 let bar,
@@ -309,6 +313,27 @@ function problem(message) {
   }
   if (original === "Paused · You took control")
     return end("paused", tr("Paused. You took over."));
+  if (original === needsFocus && !linux && !config.oneWindow) {
+    // Use the same numbering and dimensions as Settings. The window that
+    // currently has focus may be the wrong one, so never name it as a target.
+    const displays = workScreen.options();
+    const index = displays.findIndex((d) => d.selected);
+    if (index >= 0) {
+      const { main, width, height } = displays[index];
+      const name = main
+        ? tr("Main screen")
+        : tr("Screen {number}", { number: index + 1 });
+      return end(
+        "notice",
+        paused(
+          tr(
+            "Click the window you want to use on {screen}, then choose Carry on.",
+            { screen: `${name} (${width} × ${height})` },
+          ),
+        ),
+      );
+    }
+  }
   // There is nothing to carry on, set up or switch to in local-only mode.
   if (waylandOnly)
     return end("notice", {
@@ -333,7 +358,7 @@ function problem(message) {
   );
 }
 const primary = () => screen.getPrimaryDisplay();
-const workScreen = new WorkScreen(screen);
+const workScreen = new WorkScreen(screen, { x11: driver.x11 });
 const windowSupported =
   !waylandOnly && !compositor && !(linux && process.env.WAYLAND_DISPLAY);
 let candidate;
@@ -442,6 +467,10 @@ const guard = new Guard({
       clicked = false,
       touched = false;
     const spoken = await canHearAnswer(proposal.signal);
+    const globalKeys = driver.approvalKeys
+      ? await driver.approvalKeys(proposal.signal).catch(() => false)
+      : !driver.gnome;
+    if (proposal.signal.aborted) return false;
     const front = mac ? keepFront({ read: frontApp, delay }) : null;
     let allowed;
     try {
@@ -450,7 +479,7 @@ const guard = new Guard({
         display: shared(),
         anchor:
           driver.gnome || workScreen.id != null ? undefined : layout.anchor(),
-        globalKeys: !driver.gnome,
+        globalKeys,
         listen: spoken ? listenForAnswer : undefined,
         onEnd: (why, question) => {
           answered = { why, question, effect: proposal.kind };
@@ -838,6 +867,7 @@ function remember(step) {
 }
 handle("setup", async (action, value) => {
   if (action === "begin") return setup.begin();
+  if (action === "checkWhisper" && linux && !waylandOnly) return whisperReady();
   if (action === "card") return setup.card;
   if (action === "helperKind") return setup.kind;
   if (action === "helper" && ["ctl", "scr"].includes(value))
@@ -1077,6 +1107,19 @@ handle("permissions", async (action) => {
   // GNOME grants input and screen access through the same portal.
   if (driver.gnome && (action === "input" || action === "screen"))
     await testSharing();
+  if (action === "screen" && linux && !driver.gnome) {
+    if ((!driver.hypr && !driver.x11) || windowOnly.active || !canCheck())
+      throw Error("Stop the current task and check again.");
+    checkingComputer = true;
+    const { signal } = guard;
+    try {
+      if (!(await testFrame(signal)))
+        throw Error("Opensky couldn’t see the screen.");
+      signal.throwIfAborted();
+    } finally {
+      checkingComputer = false;
+    }
+  }
   if (action === "screen" && mac)
     shell.openExternal(
       "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
@@ -1098,21 +1141,37 @@ handle("permissions", async (action) => {
     );
   return permissionState();
 });
-// Only a direct request from the bar can test capture. Keep every probe
-// local and release the test stream even if decoding or another check fails.
+// Both setup and Computer check discard the picture locally. Hyprland
+// needs no stream. Release Electron's stream even if decoding fails.
 let checkingComputer = false;
-setupHandler("testAccess", async (event) => {
-  if (
-    !fromBar(event) ||
-    busy ||
-    voice ||
-    reviewing() ||
-    checkingComputer ||
-    numbers.active ||
-    setup?.trial
-  )
-    throw Error("Stop the current task and check again.");
+function canCheck() {
+  return (
+    !busy &&
+    !voice &&
+    !reviewing() &&
+    !checkingComputer &&
+    !numbers.active &&
+    !setup?.trial
+  );
+}
+async function testFrame(signal) {
+  if (driver.hypr) {
+    await capture(signal);
+    return true;
+  }
   const token = epoch;
+  try {
+    const frame = await media("frame");
+    signal.throwIfAborted();
+    return !nativeImage.createFromDataURL(frame).isEmpty();
+  } finally {
+    if (token === epoch && !busy && !voice) ui("release");
+  }
+}
+// Only the bar can request the full report.
+setupHandler("testAccess", async (event) => {
+  if (!fromBar(event) || !canCheck())
+    throw Error("Stop the current task and check again.");
   const { signal } = guard;
   checkingComputer = true;
   let portalMonitor, portalPointer;
@@ -1134,12 +1193,7 @@ setupHandler("testAccess", async (event) => {
           });
           return true;
         }
-        try {
-          const frame = await media("frame");
-          return !nativeImage.createFromDataURL(frame).isEmpty();
-        } finally {
-          if (token === epoch && !busy && !voice) ui("release");
-        }
+        return testFrame(signal);
       },
       display: () =>
         windowOnly.active || driver.hypr
@@ -1436,6 +1490,7 @@ const sharing = createShare(async () => {
     : null;
 });
 function cancel({ keepWarm = true } = {}) {
+  clearThinkingBar();
   browser.cancel();
   // Whisper interrupts at speech onset, before we know the next command.
   guard.reset(numbers.active, { keepWarm });
@@ -1480,6 +1535,7 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message, kind = "done") {
+  clearThinkingBar();
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
@@ -1623,9 +1679,11 @@ const requests = new Map();
 ipcMain.on("result", (event, id, value, error) => {
   if (fromBar(event)) requests.get(id)?.(value, error);
 });
-async function capture() {
-  const output = await driver.monitor();
-  const shot = await driver.screenshot(output.name);
+async function capture(signal) {
+  const output = await driver.monitor(signal);
+  signal?.throwIfAborted();
+  const shot = await driver.screenshot(output.name, signal);
+  signal?.throwIfAborted();
   const img = driver.gnome
     ? nativeImage.createFromBitmap(shot.image, {
         width: shot.width,
@@ -1834,6 +1892,18 @@ function progress(text) {
   ui("answering", text);
 }
 let executing;
+// A foreground capture can hide Stop for the entire model round trip. Give
+// quick replies a chance to finish, then restore only a bar we parked.
+let thinkingTimer, beforeNextStep;
+function clearThinkingBar() {
+  clearTimeout(thinkingTimer);
+  beforeNextStep = undefined;
+}
+function hideThinkingBar() {
+  const hide = beforeNextStep;
+  clearThinkingBar();
+  return hide?.();
+}
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
 // brought another window to the front.
@@ -1878,6 +1948,9 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
   const token = (executing = epoch);
   countInput();
   try {
+    const hiding = hideThinkingBar();
+    if (hiding) await hiding;
+    if (token !== epoch || reviewing()) throw Error("Cancelled");
     return await execute(steps, localOnly, resolveStep, checkCapture);
   } finally {
     if (executing === token) executing = undefined;
@@ -2374,14 +2447,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         target,
       );
     else if (a === "type" && linux && driver.keyboardTarget) {
-      // X11 delivers each key to the window focused at that instant. Never
+      // These desktops deliver each key to the current window. Never
       // queue the rest of the text while a focus change could redirect it.
       const gap = 12;
       for (const character of s.text) {
         const start = performance.now();
         await checkKeys();
         signal.throwIfAborted();
-        await driver.type(character, signal);
+        await driver.type(character, signal, target, check);
         if (!localOnly && token === epoch)
           live?.typingPause?.(performance.now() - start + gap);
         await delay(gap);
@@ -2457,6 +2530,34 @@ function connect() {
       settled = delay(55);
     }
   }
+  // The image stays bound to its original target while the bar is visible.
+  // A click on the bar, even if focus later moves away, stops this request.
+  function showStop() {
+    if (!visibility?.parked || reviewing()) return;
+    const token = epoch;
+    const version = barFocusVersion;
+    visibility.restore();
+    return async () => {
+      const check = () => {
+        if (token !== epoch || bar.isDestroyed() || reviewing())
+          throw Error("Cancelled");
+        if (bar.isFocused() || version !== barFocusVersion)
+          throw Error("Paused · You took control");
+      };
+      check();
+      prepare();
+      await settled;
+      check();
+    };
+  }
+  function offerStop(token) {
+    if (token !== epoch || !visibility?.parked) return;
+    clearTimeout(thinkingTimer);
+    thinkingTimer = setTimeout(() => {
+      if (token === epoch && !reviewing() && executing !== token)
+        beforeNextStep = showStop();
+    }, 600);
+  }
   return (live = new Client(key, {
     prepare,
     tr: trace,
@@ -2519,7 +2620,15 @@ function connect() {
         media,
         patchMatches,
       }),
-    zoom: (box, _frame, bound) => bound.zoom(box),
+    zoom: async (box, _frame, bound) => {
+      const token = epoch;
+      const hiding = hideThinkingBar();
+      if (hiding) await hiding;
+      if (token !== epoch || reviewing()) throw Error("Cancelled");
+      const shot = await bound.zoom(box);
+      offerStop(token);
+      return shot;
+    },
     point: (text) => guard.point(text, config.language),
     partial: (text) => ui("partial", text),
     numbers: (text) => {
@@ -2550,26 +2659,13 @@ function connect() {
           ),
     missed: () => finish(tr("Didn’t catch that. Try again?"), "missed"),
     preview: () => visibility?.restore(),
-    // A local model can take up to two minutes per picture. Bring back only
-    // the bar we hid, without taking focus. Before acting or getting a close-up,
-    // move it aside again without replacing the picture the model saw.
+    // Local models already request Stop immediately.
     showStop: () => {
-      if (!visibility?.parked || reviewing()) return;
-      const token = epoch;
-      const version = barFocusVersion;
-      visibility.restore();
-      return async () => {
-        const check = () => {
-          if (token !== epoch || bar.isDestroyed() || reviewing())
-            throw Error("Cancelled");
-          if (bar.isFocused() || version !== barFocusVersion)
-            throw Error("Paused · You took control");
-        };
-        check();
-        prepare();
-        await settled;
-        check();
-      };
+      // Inspecting the picture may have taken long enough to show it already.
+      // Keep the original focus check, including any click since then.
+      const hide = beforeNextStep;
+      clearThinkingBar();
+      return hide ?? showStop();
     },
     error: stop,
     status: (text) => {
@@ -2587,24 +2683,38 @@ function connect() {
     frame: async (background = false, working = false) => {
       const token = epoch;
       // Keep the sharing indicator and Stop button visible between commands.
-      if (background !== true) prepare();
+      if (background !== true) {
+        const hiding = hideThinkingBar();
+        if (hiding) await hiding;
+        if (token !== epoch || reviewing()) return "";
+        prepare();
+      }
       await settled;
       if (background !== true) await rested();
       if (token !== epoch || reviewing()) return "";
       const count = reviewCount();
       countInput();
+      // Only a continuous Live session has idle samples before a request.
+      let phase;
+      if (
+        windows &&
+        background === true &&
+        liveModels[mode] &&
+        !windowOnly.active
+      )
+        phase = working ? "request" : "listening";
       // A picture from a moment ago comes with the counts from back then.
       const { frame, hands } = (!windowOnly.active &&
         background !== true &&
         guard.takeFrame()) || {
         hands: guard.hands(),
-        frame: await media("frame"),
+        frame: await media("frame", phase),
       };
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
-      return token === epoch && count === reviewCount() && !reviewing()
-        ? frame
-        : "";
+      if (token !== epoch || count !== reviewCount() || reviewing()) return "";
+      if (background !== true) offerStop(token);
+      return frame;
     },
     arm,
   }));
@@ -2620,7 +2730,8 @@ const links = {
     "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
   deepseek: "https://platform.deepseek.com/api_keys",
   trustedrouter: "https://trustedrouter.com/console/api-keys",
-  voiceGuide: "https://github.com/saadkamal/opensky/blob/main/docs/linux.md",
+  voiceGuide:
+    "https://github.com/saadkamal/opensky/blob/main/docs/local.md#add-voice-with-whisper",
 };
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
@@ -2916,12 +3027,15 @@ async function runBrowser(command) {
         signal,
         check,
         approve: async (control) => {
+          const globalKeys = driver.approvalKeys
+            ? await driver.approvalKeys(signal).catch(() => false)
+            : !driver.gnome;
           if (!check()) return false;
           const accepted = await approve(browserProposal(control), tr, {
             locale,
             display: primary(),
             anchor: layout.anchor(),
-            globalKeys: !driver.gnome,
+            globalKeys,
             onStop: () => stop(),
             onVisible: (visible) => {
               ui("review", visible);
@@ -3323,6 +3437,7 @@ function windowFor(file, options) {
   return win;
 }
 function cleanup() {
+  clearThinkingBar();
   visibility?.cancelFocus?.();
   browser.close();
   numbers.clear();
@@ -3345,9 +3460,7 @@ function cleanup() {
   onDevice?.close();
   setup?.close();
 }
-if (relaunch) {
-  relaunchX11(app);
-} else if (
+if (
   !app.requestSingleInstanceLock({ waylandOnly }) ||
   process.argv.includes("--stop")
 )

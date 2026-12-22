@@ -66,6 +66,10 @@ Hyprland can intercept Ctrl + Space and Esc. Run `omarchy menu keybindings --pri
 
 If Opensky is outside your `PATH`, use the absolute path in both bindings. Try the stop shortcut before asking a model to control your desktop.
 
+**Check the screen on Hyprland or X11.** When setup offers **Check screen**, press it to test one picture locally. Opensky discards the picture. You can also use **Settings → Access → Check my computer**. On Hyprland, use one active display and make sure `hyprctl` and `grim` are available.
+
+**Type in a native Wayland app on Hyprland.** In an app running through XWayland, `wtype` can enter different characters. Open the target app in Wayland mode or type that step yourself. Leave Opensky’s own bar on XWayland. While a native Wayland app has focus, click **Allow** to approve a step. The X11 approval shortcut won’t reach that window.
+
 ## GNOME on Wayland
 
 Open the AppImage or run `opensky` from the extracted archive. Install the portal dependencies listed above first.
@@ -146,6 +150,8 @@ If you use display scaling, check that the pointer lands where you expect. **Sto
 ## If something doesn’t work
 
 - **The AppImage prints `dlopen(): error loading libfuse.so.2`.** It couldn’t load the FUSE library. You can [verify the Linux archive](#2-install-opensky) and [run the tar.gz version](#targz-with-manual-updates) without mounting an AppImage.
+
+- **Opensky starts but no window opens on Hyprland.** Try starting it with `opensky --ozone-platform=x11` (or pass the same flag to the AppImage). Opensky normally selects X11 before opening windows. This flag makes the choice at launch. Keep the Chromium sandbox enabled.
 
 - **The bar or pointer is misplaced.** The bar uses XWayland for positioning. On Hyprland, Opensky reads the display size and cursor position with `hyprctl` and moves the pointer with the Lua dispatcher. See [Omarchy bindings](https://github.com/basecamp/omarchy/blob/master/config/hypr/bindings.lua) and [Hyprland dispatchers](https://wiki.hypr.land/configuring/core/dispatchers/).
 - **Typing, clicking or capture fails.** On Hyprland, `wtype` sends keystrokes, `wlrctl` handles clicks and scrolling, and `grim` captures screenshots. Screen recording uses Electron and may require desktop portal support.
