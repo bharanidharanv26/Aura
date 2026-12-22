@@ -10,7 +10,7 @@ const { execFileSync, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { setTimeout: wait } = require("node:timers/promises");
-const { app, BrowserWindow, screen } = require("electron");
+const { app, BrowserWindow, nativeImage, screen } = require("electron");
 
 const profile = process.argv[2];
 const mac = process.platform === "darwin";
@@ -51,8 +51,11 @@ setTimeout(() => {
   stop(1);
 }, 240000).unref();
 
-// What the person says, and what the AI types for it.
+// What the person says, and what the AI does for it. `seen` is the shape of the
+// last picture it got.
 let words = "";
+let steps;
+let seen;
 let asked = 0;
 let thinks = 900;
 globalThis.fetch = async (address, options) => {
@@ -68,13 +71,16 @@ globalThis.fetch = async (address, options) => {
   await wait(thinks);
   const { content } = JSON.parse(options.body).messages.at(-1);
   const done = content.some?.(({ text }) => text?.startsWith("Updated"));
+  const picture = content.find?.(({ image_url }) => image_url)?.image_url.url;
+  const { width, height } = nativeImage.createFromDataURL(picture).getSize();
+  seen = width / height;
   const call = {
     id: "call-" + asked,
     type: "function",
     function: {
       name: "desktop",
       arguments: JSON.stringify({
-        steps: [{ action: "type", text: words, effect: "none" }],
+        steps: steps ?? [{ action: "type", text: words, effect: "none" }],
       }),
     },
   };
@@ -180,7 +186,7 @@ async function verify() {
   await until(() => answer?.ready, "the other app", 20000);
   await wait(500);
 
-  const editor = { x: 200, y: 460 };
+  let editor = { x: 200, y: 460 };
   const other = { x: 660, y: 460 };
   const button = async (id) => {
     const at = await until(
@@ -212,9 +218,9 @@ async function verify() {
     await run('reset(); closeSheet(); show("idle"); 0');
     await wait(200);
   };
-  const listen = async () => {
+  const listen = async (from = editor) => {
     await quiet();
-    await person.click(editor);
+    await person.click(from);
     await wait(500);
     await person.click(await button("go"));
     await until(
@@ -235,7 +241,11 @@ async function verify() {
 
   const failures = [];
   // `text` is what the editor must have in the end, and `ends` how it ended.
-  const scenario = async (name, { ends = "done", text = words }, act) => {
+  const scenario = async (
+    name,
+    { ends = "done", text = words, typed = "", count = 0 },
+    act,
+  ) => {
     if (env.SPOKEN_ONLY && !name.includes(env.SPOKEN_ONLY)) return;
     ended.length = events.length = 0;
     answer = undefined;
@@ -249,7 +259,7 @@ async function verify() {
       tell("read");
       await until(() => answer, "the text");
       const got = { ends: ended.at(-1).kind, ...answer };
-      assert.deepEqual(got, { ends, editor: text, other: "" });
+      assert.deepEqual(got, { ends, editor: text, other: typed, count });
     } catch (error) {
       problem = error;
     }
@@ -383,6 +393,75 @@ async function verify() {
       await person.click(middle());
     },
   );
+  const main = screen.getPrimaryDisplay();
+  const second = screen.getAllDisplays().find((d) => d.id !== main.id);
+  if (env.SCREENS === "2") assert(second, "There's no second screen");
+  if (second) {
+    const { bounds } = second;
+    const shape = (display) => display.bounds.width / display.bounds.height;
+    const shows = (display) =>
+      assert(
+        Math.abs(seen - shape(display)) < 0.02,
+        `The picture is ${seen}, and the screen ${shape(display)}`,
+      );
+    assert(Math.abs(shape(main) - shape(second)) > 0.1, "They look the same");
+    const corner = { x: bounds.x + 140, y: bounds.y + 160 };
+    tell(`place ${corner.x} ${corner.y}`);
+    await wait(500);
+    editor = { x: corner.x + 180, y: corner.y + 160 };
+    words = "hello";
+    await scenario("a window on the other screen", {}, async () => {
+      await listen();
+      await speak();
+      await until(() => ended.length, "an end", 15000);
+      shows(second);
+    });
+    answer = undefined;
+    tell("where");
+    const at = await until(() => answer, "the button");
+    steps = [
+      {
+        action: "click",
+        x: ((at.x - bounds.x) * 1000) / bounds.width,
+        y: ((at.y - bounds.y) * 1000) / bounds.height,
+        text: "Count",
+        effect: "none",
+      },
+    ];
+    await scenario(
+      "a click on the other screen",
+      { text: "", count: 1 },
+      async () => {
+        await listen();
+        await speak();
+        await until(() => ended.length, "an end", 15000);
+        shows(second);
+      },
+    );
+    steps = undefined;
+    await scenario(
+      "back to a window on the main screen",
+      { text: "", typed: words },
+      async () => {
+        await listen(other);
+        await speak();
+        await until(() => ended.length, "an end", 15000);
+        shows(main);
+      },
+    );
+    // They go on with something else on the main screen while it works.
+    await scenario(
+      "choosing a window on the other screen during the work",
+      { ends: "notice", text: "" },
+      async () => {
+        thinks = 1200;
+        await listen();
+        await thinking();
+        await wait(100);
+        await person.click(other);
+      },
+    );
+  }
   tell("quit");
   await wait(200);
   assert.deepEqual(failures, []);

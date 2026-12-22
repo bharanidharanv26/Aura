@@ -3,8 +3,6 @@ const assert = require("node:assert/strict");
 const { setTimeout: delay } = require("node:timers/promises");
 const { checkRunner, exercise } = require("./windows-arrow-fixture");
 checkRunner(process);
-const assert = require("node:assert/strict");
-const { setTimeout: delay } = require("node:timers/promises");
 const { app, BrowserWindow, screen } = require("electron");
 const { firstWheel, firstClick } = require("./windows-wheel-fixture");
 

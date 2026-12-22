@@ -25,14 +25,17 @@ async function open(title, x) {
   await win.loadURL(
     "data:text/html," +
       encodeURIComponent(
-        `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><textarea autofocus style="width:94%;height:220px"></textarea>`,
+        `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><textarea autofocus style="width:94%;height:200px"></textarea><br><button>Count</button>`,
       ),
   );
   const run = (code) =>
     win.webContents.executeJavaScript(
       `(() => { const box = document.querySelector("textarea"); ${code} })()`,
     );
-  await run("box.focus()");
+  await run(`window.count = 0;
+    document.querySelector("button").onclick = (event) =>
+      (event.target.textContent = "Counted " + ++window.count);
+    box.focus();`);
   return { win, run };
 }
 
@@ -51,12 +54,28 @@ app.whenReady().then(async () => {
         `clearInterval(window.moving); document.body.style.background = "#fff";`,
       ),
     clear: () =>
-      Promise.all([other, editor].map((w) => w.run("box.value = ''"))),
+      Promise.all(
+        [other, editor].map((w) =>
+          w.run(`box.value = ""; window.count = 0;
+            document.querySelector("button").textContent = "Count";`),
+        ),
+      ),
     read: async () =>
       tell({
         editor: await editor.run("return box.value"),
         other: await other.run("return box.value"),
+        count: await editor.run("return window.count"),
       }),
+    place: (x, y) => editor.win.setPosition(+x, +y),
+    // Where the middle of the button is on the desktop.
+    where: async () => {
+      const { x, y } = editor.win.getContentBounds();
+      const at = await editor.run(
+        `const r = document.querySelector("button").getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`,
+      );
+      tell({ x: x + at.x, y: y + at.y });
+    },
     minimize: () => editor.win.minimize(),
     restore: () => (editor.win.restore(), editor.win.focus()),
     quit: () => app.exit(0),
@@ -69,7 +88,10 @@ app.whenReady().then(async () => {
     } catch {
       return;
     }
-    for (const line of lines.split("\n")) await work[line]?.();
+    for (const line of lines.split("\n")) {
+      const [order, ...values] = line.split(" ");
+      await work[order]?.(...values);
+    }
   }, 30);
   tell({ ready: true });
 });
