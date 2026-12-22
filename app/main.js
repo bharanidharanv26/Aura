@@ -134,6 +134,7 @@ const {
   frontApp,
   frontWindow,
   keepFront,
+  LastApp,
   settledWindow,
 } = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
@@ -524,6 +525,7 @@ const guard = new Guard({
   multiple,
   area: sharedArea,
   windowFrame,
+  windowAt: () => driver.windowAt?.(guard.signal).catch(() => null),
   // Without any window in view, keys can't reach one on another screen.
   anyFrame: () => {
     const frame = topFrame();
@@ -1418,6 +1420,19 @@ async function show({ listen = true } = {}) {
   tellNews();
   if (opened && !busy && !voice && !windowOnly.active) ui("opened");
 }
+// The app that gets the keyboard back on a Mac.
+const lastApp =
+  mac &&
+  new LastApp({
+    read: frontApp,
+    top: () => require("./controls/window-mac").topApp(process.pid),
+    delay,
+  });
+// Without this, the keyboard stays with Opensky after somebody clicked the bar.
+function hideBar() {
+  bar.hide();
+  if (mac) lastApp.restore(guard.signal, 1).catch(() => {});
+}
 // The window that gets the keyboard back. A click on Opensky's icon puts the
 // taskbar in front, and text typed there would go to Windows Search. People mean
 // the window from before, unless that's gone.
@@ -1521,16 +1536,18 @@ async function voiceReleased(target, version, token) {
 function handBack() {
   if (!holding || holding === "interrupted") return;
   holding = false;
-  if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
+  if (!bar || bar.isDestroyed()) return;
+  // macOS doesn't always tell Opensky that a click brought it forward.
+  if (!bar.isFocused() && !(mac && lastApp.forward)) return;
   handedBack = performance.now();
   const version = barFocusVersion;
   if (driver.hypr) voiceHandoff = hyprlandReleased(version, guard.signal);
-  else if (linux) voiceHandoff = linuxReleased(version, epoch);
+  else if (linux || mac) voiceHandoff = barReleased(version, epoch);
   else if (letGo(bar, origin(), driver.focus) && bar.isFocused())
     voiceHandoff = voiceReleased(previous, version, epoch);
 }
-// X11 and GNOME give the keyboard back the way they do for a typed request.
-async function linuxReleased(version, token) {
+// A Mac, X11 and GNOME give it back the way they do for a typed request.
+async function barReleased(version, token) {
   const current = () =>
     token === epoch && version === barFocusVersion && !bar.isDestroyed();
   try {
@@ -1586,7 +1603,14 @@ function barTyped({ type }) {
 async function release() {
   await share();
   if (!bar || bar.isDestroyed()) return;
-  if (!bar.isFocused()) {
+  const focused = bar.isFocused();
+  if (mac && (focused || lastApp.forward)) {
+    handedBack = performance.now();
+    if (focused) bar.blur();
+    await lastApp.restore(guard.signal, 3);
+    return;
+  }
+  if (!focused) {
     if (driver.gnome) await driver.release();
     return;
   }
@@ -1614,7 +1638,7 @@ function watchEscape() {
       const now = Date.now();
       if (now - escapeTime < 1000) {
         stop();
-        bar.hide();
+        hideBar();
       } else {
         stop();
         watchEscape();
@@ -3196,7 +3220,7 @@ ipcMain.on("quit", (event) => {
 });
 ipcMain.on("hide", () => {
   stop();
-  if (!bar.isDestroyed()) bar.hide();
+  if (!bar.isDestroyed()) hideBar();
 });
 ipcMain.on("audio", (_, bytes) => {
   if (setup?.trial) return setup.audio(bytes);
@@ -3964,6 +3988,11 @@ else
     bar.on("focus", barFocused);
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));
     bar.setBounds(layout.place(primary().workArea, null));
+    if (mac)
+      systemPreferences.subscribeWorkspaceNotification(
+        "NSWorkspaceDidActivateApplicationNotification",
+        () => lastApp.look(),
+      );
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
         if (!setup?.coach?.isFocused()) noteWindow();
@@ -4007,7 +4036,7 @@ else
       if (!bar.isVisible() && setup?.pressed()) return;
       if (bar.isVisible() && bar.isFocused()) {
         stop();
-        bar.hide();
+        hideBar();
       } else {
         open();
       }

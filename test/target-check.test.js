@@ -136,6 +136,7 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     front: () => ({ id: desk.app ?? "browser" }),
     clicks: () => desk.clicks,
     strokes: () => desk.strokes,
+    windowAt: async () => desk.window ?? null,
   });
   // The app does this with each picture for a request.
   const look = async () => {
@@ -565,6 +566,43 @@ test("an unknown control falls back to its window, and then to the screen", asyn
     const keys = desk.guard.before(type, fine);
     if (stops) await assert.rejects(keys, changed, place);
     else await keys;
+  }
+});
+
+// On X11, an app without accessibility names no box. X still knows its window.
+test("when an app doesn't answer on X11, its window still has to look the same", async () => {
+  const window = { source: "42", frame: places.browser };
+  const other = { source: "43", frame: places.browser };
+  for (const [now, place, stops] of [
+    [window, "clock", false],
+    [window, "video", true],
+    [other, "clock", true],
+    [{ ...window, frame: box(60, 30, 900, 700) }, "clock", true],
+    // Then nobody knows, so the whole screen counts.
+    [null, "clock", true],
+  ]) {
+    const desk = desktop({ focus: null });
+    desk.clicks = desk.strokes = null;
+    desk.window = window;
+    await desk.look();
+    desk.window = now;
+    desk.draw(place, 20);
+    const keys = desk.guard.before(enter, fine);
+    if (stops) await assert.rejects(keys, changed, place);
+    else await keys;
+  }
+  // It can answer once and not the next time. That's the same window.
+  const named = { window: "browser", source: "42", frame: places.browser };
+  for (const [first, then] of [
+    [{ ...named, field: null }, null],
+    [null, { ...named, field: address }],
+  ]) {
+    const desk = desktop({ focus: first });
+    desk.window = window;
+    await desk.look();
+    desk.focus = then;
+    desk.draw("clock", 20);
+    await desk.guard.before(enter, fine);
   }
 });
 

@@ -8,9 +8,10 @@ const { linux } = require("../app/linux");
 
 // Run the real batch dispatcher and Guard on a desktop with two windows.
 // The screen image is identical when only the keyboard focus changes.
-function desktop(platform, client, extra = {}, wait = async () => {}) {
+function desktop(platform, client, extra = {}, wait = async () => {}, app) {
   const state = {
     client,
+    app,
     focus: "editor",
     frame: 1,
     keys: [],
@@ -85,6 +86,15 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
     },
     "./controls/front": {
       ...require("../app/controls/front"),
+      LastApp: class extends require("../app/controls/front").LastApp {
+        constructor(options) {
+          super({
+            ...options,
+            top: () => null,
+            activate: (pid) => !!(state.app = { pid }),
+          });
+        }
+      },
       frontApp: () => state.app ?? null,
       frontWindow: () => state.answers?.shift() ?? state.focus,
     },
@@ -322,6 +332,42 @@ test("after a click on the bar, the next spoken request goes on in their app", a
         assert.equal(desk.keys.length, then === "speak" ? 1 : 0, where);
         desk.disarm();
       }
+});
+
+test("a Mac brings their app forward again after a click on the bar", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => ((tick = fn), {}));
+  t.mock.method(global, "clearInterval", () => {});
+  // After a quick second click, macOS can bring Opensky forward without telling
+  // it, and then the bar doesn't look focused.
+  for (const told of [true, false]) {
+    const desk = desktop("darwin", null, {}, undefined, { pid: 42 });
+    const ends = [];
+    let focused = told;
+    desk.remap({
+      isDestroyed: () => false,
+      isFocused: () => focused,
+      isVisible: () => true,
+      // The bar lets go, but macOS leaves Opensky in front.
+      blur: () => (focused = false),
+      webContents: {
+        send: (_, name, data) => name === "end" && ends.push(data.kind),
+      },
+    });
+    // macOS made Opensky the app in front, so keys would go nowhere.
+    desk.app = { pid: process.pid };
+    const { type: send } = desk.driver;
+    const where = [];
+    desk.driver.type = (text) => (where.push(desk.app.pid), send(text));
+    desk.clickBar(false);
+    desk.arm();
+    await tick();
+    assert.equal(desk.app.pid, 42);
+    await desk.act([type], true);
+    assert.deepEqual(where, [42]);
+    assert.deepEqual(ends, []);
+    desk.disarm();
+  }
 });
 
 test("Hyprland monitors the next request without mistaking a pending release for takeover", async (t) => {

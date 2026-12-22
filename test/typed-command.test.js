@@ -76,14 +76,15 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
       patchMatches: (before, after) => before === after,
     });
     stub("../app/controls/front", {
+      ...require("../app/controls/front"),
       frontApp: () => ({ name: "Editor", pid: 42 }),
       frontWindow: () => "editor:42",
-      settledWindow: require("../app/controls/front").settledWindow,
       keepFront: () => ({ stop() {} }),
     });
   }
   if (options.frontWindow) {
     stub("../app/controls/front", {
+      ...require("../app/controls/front"),
       frontWindow: options.frontWindow,
       frontApp: () => null,
     });

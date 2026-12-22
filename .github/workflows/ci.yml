@@ -79,6 +79,27 @@ jobs:
         run: |
           node scripts/run-window.js windows-arrows
           node scripts/run-window.js windows-readback
+      - name: Speak, click and type in the real app on a hosted desktop
+        if: >-
+          runner.environment == 'github-hosted' &&
+          github.repository == 'saadkamal/opensky' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+           (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/spoken"
+          run=(node scripts/start.js scripts/spoken-window.js "$RUNNER_TEMP/spoken")
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo -n apt-get install -y --no-install-recommends openbox dbus-x11 \
+              at-spi2-core python3-dbus python3-xlib
+            xvfb-run -a -s "-screen 0 1280x800x24 -nolisten tcp" dbus-run-session -- \
+              bash -c 'openbox & sleep 1; "$@"' bash "${run[@]}"
+          else
+            "${run[@]}"
+          fi
       - name: Check isolated browser actions
         shell: bash
         run: |
