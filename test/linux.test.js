@@ -97,6 +97,51 @@ test("Hyprland focus recovery only keeps a valid window address and process", as
     assert.equal(await driver.activeWindow(signal), null);
 });
 
+test("Hyprland returns the keyboard to one window and leaves the mouse where it was", async () => {
+  const calls = [];
+  let answer = "ok\n";
+  const driver = linux(hypr, async (file, args, input, token) => {
+    assert.equal(file, "hyprctl");
+    assert.equal(args.length, 2);
+    calls.push([args[0], args[1], token]);
+    return Buffer.from(answer);
+  });
+  const { signal } = new AbortController();
+  await driver.release(signal, { pid: 1, address: "0xabc123" });
+  await driver.release(signal);
+  const [one, last] = calls.splice(0);
+  for (const [command, script, token] of [one, last]) {
+    assert.equal(command, "eval");
+    assert.equal(token, signal);
+    // Changing the focus moves the mouse, so it goes back afterwards.
+    assert.match(script, /get_cursor_pos[^]+dsp\.focus[^]+cursor\.move/);
+  }
+  assert.match(one[1], /focus\(\{ window = "address:0xabc123" \}\)/);
+  assert.match(last[1], /focus\(\{ last = true \}\)/);
+
+  await driver.steady();
+  await driver.quiet(signal);
+  const [steady, quiet] = calls.splice(0);
+  // Only Opensky's own windows, never one that a browser gave this title.
+  for (const [command, script] of [steady, quiet]) {
+    assert.equal(command, "eval");
+    assert.match(script, /title = "\^Opensky\$", xwayland = true/);
+    assert.equal(script.match(/match =/g).length, 1);
+  }
+  assert.match(quiet[1], /set_enabled\(true\)[^]+set_enabled\(false\)/);
+  assert.doesNotMatch(steady[1], /set_enabled/);
+
+  answer = "error: private window title";
+  for (const act of ["release", "steady", "quiet"])
+    await assert.rejects(driver[act](signal), /^Error: Hyprland rejected/);
+  for (const other of [{ DISPLAY: ":0" }, { WAYLAND_DISPLAY: "wayland-0" }]) {
+    const driver = linux(other, assert.fail);
+    assert.equal(driver.quiet, undefined);
+    assert.equal(driver.steady, undefined);
+    await driver.release(signal);
+  }
+});
+
 test("Hyprland types only into the approved native client and respects Stop during the lookup", async () => {
   const controller = new AbortController();
   const { signal } = controller;

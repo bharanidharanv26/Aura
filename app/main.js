@@ -1412,6 +1412,8 @@ async function show({ listen = true } = {}) {
   // With one display there's nothing to find out, so it shows at once.
   if (away && manyScreens && workScreen.all().length > 1) await bringBar();
   if (bar.isDestroyed()) return;
+  // Hyprland gives the keyboard to a window that appears, not to one that asks.
+  if (driver.hypr && bar.isVisible() && !bar.isFocused()) bar.hide();
   bar.show();
   bar.focus();
   guard.access.warm?.();
@@ -1587,6 +1589,8 @@ async function hyprlandReleased(version, signal) {
 // they typed in it, such as in Settings, it stays there. Their next letters must
 // not end up in another app, so the request pauses instead.
 function barFocused() {
+  // Hyprland did this while the bar came back, and it's being undone.
+  if (visibility?.handoff?.expected) return;
   barFocusVersion++;
   // Refocusing during work must pause it. Remember the click for the
   // *next* spoken request only, if the person hasn't started typing.
@@ -1619,6 +1623,10 @@ async function release() {
   handedBack = performance.now();
   if (driver.hypr) {
     await driver.release();
+    // The bar hears about it a little later. Until then, it wouldn't hide, and
+    // it would be in the picture.
+    for (let i = 0; i < 25 && !bar.isDestroyed() && bar.isFocused(); i++)
+      await delay(10);
     return;
   }
   if (linux) {
@@ -2985,7 +2993,11 @@ function connect() {
   function prepare() {
     if (!reviewing() && visibility.park()) {
       presence?.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
-      settled = delay(55);
+      // A button's name shows below it, in a window of its own. Hyprland fades
+      // that out for 0.15 seconds after the bar is gone.
+      const named =
+        driver.hypr && contains(bar.getBounds(), screen.getCursorScreenPoint());
+      settled = delay(named ? 200 : 55);
     }
   }
   // The image stays bound to its original target while the bar is visible.
@@ -2995,11 +3007,14 @@ function connect() {
     const token = epoch;
     const version = barFocusVersion;
     visibility.restore();
+    const { handoff } = visibility;
     return async () => {
+      // The bar can have the keyboard for a moment until Hyprland returns it.
+      const returned = !handoff || (await handoff.promise);
       const check = () => {
         if (token !== epoch || bar.isDestroyed() || reviewing())
           throw Error("Cancelled");
-        if (bar.isFocused() || version !== barFocusVersion)
+        if (!returned || bar.isFocused() || version !== barFocusVersion)
           throw Error("Paused · You took control");
       };
       check();
@@ -4001,6 +4016,7 @@ else
         previous = undefined;
       });
     bar.on("focus", barFocused);
+    driver.steady?.().catch(() => {});
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));
     bar.setBounds(layout.place(primary().workArea, null));
     if (mac)

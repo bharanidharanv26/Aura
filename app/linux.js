@@ -114,6 +114,41 @@ function launch(name, list = apps) {
     });
   });
 }
+// Hyprland gives every new window the keyboard, fades windows out and lets the
+// mouse pick the one that gets the keys. The bar comes back during a request,
+// so it would take the keys, end up in the next picture and pause the request
+// when the mouse passes over it. These rules cover Opensky's own windows only.
+// They live in the running compositor, never in a file, and a reload drops them.
+const barRules = `
+if not opensky_quiet then
+  local function rule(name, effects)
+    effects.name = name
+    effects.match = { title = "^Opensky$", xwayland = true }
+    return hl.window_rule(effects)
+  end
+  rule("opensky-steady", {
+    no_anim = true,
+    no_follow_mouse = true,
+    focus_on_activate = true,
+    no_initial_focus = false,
+  })
+  opensky_quiet = rule("opensky-quiet", { enabled = false, no_initial_focus = true })
+end`;
+// The bar still gets the keyboard when somebody opens it, so this ends by itself.
+const quietBar = `${barRules}
+opensky_quiet:set_enabled(true)
+hl.timer(function() opensky_quiet:set_enabled(false) end, { timeout = 400, type = "oneshot" })`;
+// Changing the focus moves the pointer to the middle of the window. Put it back
+// if it was over that window. Elsewhere, it would take the keyboard along.
+const giveBack = (window) => `
+local at = hl.get_cursor_pos()
+hl.dispatch(hl.dsp.focus({ ${window} }))
+local now = hl.get_active_window()
+if at and now and at.x >= now.at.x and at.y >= now.at.y
+  and at.x < now.at.x + now.size.x and at.y < now.at.y + now.size.y then
+  hl.dispatch(hl.dsp.cursor.move({ x = at.x, y = at.y }))
+end`;
+
 function linux(env = process.env, exec = run) {
   if (isGnomeWayland(env)) {
     const driver = gnome();
@@ -140,6 +175,13 @@ function linux(env = process.env, exec = run) {
   }
   async function dispatch(expr, ...options) {
     const output = await exec("hyprctl", ["dispatch", expr], ...options);
+    if (output.toString().trim() !== "ok")
+      throw Error("Hyprland rejected the action. Check your Hyprland version.");
+  }
+  // Runs in one go, so nothing can come in between. Never put text in it that
+  // came from a window or a model.
+  async function script(lua, signal) {
+    const output = await exec("hyprctl", ["eval", lua], undefined, signal);
     if (output.toString().trim() !== "ok")
       throw Error("Hyprland rejected the action. Check your Hyprland version.");
   }
@@ -251,10 +293,21 @@ function linux(env = process.env, exec = run) {
       const window = await hyprWindow(signal);
       return window && { pid: window.pid, address: window.address };
     },
-    async release(signal) {
+    // Without a window, the one before Opensky's gets the keyboard. A window
+    // comes from activeWindow, which checks its address.
+    async release(signal, window) {
       if (hypr)
-        await dispatch("hl.dsp.focus({ last = true })", undefined, signal);
+        await script(
+          giveBack(
+            window ? `window = "address:${window.address}"` : "last = true",
+          ),
+          signal,
+        );
     },
+    ...(hypr && {
+      steady: () => script(barRules),
+      quiet: (signal) => script(quietBar, signal),
+    }),
     async cursor() {
       const { x, y } = JSON.parse(await exec("hyprctl", ["-j", "cursorpos"]));
       if (!Number.isFinite(x) || !Number.isFinite(y))
