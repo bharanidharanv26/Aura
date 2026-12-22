@@ -3981,6 +3981,7 @@ if (
 else
   app.whenReady().then(() => {
     startedAtLogin = login.launchedAtLogin();
+    if (!waylandOnly) login.repair();
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (driver.gnome) {
