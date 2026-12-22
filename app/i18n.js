@@ -1,4 +1,9 @@
 const korean = {
+  "Paused · Open the app in Wayland mode to type.":
+    "일시 정지 · 입력하려면 앱을 Wayland 모드로 여세요.",
+  "Opensky checks one picture of your screen on this computer, then discards it.":
+    "Opensky가 이 컴퓨터에서 화면을 한 번 캡처해 확인한 뒤 삭제합니다.",
+  "Check screen": "화면 확인",
   "Replace text in “{name}”?": "“{name}”의 텍스트를 바꿀까요?",
   "Choose an option for “{name}”?": "“{name}”의 항목을 선택할까요?",
   "Inside “{scope}”.": "“{scope}” 안에 있습니다.",
@@ -903,6 +908,11 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Paused · Open the app in Wayland mode to type.":
+    "已暂停 · 请以 Wayland 模式打开应用以便输入。",
+  "Opensky checks one picture of your screen on this computer, then discards it.":
+    "Opensky 会在这台电脑上检查一张屏幕截图，然后将其删除。",
+  "Check screen": "检查屏幕",
   "Replace text in “{name}”?": "替换“{name}”中的文字？",
   "Choose an option for “{name}”?": "为“{name}”选择选项？",
   "Inside “{scope}”.": "位于“{scope}”内。",
@@ -1805,6 +1815,11 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Paused · Open the app in Wayland mode to type.":
+    "已暫停 · 請以 Wayland 模式開啟應用程式以便輸入。",
+  "Opensky checks one picture of your screen on this computer, then discards it.":
+    "Opensky 會在這部電腦上檢查一張螢幕截圖，然後將其刪除。",
+  "Check screen": "檢查螢幕",
   "Replace text in “{name}”?": "取代「{name}」中的文字？",
   "Choose an option for “{name}”?": "為「{name}」選擇選項？",
   "Inside “{scope}”.": "位於「{scope}」內。",

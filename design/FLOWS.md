@@ -41,7 +41,7 @@ Nothing is asked for, installed or sent on this screen.
 | They press **Don’t Allow** | macOS won’t ask twice. Opensky says so and opens the exact page | `off-mic`, `off-mic-settings` |
 | They turn it on there | Opensky notices within a second and continues by itself | `voice-try` |
 | They choose **Continue without voice** or **Type instead** | Setup carries on, and every later step says “type” instead of “say” | `ai` |
-| They’re on Linux | Opensky says voice needs a guide for now, and offers typing | `linux-voice` |
+| They’re on Linux | Opensky checks for local Whisper. When it’s ready, they can turn on the microphone. Otherwise they can open the guide or type. Coming back from the guide checks again | `linux-voice`, `mic` |
 | Nothing is heard for 8 seconds | The sentence under the heading suggests checking the right microphone is selected. **Skip** stays | `voice-try` |
 
 ### 3. Choose your AI

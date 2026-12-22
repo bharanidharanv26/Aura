@@ -312,6 +312,7 @@ module.exports = {
   endpoint,
   localModel,
   ready,
+  whisperReady,
   discover,
   localSetup,
   studioModel,

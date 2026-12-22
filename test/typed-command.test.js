@@ -105,6 +105,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     mainFrame: {},
     send(_channel, name, data) {
       if (name === "open") webContents.opened = data;
+      if (name === "release") options.release?.();
       if (name === "media" && options.media) {
         const frame = options.media(data);
         queueMicrotask(() =>
@@ -180,6 +181,11 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   submit.last = () => webContents.last;
   submit.opened = () => webContents.opened;
   submit.diagnostics = (event) => handles.get("testAccess")(event);
+  submit.permission = (action, event = {}) =>
+    handles.get("permissions")(
+      { sender: webContents, senderFrame: webContents.mainFrame, ...event },
+      action,
+    );
   submit.bar = fakeBar;
   submit.lesson = () => webContents.lesson;
   submit.retry = () => next({ sender: webContents }, "retry");
@@ -309,6 +315,76 @@ test("Linux takeover during a scroll result stops further screen reads and input
   assert.deepEqual(scrolls, [600]);
   assert.equal(frames, 2);
   assert.equal(command.last().kind, "paused");
+});
+
+test("Hyprland setup checks one local image only on an explicit screen request", async (t) => {
+  const captures = [];
+  let empty = true;
+  let stop;
+  const command = loadCommand(
+    t,
+    null,
+    {
+      hypr: true,
+      monitor: async () => {
+        stop?.();
+        return { name: "DP-1" };
+      },
+      screenshot: async (name) => {
+        captures.push(name);
+        return Buffer.from("synthetic");
+      },
+    },
+    null,
+    {
+      platform: "linux",
+      nativeImage: {
+        createFromBuffer: (bytes) => {
+          assert.equal(bytes.toString(), "synthetic");
+          return { isEmpty: () => empty };
+        },
+      },
+      media: assert.fail,
+    },
+  );
+  await command.permission("input");
+  assert.throws(
+    () => command.permission("screen", { senderFrame: {} }),
+    /Unknown window/,
+  );
+  assert.deepEqual(captures, []);
+  await assert.rejects(command.permission("screen"), /screen/i);
+  empty = false;
+  const result = await command.permission("screen");
+  assert.doesNotMatch(JSON.stringify(result), /synthetic|DP-1/);
+  stop = command.stop;
+  await assert.rejects(command.permission("screen"), /aborted|Cancelled/);
+  assert.deepEqual(captures, ["DP-1", "DP-1"]);
+});
+
+test("X11 setup releases the test stream on successful and failed decoding", async (t) => {
+  let requests = 0,
+    released = 0;
+  const command = loadCommand(t, null, { x11: true }, null, {
+    platform: "linux",
+    media: ({ kind }) => {
+      assert.equal(kind, "frame");
+      requests++;
+      return "synthetic";
+    },
+    nativeImage: {
+      createFromDataURL: (data) => {
+        assert.equal(data, "synthetic");
+        return { isEmpty: () => requests > 1 };
+      },
+    },
+    release: () => released++,
+  });
+  await command.permission("screen");
+  assert.equal(released, 1);
+  await assert.rejects(command.permission("screen"), /screen/i);
+  assert.equal(released, 2);
+  assert.equal(requests, 2);
 });
 
 test("GNOME asks to share for workflow replay only", async (t) => {
