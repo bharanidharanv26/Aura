@@ -103,6 +103,7 @@ function desktop(platform, client, extra = {}, wait = async () => {}, app) {
     },
     "./controls/review": {
       reviewing: () => false,
+      reviewCount: () => 0,
       patchMatches: (a, b) => a === b,
       async approve({ step }) {
         state.approvals.push(step.action);
@@ -136,6 +137,11 @@ function desktop(platform, client, extra = {}, wait = async () => {}, app) {
           if (working) finish("Paused. You took over.", "paused");
         },
         listen() { voice = true; },
+        release,
+        see() {
+          config.provider = "here";
+          return connect().frame();
+        },
         barFocused,
         typeInBar: () => barTyped({ type: "keyDown" }),
         remap(win) {
@@ -151,7 +157,7 @@ function desktop(platform, client, extra = {}, wait = async () => {}, app) {
     { platform, env: {}, argv: [], pid: process.pid },
     state,
   );
-  return Object.assign(state, api, { driver });
+  return Object.assign(state, api, { driver, ipcMain });
 }
 
 const click = { action: "click", x: 500, y: 500 };
@@ -335,6 +341,53 @@ test("after a click on the bar, the next spoken request goes on in their app", a
         assert.equal(desk.keys.length, then === "speak" ? 1 : 0, where);
         desk.disarm();
       }
+});
+
+test("a Mac's first picture waits until their app has been back for a moment", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => ((tick = fn), {}));
+  t.mock.method(global, "clearInterval", () => {});
+  let now = 1000;
+  t.mock.method(performance, "now", () => now);
+  for (const typed of [false, true]) {
+    const pause = async (ms) => void (now += ms);
+    const desk = desktop("darwin", null, {}, pause, { pid: 42 });
+    let focused = true;
+    let taken;
+    const webContents = {
+      send(_, name, data) {
+        if (name !== "media") return;
+        taken = now;
+        desk.ipcMain.emit("result", { sender: webContents }, data.id, "shot");
+      },
+    };
+    desk.remap({
+      isDestroyed: () => false,
+      isFocused: () => focused,
+      isVisible: () => true,
+      blur: () => (focused = false),
+      hide() {},
+      showInactive() {},
+      webContents,
+    });
+    // A busy Mac says yes at once and takes 200 ms to do it.
+    let back = Infinity;
+    Object.defineProperty(desk, "app", {
+      get: () => ({ pid: now >= back ? 42 : process.pid }),
+      set: () => (back = Math.min(back, now + 200)),
+    });
+    if (typed) await desk.release();
+    else {
+      desk.clickBar(false);
+      desk.arm();
+      void tick();
+    }
+    assert.equal(await desk.see(), "shot");
+    // The ring around the text box fades in from here.
+    assert.ok(taken - back >= 250, `${typed}: ${taken - back} ms`);
+    desk.disarm();
+    desk.cancel();
+  }
 });
 
 test("a Mac brings their app forward again after a click on the bar", async (t) => {
