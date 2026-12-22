@@ -1151,6 +1151,23 @@ test("on the empty desktop, a request works where the pointer is", async (t) => 
   assert.deepEqual(ends(desk), ["done"]);
 });
 
+test("a window that Windows can't place never moves the work to the pointer's screen", async (t) => {
+  for (const [front, expected] of [
+    ["editor", 1],
+    ["desktop", 2],
+    ["taskbar", 2],
+  ]) {
+    const desk = automatic(t);
+    delete desk.places.editor;
+    desk.api.cancel();
+    desk.front = front;
+    desk.barFocused = false;
+    desk.cursor = { x: 1500, y: 500 };
+    await desk.api.place();
+    assert.equal(desk.api.shared(), expected, front);
+  }
+});
+
 test("“scroll down” scrolls what's under the pointer, on either screen", async (t) => {
   const desk = automatic(t);
   desk.driver.scroll = (dy) => desk.sent.push(["scroll", dy]);

@@ -530,7 +530,7 @@ On Windows, when multiple capture sources omit display IDs, Opensky requires a d
 
 To keep it on one screen, choose that under **Settings → More → Screen to share until you quit**. For example, put a video editor in the middle of the second screen, select that screen and ask Opensky to press Play while you type on the first. Changing the choice ends the current session. A chosen screen never changes by itself, wherever you click or point. If Opensky needs you to choose a window, the pause names the chosen screen and gives its size as shown in Settings. Click the window you want there and choose **Carry on**.
 
-A window counts as being on a screen when more than half of it is there, and so is the box that gets the keys. If it’s split more evenly between two screens, Opensky pauses.
+A window counts as being on a screen when more than half of it is there, and so is the box that gets the keys. If an app doesn’t say where that box is, its window decides. If it’s split more evenly between two screens, Opensky pauses. If your computer can’t say where the window is, Opensky stays on the screen it had.
 
 On Windows, the first command after choosing a screen or pressing **Carry on** can take a moment while Opensky checks which window has the keyboard. If it can’t confirm the target, it pauses. A command at your pointer must still be on the shared screen when it runs.
 

@@ -69,7 +69,10 @@ function desktop(platform, client, extra = {}, wait = async () => {}, app) {
       },
     },
     "./native": driver,
-    "./controls/window-mac": { windows: () => [{ frame: state.foreground }] },
+    "./controls/window-mac": {
+      windows: () =>
+        "windows" in state ? state.windows : [{ frame: state.foreground }],
+    },
     "./setup-window": {},
     "./presence": {},
     "./linux": { linux: () => driver },
@@ -1363,6 +1366,28 @@ test("Mac and X11 follow the foreground window on a display to the left", async 
     desk.cancel();
     await desk.place();
     assert.equal(desk.shared(), 1);
+  }
+});
+
+test("a Mac that can't say which window is in use keeps the screen it had", async () => {
+  const size = { y: 0, width: 1000, height: 1000 };
+  const other = { pid: 6804 };
+  for (const [app, windows, expected] of [
+    // An app without a window says nothing, so the pointer decides.
+    [other, [], 2],
+    // macOS couldn't list the windows, or Opensky itself is still in front.
+    [other, null, 1],
+    [{ pid: process.pid }, [], 1],
+    [null, [], 1],
+  ]) {
+    const desk = desktop("darwin");
+    desk.displays = [
+      { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+      { id: 2, scaleFactor: 1, bounds: { ...size, x: 1000 } },
+    ];
+    Object.assign(desk, { app, windows, x: 1500 });
+    await desk.place();
+    assert.equal(desk.shared(), expected, JSON.stringify([app, windows]));
   }
 });
 

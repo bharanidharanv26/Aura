@@ -1701,8 +1701,18 @@ async function windowDisplay(signal = guard.signal) {
       ? previous
       : await inFront(() => signal.throwIfAborted());
     frame = window && driver.frameOf?.(window);
-  } else if (mac) frame = topFrame();
-  else {
+    // Only the desktop and the taskbar say nothing about a display.
+    if (
+      window &&
+      !frame &&
+      !driver.desktop?.(window) &&
+      !driver.passing?.(window)
+    )
+      return null;
+  } else if (mac) {
+    frame = topFrame();
+    if (frame === null) return null;
+  } else {
     frame = await x11Frame();
     if (frame === null) return null;
     if (frame && coversAll(frame)) return;
