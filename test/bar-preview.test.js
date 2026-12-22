@@ -1174,3 +1174,28 @@ test("one-window requests discard a screen track or an unidentifiable stream bef
     assert.equal(stream.track.stops, 1);
   }
 });
+
+test("pointing at the bar shows Settings without moving the microphone", async () => {
+  const { get, ui } = loadBar();
+  const bar = get("bar");
+  await ui("reset");
+  assert.equal(bar.style.width, "240px");
+  assert.equal(bar.classList.contains("wide"), false);
+  // The bar grows from its center, so any change in width would move the
+  // microphone at its right edge away from the pointer.
+  bar.onmouseenter();
+  assert.equal(bar.classList.contains("wide"), true);
+  assert.equal(bar.style.width, "240px");
+  bar.onmouseleave();
+  assert.equal(bar.classList.contains("wide"), false);
+  assert.equal(bar.style.width, "240px");
+  // The keyboard reveals it the same way.
+  get("gear").onfocus();
+  assert.equal(bar.classList.contains("wide"), true);
+  assert.equal(bar.style.width, "240px");
+  get("gear").onblur();
+  // Typing still makes room for the words.
+  get("prompt").value = "scroll down";
+  get("prompt").oninput();
+  assert.equal(bar.style.width, "320px");
+});

@@ -40,8 +40,9 @@ let size = { width: 240, height: 42 },
 const measure = document.createElement("canvas").getContext("2d");
 function wantedWidth() {
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
-  if (mode === "idle" && (!hint || input.value))
-    return over || input.value ? 320 : 240;
+  // Pointing at the bar shows Settings in the field's room. Growing from the
+  // center would move the microphone out from under the pointer.
+  if (mode === "idle" && (!hint || input.value)) return input.value ? 320 : 240;
   if (mode === "listening" && !said) return 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";

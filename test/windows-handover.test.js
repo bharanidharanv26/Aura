@@ -306,6 +306,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
       "process",
       "state",
       "setTimeout",
+      "clearTimeout",
       "setInterval",
       "clearInterval",
     ],
@@ -315,7 +316,13 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     (name) => mocks[name] ?? load(name),
     { platform: "win32", env: {}, argv: [] },
     Object.assign(state, { bar, locale }),
-    () => {},
+    (run, ms) => {
+      if (ms !== 600) return;
+      const timer = {};
+      state.later(ms, () => !timer.over && run());
+      return timer;
+    },
+    (timer) => timer && (timer.over = true),
     (tick, ms) => {
       const timer = {};
       // The slow ones only run when a test says so.
@@ -1772,6 +1779,40 @@ test("a slow local reply keeps Stop in reach and the bar out of later pictures",
   const { desk, reply } = await localReply(t, { question: true });
   await reply();
   assert.equal(desk.ended.at(-1).text, "The editor.");
+});
+
+test("a long wait after a foreground close-up brings Stop back without stealing focus", async (t) => {
+  const { desk, client } = await spokenRequest(t);
+  desk.picture = () => "desktop";
+  await client.frame();
+  assert.equal(desk.bar.isVisible(), false);
+  await desk.pass(600);
+  assert.equal(desk.bar.isVisible(), true);
+  await client.zoom({}, null, {
+    zoom: async () => {
+      assert.equal(desk.bar.isVisible(), false);
+    },
+  });
+  await desk.pass(600);
+  assert.equal(desk.bar.isVisible(), true);
+  assert.equal(desk.front, "editor");
+  desk.later(1, desk.api.stop);
+  await assert.rejects(client.act([click]), /Cancelled/);
+  assert.deepEqual(desk.sent, []);
+  assert.equal(desk.bar.isVisible(), true);
+});
+
+test("a slow local observation preserves an intervening click on the restored bar", async (t) => {
+  const { desk, client } = await spokenRequest(t);
+  desk.picture = () => "desktop";
+  await client.frame();
+  await desk.pass(600);
+  assert.equal(desk.bar.isVisible(), true);
+  desk.api.barFocused();
+  const beforeAction = client.showStop();
+  assert.equal(typeof beforeAction, "function");
+  await assert.rejects(beforeAction(), /You took control/);
+  assert.deepEqual(desk.sent, []);
 });
 
 test("a local reply can act once with the bar out of the way", async (t) => {

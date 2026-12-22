@@ -1490,6 +1490,7 @@ const sharing = createShare(async () => {
     : null;
 });
 function cancel({ keepWarm = true } = {}) {
+  clearThinkingBar();
   browser.cancel();
   // Whisper interrupts at speech onset, before we know the next command.
   guard.reset(numbers.active, { keepWarm });
@@ -1534,6 +1535,7 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message, kind = "done") {
+  clearThinkingBar();
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
@@ -1890,6 +1892,18 @@ function progress(text) {
   ui("answering", text);
 }
 let executing;
+// A foreground capture can hide Stop for the entire model round trip. Give
+// quick replies a chance to finish, then restore only a bar we parked.
+let thinkingTimer, beforeNextStep;
+function clearThinkingBar() {
+  clearTimeout(thinkingTimer);
+  beforeNextStep = undefined;
+}
+function hideThinkingBar() {
+  const hide = beforeNextStep;
+  clearThinkingBar();
+  return hide?.();
+}
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
 // brought another window to the front.
@@ -1934,6 +1948,9 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
   const token = (executing = epoch);
   countInput();
   try {
+    const hiding = hideThinkingBar();
+    if (hiding) await hiding;
+    if (token !== epoch || reviewing()) throw Error("Cancelled");
     return await execute(steps, localOnly, resolveStep, checkCapture);
   } finally {
     if (executing === token) executing = undefined;
@@ -2513,6 +2530,34 @@ function connect() {
       settled = delay(55);
     }
   }
+  // The image stays bound to its original target while the bar is visible.
+  // A click on the bar, even if focus later moves away, stops this request.
+  function showStop() {
+    if (!visibility?.parked || reviewing()) return;
+    const token = epoch;
+    const version = barFocusVersion;
+    visibility.restore();
+    return async () => {
+      const check = () => {
+        if (token !== epoch || bar.isDestroyed() || reviewing())
+          throw Error("Cancelled");
+        if (bar.isFocused() || version !== barFocusVersion)
+          throw Error("Paused · You took control");
+      };
+      check();
+      prepare();
+      await settled;
+      check();
+    };
+  }
+  function offerStop(token) {
+    if (token !== epoch || !visibility?.parked) return;
+    clearTimeout(thinkingTimer);
+    thinkingTimer = setTimeout(() => {
+      if (token === epoch && !reviewing() && executing !== token)
+        beforeNextStep = showStop();
+    }, 600);
+  }
   return (live = new Client(key, {
     prepare,
     tr: trace,
@@ -2575,7 +2620,15 @@ function connect() {
         media,
         patchMatches,
       }),
-    zoom: (box, _frame, bound) => bound.zoom(box),
+    zoom: async (box, _frame, bound) => {
+      const token = epoch;
+      const hiding = hideThinkingBar();
+      if (hiding) await hiding;
+      if (token !== epoch || reviewing()) throw Error("Cancelled");
+      const shot = await bound.zoom(box);
+      offerStop(token);
+      return shot;
+    },
     point: (text) => guard.point(text, config.language),
     partial: (text) => ui("partial", text),
     numbers: (text) => {
@@ -2606,26 +2659,13 @@ function connect() {
           ),
     missed: () => finish(tr("Didn’t catch that. Try again?"), "missed"),
     preview: () => visibility?.restore(),
-    // A local model can take up to two minutes per picture. Bring back only
-    // the bar we hid, without taking focus. Before acting or getting a close-up,
-    // move it aside again without replacing the picture the model saw.
+    // Local models already request Stop immediately.
     showStop: () => {
-      if (!visibility?.parked || reviewing()) return;
-      const token = epoch;
-      const version = barFocusVersion;
-      visibility.restore();
-      return async () => {
-        const check = () => {
-          if (token !== epoch || bar.isDestroyed() || reviewing())
-            throw Error("Cancelled");
-          if (bar.isFocused() || version !== barFocusVersion)
-            throw Error("Paused · You took control");
-        };
-        check();
-        prepare();
-        await settled;
-        check();
-      };
+      // Inspecting the picture may have taken long enough to show it already.
+      // Keep the original focus check, including any click since then.
+      const hide = beforeNextStep;
+      clearThinkingBar();
+      return hide ?? showStop();
     },
     error: stop,
     status: (text) => {
@@ -2643,7 +2683,12 @@ function connect() {
     frame: async (background = false, working = false) => {
       const token = epoch;
       // Keep the sharing indicator and Stop button visible between commands.
-      if (background !== true) prepare();
+      if (background !== true) {
+        const hiding = hideThinkingBar();
+        if (hiding) await hiding;
+        if (token !== epoch || reviewing()) return "";
+        prepare();
+      }
       await settled;
       if (background !== true) await rested();
       if (token !== epoch || reviewing()) return "";
@@ -2667,9 +2712,9 @@ function connect() {
       };
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
-      return token === epoch && count === reviewCount() && !reviewing()
-        ? frame
-        : "";
+      if (token !== epoch || count !== reviewCount() || reviewing()) return "";
+      if (background !== true) offerStop(token);
+      return frame;
     },
     arm,
   }));
@@ -3392,6 +3437,7 @@ function windowFor(file, options) {
   return win;
 }
 function cleanup() {
+  clearThinkingBar();
   visibility?.cancelFocus?.();
   browser.close();
   numbers.clear();

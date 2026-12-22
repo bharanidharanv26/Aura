@@ -660,9 +660,8 @@
       .ask1::placeholder {
         color: var(--color-text-3);
       }
-      #dock > .bar.idle:hover,
-      #dock > .bar.idle:focus-within {
-        --w: 400 !important;
+      #dock > .bar.idle:has(.ask1:not(:placeholder-shown)) {
+        --w: 320 !important;
       }
       .gearb {
         transition:
@@ -5712,7 +5711,7 @@
             [
               "bar",
               "Idle",
-              "240 by 42. Widens when pointed at.",
+              "240 by 42. Pointing at it shows Settings without moving the microphone.",
               () => mode("idle"),
             ],
             [
