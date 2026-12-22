@@ -96,7 +96,7 @@ const differs = (a, b, i) => apart(a, b, i) > 84;
 // `spot` is the inside of the control or text box. Without one, it's what is
 // right at the pointer. `rest` is everything that stood still meanwhile.
 // `itself` means that the spot moves too, such as a button that glows.
-const small = { width: 48, height: 16 };
+const small = { width: 32, height: 16 };
 const block = 8;
 function movement(step, area, box) {
   let size, place, inSpot, limit, first, second;
