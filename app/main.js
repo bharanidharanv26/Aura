@@ -2871,6 +2871,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
           await check();
         }
         await clicking(last);
+        // Without a hand on the mouse meanwhile, that's where the click went.
+        // Then typing can follow into a box that was selected already.
+        arrived = !tookMouse(last, await position());
       }
       if (a === "scroll") {
         await check();
