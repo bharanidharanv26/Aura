@@ -43,6 +43,7 @@ function fixture(options = {}) {
   };
   const server = new WhisperServer("/speech", {
     platform: "win32",
+    arch: "x64",
     request: healthy,
     ...options,
     spawn,
@@ -287,4 +288,31 @@ test("voice problems never ask people to start a server", () => {
     for (const locale of ["ko", "zh-Hans", "zh-Hant"])
       assert.notEqual(translate(locale, text), text, locale);
   }
+});
+
+test("Windows ARM voice needs only the native server and never launches an x64 fallback", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-arm-speech-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const options = { platform: "win32", arch: "arm64" };
+  const server = new WhisperServer(dir, options);
+  const native = ["whisper-server.exe", "ggml-base-q5_1.bin", "LICENSE"];
+  for (const file of native) fs.writeFileSync(path.join(dir, file), "");
+  assert.deepEqual(files("win32", "arm64"), native);
+  assert(server.available());
+  assert.equal(
+    new WhisperServer(dir, { ...options, arch: "x64" }).available(),
+    false,
+  );
+  const broken = fixture({
+    ...options,
+    launched: (child) => setImmediate(() => child.emit("exit", 0xc000001d)),
+    request: async () => {
+      throw new TypeError("fetch failed");
+    },
+  });
+  await assert.rejects(broken.server.start());
+  assert.deepEqual(
+    [...new Set(broken.launched.map((c) => c.program))],
+    ["whisper-server.exe"],
+  );
 });
