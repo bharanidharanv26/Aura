@@ -177,6 +177,11 @@ test("only a slow computer gets a shorter reading, and only for a short clip", a
   await hear(12);
   await hear(25);
   assert.deepEqual(sizes, [null, null, null, "1024", "1112", null]);
+  // It was only busy for a moment. A quick answer brings the full reading back.
+  took = 60;
+  await hear(1);
+  await hear(1);
+  assert.deepEqual(sizes.slice(-2), ["1024", null]);
 });
 
 test("the English hint has no commands in it and never affects another language", async () => {
