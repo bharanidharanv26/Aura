@@ -1504,8 +1504,22 @@ function handBack() {
   if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
   handedBack = performance.now();
   const version = barFocusVersion;
-  if (letGo(bar, previous, driver.focus) && bar.isFocused())
+  if (linux) voiceHandoff = linuxReleased(version, epoch);
+  else if (letGo(bar, previous, driver.focus) && bar.isFocused())
     voiceHandoff = voiceReleased(previous, version, epoch);
+}
+// Linux gives the keyboard back the way it does for a typed request.
+async function linuxReleased(version, token) {
+  const current = () =>
+    token === epoch && version === barFocusVersion && !bar.isDestroyed();
+  try {
+    await release();
+    for (let i = 0; i < 10 && current() && bar.isFocused(); i++)
+      await delay(40);
+    return current() && !bar.isFocused();
+  } catch {
+    return false;
+  }
 }
 // People can click the bar between two spoken requests. Nothing is running then,
 // so it isn't a takeover. The bar keeps the keyboard until they speak again. If
@@ -1513,10 +1527,9 @@ function handBack() {
 // not end up in another app, so the request pauses instead.
 function barFocused() {
   barFocusVersion++;
-  if (voice && !busy && !linux) holding = "clicked";
   // Refocusing during work must pause it. Remember the click for the
   // *next* spoken request only, if the person hasn't started typing.
-  if (voice && busy && process.platform === "win32") holding = "interrupted";
+  if (voice) holding = busy ? "interrupted" : "clicked";
 }
 function barTyped({ type }) {
   if (

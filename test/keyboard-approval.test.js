@@ -112,6 +112,14 @@ function desktop(platform, client, extra = {}, wait = async () => {}) {
       return { act, cancel, guard, config, arm, disarm,
         place: () => followScreen(),
         shared: () => shared().id,
+        // The person clicks the bar while voice is on.
+        clickBar(working) {
+          voice = true;
+          busy = working;
+          barFocused();
+          if (working) finish("Paused. You took over.", "paused");
+        },
+        typeInBar: () => barTyped({ type: "keyDown" }),
         remap(win) {
           bar = win;
           return visibility = new Visibility(bar, driver);
@@ -269,6 +277,46 @@ test("Hyprland waits for both a successful release and blur in either order", as
       ["editor", "down"],
     ]);
   }
+});
+
+test("after a click on the bar, the next spoken request goes on in their app", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => ((tick = fn), {}));
+  t.mock.method(global, "clearInterval", () => {});
+  for (const platform of ["darwin", "linux"])
+    for (const working of [false, true])
+      for (const then of ["speak", "type", "stuck"]) {
+        const desk = desktop(platform);
+        const ends = [];
+        let focused = true;
+        const lift = () => (focused = then === "stuck");
+        desk.remap({
+          isDestroyed: () => false,
+          isFocused: () => focused,
+          isVisible: () => true,
+          // X11 leaves the keyboard in a window that only asks to lose it.
+          blur: () => platform === "darwin" && lift(),
+          hide: lift,
+          showInactive() {},
+          webContents: {
+            send: (_, name, data) => name === "end" && ends.push(data.kind),
+          },
+        });
+        desk.clickBar(working);
+        assert.equal(ends.splice(0).length, working ? 1 : 0);
+        // The next letters belong in the bar, so it keeps the keyboard.
+        if (then === "type") desk.typeInBar();
+        desk.arm();
+        await tick();
+        const where = [platform, working, then].join();
+        assert.deepEqual(ends, then === "speak" ? [] : ["paused"], where);
+        desk.arm();
+        const press = desk.act([{ action: "press", text: "down" }], true);
+        if (then === "speak") await press;
+        else await assert.rejects(press, /took control/);
+        assert.equal(desk.keys.length, then === "speak" ? 1 : 0, where);
+        desk.disarm();
+      }
 });
 
 test("Hyprland monitors the next request without mistaking a pending release for takeover", async (t) => {
