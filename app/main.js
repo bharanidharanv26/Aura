@@ -535,6 +535,7 @@ const guard = new Guard({
   },
   // GNOME can't count clicks, but it tells when somebody else presses a key or
   // a button, and that ends the request. A click elsewhere moves the mouse too.
+  // X11 and Hyprland don't tell.
   untouched: async (since) => {
     if (!driver.gnome) return false;
     sawPointer(await cursor());
@@ -2368,7 +2369,7 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
     const hiding = hideThinkingBar();
     if (hiding) await hiding;
     if (token !== epoch || reviewing()) throw Error("Cancelled");
-    const progress = { index: 0 };
+    const progress = { index: 0, result: "" };
     try {
       return await execute(
         steps,
@@ -2381,9 +2382,11 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
       // Only an AI that looks at the result can decide again.
       const ai = !localOnly && !resolveStep && checkCapture;
       const again = ai && token === epoch && !reviewing();
-      const said = again && (await guard.lookAgain(error, progress.index));
+      const ran = steps.slice(0, progress.index);
+      const said = again && (await guard.lookAgain(error, ran));
       if (!said || token !== epoch) throw error;
-      return said;
+      // What it learned about the steps before still counts.
+      return [progress.result, said].filter(Boolean).join(" ");
     }
   } finally {
     if (executing === token) executing = undefined;
@@ -2572,7 +2575,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     return true;
   };
   for (const [index, step] of steps.entries()) {
-    progress.index = index;
+    Object.assign(progress, { index, result });
     await soundsClear(signal);
     away = background = physical = false;
     if (steering) watchPointer(last);
@@ -2694,7 +2697,8 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     if (windowOnly.active && a === "click" && !before.pressed)
       throw Error(unsupported);
     if (background && !before.pressed) throw Error(needsFocus);
-    let arrived = false;
+    let arrived = false,
+      still;
     // What the person does from here on isn't part of this step. `own` is what
     // Opensky is about to add to the counts. A Mac counts its shortcuts too.
     let hand;
@@ -2739,8 +2743,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         settle: true,
         hand,
         target: before.target,
-        // Another window can get the keyboard while the page still moves.
-        checkTakeover: !ownPointer && a === "scroll" ? check : null,
+        // Another window can get the keyboard while the page still moves. So it
+        // can between a click and the text for it.
+        checkTakeover:
+          !ownPointer &&
+          (a === "scroll" || (a.includes("click") && hand.keys && still))
+            ? check
+            : null,
+        still,
       });
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
@@ -2898,7 +2908,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         await clicking(last);
         // Without a hand on the mouse meanwhile, that's where the click went.
         // Then typing can follow into a box that was selected already.
+        const clicked = performance.now();
         arrived = !tookMouse(last, await position());
+        still = () => mouseMoved < clicked;
       }
       if (a === "scroll") {
         await check();
@@ -3180,12 +3192,15 @@ function connect() {
     done: (message) =>
       message.startsWith("Paused · ")
         ? stop(message)
-        : finish(
-            tr(message),
-            acted && message.length <= 48 && !/[\n?]/.test(message)
-              ? "done"
-              : "reply",
-          ),
+        : // It ended without a word after a step that wasn't sent.
+          guard.unfinished && /^done[.!]?$/i.test(message)
+          ? stop("Paused · The target changed. Ask again.")
+          : finish(
+              tr(message),
+              acted && message.length <= 48 && !/[\n?]/.test(message)
+                ? "done"
+                : "reply",
+            ),
     // A door or a cough isn't a request that went wrong.
     missed: (brief) =>
       finish(brief ? "" : tr("Didn’t catch that. Try again?"), "missed"),

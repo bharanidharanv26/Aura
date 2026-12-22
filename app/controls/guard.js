@@ -77,11 +77,10 @@ const stale = () => {
   throw Error("Paused · The target changed. Ask again.");
 };
 // The same window or control, but its picture changed before anything was sent.
-// `area` is what had to look the same for keys. `since` is when the picture was
-// taken, if nobody counted what the person did meanwhile. See lookAgain.
-const redrawn = (step, area = null, since = null) => {
+// `area` is what had to look the same for keys. See lookAgain.
+const redrawn = (step, area = null) => {
   const error = Error("Paused · The target changed. Ask again.");
-  throw Object.assign(error, { redrawn: { step, area, since } });
+  throw Object.assign(error, { redrawn: { step, area } });
 };
 const needsFocus =
   "Paused · Click the window on the shared screen, then carry on.";
@@ -229,7 +228,7 @@ class Guard {
     this.unverifiedClick = false;
     this.unverifiedLaunch = false;
     this.lost = this.unseen = this.strayed = false;
-    this.skipped = this.unplaced = this.answered = false;
+    this.skipped = this.unplaced = this.answered = this.unfinished = false;
     this.looks = 0;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
@@ -779,9 +778,7 @@ class Guard {
     for (let looks = allowed ? 4 : 1; ;) {
       const now = await this.read();
       signal.throwIfAborted();
-      let area = null,
-        touched = false,
-        counts = false;
+      let area = null;
       if (seen) {
         let at = await this.focused();
         // An app that is busy can fail to answer for a moment. Only reading.
@@ -792,22 +789,18 @@ class Guard {
         }
         signal.throwIfAborted();
         // Where nobody counts, such as on Linux, it may have happened.
-        const counted = (what) => at?.[what] != null && seen[what] != null;
         const did = (what, own) =>
-          counted(what) && at[what] - seen[what] > +(allowed === own);
-        touched = did("clicks", "click") || did("strokes", "keys");
-        counts = counted("clicks") && counted("strokes");
-        area = keyArea(seen, at, touched || !counts);
+          at?.[what] == null ||
+          seen[what] == null ||
+          at[what] - seen[what] > +(allowed === own);
+        const touched = did("clicks", "click") || did("strokes", "keys");
+        area = keyArea(seen, at, touched);
         if (area === false) stale();
         this.aimed = at;
       }
       if (this.patchMatches(frame, now, step, area)) break;
       if (!--looks) {
-        // The same box can belong to another chat after the person's own click.
-        if (touched) stale();
-        const since =
-          keys(step) && !counts ? (observation?.at ?? -Infinity) : null;
-        await this.waitForPaint(before, step, area, since);
+        await this.waitForPaint(before, step, area);
         break;
       }
       await this.delay(100);
@@ -931,9 +924,9 @@ class Guard {
   // An icon can briefly redraw while a typed or spoken request is pending.
   // Take at most one extra look across both pre-click checks. Never change the
   // reference picture or accept a late answer about the original control.
-  async waitForPaint(before, step, area, since) {
+  async waitForPaint(before, step, area) {
     const { watch, target, frame } = before;
-    if (!watch || before.verify) redrawn(step, area, since);
+    if (!watch || before.verify) redrawn(step, area);
     before.verify = watch;
     await watch();
     await this.delay(100);
@@ -948,12 +941,14 @@ class Guard {
   // or the rest of a page. The step wasn't sent, so the AI can decide again from
   // a new picture, with every check from the start. That's not a second try of
   // an input. Wait until the place is calm, because a video never is. Null means
-  // that the request pauses, as it does for any other reason.
-  async lookAgain(error, index) {
-    const { signal, capture } = this;
-    const { step, area, since } = error?.redrawn ?? {};
+  // that the request pauses, as it does for any other reason. `ran` has the
+  // steps of this call that came before.
+  async lookAgain(error, ran = []) {
+    const { signal, capture, observation } = this;
+    const { step, area } = error?.redrawn ?? {};
     if (
       !step ||
+      !observation ||
       this.looks >= 2 ||
       // Someone allowed exactly what they saw.
       this.answered ||
@@ -962,9 +957,10 @@ class Guard {
     )
       return null;
     signal.throwIfAborted();
+    const seen = await observation.focus;
+    const until = performance.now() + 1200;
     // Nothing moved if only the click is missing.
     let calm = this.unplaced && keys(step);
-    const until = performance.now() + 1200;
     let frame = !calm && (await this.read());
     for (let i = 0; !calm; i++) {
       if (i > 10 || performance.now() >= until) return null;
@@ -973,26 +969,47 @@ class Guard {
       const last = frame;
       frame = await this.read();
       signal.throwIfAborted();
-      // They may have chosen another chat, or another window.
-      if (since != null && !(await this.untouched(since))) return null;
-      signal.throwIfAborted();
+      if (!(await this.stayed(step, seen, observation.at))) return null;
       calm = this.patchMatches(last, frame, step, area);
     }
+    // Once more, because they can do something at any time.
+    if (!(await this.stayed(step, seen, observation.at))) return null;
+    signal.throwIfAborted();
     this.looks++;
-    this.skipped = true;
+    this.skipped = this.unfinished = true;
     this.unplaced ||= step.action.includes("click") || (keys(step) && !area);
     // Only a picture from after this counts.
     this.newest = this.cached = null;
-    if (capture) capture.unsent = !index;
+    // The AI may answer with the same call. That's no repeat if nothing in it
+    // ran, or only the click that it needs again.
+    if (capture)
+      capture.unsent = ran.every(
+        (s) => !mutates(s) || (this.unplaced && s.action.includes("click")),
+      );
+    const count = ran.length;
     return [
-      index &&
-        `Only the first ${index > 1 ? index + " steps" : "step"} ran. Do not repeat ${index > 1 ? "them" : "it"}.`,
+      count && `Only the first ${count > 1 ? count + " steps" : "step"} ran.`,
       "The screen changed before the next step, so it was not sent. Remaining actions were skipped. Inspect the new image and decide again.",
       this.unplaced &&
         "Which box has the keyboard is not known now, even if one looks selected. Click the box where the text belongs first, in the same call as the text.",
+      count &&
+        `${this.unplaced ? "Apart from that click, do" : "Do"} not repeat a step that ran.`,
     ]
       .filter(Boolean)
       .join(" ");
+  }
+  // Whether the person is still where they were when that picture was taken, as
+  // far as the system says. They may click elsewhere in the same window while
+  // Opensky clicks, but text could follow them into another chat.
+  async stayed(step, seen, since) {
+    const now = await this.focused();
+    if (!seen || !now) return this.untouched(since ?? -Infinity);
+    if (!sameWindow(seen, now)) return false;
+    if (!keys(step)) return true;
+    if (keyArea(seen, now) === false) return false;
+    if ([seen, now].some((at) => at.clicks == null || at.strokes == null))
+      return this.untouched(since ?? -Infinity);
+    return seen.clicks === now.clicks && seen.strokes === now.strokes;
   }
   // Typing takes a while, and by clicking the person can choose another box, or
   // another chat in the same one. Call this before each part of the text. A page
@@ -1078,13 +1095,22 @@ class Guard {
   // sent its input, how many of each that input added, whether keys follow,
   // which window was in front, if the system says so right away, and whether the
   // app was there.
+  // `still` tells whether the shared mouse stayed there, where nobody counts.
   async after(
     step,
     more,
-    { arrived = false, settle = false, hand, target, checkTakeover } = {},
+    {
+      arrived = false,
+      settle = false,
+      hand,
+      target,
+      checkTakeover,
+      still,
+    } = {},
   ) {
     if (!mutates(step)) return "";
     this.newest = null;
+    this.unfinished = false;
     // They choose where the next keys go.
     if (step.action.includes("click") || step.action === "open")
       this.unplaced = false;
@@ -1246,7 +1272,14 @@ class Guard {
       signal.throwIfAborted();
       unconfirmed = matches !== true;
     }
-    const sent = same && local && arrived && expected == null;
+    let sent = same && local && arrived && expected == null;
+    // Linux doesn't count the person's clicks. They may have chosen another chat
+    // or window meanwhile, and the text must not follow them there.
+    if (sent && still) {
+      const from = await observation.focus;
+      sent = (!from || !at || sameWindow(from, at)) && (await still());
+      signal.throwIfAborted();
+    }
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
     // So would they after the person clicked something meanwhile.
