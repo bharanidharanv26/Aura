@@ -17,18 +17,29 @@ function wave(data, rate = 24000) {
   h.writeUInt32LE(data.length, 40);
   return "data:audio/wav;base64," + Buffer.concat([h, data]).toString("base64");
 }
-function isLoud(data) {
-  return loudBlock(data, false);
-}
-function loudBlock(data, limitPeaks) {
-  // A single hit on a key can carry more energy than a whole vowel.
-  // Cap only its contribution to onset detection, never the recorded audio.
-  const threshold = 380;
-  const ceiling = limitPeaks ? (4 * threshold) ** 2 : Infinity;
-  let power = 0;
+const audible = 380 ** 2;
+function power(data, ceiling = Infinity) {
+  let sum = 0;
   for (let i = 0; i < data.length; i += 2)
-    power += Math.min(data.readInt16LE(i) ** 2, ceiling);
-  return power > (data.length / 2) * threshold ** 2;
+    sum += Math.min(data.readInt16LE(i) ** 2, ceiling);
+  return sum / (data.length / 2);
+}
+function isLoud(data) {
+  return power(data) > audible;
+}
+// Estimate steady noise from the quietest 5% of the last three seconds.
+// Store only levels. Never let a loud stretch raise the threshold so far
+// that even a clearly spoken interruption is treated as background.
+class Room {
+  levels = [];
+  limit = audible;
+  update(level) {
+    this.levels.push(level);
+    if (this.levels.length > 150) this.levels.shift();
+    if (this.levels.length < 150) return;
+    const floor = this.levels.toSorted((a, b) => a - b)[7];
+    this.limit = Math.min(4096 ** 2, Math.max(audible, floor * 9));
+  }
 }
 function noTranscript(client) {
   // Clear any provisional words so they don't look like an accepted command.
@@ -57,6 +68,7 @@ class Speech {
   // `complete` says whether these words are a whole built-in command. It must
   // not act on them.
   useLocalTranscription(recognize, onPartial, complete = () => false) {
+    this.room = new Room();
     this.pauseBlocks = 13;
     this.recognize = recognize;
     this.onPartial = onPartial;
@@ -183,7 +195,16 @@ class Speech {
   push(bytes) {
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
-    const loud = loudBlock(data, !this.active && !!this.recognize);
+    const level = power(data);
+    const previous = this.room?.limit;
+    this.room?.update(level);
+    const limit = this.room?.limit ?? audible;
+    // A key tap can have more energy than a vowel. Limit peaks only for
+    // detecting the start of a local request, never in the actual clip.
+    const loud =
+      !this.active && this.room
+        ? power(data, 16 * limit) > limit
+        : level > limit;
     this.parts.push(data);
     if (!this.active) {
       if (this.parts.length > 14) this.parts.shift();
@@ -196,8 +217,20 @@ class Speech {
         this.partialBlocks = 0;
       }
     } else {
+      // A fan can start a clip before we've heard enough to recognize
+      // the room. Discard just that false start. Preserve a soft first word
+      // and its lead-in if speech began while we were learning.
+      if (this.room && limit > previous * 2) {
+        const clear = this.parts.map((block) => power(block) > (limit * 4) / 9);
+        const first = clear.findIndex((yes, i) => yes && clear[i + 1]);
+        if (first < 0) {
+          this.reset();
+          return;
+        }
+        this.parts = this.parts.slice(Math.max(0, first - 14));
+      }
       this.loud = loud ? this.loud + 1 : 0;
-      const limit = this.recognize ? thinkingBlocks : this.pauseBlocks;
+      const pause = this.recognize ? thinkingBlocks : this.pauseBlocks;
       // Ignore brief noises in the middle of a pause. Near the end there
       // isn't time to distinguish a noise from the start of the next word,
       // so give the speaker the full pause again.
@@ -205,7 +238,7 @@ class Speech {
         loud &&
         (this.quiet < this.pauseBlocks ||
           this.loud >= onsetBlocks ||
-          this.quiet >= limit - onsetBlocks);
+          this.quiet >= pause - onsetBlocks);
       if (talking) this.discardTranscript();
       else if (loud && this.pending) this.pending.stale = true;
       if (!loud) this.discardPartial();
@@ -229,7 +262,7 @@ class Speech {
         this.attempts++;
         this.hear(false);
       }
-      if ((!loud && this.quiet >= limit) || this.parts.length >= 1500)
+      if ((!loud && this.quiet >= pause) || this.parts.length >= 1500)
         this.end();
       else if (this.recognize) this.decide();
     }
