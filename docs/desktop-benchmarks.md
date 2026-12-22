@@ -67,9 +67,10 @@ Set `OPENSKY_MODEL` for another model and `OPENSKY_SHOW=1` to see each step.
 | --- | --- | ---: | ---: | ---: |
 | 0.9.9 | GPT-6.3 Astra | 19 of 23 | 28.2 s | 94 |
 | ChatGPT sees each new screen, new instructions | GPT-6.3 Astra | 22 of 23 | 13.9 s | 40 |
-| The same | GPT-6.1 Terra | 20 of 23 | 9.0 s | – |
+| The same, second run | GPT-6.3 Astra | 23 of 23 | 11.9 s | 39 |
+| An earlier build with the same change | GPT-6.1 Terra | 20 of 23 | 9.0 s | – |
 
-These are single runs on 22 December 2026 on one Mac, so a task or two can go either way. In the last run with Astra, the failed task had finished its clicks when the answer didn’t arrive within 90 seconds. It passed when repeated. In 0.9.9, ChatGPT couldn’t see the picture that came back after its steps and asked for the screen again nearly every time.
+These runs were on 22 December 2026 on one Mac, so a task or two can go either way. In the first of the two Astra runs, the failed task had finished its clicks when the answer didn’t arrive within 90 seconds. In 0.9.9, ChatGPT couldn’t see the picture that came back after its steps and asked for the screen again nearly every time.
 
 ## Reading a result
 
