@@ -134,6 +134,12 @@ function windows() {
   const send = lib.func("uint32_t SendInput(uint32_t, const void *, int)");
   const active = lib.func("void *GetForegroundWindow()");
   const focus = lib.func("int SetForegroundWindow(void *)");
+  const highest = lib.func("void *GetTopWindow(void *)");
+  const below = lib.func("void *GetWindow(void *, uint32_t)");
+  const long = lib.func("int32_t GetWindowLongW(void *, int)");
+  const owner = lib.func("uint32_t GetWindowThreadProcessId(void *, void *)");
+  const visible = lib.func("int IsWindowVisible(void *)");
+  const minimized = lib.func("int IsIconic(void *)");
   const classOf = lib.func("int GetClassNameW(void *, void *, int)");
   const keyboard = windowsKeyboard(lib.func("int16_t GetAsyncKeyState(int)"));
   const held = countPresses(keyboard);
@@ -144,6 +150,18 @@ function windows() {
   const attribute = ffi
     .load("dwmapi.dll")
     .func("int DwmGetWindowAttribute(void *, uint32_t, void *, uint32_t)");
+  // Start and Search never close. Windows only stops drawing them.
+  const cloaked = (window) => {
+    const value = Buffer.alloc(4);
+    return (
+      !!window &&
+      !attribute(window, 14 /* CLOAKED */, value, 4) &&
+      value.readUInt32LE() > 0
+    );
+  };
+  // Somebody can still go back to this window.
+  const standing = (window) =>
+    !!window && !!visible(window) && !minimized(window) && !cloaked(window);
   let pinned = false;
   const affinity = lib.func(
     "int GetWindowDisplayAffinity(void *, _Out_ uint32_t *)",
@@ -152,8 +170,8 @@ function windows() {
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
   const className = (window) => {
-    const name = Buffer.alloc(64);
-    return name.toString("utf16le", 0, classOf(window, name, 32) * 2);
+    const name = Buffer.alloc(128);
+    return name.toString("utf16le", 0, classOf(window, name, 64) * 2);
   };
   const rectangle = (buffer, at = 0) => {
     const [left, top, right, bottom] = [0, 4, 8, 12].map((n) =>
@@ -191,8 +209,36 @@ function windows() {
     active,
     focus,
     // The taskbar has the keyboard for a moment while it moves between apps.
+    // The icons that don't fit on it open in a window of their own.
     passing: (window) =>
-      /^Shell_(?:Secondary)?TrayWnd$/.test(className(window)),
+      /^(?:Shell_(?:Secondary)?TrayWnd|NotifyIconOverflowWindow|TopLevelWindowForOverflowXamlIsland)$/.test(
+        className(window),
+      ),
+    standing,
+    cloaked,
+    // The app window people see on top, which is the one they used last. Null
+    // without one. The taskbar, Start and floating tools don't count.
+    latest() {
+      let window = highest(null);
+      for (let i = 0; window && i < 1000; i++, window = below(window, 2)) {
+        if (!standing(window)) continue;
+        // Topmost, tool window, or one that never takes the keyboard.
+        if (long(window, -20) & (8 | 0x80 | 0x08000000)) continue;
+        if (
+          /^(?:Progman|WorkerW|Windows\.UI\.Core\.CoreWindow)$/.test(
+            className(window),
+          )
+        )
+          continue;
+        const pid = Buffer.alloc(4);
+        owner(window, pid);
+        if (pid.readUInt32LE() !== process.pid) return window;
+      }
+      return null;
+    },
+    // The empty desktop. It covers every display.
+    desktop: (window) =>
+      !!window && /^(?:Progman|WorkerW)$/.test(className(window)),
     // Where a window is, in pixels. Null for the taskbar and the desktop, which
     // say nothing about the display somebody is using.
     frameOf(window) {
@@ -218,6 +264,7 @@ function windows() {
     },
     typing: () => windowsTyping(held),
     beginInput: keyboard.begin,
+    keyStuck: keyboard.stuck,
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     clicks: () => held.clicks(),
     strokes,

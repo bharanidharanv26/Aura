@@ -48,6 +48,7 @@ test("X11 says where the focused window is", async () => {
   });
   const frame = { x: -1910, y: 24, width: 800, height: 600 };
   assert.deepEqual(await driver.frame(), frame);
+  assert.deepEqual(await driver.windowAt(), { source: "6291463", frame });
   // Not knowing the place isn't the same as knowing there's no window.
   for (output of [
     "",
@@ -61,6 +62,7 @@ test("X11 says where the focused window is", async () => {
   for (focus of ["0", "1"]) assert.equal(await driver.frame(), undefined);
   // Wayland has no place to ask for.
   assert.equal(linux(hypr, assert.fail).frame, undefined);
+  assert.equal(linux(hypr, assert.fail).windowAt, undefined);
   const windows = ["10", "11"];
   const changed = linux({ DISPLAY: ":0" }, async (_, args) =>
     args.length === 2 ? windows.shift() : valid,

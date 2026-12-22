@@ -70,6 +70,7 @@ class WorkScreen {
     if (!found || this.disconnected) throw Error(missing);
     return found;
   }
+  // `number` asks Windows for the number of a display.
   source(sources, number) {
     const display = this.display();
     const { id } = display;
