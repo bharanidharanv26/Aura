@@ -190,6 +190,8 @@ The audit inspects installed dependencies, runs [npm audit](https://docs.npmjs.c
 
 Opensky uses NSIS and ZIP for Windows. The packaging tool also declares a peer for Squirrel.Windows, which brings in an older copy of [glob](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g). The project [npm configuration](.npmrc) disables automatic peer installation. `npm ls --all` reports that missing Squirrel peer. The [dependency check](scripts/check-dependencies.js) allows that specific omission and fails on other dependency problems. The [packaging check](scripts/verify-package.js) also rejects build tools such as `glob` in the desktop app.
 
+The Mac packaging tools use a pinned version of [plist](https://github.com/advisories/GHSA-rwwr-mcmf-whxp) to read and write property lists. This build dependency stays out of the packaged app.
+
 These checks cover known npm advisories and package integrity. They cannot establish that all code is safe. They do not audit external model servers, downloaded weights or services you connect to Opensky.
 
 ## Mac permissions
