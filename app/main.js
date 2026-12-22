@@ -1484,7 +1484,16 @@ const sharing = createShare(async () => {
     types: ["screen"],
     thumbnailSize: { width: 0, height: 0 },
   });
-  if (!driver.gnome) return workScreen.source(sources, driver.primaryScreen);
+  if (!driver.gnome)
+    return workScreen.source(
+      sources,
+      windows
+        ? (display) =>
+            display.id === screen.getPrimaryDisplay().id
+              ? driver.primaryScreen()
+              : driver.screenNumber(monitorPixels(display))
+        : undefined,
+    );
   return selected === driver.portal.bounds
     ? portalSource(sources, screen.getAllDisplays(), selected)
     : null;

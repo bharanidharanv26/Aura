@@ -46,10 +46,14 @@ class WorkScreen {
     return found;
   }
   source(sources, number) {
-    const { id } = this.display();
+    const display = this.display();
+    const { id } = display;
     if (id !== this.screen.getPrimaryDisplay().id) {
       const matches = sources.filter((s) => s.display_id === String(id));
-      return matches.length === 1 ? matches[0] : null;
+      if (matches.length) return matches.length === 1 ? matches[0] : null;
+      if (!number || sources.length < 2 || sources.length !== this.all().length)
+        return null;
+      return primarySource(sources, id, () => number(display));
     }
     if (sources.length === 1 && (this.x11 || !sources[0].display_id)) {
       const [source] = sources;
@@ -64,7 +68,7 @@ class WorkScreen {
       )
         return source;
     }
-    return primarySource(sources, id, number);
+    return primarySource(sources, id, number && (() => number(display)));
   }
 }
 
@@ -90,7 +94,7 @@ function x11Source(source, id) {
 
 // Electron names the display of each screen, except on Windows when it
 // captures without DirectX. There `screen:<number>:0` carries the number
-// Windows gives the display, and `number()` asks Windows for the main one's.
+// Windows gives the display, and `number()` asks Windows for the selected one.
 function primarySource(sources, id, number) {
   const only = (list) => (list.length === 1 ? list[0] : null);
   const named = sources.filter((s) => s.display_id === String(id));
@@ -98,8 +102,8 @@ function primarySource(sources, id, number) {
   if (sources.length <= 1) return sources[0]?.display_id ? null : only(sources);
   if (!number || sources.some((s) => s.display_id)) return null;
   const main = number();
-  if (!Number.isSafeInteger(main)) return null;
-  return only(sources.filter((s) => s.id.startsWith(`screen:${main}:`)));
+  if (!Number.isSafeInteger(main) || main < 0) return null;
+  return only(sources.filter((s) => s.id === `screen:${main}:0`));
 }
 
 // Finding the screens can take a second. Speaking or asking for something else

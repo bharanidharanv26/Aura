@@ -147,6 +147,16 @@ function windows() {
   const device = lib.func(
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
+  function monitorInfo({ x, y, width, height }, extended = false) {
+    const rect = Buffer.alloc(16);
+    [x, y, x + width, y + height].forEach((n, i) =>
+      rect.writeInt32LE(n, 4 * i),
+    );
+    const handle = monitor(rect, 0); // No nearest-monitor fallback.
+    const data = Buffer.alloc(extended ? 104 : 40); // MONITORINFOEXW or MONITORINFO
+    data.writeUInt32LE(data.length);
+    if (handle && info(handle, data)) return data;
+  }
   // Page Up through the arrows and Delete share scan codes with the keypad.
   // Without the extended flag, Num Lock makes Windows release Shift around them.
   const extended = new Set([33, 34, 35, 36, 37, 38, 39, 40, 46]);
@@ -189,15 +199,8 @@ function windows() {
     // Electron rounds the size to whole DIPs. Use that estimate only to
     // identify the monitor, never to calculate an input coordinate.
     monitorPixels(estimate, scale = 1) {
-      const { x, y, width, height } = estimate;
-      const rect = Buffer.alloc(16);
-      [x, y, x + width, y + height].forEach((n, i) =>
-        rect.writeInt32LE(n, 4 * i),
-      );
-      const handle = monitor(rect, 0); // No nearest-monitor fallback.
-      const data = Buffer.alloc(40); // MONITORINFO
-      data.writeUInt32LE(data.length);
-      if (handle && info(handle, data)) {
+      const data = monitorInfo(estimate);
+      if (data) {
         const left = data.readInt32LE(4),
           top = data.readInt32LE(8);
         const actual = {
@@ -229,6 +232,35 @@ function windows() {
         if ((info.readUInt32LE(324) & 5) === 5) main.push(i);
       }
       return main.length === 1 ? main[0] : null;
+    },
+    // Without DirectX, WebRTC identifies captures by their Windows
+    // enumeration index. Match the selected monitor by its native name and
+    // recheck the physical rectangle before accepting that index.
+    screenNumber(bounds) {
+      const data = monitorInfo(bounds, true);
+      if (!data) return null;
+      const { x, y, width, height } = bounds;
+      if (
+        [x, y, x + width, y + height].some(
+          (n, i) => data.readInt32LE(4 + 4 * i) !== n,
+        )
+      )
+        return null;
+      const nameAt = (buf, at) =>
+        buf.toString("utf16le", at, at + 64).split("\0")[0];
+      const name = nameAt(data, 40);
+      if (!name) return null;
+      let found = null;
+      for (let i = 0; i < 64; i++) {
+        const output = Buffer.alloc(840);
+        output.writeUInt32LE(output.length);
+        if (!device(null, i, output, 0)) return found;
+        if (!(output.readUInt32LE(324) & 1) || nameAt(output, 4) !== name)
+          continue;
+        if (found !== null) return null;
+        found = i;
+      }
+      return null;
     },
     // Did Windows agree to leave this window out of pictures of the screen?
     leftOut(handle) {
