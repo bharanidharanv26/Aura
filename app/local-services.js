@@ -306,8 +306,7 @@ async function transcribe(wav, request, signal, language, tr) {
     throw Error("Local speech recognition failed. Check whisper-server.");
   });
   if (requestSignal.aborted) throw timeout(requestSignal.reason);
-  // The shorter reading takes about two thirds of the time.
-  hurried = performance.now() - started > (short ? unhurried / 2 : unhurried);
+  hurried ||= performance.now() - started > unhurried;
   const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
   if (server) server.inferenceMs = performance.now() - started;
