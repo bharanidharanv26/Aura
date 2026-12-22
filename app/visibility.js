@@ -163,6 +163,18 @@ class Visibility {
   }
 }
 
+// The part of a display that a window covers, from 0 to 1.
+function coverage(window, { bounds }) {
+  const part = (start, size, from, length) => {
+    const low = Math.max(0, (start - from) / length),
+      high = Math.min(1, (start + size - from) / length);
+    return high > low ? [low, high - low] : null;
+  };
+  const across = part(window.x, window.width, bounds.x, bounds.width),
+    down = part(window.y, window.height, bounds.y, bounds.height);
+  return across && down && [across[0], down[0], across[1], down[1]];
+}
+
 // The pointer lives in a display-sized window. Keep it out of Mac AX hit
 // tests until the last scan finishes, respecting any intervening clear.
 class MarkVisibility {
@@ -268,6 +280,7 @@ function mail(page) {
 module.exports = {
   Visibility,
   MarkVisibility,
+  coverage,
   everywhere,
   letGo,
   mail,

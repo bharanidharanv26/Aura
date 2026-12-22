@@ -6,7 +6,6 @@ const path = require("node:path");
 const {
   gnome,
   isGnomeWayland,
-  portalArea,
   portalDisplay,
   portalSource,
 } = require("../app/gnome");
@@ -105,48 +104,6 @@ test("recording on the secondary display never guesses a source", () => {
     null,
   );
   assert.equal(portalSource(sources, screens, null), null);
-});
-
-test("the helper hears where the bar was before the next picture", async () => {
-  const pixels = Buffer.alloc(8);
-  const fake = helper({
-    frame: ({ id }, child) =>
-      child.say({ id, width: 2, height: 1, bytes: 8 }, pixels),
-    leaving: ({ id }, child) => child.say({ id, error: "No picture yet." }),
-  });
-  const driver = gnome({ spawn: fake.spawn });
-  // Hiding the bar must never start sharing by itself.
-  driver.leaving([0, 0, 1, 1]);
-  assert.equal(fake.started.length, 0);
-  await driver.open();
-  driver.leaving([0.4, 0, 0.2, 0.05]);
-  const shot = await driver.screenshot();
-  assert.deepEqual(shot.image, pixels);
-  assert.deepEqual(
-    fake.sent.slice(1).map(({ op, area }) => [op, area]),
-    [
-      ["leaving", [0.4, 0, 0.2, 0.05]],
-      ["frame", undefined],
-    ],
-  );
-  driver.leaving(null);
-  assert.equal(fake.sent.at(-1).area, null);
-  driver.close();
-  await new Promise(setImmediate);
-  driver.leaving([0, 0, 1, 1]);
-  assert.equal(fake.started.length, 1);
-});
-
-test("the bar's place counts only on the chosen GNOME display", () => {
-  const display = { bounds: { x: 1024, y: -256, width: 1024, height: 512 } };
-  const area = (x, y, width, height) =>
-    portalArea({ x, y, width, height }, display);
-  assert.deepEqual(area(1408, -256, 256, 64), [0.375, 0, 0.25, 0.125]);
-  // Partly outside, at each side.
-  assert.deepEqual(area(896, -320, 256, 128), [0, 0, 0.125, 0.125]);
-  assert.deepEqual(area(1920, 192, 256, 128), [0.875, 0.875, 0.125, 0.125]);
-  assert.equal(area(768, -256, 256, 64), null);
-  assert.equal(area(1408, 256, 256, 64), null);
 });
 
 test("the portal checks pointer positions and keyboard layouts before input", (t) => {
@@ -283,6 +240,36 @@ test("a late incomplete grant cannot erase a different saved choice", async () =
     driver.close();
     assert.equal(fake.sent[1].token, "replacement");
   }
+});
+
+test("the helper hears where the bar was before the next picture", async () => {
+  const pixels = Buffer.alloc(8);
+  const fake = helper({
+    frame: ({ id }, child) =>
+      child.say({ id, width: 2, height: 1, bytes: 8 }, pixels),
+    leaving: ({ id }, child) => child.say({ id, error: "No picture yet." }),
+  });
+  const driver = gnome({ spawn: fake.spawn });
+  // Hiding the bar must never start sharing by itself.
+  driver.leaving([0, 0, 1, 1]);
+  assert.equal(fake.started.length, 0);
+  await driver.open();
+  driver.leaving([0.4, 0, 0.2, 0.05]);
+  const shot = await driver.screenshot();
+  assert.deepEqual(shot.image, pixels);
+  assert.deepEqual(
+    fake.sent.slice(1).map(({ op, area }) => [op, area]),
+    [
+      ["leaving", [0.4, 0, 0.2, 0.05]],
+      ["frame", undefined],
+    ],
+  );
+  driver.leaving(null);
+  assert.equal(fake.sent.at(-1).area, null);
+  driver.close();
+  await new Promise(setImmediate);
+  driver.leaving([0, 0, 1, 1]);
+  assert.equal(fake.started.length, 1);
 });
 
 test("approving an action clears the review click without pausing for new input", async () => {

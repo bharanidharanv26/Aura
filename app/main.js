@@ -26,7 +26,6 @@ if (waylandOnly && !wayland) {
   return app.exit(1);
 }
 const {
-  portalArea,
   portalDisplay,
   portalSource,
   needsX11Relaunch,
@@ -113,6 +112,7 @@ const { compact, BarBounds, watchDisplays } = require("./bar-bounds");
 const {
   Visibility,
   MarkVisibility,
+  coverage,
   everywhere,
   letGo,
   mail,
@@ -2048,7 +2048,7 @@ function arm() {
 function barLeaves(seen) {
   let area = null;
   try {
-    area = portalArea(bar.getBounds(), shared());
+    area = coverage(bar.getBounds(), shared());
     if (!area) return; // It's on another display.
   } catch {
     // Without its place, the next picture only waits for a moment.
