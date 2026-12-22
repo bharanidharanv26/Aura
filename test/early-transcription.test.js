@@ -508,7 +508,7 @@ test("long speech and repeated pauses bound the amount of early local work", asy
 });
 
 // A pipeline that is already working on an earlier request.
-function busySpeech(recognize) {
+function busySpeech(recognize, working = () => true) {
   const { Speech } = require("../app/speech");
   const events = [];
   const speech = new Speech(
@@ -519,12 +519,14 @@ function busySpeech(recognize) {
     },
     async (audio, pending) => {
       const { signal } = pending.controller;
-      const text = await speech.transcript(audio, signal, pending);
+      const text = await speech
+        .transcript(audio, signal, pending)
+        .catch((error) => error.message);
       events.push("submit " + text);
     },
     undefined,
     16000,
-    () => true,
+    working,
   );
   speech.useLocalTranscription(
     recognize,
@@ -580,29 +582,100 @@ test("a stop too short for a preview still interrupts before the pause ends", as
   assert.deepEqual(events, ["start"]);
 });
 
+test("loud typing holds up the work only until Whisper finds no words in it", async () => {
+  for (const took of [100, 5000]) {
+    const answers = [];
+    const { speech, events, input } = busySpeech((audio, signal) => {
+      const { promise, resolve, reject } = Promise.withResolvers();
+      signal.addEventListener("abort", () => reject(signal.reason));
+      answers.push(() => resolve(""));
+      return promise;
+    });
+    Object.defineProperty(speech, "took", { get: () => took, set() {} });
+    let held = 0;
+    // Thirty seconds of keys, with gaps too short to end a clip.
+    for (let key = 0; key < 100; key++) {
+      await input(7, 20);
+      await input(8);
+      held += speech.unclear;
+      // Every answer takes longer than the time between two keys.
+      if (key % 3 === 2) for (const answer of answers.splice(0)) answer();
+      await tick();
+    }
+    assert.ok(held < 6, `${took}: ${held}`);
+    assert.deepEqual(events, []);
+  }
+});
+
+test("a sound that Whisper couldn’t check stops the work and says so", async () => {
+  const { speech, events, input } = busySpeech(async () => {
+    throw Error("Voice stopped unexpectedly. Try again.");
+  });
+  await input(20, 20);
+  await input(70);
+  assert.deepEqual(events, [
+    "start",
+    "submit Voice stopped unexpectedly. Try again.",
+  ]);
+  assert.equal(speech.unclear, false);
+});
+
+test("words said at the end of the work survive the next noise", async () => {
+  for (const second of ["", "and then print it"]) {
+    let working = true;
+    const answers = [];
+    const { speech, events, input } = busySpeech(
+      (audio, signal) => {
+        const { promise, resolve, reject } = Promise.withResolvers();
+        signal.addEventListener("abort", () => reject(signal.reason));
+        if (answers.length) resolve(second);
+        else answers.push(resolve);
+        return promise;
+      },
+      () => working,
+    );
+    // No look at the first words before the clip ends.
+    speech.onPartial = null;
+    await input(20, 20);
+    await input(65);
+    // The earlier request ends, and a door slams.
+    working = false;
+    await input(20, 20);
+    answers[0]("make it bold");
+    await tick();
+    await input(65);
+    assert.deepEqual(
+      events.filter((event) => event !== "start"),
+      ["submit make it bold", ...(second ? ["submit " + second] : [])],
+    );
+  }
+});
+
 test("a slow computer decides about each clip after it ends, and Stop drops both", async () => {
   for (const stopped of [false, true]) {
     const answers = [];
     const { speech, events, input } = busySpeech((audio, signal) => {
       const { promise, resolve, reject } = Promise.withResolvers();
       signal.addEventListener("abort", () => reject(signal.reason));
-      answers.push(resolve);
+      answers.push({ resolve, signal });
       return promise;
     });
+    const waiting = () => answers.filter(({ signal }) => !signal.aborted);
     speech.took = 5000;
     await input(20, 20);
     await input(65);
-    assert.equal(answers.length, 1);
+    assert.equal(waiting().length, 1);
     await input(20, 20);
     await input(65);
-    assert.equal(answers.length, 2);
+    assert.equal(waiting().length, 2);
+    const [first, second] = waiting();
     assert.equal(speech.unclear, true);
     if (stopped) speech.reset();
     assert.equal(speech.unclear, !stopped);
-    answers[0]("open the second result");
+    first.resolve("open the second result");
     await tick();
     // The first clip had words. A later noise doesn’t take them away.
-    answers[1]("");
+    second.resolve("");
     await tick();
     assert.deepEqual(
       events,
@@ -613,21 +686,28 @@ test("a slow computer decides about each clip after it ends, and Stop drops both
 });
 
 test("a slow computer makes no previews and one early guess", async () => {
-  let calls = 0;
-  const { speech, events, input } = busySpeech(async () => {
-    calls++;
-    return "";
-  });
-  // Each answer updates the measurement, so keep it slow.
-  Object.defineProperty(speech, "took", { get: () => 5000, set() {} });
-  await input(60, 20);
-  assert.equal(calls, 0);
-  for (let pause = 0; pause < 3; pause++) {
-    await input(8);
-    await input(6, 20);
+  for (const working of [true, false]) {
+    let calls = 0;
+    const { speech, events, input } = busySpeech(
+      async () => {
+        calls++;
+        return "";
+      },
+      () => working,
+    );
+    // Each answer updates the measurement, so keep it slow.
+    Object.defineProperty(speech, "took", { get: () => 5000, set() {} });
+    await input(60, 20);
+    // During work one look decides if this is speech at all.
+    const decided = working ? 1 : 0;
+    assert.equal(calls, decided);
+    for (let pause = 0; pause < 3; pause++) {
+      await input(8);
+      await input(6, 20);
+    }
+    assert.equal(calls, decided + 1);
+    assert.deepEqual(events, working ? [] : ["start"]);
   }
-  assert.equal(calls, 1);
-  assert.deepEqual(events, []);
 });
 
 test("a cough while nothing is running isn’t a request that went wrong", async () => {

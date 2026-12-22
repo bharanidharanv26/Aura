@@ -113,15 +113,17 @@ class Speech {
     this.took = performance.now() - started;
     return text?.trim();
   }
-  startPartial() {
+  // Whether there's time to transcribe words while they're still being said.
+  get quick() {
     const every = previewBlocks * 20;
+    return !(this.took >= every) && canPreviewSpeech(every);
+  }
+  startPartial() {
+    if (!this.onPartial || this.parts.length < 12) return;
+    // The work under way waits for this one, so it's worth the time anywhere.
     if (
-      !this.onPartial ||
-      this.skipPreviews ||
-      this.parts.length < 12 ||
-      this.parts.length > 150 ||
-      this.took >= every ||
-      !canPreviewSpeech(every)
+      !this.undecided &&
+      (this.skipPreviews || this.parts.length > 150 || !this.quick)
     )
       return;
     const controller = new AbortController();
@@ -188,7 +190,10 @@ class Speech {
   // A sound during a request could be a door or a new instruction. The work
   // goes on until there are words, but no new step starts before that.
   get unclear() {
-    return (this.held && !this.wordless) || this.late.length > 0;
+    return this.undecided || this.late.some(({ wordless }) => !wordless);
+  }
+  get undecided() {
+    return this.held && !this.wordless;
   }
   heard(text) {
     if (!this.held) return;
@@ -206,10 +211,11 @@ class Speech {
     this.start();
     for (const name of clipState) this[name] = clip[name];
   }
-  // A clip that ended before it was turned into text.
+  // A clip that ended before it was turned into text. If that failed, nobody
+  // knows what was said. It could have been “stop”.
   arrive(clip) {
     this.late = this.late.filter((late) => late !== clip);
-    if (!clip.pending.text) return;
+    if (!clip.pending.text && !clip.pending.error) return;
     this.interject();
     this.submit(clip.audio, clip.pending);
   }
@@ -228,7 +234,7 @@ class Speech {
   }
   end() {
     if (this.pending?.stale) this.discardTranscript();
-    const { held } = this;
+    const { held, wordless } = this;
     if (held && !this.pending) this.hear(true);
     // The submitted turn now owns cancellation of the local request.
     const { pending } = this;
@@ -237,7 +243,7 @@ class Speech {
     if (pending) pending.brief = this.sound < briefBlocks;
     this.clear();
     if (held) {
-      const clip = { audio, pending };
+      const clip = { audio, pending, wordless };
       this.late.push(clip);
       if (pending.settled) this.arrive(clip);
       return;
@@ -275,7 +281,9 @@ class Speech {
       this.loud = loud ? this.loud + 1 : 0;
       if (this.loud >= onsetBlocks) {
         const prefix = this.parts;
-        this.held = !!this.recognize && this.working();
+        // The work can end while its last interruption is still being read.
+        this.held =
+          !!this.recognize && (this.working() || this.late.length > 0);
         if (!this.held) this.start();
         this.parts = prefix;
         this.active = true;
@@ -296,11 +304,11 @@ class Speech {
           this.quiet >= limit - onsetBlocks);
       if (talking) this.discardTranscript();
       else if (loud && this.pending) this.pending.stale = true;
-      if (!loud) this.discardPartial();
+      if (!loud && !this.undecided) this.discardPartial();
       if (talking && !this.partialRequest) {
         this.partialBlocks++;
         // Find out sooner whether to stop the work under way.
-        const enough = this.held && !this.wordless ? 8 : previewBlocks;
+        const enough = this.undecided && this.quick ? 8 : previewBlocks;
         if (this.partialBlocks >= enough) {
           this.partialBlocks = 0;
           this.startPartial();
