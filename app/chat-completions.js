@@ -1,7 +1,7 @@
 const { conversation } = require("./conversation");
 const { Speech, noTranscript } = require("./speech");
 const { readMessage, IncompleteResponseError } = require("./chat-stream");
-const { instructions } = require("./realtime");
+const { quickInstructions: instructions } = require("./realtime");
 const {
   tool,
   validate,
@@ -141,6 +141,7 @@ class ChatCompletions {
             input_audio: { format: "wav", data: audio.split(",")[1] },
           }
         : { type: "text", text };
+      this.unfinished = { text };
       const seen = new Set();
       const view = new View(this);
       let box, correctionRound;
@@ -204,11 +205,8 @@ class ChatCompletions {
         if (!message.tool_calls?.length) {
           if (typeof message.content !== "string" || !message.content.trim())
             throw Error("No answer from this model.");
-          this.history = [
-            ...this.history,
-            { role: "user", content: text || "Previous spoken request" },
-            { role: "assistant", content: message.content },
-          ].slice(-8);
+          this.unfinished = null;
+          this.remember(text, message.content);
           let answer = message.content;
           if (!dialogue && desktopAsText(answer)) {
             const hint =
@@ -300,7 +298,21 @@ class ChatCompletions {
       this.tr?.(text, values) ?? text.replace("{provider}", values.provider)
     );
   }
+  remember(text, answer) {
+    this.history = [
+      ...this.history,
+      { role: "user", content: text || "Previous spoken request" },
+      { role: "assistant", content: answer },
+    ].slice(-8);
+  }
   interrupt() {
+    // “No, make it green” only makes sense next to the request it corrects.
+    if (this.unfinished)
+      this.remember(
+        this.unfinished.text,
+        "The user interrupted this before it was finished. Some of it may be done. Continue it only if the next request is about it.",
+      );
+    this.unfinished = null;
     this.turn?.abort();
     this.speech.reset();
     this.cancel();
@@ -310,6 +322,7 @@ class ChatCompletions {
     this.turn?.abort();
     this.speech.reset();
     this.history = [];
+    this.unfinished = null;
   }
   fail(message) {
     if (this.closed) return;

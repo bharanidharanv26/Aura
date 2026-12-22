@@ -36,6 +36,39 @@ test("null or non-JSON gateway responses report clean provider errors", async ()
   assert.equal(errors[1], "Invalid response from Custom gateway.");
 });
 
+test("a correction arrives with the request it interrupts", async () => {
+  const errors = [],
+    answers = [],
+    sent = [];
+  const held = Promise.withResolvers();
+  const client = makeClient(async (_, { body }) => {
+    sent.push(JSON.parse(body).messages);
+    if (sent.length === 1) return held.promise;
+    return Response.json({
+      choices: [{ message: { content: "It’s green now." } }],
+    });
+  }, errors);
+  client.done = (text) => answers.push(text);
+  const first = client.ask("Make the chart red");
+  await new Promise(setImmediate);
+  client.interrupt();
+  held.reject(new DOMException("stopped", "AbortError"));
+  await first;
+  await client.ask("No, make it green");
+  const words = ({ content }) => content[0]?.text ?? content;
+  assert.deepEqual(sent[1].slice(1).map(words), [
+    "Make the chart red",
+    "The user interrupted this before it was finished. Some of it may be done. Continue it only if the next request is about it.",
+    "No, make it green",
+  ]);
+  // Nothing is under way now, so another interruption adds nothing.
+  const { length } = client.history;
+  client.interrupt();
+  assert.equal(client.history.length, length);
+  assert.deepEqual(answers, ["It’s green now."]);
+  assert.deepEqual(errors, []);
+});
+
 test("truncated JSON text never reaches the final answer or history", async () => {
   const errors = [],
     answers = [];

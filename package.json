@@ -30,6 +30,7 @@
     "test:gemini": "node scripts/check-gemini.js",
     "test:local": "node scripts/start.js scripts/check-local.js",
     "test:voice": "node scripts/check-voice.js",
+    "test:understanding": "node scripts/start.js scripts/check-understanding.js",
     "test:scroll": "node scripts/start.js scripts/check-scroll.js",
     "results": "node scripts/results.js",
     "post": "node scripts/post.js",
