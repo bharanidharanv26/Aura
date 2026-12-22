@@ -989,7 +989,7 @@ class Guard {
         `Only the first ${index > 1 ? index + " steps" : "step"} ran. Do not repeat ${index > 1 ? "them" : "it"}.`,
       "The screen changed before the next step, so it was not sent. Remaining actions were skipped. Inspect the new image and decide again.",
       this.unplaced &&
-        "Click where the text belongs before typing or pressing a key.",
+        "Which box has the keyboard is not known now, even if one looks selected. Click the box where the text belongs first, in the same call as the text.",
     ]
       .filter(Boolean)
       .join(" ");

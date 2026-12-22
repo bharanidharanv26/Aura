@@ -1054,7 +1054,7 @@ test("typing is decided again after something else appeared", async () => {
     desk.draw(place, 60);
     const said = await skip(desk, type, 2);
     assert.match(said, /first 2 steps ran.*was not sent/);
-    assert.doesNotMatch(said, /Click where/);
+    assert.doesNotMatch(said, /Click the box/);
     await desk.look();
     await desk.guard.before(type, fine);
   }
@@ -1067,10 +1067,10 @@ test("where nobody knows who has the keyboard, only a click lets typing go on", 
   desk.quiet = (since) => since >= from && since <= performance.now();
   await desk.look();
   desk.draw("clock", 60);
-  assert.match(await skip(desk, type), /Click where the text belongs/);
+  assert.match(await skip(desk, type), /Click the box where the text belongs/);
   await desk.look();
   // The picture is the same as the AI saw, but another window can have the keys.
-  assert.match(await skip(desk, type), /Click where the text belongs/);
+  assert.match(await skip(desk, type), /Click the box where the text belongs/);
   await desk.look();
   await desk.guard.before(click, fine);
   desk.draw("caret", 60);
@@ -1083,7 +1083,7 @@ test("text doesn't follow a click that wasn't sent", async () => {
   desk.draw("button", 60);
   await skip(desk, click);
   await desk.look();
-  assert.match(await skip(desk, type), /Click where the text belongs/);
+  assert.match(await skip(desk, type), /Click the box where the text belongs/);
   // Leaving a menu with Escape is fine.
   await desk.look();
   await desk.guard.before({ action: "press", text: "escape" }, fine);
