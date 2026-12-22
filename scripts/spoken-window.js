@@ -424,12 +424,7 @@ async function verify() {
     await wait(300);
     tell("tint");
   };
-  // Linux doesn't say whether the person chose another chat in that window.
-  await scenario(
-    "a text box that changes once during the work",
-    linux ? { ends: "notice", text: "" } : {},
-    tint,
-  );
+  await scenario("a text box that changes once during the work", {}, tint);
   const main = screen.getPrimaryDisplay();
   const clickAt = (at, { bounds }) => [
     {
@@ -469,13 +464,37 @@ async function verify() {
       await listen();
       await speak();
     });
-    steps = undefined;
-    // The whole window has to look the same on Linux.
-    if (!linux && kind !== "glow")
+    // On Linux, only its own click tells Opensky where the text goes.
+    const box = clickAt(editor, main);
+    delete box[0].text;
+    const text = { action: "type", text: words, effect: "none" };
+    steps = linux ? [...box, text] : undefined;
+    if (kind !== "glow")
       await scenario("a text box " + name, {}, async () => {
         await listen();
         await speak();
       });
+    if (linux) {
+      const pause = { action: "wait", effect: "none" };
+      steps = [...box, pause, pause, pause, text];
+      // Tab goes on to the button, and the page hides that something changed.
+      await scenario(
+        "pressing a key before the text " + name,
+        { ends: "notice", text: "" },
+        async () => {
+          await listen();
+          await thinking();
+          const there = `x:${editor.x} y:${editor.y} `;
+          await until(
+            () => xdotool("getmouselocation").startsWith(there),
+            "Opensky's click",
+          );
+          await wait(400);
+          xdotool("key", "Tab");
+        },
+      );
+    }
+    steps = undefined;
   }
   tell("animate");
   const second = screen.getAllDisplays().find((d) => d.id !== main.id);

@@ -11,6 +11,7 @@ const {
   clipboard,
   ClipboardItem,
   nativeImage,
+  powerMonitor,
   shell,
 } = require("electron");
 // The request must survive failed session detection. Exit before registering
@@ -521,6 +522,18 @@ function topFrame() {
     return null;
   }
 }
+// Whether nobody used the mouse or keyboard since then. X11 answers in whole
+// seconds, rounded down, so the next one can be needed to be sure. Opensky's own
+// input counts too.
+async function rested(since, signal) {
+  for (let i = 0; i < 12; i++) {
+    if (i) await delay(100);
+    signal.throwIfAborted();
+    const idle = powerMonitor.getSystemIdleTime() * 1000;
+    if (performance.now() - idle <= since) return true;
+  }
+  return false;
+}
 const guard = new Guard({
   access: platformAccess((read) => marks.behind(read)),
   scope: windowOnly,
@@ -536,8 +549,9 @@ const guard = new Guard({
   },
   // GNOME can't count clicks, but it tells when somebody else presses a key or
   // a button, and that ends the request. A click elsewhere moves the mouse too.
-  // X11 and Hyprland don't tell.
+  // X11 tells how long ago anyone used the mouse or keyboard. Hyprland doesn't.
   untouched: async (since) => {
+    if (driver.x11) return rested(since, guard.signal);
     if (!driver.gnome) return false;
     sawPointer(await cursor());
     return !driver.typing() && mouseMoved < since;
@@ -2731,6 +2745,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       // Windows tells that a button went down, not how often.
       starts({ clicks: mac ? double : 1 });
       await driver.click(place, a === "right_click" ? "right" : "left", double);
+      hand.at = performance.now();
       // Look once, so the next press counts by itself.
       driver.clicks?.();
     };

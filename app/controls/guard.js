@@ -140,6 +140,8 @@ function keyArea(seen, now, touched = false) {
   if (!seen.frame || !now.frame) return null;
   return still(seen.frame, now.frame) && overlap(seen.frame, everything);
 }
+const contains = (box, { x, y }) =>
+  x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
 const within = (box) =>
   box.x >= 0 && box.y >= 0 && box.x + box.w <= 1000 && box.y + box.h <= 1000;
 // Whether keys clearly go to another window or control than before.
@@ -233,6 +235,8 @@ class Guard {
     this.lost = this.unseen = this.strayed = false;
     this.skipped = this.unplaced = this.answered = this.unfinished = false;
     this.looks = 0;
+    // Where Opensky's own click put the cursor, while nothing can have moved it.
+    this.placed = null;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -284,7 +288,7 @@ class Guard {
   // nothing about it. A takeover, or a step that may not have worked, still counts.
   moved() {
     this.observation = this.cached = this.newest = this.capture = null;
-    this.hovered = this.aimed = null;
+    this.hovered = this.aimed = this.placed = null;
     this.backgroundWindow = this.backgroundAnchor = null;
     this.sights.clear();
     this.typed = this.looked = null;
@@ -805,6 +809,18 @@ class Guard {
         const touched = did("clicks", "click") || did("strokes", "keys");
         area = keyArea(seen, at, touched);
         if (area === false) stale();
+        // X11 doesn't count, but it can tell that nobody did anything. Then the
+        // box itself is enough, as it is where clicks are counted.
+        if (
+          area &&
+          !area.field &&
+          at.clicks == null &&
+          seen.field &&
+          !this.patchMatches(frame, now, step, area) &&
+          (await this.untouched(seen.at))
+        )
+          area = keyArea(seen, at);
+        signal.throwIfAborted();
         this.aimed = at;
       }
       if (
@@ -960,10 +976,18 @@ class Guard {
     const { place } = before;
     if (!this.movement || !place || place.movement !== undefined) return false;
     place.movement = null;
-    // A whole window says too little about where the keys go.
-    if (keys(step) && !area?.field) return false;
     const { signal } = this;
-    const compare = this.movement(step, area, keys(step) ? area : place.box);
+    let compare;
+    if (!keys(step)) compare = this.movement(step, null, place.box);
+    else if (area?.field) compare = this.movement(step, area, area);
+    else {
+      // A whole window says too little about where the keys go. If Opensky just
+      // clicked in it, they go there, as long as nobody did anything since.
+      const at = this.placed;
+      if (!area || !at || !contains(area, at)) return false;
+      place.clicked = at;
+      compare = this.movement(asClick(at), null, null);
+    }
     let found;
     for (let i = 0; found === undefined; i++) {
       if (i) await this.delay(100);
@@ -983,15 +1007,17 @@ class Guard {
   // it's still this one, and only an ordinary click may follow.
   async lively(before, step, now, area) {
     const { frame, target, place } = before;
-    const { movement, ordinary, background } = place ?? {};
-    if (!movement || (keys(step) && !area?.field)) return false;
+    const { movement, ordinary, background, clicked } = place ?? {};
+    if (!movement || (keys(step) && !(clicked ? area : area?.field)))
+      return false;
     if (!ordinary && !movement.rest(frame, now)) return false;
-    const known = keys(step) || (target && step.action === "click");
+    const known = keys(step) ? !clicked : target && step.action === "click";
     if (
       !movement.spot(frame, now) &&
       !(movement.itself && ordinary && known && !background)
     )
       return false;
+    if (clicked) return this.untouched(clicked.at);
     if (!target) return true;
     const same = await this.access.run("matches", target);
     this.signal.throwIfAborted();
@@ -1182,6 +1208,9 @@ class Guard {
     if (!mutates(step)) return "";
     this.newest = null;
     this.unfinished = false;
+    const done = hand?.at ?? performance.now();
+    const { placed } = this;
+    this.placed = null;
     // They choose where the next keys go.
     if (step.action.includes("click") || step.action === "open")
       this.unplaced = false;
@@ -1351,6 +1380,14 @@ class Guard {
       sent = (!from || !at || sameWindow(from, at)) && (await still());
       signal.throwIfAborted();
     }
+    // The next keys go where this click was, or where the last one was if this
+    // only typed there. A shortcut, a scroll or another window can change that.
+    const clicks = ["click", "double_click"].includes(step.action);
+    const spot = clicks
+      ? local && arrived && step
+      : step.action === "type" && placed;
+    if (spot && at && sameWindow((await observation.focus) ?? {}, at))
+      this.placed = { x: spot.x, y: spot.y, at: done };
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
     // So would they after the person clicked something meanwhile.
