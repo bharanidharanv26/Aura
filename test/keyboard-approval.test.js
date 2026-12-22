@@ -1027,6 +1027,39 @@ test("linux takes the pointer once it rests, never from a moving hand", async (t
     }
   }
 });
+test("the first Linux command also waits for a moving hand", async (t) => {
+  let time = 0;
+  t.mock.method(performance, "now", () => time);
+  for (const step of [
+    { action: "click" },
+    { action: "scroll", dy: 300 },
+    { action: "click", x: 700, y: 500 },
+  ])
+    for (const earlier of [false, true]) {
+      time = 0;
+      const moving = 600;
+      const desk = desktop("linux", null, {}, async (ms) => {
+        time += ms;
+        if (time < moving) desk.x += 15;
+      });
+      const sent = [];
+      desk.driver.move = (p) => (desk.x = p.x);
+      desk.driver.click = desk.driver.scroll = () => sent.push(time);
+      let from = moving;
+      if (earlier) {
+        await desk.act([{ action: "click" }], true);
+        from = sent.pop();
+        desk.x += 15;
+      }
+      await desk.act([step], true);
+      assert.equal(sent.length, 1);
+      assert.ok(sent[0] >= from + 200, `${step.action} ${sent[0]} ${from}`);
+      // Nothing moved since then, except by Opensky itself.
+      const [last] = sent.splice(0);
+      await desk.act([step], true);
+      assert.ok(sent[0] - last < 100, `${step.action} ${sent[0]} ${last}`);
+    }
+});
 test("a hand on the mouse during a Linux click still takes over", async () => {
   const desk = desktop("linux");
   desk.driver.move = (p) => (desk.x = p.x + 70);

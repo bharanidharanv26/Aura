@@ -1801,11 +1801,17 @@ const tookMouse = (from, to) =>
   !ownPointer && movedDuringAction(config.pointerMode, from, to);
 // When the person last moved the shared pointer, as far as we saw.
 let mouseMoved = -Infinity;
-let strayed = watchMovement();
-function sawPointer(place) {
-  if (!strayed(place)) return;
-  mouseMoved = performance.now();
+let strayed;
+// Its next move counts from here. Opensky's own moves aren't the person's.
+function watchPointer(place) {
   strayed = watchMovement(config.pointerMode);
+  strayed(place);
+}
+function sawPointer(place) {
+  // A first look can't tell a resting pointer from a moving one.
+  if (strayed && !strayed(place)) return;
+  mouseMoved = performance.now();
+  watchPointer(place);
 }
 // Somebody can be dragging a file, and Linux doesn't say if a button is down.
 // Opensky takes the pointer only once it rests, and gives up after 5 seconds.
@@ -1836,7 +1842,6 @@ function arm() {
     countInput();
     voiceStrokes = driver.strokes?.();
   }
-  strayed = watchMovement(config.pointerMode);
   let reading = false;
   const id = (monitor = setInterval(
     async () => {
@@ -2375,8 +2380,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
   for (const [index, step] of steps.entries()) {
     await soundsClear(signal);
     away = background = physical = false;
-    // Opensky's own move isn't the person's.
-    if (steering) strayed = watchMovement(config.pointerMode);
+    if (steering) watchPointer(last);
     steering = false;
     let s = step;
     if (resolveStep) {
@@ -2701,7 +2705,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       }
       // It arrived. Where the mouse goes now makes no difference to it.
       steering = false;
-      strayed = watchMovement(config.pointerMode);
+      watchPointer(last);
     }
     if (a === "press") {
       await checkKeys();
