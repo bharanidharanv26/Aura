@@ -290,11 +290,14 @@ function linux(env = process.env, exec = run) {
           dy > 0 ? "5" : "4",
         ]);
     },
-    async press(value, signal) {
+    async press(value, signal, expected) {
       supported();
       signal?.throwIfAborted();
       const { mods, key } = chord(value);
       if (hypr) {
+        if (expected && target(await hyprWindow(signal)) !== expected)
+          throw Error("Paused · The target changed. Ask again.");
+        signal?.throwIfAborted();
         const wtypeMods = mods.map((m) => (m === "super" ? "logo" : m));
         await exec("wtype", [
           ...wtypeMods.flatMap((m) => ["-M", m]),
@@ -323,6 +326,10 @@ function linux(env = process.env, exec = run) {
       supported();
       signal?.throwIfAborted();
       if (hypr) {
+        // A guard can wait on a different helper. Ask the compositor who
+        // owns the keyboard after that wait, just before sending the text.
+        if (check) await check();
+        signal?.throwIfAborted();
         const window = await hyprWindow(signal);
         const current = target(window);
         if (
@@ -335,7 +342,6 @@ function linux(env = process.env, exec = run) {
         // in XWayland. Never redirect the text to another display or clipboard.
         if (window.xwayland)
           throw Error("Paused · Open the app in Wayland mode to type.");
-        if (check) await check();
         signal?.throwIfAborted();
         await exec("wtype", ["-"], text, signal);
       } else {

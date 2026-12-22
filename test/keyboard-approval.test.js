@@ -90,7 +90,7 @@ function desktop(platform, client, extra = {}) {
         return true;
       },
     },
-    "node:timers/promises": { setTimeout: async () => {} },
+    "node:timers/promises": { setTimeout: async (ms) => state.wait?.(ms) },
   };
   const filename = require.resolve("../app/main");
   const load = createRequire(filename);
@@ -104,6 +104,9 @@ function desktop(platform, client, extra = {}) {
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
       return { act, cancel, guard, config, arm, disarm,
+        listen() { voice = true; },
+        barFocused,
+        typeInBar: () => barTyped({ type: "keyDown" }),
         remap(win) {
           bar = win;
           return visibility = new Visibility(bar, driver);
@@ -114,7 +117,7 @@ function desktop(platform, client, extra = {}) {
   );
   const api = boot(
     (name) => mocks[name] ?? load(name),
-    { platform, env: {}, argv: [] },
+    { platform, env: {}, argv: [], pid: process.pid },
     state,
   );
   return Object.assign(state, api, { driver });
@@ -1035,3 +1038,92 @@ for (const platform of ["win32", "darwin"])
       }
     },
   );
+
+test("a Hyprland bar click can give focus back for speech, typing and Stop stay in control", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => {
+    tick = fn;
+    return {};
+  });
+  for (const action of [
+    "speak",
+    "type",
+    "refuse",
+    "stop",
+    "refocus",
+    "stuck",
+  ]) {
+    const { desk, win, releases, blur, focus, down } = hyprland();
+    desk.listen();
+    focus();
+    desk.barFocused();
+    if (action === "type") desk.typeInBar();
+    desk.arm();
+    await turn();
+    if (action === "type") {
+      assert.equal(releases.length, 0);
+      await assert.rejects(down(), /took control/);
+    } else {
+      assert.equal(releases.length, 1, action);
+      const work = down();
+      if (action === "stop") desk.stop();
+      if (action !== "stuck") blur();
+      if (action === "refocus") {
+        focus();
+        desk.barFocused();
+        blur();
+      }
+      if (action === "refuse") releases[0].reject(Error("refused"));
+      else releases[0].resolve();
+      if (action === "speak") await work;
+      else await assert.rejects(work, /took control|abort|cancel/i);
+    }
+    assert.deepEqual(
+      desk.keys,
+      action === "speak" ? [["editor", "down"]] : [],
+      action,
+    );
+    desk.disarm();
+  }
+});
+
+test("moving during a Hyprland voice response leaves the request running, returning to the bar pauses it", async (t) => {
+  let tick;
+  t.mock.method(global, "setInterval", (fn) => {
+    tick = fn;
+    return {};
+  });
+  const { desk, win, focus } = hyprland();
+  const ends = [];
+  win.webContents.send = (_, name, data) => {
+    if (name === "end") ends.push(data.kind);
+  };
+  desk.listen();
+  desk.arm();
+  await tick();
+  desk.x += 120;
+  await tick();
+  assert.deepEqual(ends, []);
+  focus();
+  await tick();
+  desk.disarm();
+  assert.deepEqual(ends, ["paused"]);
+});
+
+test("the first Linux voice click stops if a hand is moving or Stop arrives before input", async () => {
+  for (const kind of ["moving", "stop"]) {
+    const desk = desktop("linux");
+    desk.listen();
+    let saw = 0;
+    desk.wait = (ms) => {
+      if (ms !== 250) return;
+      saw++;
+      if (kind === "stop") desk.stop();
+      else desk.x += 60;
+    };
+    await assert.rejects(desk.act([click], true), /took control|cancel|abort/i);
+    assert.equal(saw, 1);
+    assert.deepEqual(desk.clicks, []);
+    assert.deepEqual(desk.moves, []);
+  }
+});

@@ -244,3 +244,26 @@ test("meta maps to logo for wtype on Hyprland and stays super for xdotool on X11
     ["xdotool", ["key", "--clearmodifiers", "super+d"], undefined, undefined],
   ]);
 });
+
+test("Hyprland rechecks the native target after a slow final guard", async () => {
+  const { signal } = new AbortController();
+  const native = { pid: process.pid + 32, address: "0x123", xwayland: false };
+  let focus = native;
+  const sent = [];
+  const driver = linux(hypr, async (file, args, text) => {
+    if (file === "hyprctl") return JSON.stringify(focus);
+    sent.push([file, text]);
+  });
+  const expected = await driver.keyboardTarget(signal);
+  await assert.rejects(
+    driver.type("a", signal, expected, async () => {
+      focus = { ...native, address: "0x124" };
+    }),
+    /target changed/,
+  );
+  await assert.rejects(
+    driver.press("enter", signal, expected),
+    /target changed/,
+  );
+  assert.deepEqual(sent, []);
+});

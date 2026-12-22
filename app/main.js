@@ -1400,8 +1400,31 @@ function handBack() {
   if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
   handedBack = performance.now();
   const version = barFocusVersion;
-  if (letGo(bar, previous, driver.focus) && bar.isFocused())
+  if (driver.hypr) voiceHandoff = hyprlandReleased(version, guard.signal);
+  else if (letGo(bar, previous, driver.focus) && bar.isFocused())
     voiceHandoff = voiceReleased(previous, version, epoch);
+}
+// Hyprland can report success before XWayland delivers the blur. Never
+// release focus for a stale turn or dispatch a key on a successful exit
+// code alone. The batch still checks its own target before each key.
+async function hyprlandReleased(version, signal) {
+  const current = () =>
+    !signal.aborted && version === barFocusVersion && !bar.isDestroyed();
+  try {
+    const active = await driver.activeWindow(signal);
+    if (!current() || !bar.isFocused() || active?.pid !== process.pid)
+      return false;
+    await driver.release(signal);
+    for (let i = 0; i < 10 && current() && bar.isFocused(); i++)
+      await delay(40);
+    if (!current() || bar.isFocused()) return false;
+    const target = await driver.activeWindow(signal);
+    return (
+      current() && !bar.isFocused() && !!target && target.pid !== process.pid
+    );
+  } catch {
+    return false;
+  }
 }
 // People can click the bar between two spoken requests. Nothing is running then,
 // so it isn't a takeover. The bar keeps the keyboard until they speak again. If
@@ -1409,12 +1432,13 @@ function handBack() {
 // not end up in another app, so the request pauses instead.
 function barFocused() {
   barFocusVersion++;
-  if (voice && !busy && !linux) holding = "clicked";
+  if (voice && !busy && (!linux || driver.hypr)) holding = "clicked";
   // Refocusing during work must pause it. Remember the click for the
   // *next* spoken request only, if the person hasn't started typing.
-  if (voice && busy && process.platform === "win32") holding = "interrupted";
+  if (voice && busy && (windows || driver.hypr)) holding = "interrupted";
 }
 function barTyped({ type }) {
+  if (driver.hypr && voiceHandoff && type === "keyDown") barFocusVersion++;
   if (
     type === "keyDown" &&
     (holding === "clicked" || holding === "interrupted")
@@ -1602,8 +1626,8 @@ function finish(message, kind = "done") {
 const cursor = () =>
   compositor ? driver.cursor() : screen.getCursorScreenPoint();
 // On a Mac and on Windows, Opensky has its own pointer, so people can keep
-// using their mouse. On Linux it still drives the only one there is, and
-// moving that takes over.
+// using their mouse. On Linux it drives the shared pointer and checks
+// for takeover while using it.
 const ownPointer = !linux;
 const pointer = new Pointer({
   driver,
@@ -1641,7 +1665,10 @@ function arm() {
         if (id !== monitor) return;
         current = await cursor();
         if (id !== monitor) return;
-        movedAway = !ownPointer && moved(current);
+        // During a spoken request the pointer can move while the model
+        // thinks. A pending focus handoff and actual input still own it.
+        movedAway =
+          !ownPointer && (!voice || !!visibility?.handoff) && moved(current);
         if (visibility?.handoff) {
           const attempt = visibility.handoff;
           failed ||= movedAway || !(await attempt.promise);
@@ -2140,6 +2167,10 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         throw Error(needsFocus);
       background = true;
     }
+    // Linux has only one pointer. Before borrowing it for a spoken
+    // request, give a moving hand time to register in the next check.
+    if (voice && !ownPointer && (pointerInput || a === "move"))
+      await delay(250);
     if (
       (driver.hypr && a === "open") ||
       !["label", "line", "box", "open", "record"].includes(a)
@@ -2420,7 +2451,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
-        await driver.press(s.text, signal);
+        await driver.press(s.text, signal, target);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
       }
