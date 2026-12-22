@@ -72,6 +72,9 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
   const driver = {
     active: () => state.front,
     passing: (window) => window === "taskbar",
+    standing: (window) => !!window && !state.closed?.includes(window),
+    cloaked: (window) => !!state.cloaked?.includes(window),
+    latest: () => state.latest ?? null,
     // A press that brought another window to the front shows only while it's down.
     clicks: () => {
       if (state.down.has(1) && !state.counted) state.clicks++;
@@ -218,6 +221,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
       platformAccess: () =>
         access ?? {
           close: (options) => state.onClose?.(options),
+          warm: () => state.onWarm?.(),
           run: async (op, args) => state[op]?.(args) ?? null,
         },
     },
@@ -329,6 +333,8 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
           providerEnv.GEMINI_API_KEY = "synthetic";
           return connect();
         },
+        open: () => show({ listen: false }),
+        typing: () => ipcMain.listeners("warm")[0]({}),
         barFocused: () => barFocused(),
         barTyped: (input) => barTyped(input),
         set busy(value) { busy = value; },
@@ -719,6 +725,17 @@ test("Windows keeps the keyboard reader warm between requests and releases it on
   assert.deepEqual(closes, [true, true]);
   desk.api.stop();
   assert.equal(closes.at(-1), false);
+  // The bar can still be open. Listening again gets a new one ready, before the
+  // first picture needs it.
+  let warmed = 0;
+  desk.onWarm = () => void warmed++;
+  desk.api.localVoice().voiceReady = async () => {};
+  assert(await desk.api.listen());
+  assert.equal(warmed, 1);
+  // So does typing.
+  desk.api.stop();
+  desk.api.typing();
+  assert.equal(warmed, 2);
 });
 
 // A request whose answer arrives long after the bar let go of the keyboard.
@@ -2245,6 +2262,92 @@ test("clicking the bar between two spoken requests isn’t a takeover", async (t
   desk.api.arm();
   await desk.tick();
   assert.deepEqual(ends(desk), ["paused"]);
+});
+
+test("opening the bar from its icon gives the keyboard to the last window, not the taskbar", async (t) => {
+  for (const [closed, lands] of [
+    [[], "editor"],
+    // It closed meanwhile, so the bar only lets go.
+    [["editor"], "next"],
+  ]) {
+    const desk = desktop(t);
+    Object.assign(desk.bar, { show() {}, focus() {} });
+    desk.api.previous = undefined;
+    desk.barFocused = false;
+    desk.front = "editor";
+    await desk.api.open();
+    // A click on the icon.
+    desk.front = "taskbar";
+    desk.closed = closed;
+    await desk.api.open();
+    desk.front = "bar";
+    desk.barFocused = true;
+    assert(await desk.api.listen());
+    await desk.pass(50);
+    assert.equal(desk.front, lands);
+  }
+});
+
+test("a bar opened over the Start menu never gives the keyboard back to it", async (t) => {
+  for (const speaks of [true, false]) {
+    const desk = desktop(t);
+    // Start and Windows Search are gone as soon as the bar opens, but Windows
+    // would still give them the keyboard and open them again.
+    desk.api.previous = "start";
+    desk.cloaked = ["start"];
+    desk.latest = "editor";
+    if (speaks) {
+      assert(await desk.api.listen());
+      await desk.pass(50);
+    } else await submit(desk, "zoom in");
+    assert.equal(desk.front, "editor");
+    assert.deepEqual(desk.sent, speaks ? [] : [["editor", "primary+="]]);
+    assert.deepEqual(ends(desk), speaks ? [] : ["done"]);
+  }
+});
+
+test("an AI never types into the taskbar, which would open Windows Search", async (t) => {
+  const desk = working(t);
+  desk.front = "taskbar";
+  await assert.rejects(desk.api.act([type]), /Click the window/);
+  assert.deepEqual(desk.sent, []);
+});
+
+test("clicking the bar while still speaking isn’t a takeover", async (t) => {
+  const focusBar = (desk) => {
+    desk.turn = null;
+    desk.front = "bar";
+    desk.barFocused = true;
+    desk.api.barFocused();
+  };
+  for (const [then, kinds] of [
+    [() => {}, []],
+    // Their next letters must not go to another app.
+    [(desk) => desk.api.barTyped({ type: "keyDown" }), ["paused"]],
+  ]) {
+    const { desk, client } = await spokenRequest(t);
+    client.status("Listening…");
+    await desk.pass(300);
+    focusBar(desk);
+    then(desk);
+    await desk.pass(600);
+    // Their words are over, and the request starts.
+    client.arm();
+    client.status("Transcribing locally…");
+    await desk.pass(50);
+    await desk.tick();
+    assert.deepEqual(ends(desk), kinds);
+    assert.equal(desk.front, kinds.length ? "bar" : "editor");
+  }
+  // From here on it's work, and opening the bar pauses it.
+  const { desk, client } = await spokenRequest(t);
+  client.status("Listening…");
+  client.arm();
+  client.status("Transcribing locally…");
+  focusBar(desk);
+  await desk.tick();
+  assert.deepEqual(ends(desk), ["paused"]);
+  assert.equal(desk.front, "bar");
 });
 
 test("refocusing the bar pauses this request only, unless the person types there", async (t) => {

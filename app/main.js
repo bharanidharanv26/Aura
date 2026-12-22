@@ -116,6 +116,7 @@ const {
   letGo,
   mail,
   onTop,
+  trueFocus,
   watchActiveWindow,
 } = require("./visibility");
 const { Pointer, Unseen, gridPoint } = require("./pointer");
@@ -144,6 +145,7 @@ const { learningCommand, WorkflowLesson } = require("./workflow-learning");
 const {
   approve,
   patchMatches,
+  leftText,
   reviewing,
   reviewCount,
 } = require("./controls/review");
@@ -608,6 +610,7 @@ const guard = new Guard({
   inFront: frontNow,
   reviewMode,
   patchMatches,
+  leftText,
 });
 function reviewMode() {
   return reviewLevel(config);
@@ -1402,7 +1405,7 @@ async function show({ listen = true } = {}) {
       const target = await wayland.target(signal).catch((error) => ({ error }));
       if (signal.aborted || bar.isDestroyed()) return;
       previous = target;
-    } else previous = driver.active?.();
+    } else noteWindow();
   }
   // With one display there's nothing to find out, so it shows at once.
   if (away && manyScreens && workScreen.all().length > 1) await bringBar();
@@ -1414,6 +1417,21 @@ async function show({ listen = true } = {}) {
   if (waylandOnly && previous?.error) problem(previous.error.message);
   tellNews();
   if (opened && !busy && !voice && !windowOnly.active) ui("opened");
+}
+// The window that gets the keyboard back. A click on Opensky's icon puts the
+// taskbar in front, and text typed there would go to Windows Search. People mean
+// the window from before, unless that's gone.
+function noteWindow() {
+  const window = driver.active?.();
+  if (!driver.passing?.(window)) previous = window;
+  else if (!driver.standing(previous)) previous = undefined;
+}
+// Start and Windows Search close when the bar opens. If they got the keyboard,
+// they'd open again and take the text. Left to choose, Windows takes the taskbar.
+function origin() {
+  if (!previous || driver.cloaked?.(previous))
+    previous = driver.latest?.() ?? undefined;
+  return previous;
 }
 // It opens on the screen in use, unless the person dragged it somewhere.
 async function bringBar() {
@@ -1462,6 +1480,8 @@ async function testSharing(inspect) {
 // While Opensky waits for the first words, the bar keeps the keyboard, so
 // people can type instead. It hands it back as soon as they speak.
 let holding = false;
+// They're still speaking, so there's no work to pause yet.
+let hearing = false;
 // When a window gets the keyboard back, the ring around its text box fades in
 // again. The first picture waits for that, or the next one looks different.
 let handedBack = -Infinity;
@@ -1505,7 +1525,7 @@ function handBack() {
   handedBack = performance.now();
   const version = barFocusVersion;
   if (linux) voiceHandoff = linuxReleased(version, epoch);
-  else if (letGo(bar, previous, driver.focus) && bar.isFocused())
+  else if (letGo(bar, origin(), driver.focus) && bar.isFocused())
     voiceHandoff = voiceReleased(previous, version, epoch);
 }
 // Linux gives the keyboard back the way it does for a typed request.
@@ -1521,15 +1541,16 @@ async function linuxReleased(version, token) {
     return false;
   }
 }
-// People can click the bar between two spoken requests. Nothing is running then,
-// so it isn't a takeover. The bar keeps the keyboard until they speak again. If
+// People can click the bar between two spoken requests, or while they speak.
+// Nothing is running then, so it isn't a takeover. The bar keeps the keyboard
+// until they speak again, or until the request they're saying starts. If
 // they typed in it, such as in Settings, it stays there. Their next letters must
 // not end up in another app, so the request pauses instead.
 function barFocused() {
   barFocusVersion++;
   // Refocusing during work must pause it. Remember the click for the
   // *next* spoken request only, if the person hasn't started typing.
-  if (voice) holding = busy ? "interrupted" : "clicked";
+  if (voice) holding = busy && !hearing ? "interrupted" : "clicked";
 }
 function barTyped({ type }) {
   if (
@@ -1558,7 +1579,7 @@ async function release() {
   }
   // Remember the window only if Windows agreed to give it the keyboard.
   let window;
-  const forced = letGo(bar, previous, (target) => {
+  const forced = letGo(bar, origin(), (target) => {
     window = driver.focus?.(target) ? target : undefined;
   });
   return { forced, window };
@@ -1856,6 +1877,7 @@ function disarm() {
   clearInterval(monitor);
   monitor = null;
   voiceStrokes = null;
+  hearing = false;
 }
 function arm() {
   handBack();
@@ -2469,6 +2491,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       a === "type" || a === "press"
         ? await keyboardTarget(signal, check)
         : null;
+    // An AI's text there would open Windows Search.
+    if (!localOnly && a === "type" && driver.passing?.(target))
+      throw Error(needsFocus);
     // A redraw or wait after typing must not hand the next key to a new
     // X11 window. A click, launch or key can intentionally change focus.
     if (typedIn && target && target !== typedIn)
@@ -3019,6 +3044,7 @@ function connect() {
         // return the bar. Restore it without taking the keyboard back.
         handBack();
         visibility?.restore();
+        hearing = true;
       }
       busy = true;
       ui("busy", true);
@@ -3169,6 +3195,7 @@ async function startListening(requested, automatic) {
   if (requested !== epoch) return;
   request = undefined;
   driver.beginInput?.();
+  guard.access.warm?.();
   const client = connect();
   if (requested !== epoch) return;
   if (!client.speech?.recognize) numbers.clear();
@@ -3200,7 +3227,7 @@ async function startListening(requested, automatic) {
     busy = false;
   }
   if (requested !== epoch) return;
-  const target = previous;
+  const target = origin();
   holding = automatic && !linux && !hearsDirectly() && bar.isFocused();
   const version = barFocusVersion;
   let released = true;
@@ -3226,15 +3253,10 @@ async function startListening(requested, automatic) {
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
 ipcMain.on("warm", () => {
-  if (
-    lesson ||
-    waylandOnly ||
-    !configured() ||
-    provider() !== "chatgpt" ||
-    live ||
-    busy ||
-    voice
-  )
+  if (lesson || waylandOnly) return;
+  // Stop ended the reader that tells where keys go. Starting it reads nothing.
+  guard.access.warm?.();
+  if (!configured() || provider() !== "chatgpt" || live || busy || voice)
     return;
   try {
     const candidate = connect();
@@ -3871,6 +3893,7 @@ else
       unseen = new Unseen({ win: overlay, needed, showing: () => pointing });
     }
     bar = windowFor("bar", compact);
+    if (windows) trueFocus(bar, () => driver.active());
     toBar = mail(bar.webContents);
     visibility = new Visibility(bar, driver);
     if (waylandOnly)
@@ -3882,7 +3905,7 @@ else
     bar.setBounds(layout.place(primary().workArea, null));
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
-        if (!setup?.coach?.isFocused()) previous = driver.active();
+        if (!setup?.coach?.isFocused()) noteWindow();
       });
     if (!waylandOnly) {
       onDevice = new OnDevice({
