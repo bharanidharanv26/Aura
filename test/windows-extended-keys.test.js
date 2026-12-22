@@ -8,10 +8,12 @@ const sent = [];
 const geometry = {
   GetSystemMetrics: (index) => [-2560, -720, 4480, 2160][index - 76],
   ClipCursor: () => 1,
+  GetWindowRect: () => 0,
+  DwmGetWindowAttribute: () => 1,
 };
 const user32 = {
   func: (signature) =>
-    /GetCursorPos|MonitorFromRect|GetMonitorInfoW|GetSystemMetrics|ClipCursor/.test(
+    /GetCursorPos|MonitorFromRect|GetMonitorInfoW|GetSystemMetrics|ClipCursor|GetWindowRect|DwmGet/.test(
       signature,
     )
       ? (...args) => geometry[signature.match(/\w+(?=\()/)[0]](...args)
@@ -144,6 +146,34 @@ test("the monitor and cursor use signed pixel coordinates and reject stale displ
   assert.throws(() => driver.monitorPixels(estimate, 1.5), /Display changed/);
   geometry.GetCursorPos = () => 0;
   assert.throws(() => driver.cursorPixels(), /pointer|target/i);
+});
+
+test("a maximized window ends at the edge of its display", (t) => {
+  const write = (rect, sides) => {
+    sides.forEach((side, i) => rect.writeInt32LE(side, i * 4));
+    return 1;
+  };
+  t.after(() => {
+    geometry.GetWindowRect = () => 0;
+    geometry.DwmGetWindowAttribute = () => 1;
+  });
+  // Windows adds an invisible border that reaches the next display.
+  geometry.GetWindowRect = (_, rect) => write(rect, [-8, -8, 1928, 1048]);
+  geometry.DwmGetWindowAttribute = (_, attribute, rect, size) => {
+    assert.deepEqual([attribute, size], [9, 16]);
+    write(rect, [0, 0, 1920, 1040]);
+    return 0;
+  };
+  const seen = { x: 0, y: 0, width: 1920, height: 1040 };
+  assert.deepEqual(driver.frameOf({}), seen);
+  // Without a sensible answer, the outer frame still says which display it is.
+  const outer = { x: -8, y: -8, width: 1936, height: 1056 };
+  geometry.DwmGetWindowAttribute = () => 0;
+  assert.deepEqual(driver.frameOf({}), outer);
+  geometry.DwmGetWindowAttribute = () => -2147024809;
+  assert.deepEqual(driver.frameOf({}), outer);
+  geometry.GetWindowRect = () => 0;
+  assert.equal(driver.frameOf({}), null);
 });
 
 test("arrow key events carry their scan codes and Unicode keeps its characters", () => {

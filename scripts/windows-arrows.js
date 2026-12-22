@@ -1,6 +1,8 @@
 // This process gets its own disposable profile from run-window.js.
 const { checkRunner, exercise } = require("./windows-arrow-fixture");
 checkRunner(process);
+const assert = require("node:assert/strict");
+const { setTimeout: delay } = require("node:timers/promises");
 const { app, BrowserWindow, screen } = require("electron");
 const { firstWheel } = require("./windows-wheel-fixture");
 
@@ -65,6 +67,24 @@ async function verify() {
       elapsed,
       "ms",
     );
+    // Its invisible border must not count as being on the next display.
+    win.maximize();
+    for (let i = 0; i < 40 && !win.isMaximized(); i++) await delay(50);
+    await delay(250);
+    const { bounds, scaleFactor } = screen.getDisplayMatching(win.getBounds());
+    const area = driver.monitorPixels(
+      screen.dipToScreenRect(null, bounds),
+      scaleFactor,
+    );
+    const frame = driver.frameOf(
+      ffi.decode(win.getNativeWindowHandle(), "void *"),
+    );
+    const detail = JSON.stringify({ frame, area });
+    assert(win.isMaximized() && frame, detail);
+    assert(frame.x >= area.x && frame.y >= area.y, detail);
+    assert(frame.x + frame.width <= area.x + area.width, detail);
+    assert(frame.y + frame.height <= area.y + area.height, detail);
+    console.log("A maximized window stays on its display.");
   } finally {
     if (!win.isDestroyed()) win.destroy();
   }

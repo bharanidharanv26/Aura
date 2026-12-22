@@ -140,7 +140,10 @@ function windows() {
   const strokes = countStrokes(held);
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
-  const frameOf = lib.func("int GetWindowRect(void *, void *)");
+  const outer = lib.func("int GetWindowRect(void *, void *)");
+  const attribute = ffi
+    .load("dwmapi.dll")
+    .func("int DwmGetWindowAttribute(void *, uint32_t, void *, uint32_t)");
   let pinned = false;
   const affinity = lib.func(
     "int GetWindowDisplayAffinity(void *, _Out_ uint32_t *)",
@@ -194,17 +197,25 @@ function windows() {
     // Where a window is, in pixels. Null for the taskbar and the desktop, which
     // say nothing about the display somebody is using.
     frameOf(window) {
-      const rect = Buffer.alloc(16);
       if (
         !window ||
         /^(?:Progman|WorkerW|Shell_(?:Secondary)?TrayWnd)$/.test(
           className(window),
-        ) ||
-        !frameOf(window, rect)
+        )
       )
         return null;
-      const frame = rectangle(rect);
-      return frame.width > 0 && frame.height > 0 ? frame : null;
+      // The border you grab to resize is invisible, and it reaches onto the
+      // next display when a window is maximized. Prefer the visible frame.
+      for (const read of [
+        (rect) => attribute(window, 9 /* EXTENDED_FRAME_BOUNDS */, rect, 16),
+        (rect) => !outer(window, rect),
+      ]) {
+        const rect = Buffer.alloc(16);
+        if (read(rect)) continue;
+        const frame = rectangle(rect);
+        if (frame.width > 0 && frame.height > 0) return frame;
+      }
+      return null;
     },
     typing: () => windowsTyping(held),
     beginInput: keyboard.begin,
