@@ -52,7 +52,7 @@ function loadReview() {
   );
   return module.exports;
 }
-const { patchMatches } = loadReview();
+const { patchMatches, leftText } = loadReview();
 
 // Places are in the units of the screen, as the system reports them.
 const box = (x, y, width, height) => ({ x, y, width, height });
@@ -125,6 +125,7 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
       return desk.picture();
     },
     patchMatches,
+    leftText,
     approve: async () => approve(desk),
     showLabel() {},
     delay: async () => {
@@ -638,6 +639,38 @@ test("a slow answer doesn't hide a click since a picture from a moment ago", asy
   assert.equal((await desk.guard.observation.focus).field, null);
 });
 
+test("a reader that is still starting is waited for, unless the person did something", async () => {
+  // Windows ends its reader on Stop. The next request can come before a new one
+  // is ready, and then something else moving must not stop the keys.
+  for (const [meanwhile, stops] of [
+    [() => {}, false],
+    [(desk) => desk.clicks++, true],
+    [(desk) => desk.strokes++, true],
+    [(desk) => (desk.failed = true), true],
+  ]) {
+    const desk = desktop();
+    const { access } = desk.guard;
+    const { focus } = access;
+    let ready = false;
+    access.focus = async () => (ready ? focus() : null);
+    access.warm = () =>
+      ready
+        ? undefined
+        : new Promise((resolve) =>
+            setTimeout(() => {
+              meanwhile(desk);
+              ready = !desk.failed;
+              resolve(ready);
+            }, 450),
+          );
+    await desk.look();
+    desk.draw("video", 20);
+    const keys = desk.guard.before(type, fine);
+    if (stops) await assert.rejects(keys, changed);
+    else await keys;
+  }
+});
+
 test("an app that names the control a moment later is asked again", async () => {
   // A browser can name only its window the first time somebody asks.
   const desk = desktop();
@@ -952,6 +985,35 @@ test("a link that lights up under Opensky's own pointer can be clicked", async (
     const result = desk.guard.before(step, fine);
     if (stops) await assert.rejects(result, changed, when);
     else await result;
+  }
+});
+
+test("a few words in a large text box count as typed, and its cursor doesn't", async () => {
+  // Notepad, an email or a chat. On a large screen, “hello” is only 13 pixels
+  // wide in the picture, and it changes far fewer of them than a page has.
+  const page = { id: "page", ...places.browser };
+  let shade = 20;
+  for (const [text, width, height, typed] of [
+    ["hello", 26, 12, true],
+    ["5", 10, 12, true],
+    ["See you at 5 tomorrow", 150, 4, true],
+    // Only the cursor blinks, or a box around it does.
+    ["hello", 4, 36, false],
+    ["See you at 5 tomorrow", 12, 24, false],
+    // Nothing happened.
+    ["hello", 0, 0, false],
+  ]) {
+    const desk = desktop({
+      focus: { window: "browser", frame: places.browser, field: page },
+    });
+    const step = { action: "type", text };
+    places.typed = box(300, 200, width, height);
+    await desk.look();
+    await desk.guard.before(step, fine);
+    // Pictures are kept by their shades, so each needs its own.
+    desk.draw(width ? "typed" : "clock", shade++);
+    await desk.guard.after(step, null, { settle: true });
+    assert.equal(desk.guard.unverified, !typed, text + " " + width);
   }
 });
 

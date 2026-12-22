@@ -152,6 +152,7 @@ class Guard {
     read,
     approve,
     patchMatches,
+    leftText = () => false,
     scrollChanged,
     showLabel,
     delay = wait,
@@ -172,6 +173,7 @@ class Guard {
       read,
       approve,
       patchMatches,
+      leftText,
       scrollChanged,
       showLabel,
       delay,
@@ -401,6 +403,9 @@ class Guard {
     const asked = performance.now();
     const ask = () => this.focused().catch(() => null);
     let at = await ask();
+    // Windows ends its reader on Stop, so a new one can still be starting.
+    const starting = !at && this.access.warm?.(signal);
+    if (starting && (await starting)) at = await ask();
     // A browser can name only its window the first time somebody asks. Another
     // window by then says nothing about this picture.
     for (let i = 0; i < 2 && at && !at.field; i++) {
@@ -417,8 +422,11 @@ class Guard {
     const now = this.hands();
     if (
       ["clicks", "strokes"].some((k) => now[k] == null || now[k] !== hands[k])
-    )
+    ) {
+      // Nor does anyone know which window it was.
+      if (starting) return null;
       at.field = null;
+    }
     return at;
   }
   // Call this with each picture as soon as it's taken for a request. A model can
@@ -1018,7 +1026,9 @@ class Guard {
       (local && this.patchMatches(earlier, frame, step)) ||
       (scrolling &&
         !this.scrollChanged(earlier, frame, { ...scrolling, dy: step.dy })) ||
-      (field && this.patchMatches(earlier, frame, step, field));
+      (field &&
+        this.patchMatches(earlier, frame, step, field) &&
+        !this.leftText(earlier, frame, field, step.text));
     let frame = await next();
     let same = unchanged(frame);
     if (same) {
