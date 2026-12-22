@@ -74,13 +74,14 @@ function sameTarget(reply, window, expected) {
 }
 
 // It's a small program of its own, because one app that doesn't answer can block
-// Windows UI Automation for good. An installed copy has it signed beside the app.
-// From source, npm start builds it into vendor.
+// Windows UI Automation for good. An installed copy has it signed beside the
+// archive that this file is in. From source, npm start builds it into vendor.
 const helperFile = "opensky-controls.exe";
-function helperPath({ resourcesPath, defaultApp, arch } = process) {
-  return resourcesPath && !defaultApp
-    ? path.join(resourcesPath, "controls", helperFile)
-    : path.join(__dirname, "../../vendor/controls", "win-" + arch, helperFile);
+function helperPath(arch = process.arch, folder = __dirname) {
+  const root = path.join(folder, "../..");
+  return path.basename(root) === "app.asar"
+    ? path.join(root, "../controls", helperFile)
+    : path.join(root, "vendor/controls", "win-" + arch, helperFile);
 }
 function openHelper(start) {
   const { SystemRoot = "C:\\Windows" } = process.env;

@@ -9,7 +9,7 @@ const source = join(__dirname, "../app/controls/windows-helper.cs");
 function build() {
   if (process.platform !== "win32") return;
   const { helperPath } = require("../app/controls/windows");
-  const output = helperPath({ arch: process.arch });
+  const output = helperPath();
   const stamp = join(dirname(output), ".build");
   const id = createHash("sha256")
     .update(fs.readFileSync(source))

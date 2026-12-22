@@ -367,14 +367,15 @@ test("Windows bounds unresponsive helpers and doesn't take silence for a no", as
 // Antivirus programs stop an app that starts PowerShell and compiles code while
 // it runs. Everything here must come ready-made beside the app.
 test("reading Windows buttons starts one ready-made program", () => {
-  const installed =
-    "C:\\Users\\Kim\\AppData\\Local\\Programs\\Opensky\\resources";
-  const inside = installed + "\\controls\\opensky-controls.exe";
-  const source = /vendor\\controls\\win-x64\\opensky-controls\.exe$/;
-  const at = (options) => helperPath({ arch: "x64", ...options });
-  assert.equal(at({ resourcesPath: installed }), inside);
-  assert.match(at({ resourcesPath: installed, defaultApp: true }), source);
-  assert.match(at({}), source);
+  const at = (root) => helperPath("x64", root + "\\app\\controls");
+  assert.equal(
+    at("C:\\Programs\\Opensky\\resources\\app.asar"),
+    "C:\\Programs\\Opensky\\resources\\controls\\opensky-controls.exe",
+  );
+  assert.equal(
+    at("C:\\code\\opensky"),
+    "C:\\code\\opensky\\vendor\\controls\\win-x64\\opensky-controls.exe",
+  );
   const code = fs.readFileSync(require.resolve("../app/controls/windows"));
   assert.doesNotMatch(String(code), /powershell|Add-Type|csc\.exe/i);
 });
