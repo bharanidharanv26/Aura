@@ -313,6 +313,27 @@ function problem(message) {
   }
   if (original === "Paused · You took control")
     return end("paused", tr("Paused. You took over."));
+  if (original === needsFocus && !linux && !config.oneWindow) {
+    // Use the same numbering and dimensions as Settings. The window that
+    // currently has focus may be the wrong one, so never name it as a target.
+    const displays = workScreen.options();
+    const index = displays.findIndex((d) => d.selected);
+    if (index >= 0) {
+      const { main, width, height } = displays[index];
+      const name = main
+        ? tr("Main screen")
+        : tr("Screen {number}", { number: index + 1 });
+      return end(
+        "notice",
+        paused(
+          tr(
+            "Click the window you want to use on {screen}, then choose Carry on.",
+            { screen: `${name} (${width} × ${height})` },
+          ),
+        ),
+      );
+    }
+  }
   // There is nothing to carry on, set up or switch to in local-only mode.
   if (waylandOnly)
     return end("notice", {
@@ -2628,12 +2649,21 @@ function connect() {
       if (token !== epoch || reviewing()) return "";
       const count = reviewCount();
       countInput();
+      // Only a continuous Live session has idle samples before a request.
+      let phase;
+      if (
+        windows &&
+        background === true &&
+        liveModels[mode] &&
+        !windowOnly.active
+      )
+        phase = working ? "request" : "listening";
       // A picture from a moment ago comes with the counts from back then.
       const { frame, hands } = (!windowOnly.active &&
         background !== true &&
         guard.takeFrame()) || {
         hands: guard.hands(),
-        frame: await media("frame"),
+        frame: await media("frame", phase),
       };
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
