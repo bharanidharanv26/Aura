@@ -160,6 +160,35 @@ function linux(env = process.env, exec = run) {
               ? id
               : null;
           },
+    // Where that window is. X11 has one coordinate space for all displays.
+    frame:
+      env.WAYLAND_DISPLAY || hypr
+        ? undefined
+        : async (signal) => {
+            const found = (
+              await exec(
+                "xdotool",
+                ["getwindowfocus", "-f", "getwindowgeometry", "--shell"],
+                undefined,
+                signal,
+              )
+            ).toString();
+            const [window, x, y, width, height] = [
+              "WINDOW",
+              "X",
+              "Y",
+              "WIDTH",
+              "HEIGHT",
+            ].map((name) =>
+              Number(RegExp(`^${name}=(-?\\d{1,10})$`, "m").exec(found)?.[1]),
+            );
+            return window > 1 &&
+              [x, y].every(Number.isInteger) &&
+              width > 0 &&
+              height > 0
+              ? { x, y, width, height }
+              : null;
+          },
     async activeWindow(signal) {
       if (!hypr) return null;
       const data = await exec(

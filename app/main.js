@@ -320,6 +320,16 @@ function problem(message) {
         : tr(message),
       right: { label: tr("OK"), act: "dismiss" },
     });
+  if (original === needsFocus && multiple())
+    return end(
+      "notice",
+      paused(
+        tr(
+          "Paused · Click the window on the shared screen ({screen}), then carry on.",
+          { screen: screenName() },
+        ),
+      ),
+    );
   if (original.startsWith("Paused · ") || original === "Cancelled")
     return end("notice", paused(tr(message)));
   end(
@@ -334,6 +344,23 @@ function problem(message) {
 }
 const primary = () => screen.getPrimaryDisplay();
 const workScreen = new WorkScreen(screen);
+// The shared screen by the name it has in Settings, and its label if it has one.
+function screenName() {
+  const screens = workScreen.options().filter((s) => s.id !== "auto");
+  let id;
+  try {
+    id = shared().id;
+  } catch {}
+  const index = screens.findIndex((s) => s.id === id);
+  if (index < 0) return tr("Main screen");
+  const { main, label } = screens[index];
+  return [
+    main ? tr("Main screen") : tr("Screen {number}", { number: index + 1 }),
+    label,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 const windowSupported =
   !waylandOnly && !compositor && !(linux && process.env.WAYLAND_DISPLAY);
 let candidate;
@@ -394,8 +421,10 @@ const windowOnly = new WindowOnly(
       fetchWindowIcons: false,
     }),
 );
+// GNOME asks which screen to share, and Hyprland works with one.
+const manyScreens = !waylandOnly && !compositor;
 const multiple = () =>
-  !windowOnly.active && !linux && workScreen.all().length > 1;
+  !windowOnly.active && manyScreens && workScreen.all().length > 1;
 // On GNOME the person picks which display to share.
 const shared = () => {
   if (windowOnly.active) return windowOnly.display();
@@ -417,11 +446,55 @@ const monitorPixels = (display) => {
     display.scaleFactor,
   );
 };
+// The shared screen in the units that windows and controls are measured in.
+const sharedArea = () => {
+  const display = shared();
+  if (windows) return monitorPixels(display);
+  const scale = linux ? display.scaleFactor : 1;
+  const { x, y, width, height } = display.bounds;
+  return {
+    x: x * scale,
+    y: y * scale,
+    width: width * scale,
+    height: height * scale,
+  };
+};
+// Where the window with the keyboard is. Windows and X11 can say it at once.
+// Null on a Mac, where another way of asking also names the box with the keys.
+// The desktop itself is on every screen, so it's on the shared one too.
+async function windowFrame() {
+  if (linux)
+    return (await driver.frame?.(guard.signal).catch(() => null)) ?? null;
+  if (!windows) return null;
+  const window = driver.active();
+  if (driver.desktop?.(window)) return sharedArea();
+  return driver.frameOf?.(window) ?? null;
+}
+// The window of the app in front that is on top, for a Mac app that doesn't say
+// which one has the keyboard. Undefined if the app shows no window at all.
+function topFrame() {
+  if (!mac) return null;
+  const pid = frontApp()?.pid;
+  if (!pid || pid === process.pid) return null;
+  try {
+    const list = require("./controls/window-mac").windows(pid);
+    return list && list[0]?.frame;
+  } catch {
+    return null;
+  }
+}
 const guard = new Guard({
   access: platformAccess((read) => marks.behind(read)),
   scope: windowOnly,
   scrollChanged: scrollCheck(nativeImage),
   multiple,
+  area: sharedArea,
+  windowFrame,
+  // Without any window in view, keys can't reach one on another screen.
+  anyFrame: () => {
+    const frame = topFrame();
+    return frame === undefined ? sharedArea() : frame;
+  },
   bounds: () => {
     if (
       compositor ||
@@ -449,7 +522,11 @@ const guard = new Guard({
         locale,
         display: shared(),
         anchor:
-          driver.gnome || workScreen.id != null ? undefined : layout.anchor(),
+          driver.gnome ||
+          !workScreen.automatic ||
+          (multiple() && barDisplay().id !== shared().id)
+            ? undefined
+            : layout.anchor(),
         globalKeys: !driver.gnome,
         listen: spoken ? listenForAnswer : undefined,
         onEnd: (why, question) => {
@@ -548,6 +625,8 @@ async function navigate(command) {
     return tr("Stop live sharing before showing numbers.");
   const token = (numberedEpoch = epoch);
   try {
+    await followScreen();
+    if (token !== epoch) throw Error("Cancelled");
     if (command === "show" || Number.isInteger(command)) visibility.park();
     return tr(await numbers.run(command));
   } finally {
@@ -680,7 +759,7 @@ function write(next) {
 }
 // The text of a setting's window never decides more than that setting.
 function change(name, value) {
-  if (!linux && name === "workScreen") {
+  if (manyScreens && name === "workScreen") {
     workScreen.choose(value);
     // Discard the old stream, pending shares, context and any Carry on.
     stop();
@@ -752,7 +831,7 @@ function settings() {
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
     show: config.show || "both",
-    screens: linux || windowOnly.active ? [] : workScreen.options(),
+    screens: manyScreens && !windowOnly.active ? workScreen.options() : [],
     oneWindow: windowOnly.active,
     windowSupported,
     startAtLogin: loginStatus.enabled,
@@ -1239,6 +1318,7 @@ async function show({ listen = true } = {}) {
   if (!bar || bar.isDestroyed()) return;
   const opened =
     listen && !bar.isVisible() && !visibility?.parked && !setup?.active;
+  const away = !bar.isVisible() && !visibility?.parked;
   visibility?.cancelFocus?.();
   if (visibility) visibility.parked = false;
   if (!bar.isFocused()) {
@@ -1263,6 +1343,8 @@ async function show({ listen = true } = {}) {
       previous = target;
     } else previous = driver.active?.();
   }
+  if (away) await bringBar();
+  if (bar.isDestroyed()) return;
   bar.show();
   bar.focus();
   guard.access.warm?.();
@@ -1270,6 +1352,20 @@ async function show({ listen = true } = {}) {
   if (waylandOnly && previous?.error) problem(previous.error.message);
   tellNews();
   if (opened && !busy && !voice && !windowOnly.active) ui("opened");
+}
+// It opens on the screen in use, unless the person dragged it somewhere.
+async function bringBar() {
+  if (!manyScreens || workScreen.all().length < 2) return;
+  try {
+    const display = (await windowDisplay()) ?? pointerDisplay();
+    const place = layout.open(display.workArea, bar.getBounds());
+    if (!place) return;
+    bar.setBounds(place);
+    // Between displays with another scale, Windows sizes it for the old one.
+    if (windows) bar.setBounds(place);
+  } catch {
+    // It opens where it was.
+  }
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
 async function share() {
@@ -1430,11 +1526,96 @@ const sharing = createShare(async () => {
     types: ["screen"],
     thumbnailSize: { width: 0, height: 0 },
   });
-  if (!driver.gnome) return workScreen.source(sources, driver.primaryScreen);
+  if (!driver.gnome)
+    return workScreen.source(sources, (display) =>
+      display.id === primary().id
+        ? driver.primaryScreen?.()
+        : driver.screenNumber?.(screen.dipToScreenRect(null, display.bounds)),
+    );
   return selected === driver.portal.bounds
     ? portalSource(sources, screen.getAllDisplays(), selected)
     : null;
 });
+// Without a chosen screen, a request works on the one with the window the person
+// is in, or with their pointer if there is none. It stays there until it ends,
+// so the picture, the checks and the input are always about the same screen.
+let placed;
+const pointerDisplay = () =>
+  screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+const barDisplay = () => screen.getDisplayMatching(bar.getBounds());
+async function windowDisplay() {
+  let frame;
+  if (windows) {
+    const window = bar.isFocused()
+      ? previous
+      : await inFront(() => guard.signal.throwIfAborted());
+    frame = window && driver.frameOf?.(window);
+    if (frame) frame = screen.screenToDipRect(null, frame);
+  } else if (mac) frame = topFrame();
+  else if ((frame = await windowFrame())) {
+    const scale = primary().scaleFactor;
+    for (const side in frame) frame[side] /= scale;
+  }
+  return frame ? screen.getDisplayMatching(frame) : null;
+}
+// A command at the pointer is about what's under it, whatever has the keyboard.
+const atPointer = (steps) =>
+  steps.length === 1 &&
+  steps[0].x == null &&
+  (steps[0].action === "scroll" || steps[0].action.includes("click"));
+// Run this on the right screen, unless the request ends first.
+async function inPlace(run) {
+  const token = epoch;
+  await followScreen();
+  if (token !== epoch) throw Error("Cancelled");
+  return run();
+}
+async function followScreen({ pointer = false, again = false } = {}) {
+  if (!multiple() || !workScreen.automatic || numbers.active) return;
+  const token = epoch;
+  if (placed === token && !again) return;
+  try {
+    if (voiceHandoff) await voiceHandoff;
+    const display = (!pointer && (await windowDisplay())) || pointerDisplay();
+    if (token === epoch) workOn(display);
+  } catch {
+    // Stay where it was. The checks before each input still decide.
+  }
+  if (token === epoch && !again) placed = token;
+}
+function workOn(display) {
+  if (!workScreen.follow(display.id)) return false;
+  // An open picture, and anything read from it, is about the other screen.
+  sharing.end();
+  ui("release");
+  guard.moved();
+  return true;
+}
+// An app can open on another screen, or a link can bring a window forward there.
+// Opensky did that itself, so it goes on there, unless the person did something.
+async function followedStep(action, { hand, atApp }) {
+  const from = shared().id;
+  const touched = () => {
+    const now = guard.hands();
+    return ["clicks", "strokes"].some(
+      (k) => hand[k] != null && now[k] - hand[k] > (hand.own[k] ?? 0),
+    );
+  };
+  const { signal } = guard;
+  // An app can take a moment to come forward.
+  for (let i = 0; i < (action === "open" ? 12 : 1); i++) {
+    if (i) await delay(100);
+    signal.throwIfAborted();
+    if (touched()) return false;
+    if (atApp && !atApp()) continue;
+    const display = await windowDisplay();
+    signal.throwIfAborted();
+    if (display && display.id !== from)
+      return !touched() && !bar.isFocused() && workOn(display);
+    if (atApp) return false;
+  }
+  return false;
+}
 function cancel({ keepWarm = true } = {}) {
   browser.cancel();
   // Whisper interrupts at speech onset, before we know the next command.
@@ -1442,6 +1623,7 @@ function cancel({ keepWarm = true } = {}) {
   disarm();
   voiceHandoff = undefined;
   epoch++;
+  placed = undefined;
   ui("cancel");
   if (!numbers.active) clearOverlay();
 }
@@ -1519,6 +1701,7 @@ function finish(message, kind = "done") {
   presence?.setToolTip(voice ? listeningTip() : "Opensky");
   disarm();
   voiceHandoff = undefined;
+  placed = undefined;
   busy = false;
   if (holding === "interrupted") holding = "clicked";
   end(kind, message);
@@ -1696,9 +1879,18 @@ function sendMark(step, point, bounds) {
     throw Error("Display changed. Ask again.");
   overlay.webContents.send("mark", step, { x, y });
 }
+// Marks from an earlier request can still be up on another screen.
+function coverScreen() {
+  const { bounds } = shared();
+  const now = overlay.isVisible() && overlay.getBounds?.();
+  if (now && ["x", "y"].every((k) => now[k] === bounds[k])) return;
+  overlay.setBounds(bounds);
+  // Between displays with another scale, Windows sizes a window for the old one.
+  if (windows && multiple()) overlay.setBounds(bounds);
+}
 function mark(s, center) {
   if (!overlay || overlay.isDestroyed()) return;
-  if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
+  coverScreen();
   marks.show();
   if (windows && s.action === "label") {
     const bounds = monitorPixels(shared());
@@ -1717,7 +1909,7 @@ async function showPointer({ x, y }, point, bounds) {
   if (!overlay || overlay.isDestroyed()) return;
   clearTimeout(pointerTimer);
   clearTimeout(clearMarks);
-  if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
+  coverScreen();
   pointing = true;
   overlay.setContentProtection(true);
   marks.show();
@@ -1883,6 +2075,21 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
     if (executing === token) executing = undefined;
   }
 }
+const contains = ({ x, y, width, height }, point) =>
+  point.x >= x && point.y >= y && point.x < x + width && point.y < y + height;
+// The middle of the window in use, as a step has it. Null if that isn't clear.
+async function windowMiddle(bounds) {
+  const at = await guard.focused();
+  const frame = at?.frame;
+  if (!frame) return null;
+  const middle = (from, size) =>
+    (Math.max(0, from) + Math.min(1000, from + size)) / 2;
+  const x = middle(frame.x, frame.w),
+    y = middle(frame.y, frame.h);
+  return contains(bounds, gridPoint(bounds, { x, y })) ? { x, y } : null;
+}
+const needsAccess = "Allow Accessibility in Settings to control apps.";
+const trusted = () => systemPreferences.isTrustedAccessibilityClient(false);
 // The same without waiting, or null. Only Windows can tell at once.
 function frontNow() {
   const window = process.platform === "win32" && driver.active();
@@ -1910,7 +2117,8 @@ async function keyboardTarget(signal, check, expected) {
 // immediately would close the new reader on every attempt to carry on.
 async function screenForInput(signal) {
   const starting = windows && guard.access.warm?.(signal);
-  if (!starting) return guard.otherScreen();
+  // The reader is needed only if Windows can't tell by itself.
+  if (!starting || (await windowFrame())) return guard.otherScreen();
   const version = barFocusVersion;
   const before = guard.hands();
   const target = await inFront(() => signal.throwIfAborted());
@@ -1955,12 +2163,10 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         ({ action }) =>
           action.includes("click") || action === "move" || action === "scroll",
       ));
-  const inputDisplay = usePixels && shared();
-  const bounds = compositor
-    ? await driver.monitor()
-    : inputDisplay
-      ? monitorPixels(inputDisplay)
-      : shared().bounds;
+  let inputDisplay = usePixels && shared();
+  const area = () =>
+    inputDisplay ? monitorPixels(inputDisplay) : shared().bounds;
+  let bounds = compositor ? await driver.monitor() : area();
   const position = inputDisplay ? pointer.cursor : cursor;
   const checkDisplay = () => {
     if (!inputDisplay) return;
@@ -1975,14 +2181,12 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       throw Error("Display changed. Ask again.");
   };
   const split = multiple();
-  const checkPoint = ({ x, y }) => {
-    if (!(
-      x >= bounds.x &&
-      y >= bounds.y &&
-      x < bounds.x + bounds.width &&
-      y < bounds.y + bounds.height
-    ))
-      throw Error(needsFocus);
+  // “Click” and “scroll down” are about what's under the pointer. No keys are
+  // sent, so it doesn't matter which screen the keyboard is on.
+  const pointed =
+    split && localOnly && workScreen.automatic && atPointer(steps);
+  const checkPoint = (point) => {
+    if (!contains(bounds, point)) throw Error(needsFocus);
   };
   let background = false,
     physical = false,
@@ -1998,7 +2202,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     // The question just closed. Its app may not have the keyboard back yet.
     if (reviewed && process.platform === "win32") await inFront(() => check());
     if (windowOnly.active) await windowOnly.verify();
-    if (split && physical && (await guard.otherScreen()) !== away)
+    if (split && physical && !pointed && (await guard.otherScreen()) !== away)
       throw Error(needsFocus);
     // Read the pointer after any pending release, then verify which window
     // owns the keyboard. Both compositor lookups can take time.
@@ -2031,6 +2235,17 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       throw Error("Paused · You took control");
     return current;
   };
+  // The work went on to another screen. An AI hasn't seen it yet, so it looks
+  // before the next step. A workflow finds its next button there by itself.
+  const relocated = (index) => {
+    if (inputDisplay) inputDisplay = shared();
+    bounds = area();
+    if (!checkCapture) return false;
+    result =
+      "The window is on another display now, and the next image shows that display." +
+      (index + 1 < steps.length ? " Remaining actions were skipped." : "");
+    return true;
+  };
   for (const [index, step] of steps.entries()) {
     away = background = physical = false;
     let s = step;
@@ -2048,10 +2263,22 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     physical = pointerInput || ["press", "type", "move", "open"].includes(a);
     if (voice && ownPointer && driver.typing()) guard.concurrent = true;
     if (split && physical) {
-      away = await screenForInput(signal);
+      // Without it, a Mac can't say which window has the keyboard either.
+      if (mac && a !== "open" && !trusted()) throw Error(needsAccess);
+      away = !pointed && (await screenForInput(signal));
       signal.throwIfAborted();
-      if (away == null) throw Error(needsFocus);
-      if (pointerInput && s.x == null) checkPoint(last);
+      // On Linux there's only one pointer, and no way to press a button in a
+      // window behind the one in use.
+      if (away == null || (away && linux)) throw Error(needsFocus);
+      if (pointerInput && s.x == null) {
+        // The AI can ask to scroll while the pointer rests on another screen.
+        const middle =
+          !localOnly && a === "scroll" && !contains(bounds, last)
+            ? await windowMiddle(bounds)
+            : null;
+        if (middle) s = { ...s, ...middle };
+        else checkPoint(last);
+      }
     }
     if (physical && (away || guard.concurrent || guard.backgroundWindow)) {
       if (windowOnly.active || localOnly || a !== "click" || s.x == null)
@@ -2239,6 +2466,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         hand.atApp = atApp;
       }
       await delay(220);
+      if (
+        split &&
+        workScreen.automatic &&
+        (await followedStep(a, { hand, atApp }))
+      ) {
+        if (relocated(index)) break;
+        continue;
+      }
       await verify();
       if (guard.unverified) break;
       continue;
@@ -2248,8 +2483,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
       if (windowOnly.active) await check();
       continue;
     }
-    if (mac && !systemPreferences.isTrustedAccessibilityClient(false))
-      throw Error("Allow Accessibility in Settings to control apps.");
+    if (mac && !trusted()) throw Error(needsAccess);
     if (ownPointer && (a === "move" || pointerInput)) {
       // Without a place, it means where the person is pointing.
       const at = p || (await check());
@@ -2408,6 +2642,17 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
     if (a === "type") guard.wrote(s.text);
     if (!localOnly) await delay(config.slow ? 250 : 55);
     await verify();
+    if (
+      split &&
+      workScreen.automatic &&
+      !localOnly &&
+      !background &&
+      !guard.concurrent &&
+      (a.includes("click") || a === "press") &&
+      (await followedStep(a, { hand })) &&
+      relocated(index)
+    )
+      break;
     if (guard.unverified) break;
   }
   return result;
@@ -2504,7 +2749,8 @@ function connect() {
       }
       rememberRequest(text);
       acted = false;
-      return isWorkflow(text) ? runWorkflow(text, true) : undefined;
+      if (!isWorkflow(text)) return undefined;
+      return inPlace(() => runWorkflow(text, true));
     },
     controlRefs: config.shareControls === true,
     observe: (frame, share = true) =>
@@ -2520,7 +2766,7 @@ function connect() {
         patchMatches,
       }),
     zoom: (box, _frame, bound) => bound.zoom(box),
-    point: (text) => guard.point(text, config.language),
+    point: (text) => inPlace(() => guard.point(text, config.language)),
     partial: (text) => ui("partial", text),
     numbers: (text) => {
       const command = numberCommand(text, numbers.active, config.language);
@@ -2529,10 +2775,12 @@ function connect() {
     },
     act: async (steps, localOnly) => {
       if (!localOnly) return act(steps);
+      const token = epoch;
+      await followScreen({ pointer: atPointer(steps) });
+      if (token !== epoch) throw Error("Cancelled");
       if (!steps.some(needsReview)) return act(steps, true);
       // A sensitive spoken command goes straight to the desktop checks,
       // without a model frame to move the bar out of the review picture.
-      const token = epoch;
       prepare();
       await settled;
       if (token !== epoch) throw Error("Cancelled");
@@ -2586,6 +2834,11 @@ function connect() {
     },
     frame: async (background = false, working = false) => {
       const token = epoch;
+      // A live conversation follows the person too, but only between requests.
+      const idle = !working && !busy && executing === undefined && !reviewing();
+      if (background !== true) await followScreen();
+      else if (idle) await followScreen({ again: true });
+      if (token !== epoch) return "";
       // Keep the sharing indicator and Stop button visible between commands.
       if (background !== true) prepare();
       await settled;
@@ -3237,6 +3490,8 @@ async function run(input, command) {
       if (token !== epoch) return;
     }
 
+    await followScreen({ pointer: !!step && atPointer([step]) });
+    if (token !== epoch) return;
     if (windowOnly.active) {
       await rested();
       if (token !== epoch) return;
@@ -3504,7 +3759,7 @@ else
         windowOnly.pin
       )
         stop(tr("Display changed. Ask again."));
-      if (!linux) refreshSettings();
+      if (manyScreens) refreshSettings();
       position();
     }
     screen.on("display-metrics-changed", displayChanged);
@@ -3512,7 +3767,7 @@ else
       workScreen.removed(display.id);
       displayChanged(event, display);
     });
-    if (!linux || waylandOnly) screen.on("display-added", displayChanged);
+    if (!compositor) screen.on("display-added", displayChanged);
     // A login launch waits in the tray; the shortcut and tray menu still work.
     bar.once("ready-to-show", () => {
       barReady = true;

@@ -571,14 +571,15 @@ test("a maximized Windows window can have invisible borders outside the shared d
     for (const [answer, expected] of [
       [maximized, false],
       [{ ...focus, frame: display }, false],
-      // Missing evidence, different outer bounds, an outlying field or a
-      // visible window straddling displays still mean an ambiguous target.
-      [{ ...focus, frame: outer }, null],
-      [{ ...maximized, visible: null }, null],
-      [{ ...maximized, outer: { ...outer, x: -19 } }, null],
+      // A window can hang over the edge a little, as on a single display. The
+      // box with the keys can't, and neither can half of the window.
+      [{ ...focus, frame: outer }, false],
+      [{ ...maximized, visible: null }, false],
+      [{ ...maximized, outer: { ...outer, x: -19 } }, false],
+      [{ ...maximized, visible: { ...visible, x: -1 } }, false],
       [{ ...maximized, field: { ...focus.field, x: -1 } }, null],
-      [{ ...maximized, visible: { ...visible, x: -1 } }, null],
-      [{ ...maximized, visible: { ...visible, width: 0 } }, null],
+      [{ ...focus, frame: { ...visible, x: 2000 }, field: null }, null],
+      [{ ...focus, frame: { ...visible, x: 1900 }, field: null }, false],
       [{ ...maximized, frame: null }, null],
       [null, null],
       [{ ...focus, frame: { ...display, x: 3840 }, field: null }, true],

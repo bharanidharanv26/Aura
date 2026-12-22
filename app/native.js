@@ -140,12 +140,31 @@ function windows() {
   const strokes = countStrokes(held);
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
+  const frameOf = lib.func("int GetWindowRect(void *, void *)");
   const affinity = lib.func(
     "int GetWindowDisplayAffinity(void *, _Out_ uint32_t *)",
   );
   const device = lib.func(
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
+  const className = (window) => {
+    const name = Buffer.alloc(64);
+    return name.toString("utf16le", 0, classOf(window, name, 32) * 2);
+  };
+  const rectangle = (buffer, at = 0) => {
+    const [left, top, right, bottom] = [0, 4, 8, 12].map((n) =>
+      buffer.readInt32LE(at + n),
+    );
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  };
+  // The monitor that a rectangle is on. No nearest-monitor fallback.
+  const monitorOf = ({ x, y, width, height }) => {
+    const rect = Buffer.alloc(16);
+    [x, y, x + width, y + height].forEach((n, i) =>
+      rect.writeInt32LE(n, 4 * i),
+    );
+    return monitor(rect, 0);
+  };
   // Page Up through the arrows and Delete share scan codes with the keypad.
   // Without the extended flag, Num Lock makes Windows release Shift around them.
   const extended = new Set([33, 34, 35, 36, 37, 38, 39, 40, 46]);
@@ -166,12 +185,25 @@ function windows() {
     active,
     focus,
     // The taskbar has the keyboard for a moment while it moves between apps.
-    passing(window) {
-      const name = Buffer.alloc(64);
-      const length = classOf(window, name, 32);
-      return /^Shell_(?:Secondary)?TrayWnd$/.test(
-        name.toString("utf16le", 0, length * 2),
-      );
+    passing: (window) =>
+      /^Shell_(?:Secondary)?TrayWnd$/.test(className(window)),
+    // The empty desktop. It covers every display.
+    desktop: (window) =>
+      !!window && /^(?:Progman|WorkerW)$/.test(className(window)),
+    // Where a window is, in pixels. Null for the taskbar and the desktop, which
+    // say nothing about the display somebody is using.
+    frameOf(window) {
+      const rect = Buffer.alloc(16);
+      if (
+        !window ||
+        /^(?:Progman|WorkerW|Shell_(?:Secondary)?TrayWnd)$/.test(
+          className(window),
+        ) ||
+        !frameOf(window, rect)
+      )
+        return null;
+      const frame = rectangle(rect);
+      return frame.width > 0 && frame.height > 0 ? frame : null;
     },
     typing: () => windowsTyping(held),
     beginInput: keyboard.begin,
@@ -188,23 +220,11 @@ function windows() {
     // Electron rounds the size to whole DIPs. Use that estimate only to
     // identify the monitor, never to calculate an input coordinate.
     monitorPixels(estimate, scale = 1) {
-      const { x, y, width, height } = estimate;
-      const rect = Buffer.alloc(16);
-      [x, y, x + width, y + height].forEach((n, i) =>
-        rect.writeInt32LE(n, 4 * i),
-      );
-      const handle = monitor(rect, 0); // No nearest-monitor fallback.
+      const handle = monitorOf(estimate);
       const data = Buffer.alloc(40); // MONITORINFO
       data.writeUInt32LE(data.length);
       if (handle && info(handle, data)) {
-        const left = data.readInt32LE(4),
-          top = data.readInt32LE(8);
-        const actual = {
-          x: left,
-          y: top,
-          width: data.readInt32LE(12) - left,
-          height: data.readInt32LE(16) - top,
-        };
+        const actual = rectangle(data, 4);
         if (
           actual.width > 0 &&
           actual.height > 0 &&
@@ -228,6 +248,25 @@ function windows() {
         if ((info.readUInt32LE(324) & 5) === 5) main.push(i);
       }
       return main.length === 1 ? main[0] : null;
+    },
+    // The same for the display at this place, whichever one it is.
+    screenNumber(estimate) {
+      const handle = monitorOf(estimate);
+      const data = Buffer.alloc(104); // MONITORINFOEXW
+      data.writeUInt32LE(data.length);
+      if (!handle || !info(handle, data)) return null;
+      const text = (buffer, at) =>
+        buffer.toString("utf16le", at, at + 64).split("\0")[0];
+      const name = text(data, 40);
+      const found = [];
+      for (let i = 0; name && i < 64; i++) {
+        const output = Buffer.alloc(840); // DISPLAY_DEVICEW
+        output.writeUInt32LE(output.length);
+        if (!device(null, i, output, 0)) break;
+        if (output.readUInt32LE(324) & 1 && text(output, 4) === name)
+          found.push(i);
+      }
+      return found.length === 1 ? found[0] : null;
     },
     // Did Windows agree to leave this window out of pictures of the screen?
     leftOut(handle) {

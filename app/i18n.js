@@ -162,6 +162,10 @@ const korean = {
   "Choose a screen": "화면 선택",
   "Screen to share until you quit": "앱을 종료할 때까지 공유할 화면",
   "Main screen": "기본 화면",
+  "The screen I’m using": "사용 중인 화면",
+  "Follows the window you work in": "작업 중인 창을 따라갑니다",
+  "Paused · Click the window on the shared screen ({screen}), then carry on.":
+    "일시 정지 · 공유 화면({screen})에서 사용할 창을 클릭한 다음 계속하세요.",
   "Screen {number}": "화면 {number}",
   "Choose a screen in Settings → More.":
     "설정 → 더 보기에서 화면을 선택하세요.",
@@ -1041,6 +1045,10 @@ const simplifiedChinese = {
   "Choose a screen": "选择屏幕",
   "Screen to share until you quit": "退出前要共享的屏幕",
   "Main screen": "主屏幕",
+  "The screen I’m using": "我正在使用的屏幕",
+  "Follows the window you work in": "跟随你正在使用的窗口",
+  "Paused · Click the window on the shared screen ({screen}), then carry on.":
+    "已暂停 · 请点击共享屏幕（{screen}）上的窗口，然后继续。",
   "Screen {number}": "屏幕 {number}",
   "Choose a screen in Settings → More.": "在设置 → 更多中选择屏幕。",
   "Paused · Click the window on the shared screen, then carry on.":
@@ -1943,6 +1951,10 @@ const traditionalChinese = {
   "Choose a screen": "選擇螢幕",
   "Screen to share until you quit": "結束程式前要分享的螢幕",
   "Main screen": "主螢幕",
+  "The screen I’m using": "我正在使用的螢幕",
+  "Follows the window you work in": "跟隨你正在使用的視窗",
+  "Paused · Click the window on the shared screen ({screen}), then carry on.":
+    "已暫停 · 請點一下分享螢幕（{screen}）上的視窗，然後繼續。",
   "Screen {number}": "螢幕 {number}",
   "Choose a screen in Settings → More.": "在設定 → 更多中選擇螢幕。",
   "Paused · Click the window on the shared screen, then carry on.":

@@ -29,7 +29,8 @@ function createReader() {
     const value = get(info, k);
     return value && number(value, 3, buffer) ? buffer.readInt32LE(0) : null;
   }
-  return (pid, frame) => {
+  // From front to back.
+  return (pid) => {
     const windows = list(1 | 16, 0); // Onscreen only, excluding desktop elements
     if (!windows) return null;
     try {
@@ -51,10 +52,16 @@ function createReader() {
           id: integer(info, id),
         });
       }
-      return windowNumber(candidates, pid, frame);
+      return candidates;
     } finally {
       release(windows);
     }
   };
 }
-module.exports = (pid, frame) => (read ??= createReader())(pid, frame);
+const windows = (pid) => (read ??= createReader())(pid);
+module.exports = (pid, frame) => {
+  const found = windows(pid);
+  return found && windowNumber(found, pid, frame);
+};
+// The windows of an app that are in view, front to back.
+module.exports.windows = windows;

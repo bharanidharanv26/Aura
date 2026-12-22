@@ -6,16 +6,30 @@ const assert = require("node:assert/strict");
 Object.defineProperty(process, "platform", { value: "win32" });
 let devices = [];
 const asked = [];
+// Which output a rectangle is on, or none.
+let output = () => null;
 const user32 = {
   func: (signature) =>
     signature.includes("EnumDisplayDevicesW")
       ? (name, index, out, flags) => {
           asked.push({ name, flags, size: out.readUInt32LE(0) });
           if (index >= devices.length) return 0;
+          out.write(`\\\\.\\DISPLAY${index + 1}`, 4, "utf16le");
           out.writeUInt32LE(devices[index], 324);
           return 1;
         }
-      : () => 1,
+      : signature.includes("MonitorFromRect")
+        ? (rect, flags) => {
+            assert.equal(flags, 0, "never the nearest one");
+            return output(rect.readInt32LE(0));
+          }
+        : signature.includes("GetMonitorInfoW")
+          ? (monitor, out) => {
+              assert.equal(out.readUInt32LE(0), 104);
+              out.write(monitor, 40, "utf16le");
+              return 1;
+            }
+          : () => 1,
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -24,7 +38,7 @@ require.cache[koffi] = {
   loaded: true,
   exports: { load: () => user32 },
 };
-const { primaryScreen } = require("../app/native");
+const { primaryScreen, screenNumber } = require("../app/native");
 const { createShare, primarySource, WorkScreen } = require("../app/share");
 
 const source = (id, display_id = "") => ({ id, display_id, name: id });
@@ -50,6 +64,18 @@ test("Windows says which screen number is the main one", () => {
     devices = unclear;
     assert.equal(primaryScreen(), null);
   }
+});
+
+test("Windows says which screen number any other display has", () => {
+  devices = [1, 0, 5, 1];
+  output = (x) => (x < 0 ? "\\\\.\\DISPLAY4" : "\\\\.\\DISPLAY3");
+  assert.equal(screenNumber({ x: -1920, y: 0, width: 1920, height: 1080 }), 3);
+  assert.equal(screenNumber({ x: 0, y: 0, width: 2560, height: 1440 }), 2);
+  // An output that's switched off or unknown can't be the one.
+  output = () => "\\\\.\\DISPLAY2";
+  assert.equal(screenNumber({ x: 0, y: 0, width: 1, height: 1 }), null);
+  output = () => null;
+  assert.equal(screenNumber({ x: 0, y: 0, width: 1, height: 1 }), null);
 });
 
 test("the main screen is shared even when Windows leaves its name out", () => {
@@ -118,12 +144,17 @@ test("the person chooses a screen for this run, never the pointer or source orde
   assert.equal(work.display(), main);
   assert.equal(work.source(sources), sources[0]);
   assert.deepEqual(
-    work.options().map((d) => d.id),
-    [5, 8],
+    work.options().map((d) => [d.id, d.selected]),
+    [
+      ["auto", true],
+      [5, false],
+      [8, false],
+    ],
   );
   for (const id of ["8", {}, 1234, NaN]) assert.throws(() => work.choose(id));
   work.choose(8);
   displays.reverse();
+  assert.equal(work.follow(5), false, "a chosen screen stays");
   assert.equal(work.display(), editor);
   assert.equal(work.source(sources), sources[1]);
   for (const other of [
@@ -136,7 +167,10 @@ test("the person chooses a screen for this run, never the pointer or source orde
   work.removed(editor.id);
   assert.throws(() => work.display(), /screen/i);
   assert.throws(() => work.source(sources), /screen/i);
-  assert.equal(work.options().length, 1);
+  assert.deepEqual(
+    work.options().map((d) => d.id),
+    ["auto", 5],
+  );
   displays.push({ ...editor, label: "A different screen" });
   assert.throws(() => work.display(), /screen/i);
   assert.ok(!work.options().some((d) => d.selected));
@@ -145,6 +179,67 @@ test("the person chooses a screen for this run, never the pointer or source orde
   assert.equal(work.display(), main);
   assert.equal(work.options().length, 0);
   assert.equal(new WorkScreen(screen).display(), main);
+});
+
+test("without a choice, the shared screen follows the window in use", () => {
+  const main = { id: 5, bounds: { x: 0, y: 0, width: 1000, height: 700 } };
+  const other = { id: 8, bounds: { ...main.bounds, x: 1000 } };
+  let displays = [main, other];
+  const screen = {
+    getAllDisplays: () => displays,
+    getPrimaryDisplay: () => main,
+  };
+  const work = new WorkScreen(screen);
+  const sources = [source("screen:0:0", "5"), source("screen:1:0", "8")];
+  assert.equal(work.automatic, true);
+  assert.equal(work.follow(8), true);
+  assert.equal(work.follow(8), false, "nothing changed");
+  assert.equal(work.display(), other);
+  assert.equal(work.source(sources), sources[1]);
+  // Settings shows how it works, not which screen it happens to be on.
+  assert.equal(work.options().find((d) => d.selected).id, "auto");
+  for (const id of [undefined, NaN, 1234, -1])
+    assert.equal(work.follow(id), false);
+  assert.equal(work.display(), other);
+  // Windows can leave out the names. It then has to say which number it is.
+  const unnamed = [source("screen:0:0"), source("screen:1:0")];
+  assert.equal(
+    work.source(unnamed, (display) => (display === other ? 1 : 0)),
+    unnamed[1],
+  );
+  assert.equal(
+    work.source(unnamed, () => null),
+    null,
+  );
+  assert.equal(work.source([source("screen:0:0")]), null);
+  // The one it followed was unplugged. The next request looks again.
+  displays = [main];
+  work.removed(8);
+  assert.equal(work.display(), main);
+  assert.equal(work.options().length, 0);
+  // Coming back to automatic forgets the choice, also a missing one.
+  displays = [main, other];
+  work.choose(8);
+  assert.equal(work.automatic, false);
+  work.choose("auto");
+  assert.equal(work.automatic, true);
+  assert.equal(work.display(), main);
+});
+
+test("X11 names a screen by the end of its display’s number", () => {
+  // Electron keeps 32 bits of the number it gives a display on X11, and
+  // JavaScript rounds the longest ones.
+  const low = 0x4c2d1234;
+  const id = 0x4c2d * 2 ** 40 + low;
+  const near = source("screen:77:0", String((id % 2 ** 32) + 1));
+  const other = source("screen:78:0", "12");
+  assert.equal(primarySource([other, near], id), near);
+  assert.equal(primarySource([near], id), near);
+  // Two that are equally close can't be told apart.
+  const twin = source("screen:79:0", String((id % 2 ** 32) - 1));
+  assert.equal(primarySource([near, twin], id), null);
+  // A short number has to match exactly.
+  assert.equal(primarySource([source("screen:1:0", "43")], 42), null);
 });
 
 test("a lone mismatched source is never the chosen display", () => {

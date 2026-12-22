@@ -130,6 +130,8 @@ function keyArea(seen, now, touched = false) {
   if (!seen.frame || !now.frame) return null;
   return still(seen.frame, now.frame) && overlap(seen.frame, everything);
 }
+const within = (box) =>
+  box.x >= 0 && box.y >= 0 && box.x + box.w <= 1000 && box.y + box.h <= 1000;
 // Whether keys clearly go to another window or control than before.
 const left = (from, to) =>
   !!from &&
@@ -159,6 +161,9 @@ class Guard {
     strokes = () => null,
     inFront = () => null,
     multiple = () => false,
+    area = bounds,
+    windowFrame,
+    anyFrame,
   }) {
     Object.assign(this, {
       access,
@@ -176,6 +181,9 @@ class Guard {
       strokes,
       inFront,
       multiple,
+      area,
+      windowFrame,
+      anyFrame,
     });
     this.reset();
   }
@@ -253,6 +261,17 @@ class Guard {
     await this.map();
     return (await this.looked) === window;
   }
+  // The work goes on, on another screen. What was seen on the old one says
+  // nothing about it.
+  moved() {
+    this.observation = this.cached = this.newest = this.capture = null;
+    this.hovered = this.aimed = null;
+    this.backgroundWindow = this.backgroundAnchor = null;
+    this.sights.clear();
+    this.unverified = this.unverifiedClick = false;
+    this.lost = this.unseen = false;
+    this.reason = null;
+  }
   // How often the person has clicked and pressed a key. Null if nobody counts.
   hands() {
     return { clicks: this.clicks() ?? null, strokes: this.strokes() ?? null };
@@ -302,19 +321,27 @@ class Guard {
       return items;
     });
   }
-  // Only a window entirely outside the shared display counts as separate.
-  // A window straddling displays, or an unknown keyboard target, is ambiguous.
+  // Whether the window with the keyboard is on another screen. True only if none
+  // of it is on the shared one. Null if that isn't clear, and then nothing may
+  // be sent. Windows and X11 can say at once where the window is. The place of
+  // the box with the keys matters only for a window across two screens.
   async otherScreen() {
+    const area = this.area();
+    const known =
+      this.windowFrame && area && place(await this.windowFrame(), area);
+    if (known && (!overlap(known, everything) || within(known)))
+      return !within(known);
     const { frame, field } = (await this.focused()) ?? {};
-    if (!frame) return null;
-    const inside = (box) =>
-      box.x >= 0 &&
-      box.y >= 0 &&
-      box.x + box.w <= 1000 &&
-      box.y + box.h <= 1000;
-    if (!overlap(frame, everything) && !overlap(field, everything)) return true;
-    if (inside(frame) && (!field || inside(field))) return false;
-    return null;
+    const window =
+      known ||
+      frame ||
+      (this.anyFrame && area && place(await this.anyFrame(), area));
+    if (!window) return null;
+    const shown = overlap(window, everything);
+    if (!shown && !overlap(field, everything)) return true;
+    if (field && !within(field)) return null;
+    // As on a single screen, a little of a window can be out of view.
+    return shown && 2 * shown.w * shown.h > window.w * window.h ? false : null;
   }
   // When the person types in another window, the only safe click is a native
   // press on a visible button outside that window. Never retarget a known

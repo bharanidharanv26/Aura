@@ -562,13 +562,24 @@ const pages = {
       prefs.screens?.length > 0 &&
         choices(
           tr("Screen to share until you quit"),
-          prefs.screens.map(({ id, main, label, width, height }, i) => ({
-            value: id,
-            title: main
-              ? tr("Main screen")
-              : tr("Screen {number}", { number: i + 1 }),
-            detail: [label, width + " × " + height].filter(Boolean).join(" · "),
-          })),
+          prefs.screens.map(({ id, main, label, width, height }, i) =>
+            id === "auto"
+              ? {
+                  value: id,
+                  title: tr("The screen I’m using"),
+                  detail: tr("Follows the window you work in"),
+                }
+              : {
+                  value: id,
+                  // The first one in the list is the choice above.
+                  title: main
+                    ? tr("Main screen")
+                    : tr("Screen {number}", { number: i }),
+                  detail: [label, width + " × " + height]
+                    .filter(Boolean)
+                    .join(" · "),
+                },
+          ),
           prefs.screens.find((s) => s.selected)?.id,
           attempt((id) => set("workScreen", id)),
         ),
