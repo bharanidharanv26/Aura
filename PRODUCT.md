@@ -1181,7 +1181,7 @@ flowchart LR
 | `npm run check` | Formatting and all automated tests, with pretend desktops and pretend AIs | Every code change |
 | `npm run smoke` | Opens real Opensky windows with a pretend screen. Doesn’t contact an AI | Anything people see, or that touches the desktop |
 | `npm run smoke:browser` | Waits for the local page to render. Checks isolation, named controls, missing previews, refusal, page changes, Stop and cleanup | Each desktop CI run |
-| [X11 screen check](scripts/x11-capture.js) | Open and release a stream twice and check the center of a fresh virtual display at 1920 × 1200 | Trusted builds on GitHub-hosted Linux |
+| [X11 screen check](scripts/x11-capture.js) | Open and release a stream twice and verify that both colored panels swap sides on a fresh 1920 × 1200 virtual display | Trusted builds on GitHub-hosted Linux |
 | [Windows input checks](scripts/windows-readback.js) | Verify one native click at the center of a local button, wheel movement, arrow events and typed text in temporary Chromium windows. A window change or cancellation must stop typing. | Trusted pull requests and pushes to main on GitHub-hosted Windows |
 | `npm run bench:desktop` and `npm run bench:desktop:window` | [Verify task outcomes](docs/desktop-benchmarks.md) in memory and in a hidden Electron window, counting wrong actions and false pauses | Each desktop CI run |
 | `npm run audit:deps` | Checks the packages we depend on | Changes to packages |

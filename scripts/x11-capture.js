@@ -26,10 +26,13 @@ function checkXvfb(env, files = fs) {
   );
 }
 
-// The test page switches from blue to red. Only a yes/no result and dimensions
-// leave this renderer. Never return the image or keep a live track.
+// A fresh Xvfb cursor can cover the center pixel. Swap two colored panels
+// and require both to match in one frame, away from the pointer. Only the
+// result and dimensions leave this renderer, never an image or live track.
 async function checkPicture(blue) {
-  document.body.style.backgroundColor = blue ? "blue" : "red";
+  document.body.style.background = blue
+    ? "linear-gradient(to right, blue 50%, red 50%)"
+    : "linear-gradient(to right, red 50%, blue 50%)";
   const video = document.createElement("video");
   const stream = await navigator.mediaDevices.getDisplayMedia({
     video: { frameRate: 24 },
@@ -42,24 +45,19 @@ async function checkPicture(blue) {
     const ctx = document
       .createElement("canvas")
       .getContext("2d", { willReadFrequently: true });
-    for (let i = 0; i < 40; i++) {
-      ctx.drawImage(
-        video,
-        video.videoWidth / 2,
-        video.videoHeight / 2,
-        1,
-        1,
-        0,
-        0,
-        1,
-        1,
-      );
+    const { videoWidth: w, videoHeight: h } = video;
+    const matches = (x, wantBlue) => {
+      ctx.drawImage(video, x, h / 2, 1, 1, 0, 0, 1, 1);
       const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-      if (g < 40 && (blue ? r < 40 && b > 210 : r > 210 && b < 40))
-        return [video.videoWidth, video.videoHeight];
+      return g < 40 && (wantBlue ? r < 40 && b > 210 : r > 210 && b < 40);
+    };
+    for (let i = 0; i < 40; i++) {
+      if (matches(w / 4, blue) && matches((3 * w) / 4, !blue)) return [w, h];
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    throw Error("Missing marker at the center of the virtual display.");
+    throw Error(
+      `Missing marker pair on X11 stream ${blue ? 1 : 2} (${w} x ${h}).`,
+    );
   } finally {
     for (const track of stream.getTracks()) track.stop();
     video.srcObject = null;
@@ -123,7 +121,7 @@ async function run() {
     assert.deepEqual(size, [1920, 1200]);
   }
   console.log(
-    "Verified the local marker twice through Electron display capture at 1920 x 1200.",
+    "Verified both local markers before and after reopening Electron display capture at 1920 x 1200.",
   );
   win.destroy();
   app.exit(0);
@@ -135,4 +133,4 @@ if (process.versions.electron) {
     require("electron").app.exit(1);
   });
 }
-module.exports = { checkXvfb };
+module.exports = { checkXvfb, checkPicture };
