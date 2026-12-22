@@ -43,7 +43,15 @@ class Room {
     if (this.levels.length > 150) {
       this.levels.shift();
       this.floor = this.levels.toSorted((a, b) => a - b)[7];
-      this.limit = Math.max(audible, this.floor * 3 ** 2);
+      // Three times the room, up to the level of clear speech. In a louder
+      // one a little less, or nobody could make a spoken “stop” heard there.
+      this.limit = Math.max(
+        audible,
+        Math.min(
+          this.floor * 3 ** 2,
+          Math.max(4096 ** 2, this.floor * 2.5 ** 2),
+        ),
+      );
     }
     const { limit } = this;
     return (limitPeaks ? power(data, limit * 4 ** 2) : level) > limit;

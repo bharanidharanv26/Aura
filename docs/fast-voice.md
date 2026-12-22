@@ -64,7 +64,7 @@ The [speech detector](../app/speech.js) works in 20 ms blocks. On the local spee
 
 If you keep talking, Opensky discards the early transcript. It starts one ahead of the 260 ms at most twice per utterance, only on clips up to three seconds long. Otherwise it starts when they’re over. If your computer needs 0.3 seconds or more for a clip, Opensky shows no previews, so nothing holds up the final transcript. Above 0.6 seconds it also starts early only once. A short noise doesn’t restart the wait. Stop cancels pending work. Whisper can still mishear a command, so stay at the keyboard.
 
-**A quiet block is quiet compared with the room.** The detector keeps the last three seconds of sound levels. A block counts as speech if it’s above a fixed level and at least three times as loud as the quietest moments in those three seconds. Without that, a steady fan above the fixed level never lets a request end.
+**A quiet block is quiet compared with the room.** The detector keeps the last three seconds of sound levels. A block counts as speech if it’s above a fixed level and at least three times as loud as the quietest moments in those three seconds. In a room so loud that this would be more than clear speech, two and a half times is enough, so a spoken “stop” still gets through. Without that, a steady fan above the fixed level never lets a request end.
 
 **A sound during a request only stops it if there are words in it.** Transcription starts about 0.25 seconds after the sound does. Until there’s an answer, the running request doesn’t start another step.
 

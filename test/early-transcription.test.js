@@ -901,6 +901,29 @@ test("steady headset noise is never read as a request and a spoken stop over it 
   assert.equal(clips.length, 2);
 });
 
+test("a spoken stop is heard over a very loud room, and that room never ends up as one", async () => {
+  // The last room is louder than clear speech in the others.
+  for (const [room, voice] of [
+    [1800, 4600],
+    [2800, 7300],
+    [4500, 11700],
+  ]) {
+    const { push, reads, clips } = roomSpeech();
+    push(260, room);
+    await tick();
+    const before = clips.length;
+    assert.equal(reads.length, 0);
+    push(15, voice);
+    push(75, room);
+    await tick();
+    assert.equal(reads.length, 1, String(room));
+    push(300, room);
+    await tick();
+    assert.equal(reads.length, 1, String(room));
+    assert.equal(clips.length, before + 1, String(room));
+  }
+});
+
 test("learning the noise level keeps a soft first word, then follows a quieter room", async () => {
   const { push, reads, clips } = roomSpeech();
   push(60, 850);
