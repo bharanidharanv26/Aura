@@ -165,12 +165,17 @@ test("the person chooses a screen for this run, never the pointer or source orde
   assert.equal(work.display(), main);
   assert.equal(work.source(sources), sources[0]);
   assert.deepEqual(
-    work.options().map((d) => d.id),
-    [5, 8],
+    work.options().map((d) => [d.id, d.selected]),
+    [
+      ["auto", true],
+      [5, false],
+      [8, false],
+    ],
   );
   for (const id of ["8", {}, 1234, NaN]) assert.throws(() => work.choose(id));
   work.choose(8);
   displays.reverse();
+  assert.equal(work.follow(5), false, "a chosen screen stays");
   assert.equal(work.display(), editor);
   assert.equal(work.source(sources), sources[1]);
   for (const other of [
@@ -183,22 +188,72 @@ test("the person chooses a screen for this run, never the pointer or source orde
   work.removed(editor.id);
   assert.throws(() => work.display(), /screen/i);
   assert.throws(() => work.source(sources), /screen/i);
-  assert.equal(work.options().length, 1);
+  assert.deepEqual(
+    work.options().map((d) => d.id),
+    ["auto", 5],
+  );
   displays.push({ ...editor, label: "A different screen" });
   assert.throws(() => work.display(), /screen/i);
   assert.ok(!work.options().some((d) => d.selected));
   displays.pop();
   work.choose(5);
   assert.equal(work.display(), main);
+  assert.equal(work.automatic, false);
+  work.choose("auto");
   assert.equal(work.options().length, 0);
   assert.equal(new WorkScreen(screen).display(), main);
+});
+
+test("without a choice, the shared screen follows the window in use", () => {
+  const main = { id: 5, bounds: { x: 0, y: 0, width: 1000, height: 700 } };
+  const other = { id: 8, bounds: { ...main.bounds, x: 1000 } };
+  let displays = [main, other];
+  const screen = {
+    getAllDisplays: () => displays,
+    getPrimaryDisplay: () => main,
+  };
+  const work = new WorkScreen(screen);
+  const sources = [source("screen:0:0", "5"), source("screen:1:0", "8")];
+  assert.equal(work.automatic, true);
+  assert.equal(work.follow(8), true);
+  assert.equal(work.follow(8), false, "nothing changed");
+  assert.equal(work.display(), other);
+  assert.equal(work.source(sources), sources[1]);
+  // Settings shows how it works, not which screen it happens to be on.
+  assert.equal(work.options().find((d) => d.selected).id, "auto");
+  for (const id of [undefined, NaN, 1234, -1])
+    assert.equal(work.follow(id), false);
+  assert.equal(work.display(), other);
+  // Windows can leave out the names. It then has to say which number it is.
+  const unnamed = [source("screen:0:0"), source("screen:1:0")];
+  assert.equal(
+    work.source(unnamed, (display) => (display === other ? 1 : 0)),
+    unnamed[1],
+  );
+  assert.equal(
+    work.source(unnamed, () => null),
+    null,
+  );
+  assert.equal(work.source([source("screen:0:0")]), null);
+  // The one it followed was unplugged. The next request looks again.
+  displays = [main];
+  work.removed(8);
+  assert.equal(work.display(), main);
+  assert.equal(work.options().length, 0);
+  // Coming back to automatic forgets the choice, also a missing one.
+  displays = [main, other];
+  work.choose(8);
+  assert.equal(work.automatic, false);
+  work.choose("auto");
+  assert.equal(work.automatic, true);
+  assert.equal(work.display(), main);
 });
 
 test("a lone mismatched source is never the chosen display", () => {
   assert.equal(primarySource([source("screen:1:0", "7")], 42), null);
 });
 
-test("X11 can match Electron's 32-bit capture ID to the only active output", () => {
+test("X11 can match Electron's 32-bit capture ID to one active output", () => {
   // Chromium combines the EDID manufacturer, product hash and XRandR output.
   // The latter can lose a bit or two in Electron's JavaScript Number.
   for (const manufacturer of [0x1234n, 0x4c2dn]) {
@@ -222,10 +277,30 @@ test("X11 can match Electron's 32-bit capture ID to the only active output", () 
     ])
       assert.equal(work.source([other]), null);
     assert.equal(work.source([monitor, monitor]), null);
-    screen.getAllDisplays = () => [display, { id: 7 }];
-    assert.equal(work.source([monitor]), null);
     screen.getAllDisplays = () => [{ id: 7 }];
     assert.equal(work.source([monitor]), null);
+    // With several screens, the number still says which one this is.
+    const second = { id: Number(id + (0x55n << 8n)) };
+    const other = source(
+      "screen:316:0",
+      String(BigInt.asUintN(32, id + (0x55n << 8n))),
+    );
+    screen.getAllDisplays = () => [display, second];
+    assert.equal(work.source([monitor]), null, "an incomplete list is unsafe");
+    assert.equal(work.source([other, monitor]), monitor);
+    assert.equal(work.follow(second.id), true);
+    assert.equal(work.source([other, monitor]), other);
+    assert.equal(work.source([monitor]), null);
+    // Two of the same model from different makers can end the same way.
+    const twin = { id: display.id + 2 ** 40 };
+    screen.getAllDisplays = () => [display, second, twin];
+    assert.equal(work.follow(display.id), true);
+    assert.equal(work.source([other, monitor]), null);
+    assert.equal(
+      work.source([other, monitor, source("screen:317:0", String(twin.id))]),
+      null,
+      "the source count matches but two displays claim the same short ID",
+    );
   }
 });
 

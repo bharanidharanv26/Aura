@@ -140,6 +140,10 @@ function windows() {
   const strokes = countStrokes(held);
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
+  const outer = lib.func("int GetWindowRect(void *, void *)");
+  const attribute = ffi
+    .load("dwmapi.dll")
+    .func("int DwmGetWindowAttribute(void *, uint32_t, void *, uint32_t)");
   let pinned = false;
   const affinity = lib.func(
     "int GetWindowDisplayAffinity(void *, _Out_ uint32_t *)",
@@ -147,6 +151,16 @@ function windows() {
   const device = lib.func(
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
+  const className = (window) => {
+    const name = Buffer.alloc(64);
+    return name.toString("utf16le", 0, classOf(window, name, 32) * 2);
+  };
+  const rectangle = (buffer, at = 0) => {
+    const [left, top, right, bottom] = [0, 4, 8, 12].map((n) =>
+      buffer.readInt32LE(at + n),
+    );
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  };
   function monitorInfo({ x, y, width, height }, extended = false) {
     const rect = Buffer.alloc(16);
     [x, y, x + width, y + height].forEach((n, i) =>
@@ -177,12 +191,30 @@ function windows() {
     active,
     focus,
     // The taskbar has the keyboard for a moment while it moves between apps.
-    passing(window) {
-      const name = Buffer.alloc(64);
-      const length = classOf(window, name, 32);
-      return /^Shell_(?:Secondary)?TrayWnd$/.test(
-        name.toString("utf16le", 0, length * 2),
-      );
+    passing: (window) =>
+      /^Shell_(?:Secondary)?TrayWnd$/.test(className(window)),
+    // Where a window is, in pixels. Null for the taskbar and the desktop, which
+    // say nothing about the display somebody is using.
+    frameOf(window) {
+      if (
+        !window ||
+        /^(?:Progman|WorkerW|Shell_(?:Secondary)?TrayWnd)$/.test(
+          className(window),
+        )
+      )
+        return null;
+      // The border you grab to resize is invisible, and it reaches onto the
+      // next display when a window is maximized. Prefer the visible frame.
+      for (const read of [
+        (rect) => attribute(window, 9 /* EXTENDED_FRAME_BOUNDS */, rect, 16),
+        (rect) => !outer(window, rect),
+      ]) {
+        const rect = Buffer.alloc(16);
+        if (read(rect)) continue;
+        const frame = rectangle(rect);
+        if (frame.width > 0 && frame.height > 0) return frame;
+      }
+      return null;
     },
     typing: () => windowsTyping(held),
     beginInput: keyboard.begin,
@@ -201,14 +233,7 @@ function windows() {
     monitorPixels(estimate, scale = 1) {
       const data = monitorInfo(estimate);
       if (data) {
-        const left = data.readInt32LE(4),
-          top = data.readInt32LE(8);
-        const actual = {
-          x: left,
-          y: top,
-          width: data.readInt32LE(12) - left,
-          height: data.readInt32LE(16) - top,
-        };
+        const actual = rectangle(data, 4);
         if (
           actual.width > 0 &&
           actual.height > 0 &&

@@ -54,7 +54,9 @@ function desktop(platform, client, extra = {}) {
       globalShortcut: { unregister() {}, isRegistered: () => false },
       systemPreferences: { isTrustedAccessibilityClient: () => true },
       screen: {
-        getPrimaryDisplay: () => ({ bounds, scaleFactor: 1 }),
+        getPrimaryDisplay: () =>
+          state.displays?.[0] ?? { bounds, scaleFactor: 1 },
+        getAllDisplays: () => state.displays ?? [],
         getCursorScreenPoint: () => ({ x: state.x, y: 500 }),
         dipToScreenPoint: (point) => point,
         screenToDipPoint: (point) => point,
@@ -62,6 +64,7 @@ function desktop(platform, client, extra = {}) {
       },
     },
     "./native": driver,
+    "./controls/window-mac": { windows: () => [{ frame: state.foreground }] },
     "./setup-window": {},
     "./presence": {},
     "./linux": { linux: () => driver },
@@ -104,6 +107,8 @@ function desktop(platform, client, extra = {}) {
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
       return { act, cancel, guard, config, arm, disarm,
+        place: () => followScreen(),
+        shared: () => shared().id,
         listen() { voice = true; },
         barFocused,
         typeInBar: () => barTyped({ type: "keyDown" }),
@@ -1126,4 +1131,43 @@ test("the first Linux voice click stops if a hand is moving or Stop arrives befo
     assert.deepEqual(desk.clicks, []);
     assert.deepEqual(desk.moves, []);
   }
+});
+
+test("Mac and X11 follow the foreground window on a display to the left", async () => {
+  for (const platform of ["darwin", "linux"]) {
+    const desk = desktop(platform, null, {
+      x11: platform === "linux",
+      frame: async () => desk.foreground,
+    });
+    const size = { y: 0, width: 1000, height: 1000 };
+    desk.displays = [
+      { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+      { id: 2, scaleFactor: 1, bounds: { ...size, x: -1000 } },
+    ];
+    desk.app = { pid: 6804 };
+    desk.foreground = { x: -950, y: 70, width: 800, height: 800 };
+    await desk.place();
+    assert.equal(desk.shared(), 2);
+    desk.foreground.x = 90;
+    desk.cancel();
+    await desk.place();
+    assert.equal(desk.shared(), 1);
+  }
+});
+
+test("Stop during a slow X11 lookup discards its screen selection", async () => {
+  const { promise, resolve } = Promise.withResolvers();
+  const desk = desktop("linux", null, { x11: true, frame: () => promise });
+  const size = { y: 0, width: 1000, height: 1000 };
+  desk.displays = [
+    { id: 1, scaleFactor: 1, bounds: { ...size, x: 0 } },
+    { id: 2, scaleFactor: 1, bounds: { ...size, x: 1000 } },
+  ];
+  const placing = desk.place();
+  desk.cancel();
+  resolve({ x: 1100, y: 90, width: 400, height: 300 });
+  await placing;
+  assert.equal(desk.shared(), 1);
+  await desk.place();
+  assert.equal(desk.shared(), 2);
 });

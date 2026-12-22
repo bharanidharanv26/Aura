@@ -197,6 +197,46 @@ function linux(env = process.env, exec = run) {
       : env.WAYLAND_DISPLAY
         ? undefined
         : x11Focus,
+    // Where that window is. X11 has one coordinate space for all displays.
+    // Undefined if no window has the keyboard, and null if that's unclear.
+    frame: !x11
+      ? undefined
+      : async (signal) => {
+          const focused = await x11Focus(signal);
+          if (!focused) return;
+          // The keys can go to a tiny window inside the one people see, as in
+          // Java apps. Without -f, xdotool looks for the outer one.
+          const found = (
+            await exec(
+              "xdotool",
+              ["getwindowfocus", "getwindowgeometry", "--shell"],
+              undefined,
+              signal,
+            )
+          )
+            .toString()
+            .split(/\r?\n/);
+          const [window, x, y, width, height] = [
+            "WINDOW",
+            "X",
+            "Y",
+            "WIDTH",
+            "HEIGHT",
+          ].map((name) => {
+            const fields = found.filter((line) => line.startsWith(name + "="));
+            if (fields.length !== 1) return NaN;
+            const value = fields[0].slice(name.length + 1);
+            return /^-?\d{1,10}$/.test(value) ? Number(value) : NaN;
+          });
+          if (focused !== (await x11Focus(signal))) return null;
+          return window > 1 &&
+            window <= 0xffffffff &&
+            [x, y].every(Number.isInteger) &&
+            width > 0 &&
+            height > 0
+            ? { x, y, width, height }
+            : null;
+        },
     // Electron's X11 shortcut can't reach a native Wayland client.
     approvalKeys: hypr
       ? async (signal) => (await hyprWindow(signal))?.xwayland === true

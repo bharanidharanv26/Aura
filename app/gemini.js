@@ -56,8 +56,9 @@ function openingFailure(code) {
 // One capture at a time. Skip unchanged background frames.
 // A tool result must never be paired with a frame taken before the action.
 class ScreenStream {
-  constructor(frame, send, error) {
+  constructor(frame, send, error, displayVersion = () => 0) {
     this.frame = frame;
+    this.displayVersion = displayVersion;
     this.send = send;
     this.error = error;
     this.lastSent = -Infinity;
@@ -87,15 +88,19 @@ class ScreenStream {
   }
   async capture(signal, inline) {
     let frame = await this.frame(this.continuous);
+    // Matching pixels on two screens don't make them the same target.
+    const unchanged = () =>
+      this.previous === frame && this.version === this.displayVersion();
     // Gemini's ordered content and tool responses accept an inline image.
     // This keeps a new observation tied to the exact request that needs it.
     if (inline && !signal.aborted) {
       if (!frame?.startsWith(jpeg))
         throw Error("Missing Gemini Live screen frame.");
       this.previous = frame;
+      this.version = this.displayVersion();
       return frame.slice(jpeg.length);
     }
-    if (signal.aborted || !frame || this.previous === frame) return;
+    if (signal.aborted || !frame || unchanged()) return;
     const wait = this.lastSent + frameInterval - performance.now();
     if (wait > 0) {
       // A just-completed action may still have the same view. In that case
@@ -104,12 +109,13 @@ class ScreenStream {
       if (signal.aborted) return;
       frame = await this.frame(this.continuous);
     }
-    if (signal.aborted || !frame || this.previous === frame) return;
+    if (signal.aborted || !frame || unchanged()) return;
     if (!frame.startsWith(jpeg))
       throw Error("Gemini Live needs a JPEG screen frame.");
     this.send(frame.slice(jpeg.length));
     this.lastSent = performance.now();
     this.previous = frame;
+    this.version = this.displayVersion();
   }
 }
 
@@ -266,6 +272,7 @@ class Gemini {
             (background) => this.frame(background, !!this.turn),
             (data) => this.send(this.wire.image(data)),
             (e) => fail(e.message),
+            this.displayVersion,
           );
           if (this.streaming) this.startVideo();
           resolve();
@@ -421,6 +428,7 @@ class Gemini {
         // layout cannot confirm the target of the first spoken action.
         const turn = this.begin();
         turn.requestFrame = this.screen?.previous;
+        turn.requestVersion = this.screen?.version;
       }
     }
     const turn = this.turn;
@@ -494,6 +502,11 @@ class Gemini {
       throw Error("Paused · Waiting for a new screen.");
     if (!this.screen.previous)
       throw Error("Waiting for a screen image. Retry your request.");
+    if (
+      turn.requestFrame &&
+      turn.requestVersion !== this.screen.displayVersion()
+    )
+      throw Error("Paused · The target changed. Ask again.");
     if (single) {
       const first = batches[0][0];
       if (turn.builtin) {

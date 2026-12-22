@@ -528,7 +528,7 @@ app
     await open("more");
     const pause = row("Pause when I move the mouse");
     assert.equal(await run(`!!${pause}`), process.platform === "linux");
-    if (process.platform !== "linux") {
+    if (process.platform !== "linux" || driver.x11) {
       const all = screen.getAllDisplays;
       const main = screen.getPrimaryDisplay();
       const second = {
@@ -541,22 +541,27 @@ app
         await run('sky.invoke("settings").then(applyPrefs)');
         const editor = row("Screen 2");
         await check(`${editor}?.textContent.includes("Video editor")`);
+        await check(
+          `${row("The screen I’m using")}?.textContent.includes("Follows the window")`,
+        );
+        // It follows the person until they choose a screen.
+        await check("prefs.screens[0].selected && prefs.screens.length === 3");
         await run(`${editor}.click()`);
-        await check('prefs.screens[1]?.selected && page === "more"');
-        assert.equal((await prefs()).screens[1].selected, true);
+        await check('prefs.screens[2]?.selected && page === "more"');
+        assert.equal((await prefs()).screens[2].selected, true);
         assert.equal(saved().workScreen, undefined);
         screen.getAllDisplays = () => [main];
         await run('sky.invoke("settings").then(applyPrefs)');
-        await check("prefs.screens.length === 1 && !prefs.screens[0].selected");
-        await run(`${row("Main screen")}.click()`);
+        await check(
+          "prefs.screens.length === 2 && !prefs.screens.some((s) => s.selected)",
+        );
+        await run(`${row("The screen I’m using")}.click()`);
         await check("!prefs.screens.length");
       } finally {
         screen.getAllDisplays = all;
         await run('sky.invoke("settings").then(applyPrefs)');
       }
-      console.log(
-        "The screen selection is explicit and lasts only for this run",
-      );
+      console.log("Window following and a temporary screen pin passed");
     }
     await run('sky.invoke("set", "pointerMode", "controller")');
     await check('prefs.pointerMode === "controller"');
@@ -636,6 +641,27 @@ app
     assert.equal(google.model, "gemini-4-live");
     assert.equal(google.hears, "ai");
     assert.equal(google.autoListen, false);
+    // Let someone know which screen a live session can share before they
+    // enable automatic listening. A pin doesn't follow another window.
+    try {
+      for (const auto of [true, false]) {
+        await run(
+          `applyPrefs({ ...prefs, voice: true, screens: [
+            { id: "auto", selected: ${auto} },
+            { id: 1, main: true, selected: ${!auto} }
+          ] })`,
+        );
+        for (const section of ["ai", "voice"]) {
+          await open(section);
+          await check('panel.innerText.includes("Your voice and")');
+          await check(
+            `panel.innerText.includes("screen with the active window") === ${auto}`,
+          );
+        }
+      }
+    } finally {
+      await run('closeSettings(); sky.invoke("settings").then(applyPrefs)');
+    }
     assert(!JSON.stringify(google).includes("AIza"));
     assert(!JSON.stringify(saved()).includes("AIza"));
     // Moving to a service without a key is refused, and keeps the old one.

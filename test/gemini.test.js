@@ -179,6 +179,24 @@ test("Gemini audio keeps its initial control lookup local and skips idle video",
   );
 });
 
+test("a spoken answer cannot use an old monitor, even with identical pixels", async (t) => {
+  let version = 1;
+  const { bot, actions, errors } = setup(t, "gemini", {
+    displayVersion: () => version,
+    observe: async () => "",
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  ws.message({ voiceActivity: { type: "ACTIVITY_END" } });
+  version++;
+  await bot.screen.update(true);
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(actions, []);
+  assert.match(errors.at(-1), /target changed/i);
+});
+
 test("a spoken Gemini click stays bound to the request even as live video changes", async (t) => {
   const { Guard } = require("../app/controls/guard");
   for (const moved of [true, false]) {

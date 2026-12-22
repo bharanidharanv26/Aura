@@ -1,46 +1,71 @@
-// A screen choice lasts until quit. Keep it separate from saved preferences:
-// the same display ID on another day can mean a different screen.
+// Without a choice, Opensky works on the screen with the window in use. A choice
+// lasts until quit. Keep it separate from saved preferences: the same display ID
+// on another day can mean a different screen.
 const missing = "Choose a screen in Settings → More.";
 class WorkScreen {
   constructor(screen, { x11 = false } = {}) {
     this.screen = screen;
     this.x11 = x11;
   }
+  get automatic() {
+    return this.id == null;
+  }
   all() {
     return this.screen.getAllDisplays?.() ?? [];
   }
   options() {
     const displays = this.all();
-    if (displays.length < 2 && this.id == null) return [];
+    if (displays.length < 2 && this.automatic) return [];
     const main = this.screen.getPrimaryDisplay().id;
-    return displays
-      .filter((d) => this.unique(d.id, displays))
-      .map(({ id, label, bounds }) => ({
-        id,
-        main: id === main,
-        label,
-        width: bounds.width,
-        height: bounds.height,
-        selected: !this.disconnected && id === (this.id ?? main),
-      }))
-      .sort((a, b) => Number(b.main) - Number(a.main));
+    return [
+      { id: "auto", selected: this.automatic },
+      ...displays
+        .filter((d) => this.unique(d.id, displays))
+        .map(({ id, label, bounds }) => ({
+          id,
+          main: id === main,
+          label,
+          width: bounds.width,
+          height: bounds.height,
+          selected: !this.disconnected && id === this.id,
+        }))
+        .sort((a, b) => Number(b.main) - Number(a.main)),
+    ];
   }
+  // X11 builds an ID from the display's maker and model. It can be too long for
+  // JavaScript to hold exactly, but it's still the same number each time.
   unique(id, displays = this.all()) {
-    if (!Number.isSafeInteger(id) || id === -1 || id === -10) return;
+    if (
+      !(this.x11 ? Number.isInteger(id) : Number.isSafeInteger(id)) ||
+      id === -1 ||
+      id === -10
+    )
+      return;
     const matches = displays.filter((d) => d.id === id);
     if (matches.length === 1) return matches[0];
   }
   choose(id) {
     if (!this.options().some((d) => d.id === id)) throw Error(missing);
-    this.id = this.all().length > 1 ? id : undefined;
+    this.id = id === "auto" ? undefined : id;
+    this.followed = undefined;
     this.disconnected = false;
+  }
+  // Work on this display from now on, unless the person chose one. Returns
+  // whether that's another screen than before.
+  follow(id) {
+    if (!this.automatic || !this.unique(id) || id === this.display().id)
+      return false;
+    this.followed = id;
+    return true;
   }
   removed(id) {
     // Even if the OS reuses the ID, don't share a replacement unasked.
-    if (this.id != null && this.id === id) this.disconnected = true;
+    if (this.id === id) this.disconnected = true;
+    if (this.followed === id) this.followed = undefined;
   }
   display() {
-    if (this.id == null) return this.screen.getPrimaryDisplay();
+    if (this.automatic)
+      return this.unique(this.followed) ?? this.screen.getPrimaryDisplay();
     const found = this.unique(this.id);
     if (!found || this.disconnected) throw Error(missing);
     return found;
@@ -48,25 +73,29 @@ class WorkScreen {
   source(sources, number) {
     const display = this.display();
     const { id } = display;
-    if (sources.length === 1 && (this.x11 || !sources[0].display_id)) {
-      const [source] = sources;
-      const displays = this.all();
-      if (
-        !source.display_id &&
-        (displays.length > 1 || id !== this.screen.getPrimaryDisplay().id)
-      )
-        return null;
-      if (
-        this.x11 &&
-        this.id == null &&
-        displays.length === 1 &&
-        displays[0].id === id &&
-        x11Source(source, id)
-      )
-        return source;
+    const displays = this.all();
+    if (
+      sources.length === 1 &&
+      !sources[0].display_id &&
+      (displays.length > 1 || id !== this.screen.getPrimaryDisplay().id)
+    )
+      return null;
+    if (this.x11) {
+      // Several different displays can have the same low 32 bits. Require
+      // a unique match in both directions, including exact IDs.
+      const matches = (source, display) =>
+        source.display_id === String(display.id) ||
+        x11Source(source, display.id);
+      const found = sources.filter((s) => matches(s, display));
+      if (found.length) {
+        if (found.length !== 1 || sources.length !== displays.length)
+          return null;
+        const owners = displays.filter((d) => matches(found[0], d));
+        return owners.length === 1 && owners[0].id === id ? found[0] : null;
+      }
     }
     return primarySource(sources, id, () =>
-      number && sources.length === this.all().length ? number(display) : null,
+      number && sources.length === displays.length ? number(display) : null,
     );
   }
 }
@@ -114,7 +143,7 @@ function primarySource(sources, id, number) {
 }
 
 // Finding the screens can take a second. Speaking or asking for something else
-// in that time must not withdraw the share. Only Stop does.
+// in that time must not withdraw the share. Stop and display changes do.
 function createShare(find) {
   let session = 0;
   return {
