@@ -902,11 +902,12 @@ test("steady headset noise is never read as a request and a spoken stop over it 
 });
 
 test("a spoken stop is heard over a very loud room, and that room never ends up as one", async () => {
-  // The last room is louder than clear speech in the others.
+  // Somebody at a normal distance is hardly louder than these rooms. The last
+  // room is as loud as clear speech.
   for (const [room, voice] of [
-    [1800, 4600],
-    [2800, 7300],
-    [4500, 11700],
+    [1700, 4300],
+    [2300, 4300],
+    [4500, 8000],
   ]) {
     const { push, reads, clips } = roomSpeech();
     push(260, room);
