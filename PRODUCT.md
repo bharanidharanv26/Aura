@@ -557,7 +557,7 @@ On Hyprland, bringing the bar back after a capture can give it the keyboard. If 
 
 **Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
 
-On Windows, a button or link can briefly redraw during a typed or spoken request. Before a foreground click that didn’t need a question, Opensky can look once more after 100 ms. The original appearance must return, the system must confirm the same control in the same window, and no click or key press can intervene. It never repeats the input.
+On Windows, a button or link can briefly redraw during a typed or spoken request. Before a foreground click that didn’t need a question, Opensky can look once more after 100 ms. The original appearance must return, the system must confirm the same control in the same window, and no click or key press can intervene. It never repeats the input. If Windows can’t hold the pointer on the requested pixel or the virtual desktop can no longer represent that point, Opensky stops before clicking.
 
 Some Windows buttons can only be clicked with a mouse. When Windows identifies one of these buttons and no direct press was sent, Opensky can click once after checking the foreground window, button and picture again.
 
@@ -567,7 +567,7 @@ When checking whether a maximized window fits on the shared screen, Opensky can 
 
 If the app can say whether a checkbox is ticked, Opensky checks that too. A ring around the box can mean it has the keyboard even if the tick didn’t change. In that case Opensky stops and offers **Look again**. On Windows, Opensky can use the helper that’s already running to check the control again without waiting for another copy to start.
 
-The Windows helper that checks where keys go stays ready between requests. **Stop** or quitting Opensky closes it and cancels any pending checks. It also closes after 10 minutes without work.
+The Windows helper that checks where keys go stays ready between requests. **Stop** or quitting Opensky closes it and cancels any pending checks. It also closes after 10 minutes without work. After three consecutive startup failures across the Windows UI Automation helpers, Opensky stops starting new ones until you reopen the app. Stop and timeouts don’t count as failed starts.
 
 **Before it types or presses a key**, Opensky checks where the keys would go: the same window, the same box in the same place, and nothing in that box has changed. A video or a clock elsewhere doesn’t matter. If it can’t tell which box has the keyboard, or that box fills most of the window, the whole window has to look the same. If it can’t tell that either, the whole screen does. If you clicked something yourself since Opensky last looked, such as another chat in the same app, the whole window has to look the same too. Keys that only move around, such as Tab and the arrows, skip this picture check.
 
@@ -586,7 +586,7 @@ The Windows helper that checks where keys go stays ready between requests. **Sto
 | **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. If a drag begins while it borrows your mouse, it gives it back without clicking. Ordinary mouse movement on Mac and Windows doesn’t interrupt a request. |
 | **ACT-6** | If Opensky uses the clipboard to type, it restores what you had there unless you copied something else. If it can’t confirm the clipboard still holds its own text in time, it skips the paste and leaves any newer copy alone. |
 | **ACT-7** | If the display changes while it’s working, it stops. The Dock or taskbar making room doesn’t count. A Mac can also signal a brightness change without naming a display setting. Opensky continues only if the same displays, main screen, positions, sizes, rotation and scale are confirmed. |
-| **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step. |
+| **ACT-8** | Windows can block input to apps running as administrator. If Windows accepts only part of a step or none of it, Opensky stops and asks you to check what happened before finishing the step yourself. It can’t tell why Windows blocked it. |
 | **ACT-9** | While you type elsewhere, a voice task on Mac or Windows can still read, point and press a visible button directly. It rechecks the window and button before pressing. If it needs to borrow your pointer or use the keyboard, it pauses. |
 | **ACT-10** | If a shortcut fails, Opensky tries to release every key it pressed, in reverse order. One failed release can’t skip the rest. |
 | **ACT-11** | When the app reports a clear state before a single click, the same checkbox or switch must toggle, tab or radio button must be selected, or submenu must open or close. If Opensky can’t confirm that, it skips the remaining steps. After clicking an unselected tab as the last step, Opensky waits briefly for the document to appear before showing the AI the new view. |
@@ -962,7 +962,7 @@ Things go wrong: the internet drops, a key expires, a plan runs out. Opensky say
 | Your server doesn’t answer | Try again, or use another AI |
 | The model on your computer stopped | Try again, or use another AI |
 | A click changed nothing | Look again |
-| Windows protects the window | You do one step, then **Carry on** |
+| Windows blocked part or all of a step | Check the result and finish the step before you choose **Carry on** |
 
 ### Rules
 

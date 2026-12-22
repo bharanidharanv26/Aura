@@ -99,6 +99,8 @@ With each picture for a request, and again before it types, Opensky also asks th
 
 On Windows, a read-only helper starts when the bar opens. It answers keyboard focus questions and can separately recheck a supported control at a given point in the foreground window. Each recheck reads the current window and control again. The helper can’t press a button. It looks only when asked and can stay ready between requests. Pending focus checks are cancelled when their request ends. The helper exits on **Stop**, when Opensky quits or after 10 minutes without work.
 
+If the Windows UI Automation helpers fail to start three times in a row, Opensky stops trying to launch them until the app restarts. A failed check doesn’t authorize input.
+
 With multiple Windows displays, the first action after the helper closes can wait up to 4.8 seconds for it to start. Its startup reply contains no window information. Opensky then asks for the current focus and checks the selected display. **Stop** cancels the wait. A timeout or an ambiguous window prevents input.
 
 An explicit search by name on Windows can take longer than a quick scan. A separate read-only helper can stay ready during the task so each check sees a fresh list without restarting PowerShell. It gets no search text. It stops on cancellation, at the end of the task or after 30 seconds without work. A timed-out or incomplete search never establishes that a name is unique.

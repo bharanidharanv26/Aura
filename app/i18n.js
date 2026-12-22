@@ -305,9 +305,9 @@ const korean = {
   "Opensky isn’t allowed to click": "Opensky에 클릭 권한이 없습니다",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "“클릭 및 입력”을 켜면 Opensky가 마무리합니다.",
-  "Windows protects this window": "Windows에서 이 창을 보호합니다",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "관리자 권한으로 실행 중이라 Opensky가 클릭할 수 없습니다. 이 단계만 직접 하신 뒤 계속하세요.",
+  "Windows blocked this step": "Windows에서 이 단계를 차단했습니다",
+  "This can happen in apps running as administrator. Check the result and finish this step before you carry on.":
+    "관리자 권한으로 실행 중인 앱에서 이런 일이 생길 수 있습니다. 결과를 확인하고 이 단계를 직접 마친 뒤 계속하세요.",
   "ChatGPT needs you to sign in": "ChatGPT에 로그인해야 합니다",
   "Sign in to carry on. Your settings are still here.":
     "계속하려면 로그인하세요. 설정은 그대로 있습니다.",
@@ -1178,9 +1178,9 @@ const simplifiedChinese = {
   "Opensky isn’t allowed to click": "Opensky 没有点按权限",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "打开“点按和输入”，Opensky 就会替你完成。",
-  "Windows protects this window": "Windows 保护了此窗口",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "它以管理员身份运行，因此 Opensky 无法在此点按。你可以自己完成这一步，然后继续。",
+  "Windows blocked this step": "Windows 阻止了这一步操作",
+  "This can happen in apps running as administrator. Check the result and finish this step before you carry on.":
+    "以管理员身份运行的应用可能会出现这种情况。请检查结果，手动完成这一步后再继续。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登录",
   "Sign in to carry on. Your settings are still here.":
     "登录后即可继续。你的设置仍在。",
@@ -2085,9 +2085,9 @@ const traditionalChinese = {
   "Opensky isn’t allowed to click": "Opensky 沒有點按權限",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "開啟「點按與輸入」，Opensky 就會替你完成。",
-  "Windows protects this window": "Windows 保護了此視窗",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "它以系統管理員身分執行，因此 Opensky 無法在此點按。你可以自己完成這一步，然後繼續。",
+  "Windows blocked this step": "Windows 已阻止這一步操作",
+  "This can happen in apps running as administrator. Check the result and finish this step before you carry on.":
+    "以系統管理員身分執行的應用程式可能會遇到這種情況。請檢查結果，手動完成這一步後再繼續。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登入",
   "Sign in to carry on. Your settings are still here.":
     "登入後即可繼續。你的設定仍在。",
