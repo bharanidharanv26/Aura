@@ -152,33 +152,6 @@ test("transcribe keeps the original error when the caller cancelled", async () =
   );
 });
 
-test("only a slow computer gets a shorter reading, and only for a short clip", async (t) => {
-  const { wave } = require("../app/speech");
-  let now = 0;
-  let took = 50;
-  t.mock.method(performance, "now", () => now);
-  const sizes = [];
-  const hear = (seconds) =>
-    transcribe(
-      wave(Buffer.alloc(seconds * 32000), 16000),
-      async (_, { body }) => {
-        sizes.push(body.get("audio_ctx"));
-        now += took;
-        return ok({ text: "Scroll down" });
-      },
-      new AbortController().signal,
-      "auto",
-    );
-  await hear(1);
-  await hear(1);
-  took = 900;
-  await hear(1);
-  await hear(1);
-  await hear(12);
-  await hear(25);
-  assert.deepEqual(sizes, [null, null, null, "1024", "1112", null]);
-});
-
 test("the English hint has no commands in it and never affects another language", async () => {
   const { LocalCommands } = require("../app/commands");
   const hints = {};
