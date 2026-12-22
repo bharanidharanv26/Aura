@@ -62,12 +62,57 @@ test("X11 says where the focused window is", async () => {
   for (focus of ["0", "1"]) assert.equal(await driver.frame(), undefined);
   // Wayland has no place to ask for.
   assert.equal(linux(hypr, assert.fail).frame, undefined);
-  assert.equal(linux(hypr, assert.fail).windowAt, undefined);
   const windows = ["10", "11"];
   const changed = linux({ DISPLAY: ":0" }, async (_, args) =>
     args.length === 2 ? windows.shift() : valid,
   );
   assert.equal(await changed.frame(), null);
+});
+test("Hyprland says which window gets the keys and where it is", async () => {
+  const { signal } = new AbortController();
+  const window = {
+    pid: process.pid + 42,
+    address: "0xabc123",
+    at: [967, 22],
+    size: [931, 1036],
+    title: "private",
+  };
+  const monitor = {
+    name: "DP-1",
+    x: 0,
+    y: 0,
+    width: 2880,
+    height: 1620,
+    scale: 1.5,
+    transform: 0,
+  };
+  let now = window,
+    monitors = [monitor];
+  const { windowAt } = linux(hypr, async (file, args, input, token) => {
+    assert.equal(file, "hyprctl");
+    assert.equal(token, signal);
+    return JSON.stringify(args[1] === "monitors" ? monitors : now);
+  });
+  assert.deepEqual(await windowAt(signal), {
+    source: `${process.pid + 42}:0xabc123`,
+    frame: { x: 967, y: 22, width: 931, height: 1036 },
+    bounds: { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },
+  });
+  // Without a clear answer, the whole screen has to look the same.
+  for (now of [
+    null,
+    {},
+    { ...window, pid: process.pid },
+    { ...window, address: "0x0" },
+    { ...window, at: undefined },
+    { ...window, at: [967] },
+    { ...window, at: ["967", 22] },
+    { ...window, size: [0, 1036] },
+  ])
+    assert.equal(await windowAt(signal), null);
+  now = window;
+  monitors = [monitor, monitor];
+  await assert.rejects(windowAt(signal), /single active output/);
 });
 test("Hyprland focus recovery only keeps a valid window address and process", async () => {
   const { signal } = new AbortController();
