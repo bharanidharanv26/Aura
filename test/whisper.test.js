@@ -316,3 +316,77 @@ test("Windows ARM voice needs only the native server and never launches an x64 f
     ["whisper-server.exe"],
   );
 });
+
+test("a slow warm-up helps the first short command without trimming a word", async (t) => {
+  t.after(() => usePackagedWhisper(null));
+  const { wave } = require("../app/speech");
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const { server } = fixture({
+    request: async (url) => {
+      if (url.endsWith("/inference")) now += 15000;
+      return healthy(url);
+    },
+  });
+  t.after(() => server.close());
+  usePackagedWhisper(server);
+  const sizes = [];
+  async function speak(seconds, elapsed) {
+    const data = wave(Buffer.alloc(32000 * seconds, 8), 16000);
+    const signal = new AbortController().signal;
+    return transcribe(
+      data,
+      async (_, { body }) => {
+        sizes.push(body.get("audio_ctx"));
+        assert.deepEqual(
+          Buffer.from(await body.get("file").arrayBuffer()),
+          Buffer.from(data.split(",")[1], "base64"),
+        );
+        now += elapsed;
+        return ok({ text: "Scroll down." });
+      },
+      signal,
+      "en",
+    );
+  }
+  await speak(2, 8000);
+  await speak(12, 9000);
+  await speak(25, 90);
+  await speak(2, 90);
+  usePackagedWhisper(null);
+  await speak(2, 90);
+  assert.deepEqual(sizes, ["1024", "1112", null, null, null]);
+});
+
+test("a timeout changes only the next request on the same server and never resends audio", async (t) => {
+  t.after(() => usePackagedWhisper(null));
+  const { wave } = require("../app/speech");
+  const data = wave(Buffer.alloc(64000, 8), 16000);
+  const { server } = fixture();
+  t.after(() => server.close());
+  usePackagedWhisper(server);
+  const sizes = [];
+  for (const failure of ["AbortError", "TimeoutError"]) {
+    await assert.rejects(
+      transcribe(
+        data,
+        async (_, { body }) => {
+          sizes.push(body.get("audio_ctx"));
+          throw new DOMException("cancelled", failure);
+        },
+        new AbortController().signal,
+        "en",
+      ),
+    );
+  }
+  const read = async (_, { body }) => {
+    sizes.push(body.get("audio_ctx"));
+    return ok({ text: "Stop." });
+  };
+  await transcribe(data, read, new AbortController().signal, "en");
+  const other = fixture().server;
+  t.after(() => other.close());
+  usePackagedWhisper(other);
+  await transcribe(data, read, new AbortController().signal, "en");
+  assert.deepEqual(sizes, [null, null, "1024", null]);
+});
