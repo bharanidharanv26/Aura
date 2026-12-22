@@ -49,7 +49,7 @@ let apps;
 setTimeout(() => {
   console.error("Timed out");
   stop(1);
-}, 240000).unref();
+}, 300000).unref();
 
 // What the person says, and what the AI does for it. `seen` is the shape of the
 // last picture it got.
