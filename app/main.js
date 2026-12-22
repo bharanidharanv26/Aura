@@ -27,6 +27,7 @@ if (waylandOnly && !wayland) {
 }
 const {
   portalDisplay,
+  portalPoint,
   portalSource,
   needsX11Relaunch,
   relaunchX11,
@@ -1276,11 +1277,13 @@ setupHandler("testAccess", async (event) => {
           await testSharing(async () => {
             // These facts disappear when we release the portal. Either
             // check can fail without discarding a successful test image.
-            portalMonitor = portalDisplay(
-              screen.getAllDisplays(),
-              driver.portal.bounds,
+            const { bounds } = driver.portal;
+            portalMonitor = portalDisplay(screen.getAllDisplays(), bounds);
+            portalPointer = portalPoint(
+              await driver.cursor().catch(() => null),
+              bounds,
+              portalMonitor,
             );
-            portalPointer = await driver.cursor().catch(() => null);
           });
           return true;
         }
