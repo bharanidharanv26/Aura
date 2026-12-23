@@ -477,22 +477,22 @@ async function verify() {
     if (linux) {
       const pause = { action: "wait", effect: "none" };
       steps = [...box, pause, pause, pause, text];
-      // Tab goes on to the button, and the page hides that something changed.
-      await scenario(
-        "pressing a key before the text " + name,
-        { ends: "notice", text: "" },
-        async () => {
-          await listen();
-          await thinking();
-          const there = `x:${editor.x} y:${editor.y} `;
-          await until(
-            () => xdotool("getmouselocation").startsWith(there),
-            "Opensky's click",
-          );
-          await wait(400);
-          xdotool("key", "Tab");
-        },
-      );
+      // Tab goes on to the button, and the page hides that. The text may only
+      // follow after the AI has looked again and clicked the box once more.
+      await scenario("pressing a key before the text " + name, {}, async () => {
+        await listen();
+        await thinking();
+        const first = asked;
+        const there = `x:${editor.x} y:${editor.y} `;
+        await until(
+          () => xdotool("getmouselocation").startsWith(there),
+          "Opensky's click",
+        );
+        await wait(150);
+        xdotool("key", "Tab");
+        await until(() => ended.length, "an end", 20000);
+        assert.equal(asked - first, 2, "It typed without looking again");
+      });
     }
     steps = undefined;
   }
