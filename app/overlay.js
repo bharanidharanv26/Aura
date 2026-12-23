@@ -32,12 +32,23 @@ function drawBox(el, x, y, w, h) {
   const bottom = Math.min(innerHeight - edge, y + h + 10);
   place(el, left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 }
-function drawLine(el, x, y, w, h) {
+function drawLine(el, x, y, w, h, arrow) {
   place(el, x, y, w, h);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", "100%");
   svg.setAttribute("height", "100%");
   svg.innerHTML = '<line x2="100%" y2="100%"/>';
+  if (arrow) {
+    const tip = document.createElementNS(svg.namespaceURI, "path");
+    const size = Math.min(14, Math.hypot(w, h) / 3);
+    tip.setAttribute("d", "M-1 -.6 L0 0 L-1 .6");
+    tip.setAttribute(
+      "transform",
+      `translate(${w} ${h}) rotate(${(Math.atan2(h, w) * 180) / Math.PI}) scale(${size})`,
+    );
+    tip.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.append(tip);
+  }
   el.append(svg);
 }
 // Opensky's own pointer, the peak of its logo. The tip is the exact place. It
@@ -87,7 +98,10 @@ sky.on("mark", (s, pixel) => {
   }
   const w = ((s.w || 0) * innerWidth) / 1000;
   const h = ((s.h || 0) * innerHeight) / 1000;
-  if (s.action === "line") drawLine(el, x, y, w, h);
-  else drawBox(el, x, y, w, h);
+  if (s.action === "line") drawLine(el, x, y, w, h, s.shape === "arrow");
+  else {
+    drawBox(el, x, y, w, h);
+    if (s.shape === "circle") el.classList.add("circle");
+  }
   if (s.text) placeCaption(el, s.text);
 });

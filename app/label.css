@@ -74,6 +74,9 @@
     0 0 0 2px var(--color-primary),
     0 0 24px var(--color-glow);
 }
+.box.circle {
+  border-radius: 50%;
+}
 /* A level line is thinner than its stroke. */
 .line svg {
   display: block;
@@ -81,7 +84,10 @@
     drop-shadow(0 0 1px var(--color-primary));
   overflow: visible;
 }
-.line line {
+.line line,
+.line path {
+  fill: none;
+  stroke-linejoin: round;
   stroke: var(--color-accent);
   stroke-linecap: round;
   stroke-width: 4;

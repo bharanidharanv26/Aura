@@ -1,4 +1,6 @@
 const korean = {
+  "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
+    "말하지 않을 때도 화면 영상과 음성이 OpenAI로 전송됩니다. 작업 전에 “Opensky”라고 말하세요. 두 모델 모두 별도 요금이 부과됩니다.",
   "Paused · Open the app in Wayland mode to type.":
     "일시 정지 · 입력하려면 앱을 Wayland 모드로 여세요.",
   "Opensky checks one picture of your screen on this computer, then discards it.":
@@ -920,6 +922,8 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
+    "即使不说话，屏幕视频和声音也会实时发送给 OpenAI。执行任务前先说“Opensky”。两个模型均另行收费。",
   "Paused · Open the app in Wayland mode to type.":
     "已暂停 · 请以 Wayland 模式打开应用以便输入。",
   "Opensky checks one picture of your screen on this computer, then discards it.":
@@ -1839,6 +1843,8 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
+    "即使不說話，螢幕影片和聲音也會即時傳送給 OpenAI。執行任務前先說「Opensky」。兩個模型均另行收費。",
   "Paused · Open the app in Wayland mode to type.":
     "已暫停 · 請以 Wayland 模式開啟應用程式以便輸入。",
   "Opensky checks one picture of your screen on this computer, then discards it.":

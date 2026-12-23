@@ -242,6 +242,10 @@ const pages = {
     const list = chat
       ? chatModels.map((m) => ({ ...m, connection: "chatgpt" }))
       : (service?.models || []).filter((m) => !m.live || m.id === prefs.model);
+    if (prefs.platform === "win32" && prefs.provider === "api") {
+      if (prefs.model === videoModel) list.push(livePair("api").live);
+      list.push(videoChoice);
+    }
     const current = prefs.provider + " " + prefs.model;
     const key = (m) => m.connection + " " + m.id;
     if (prefs.model && !list.some((m) => key(m) === current))
