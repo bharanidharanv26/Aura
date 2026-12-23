@@ -1296,6 +1296,7 @@ class Guard {
       frame = await next();
       same = unchanged(frame);
     }
+    const atFirst = same;
     // A click can fade something in, such as the ring around a text box. An app
     // that opens draws itself bit by bit, and a text box completes a word. Let it
     // finish, or the next step takes it for a change made by someone else. The
@@ -1412,17 +1413,23 @@ class Guard {
     let sent = same && local && arrived && expected == null;
     // Linux doesn't count the person's clicks. They may have chosen another chat
     // or window meanwhile, and the text must not follow them there. If they can
-    // have used a key for that, the whole window has to look as it did.
-    if (sent && still) {
+    // have used a key for that, the whole window has to look as it did. A change
+    // that came later can be theirs too, or only the mouse pointer on X11.
+    const late = atFirst && local && arrived && expected == null && hand?.keys;
+    if (still && (sent || late)) {
       const from = await observation.focus;
       const quiet = await still();
       signal.throwIfAborted();
       const window = keyArea(from, at, true);
-      sent =
-        (!from || !at || sameWindow(from, at)) &&
-        (quiet ??
+      const theirs =
+        (!!from && !!at && !sameWindow(from, at)) ||
+        !(
+          quiet ??
           (window !== false &&
-            this.patchMatches(earlier, frame, { action: "wait" }, window)));
+            this.patchMatches(earlier, frame, { action: "wait" }, window))
+        );
+      same ||= theirs;
+      sent &&= !theirs;
     }
     // The next keys go where this click was, or where the last one was if this
     // only typed there. A shortcut, a scroll or another window can change that.
