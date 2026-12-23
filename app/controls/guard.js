@@ -1385,6 +1385,11 @@ class Guard {
     const did = (what) =>
       hand?.[what] != null && this[what]() - hand[what] > (hand.own[what] ?? 0);
     this.strayed = again || did("clicks") || did("strokes");
+    // A page that goes on to another box by itself took the text, as for each
+    // digit of a code.
+    const box = at?.field?.id;
+    if (field && box && !this.strayed && sameWindow(this.aimed, at))
+      same &&= frame === earlier || box === this.aimed.field.id;
     const clicked = this.strayed && !!hand?.keys;
     const lost =
       !!more &&

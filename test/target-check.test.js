@@ -1617,6 +1617,36 @@ test("text counts as typed where an editor names only the spot at its cursor", a
     assert.equal(desk.guard.unverified, !typed, String(draws));
   }
 });
+test("a code counts as typed once the page goes on to the next box", async () => {
+  // Each box takes one digit, and a 1 is narrow. The ring moves on with it.
+  const first = box(300, 200, 64, 72);
+  places.digit = box(324, 222, 8, 26);
+  places.under = box(300, 268, 64, 4);
+  for (const [what, act, typed] of [
+    ["it went on", (desk) => (desk.focus.field.id = "last"), true],
+    ["it stayed", () => {}, false],
+    [
+      "the person clicked there",
+      (desk) => ((desk.focus.field.id = "last"), desk.clicks++),
+      false,
+    ],
+  ]) {
+    const field = { id: "first", ...first };
+    const desk = desktop({
+      focus: { window: "browser", frame: places.browser, field },
+    });
+    const step = { action: "type", text: "182913" };
+    desk.draw("under", 90);
+    await desk.look();
+    await desk.guard.before(step, fine);
+    const hand = { ...desk.guard.hands(), own: {} };
+    desk.draw("under", 230);
+    desk.draw("digit", 20);
+    act(desk);
+    await desk.guard.after(step, undefined, { settle: true, hand });
+    assert.equal(desk.guard.unverified, !typed, what);
+  }
+});
 test("a line or a ring at a text box isn't text", async () => {
   // Such as the line that some apps draw below the box in use.
   const { x, y, width, height } = address;
