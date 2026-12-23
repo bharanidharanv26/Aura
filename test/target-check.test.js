@@ -1245,6 +1245,39 @@ test("what the person does while Opensky waits for calm counts too", async () =>
   desk.draw("button", 60);
   assert.equal(await skip(desk, click), null);
 });
+test("a click that the AI needs again is no repeat, even if it showed nothing", async () => {
+  // The box had the keyboard already, and nobody knows that, as on GNOME.
+  // The text can come in the same call or in the next one.
+  for (const more of [type, undefined]) {
+    const desk = desktop({ focus: null });
+    desk.clicks = desk.strokes = null;
+    desk.quiet = () => true;
+    await desk.look();
+    const { guard } = desk;
+    const into = async () => {
+      await guard.before(click, fine);
+      const hand = { clicks: null, strokes: null, own: {}, keys: more };
+      const options = { arrived: true, settle: true, hand };
+      await guard.after(click, more, options);
+      if (!more) await desk.look();
+    };
+    await into();
+    desk.draw("video", 60);
+    assert.match(await skip(desk, type, [click]), /Click the box.*first/);
+    await desk.look();
+    await into();
+    await guard.before(type, fine);
+    // A button that the app names can do something twice.
+    guard.retry = "a button";
+    guard.stalled = [{ attempt: "a button" }];
+    desk.draw("video", 120);
+    await skip(desk, type, [click]);
+    assert.deepEqual(
+      [guard.retry, guard.stalled],
+      ["a button", [{ attempt: "a button" }]],
+    );
+  }
+});
 test("after a key of theirs, the AI can choose the same box again", async () => {
   // A box that shows no change, or a ring. X11 can't count, but it can tell.
   const go = async ({ x11, shade, clicks = 0, target, times = 1 } = {}) => {
