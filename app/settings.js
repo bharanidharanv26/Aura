@@ -115,6 +115,7 @@ function aiStatus() {
 // Where the sound goes. Only ChatGPT works both ways without a live
 // conversation, so only there it's a choice.
 function hearing() {
+  if (videoSelected()) return tip(tr(videoChoice.detail));
   const computer = { computer: here() };
   if (prefs.provider !== "chatgpt")
     return tip(
@@ -304,17 +305,17 @@ const pages = {
       pair &&
         toggles(
           tr("Live conversation"),
-          videoSelected()
-            ? tr(videoChoice.detail)
-            : live
-            ? followsWindow()
-              ? tr(
-                  "Your voice and the screen with the active window go to {service} until you stop.",
-                  { service: name },
-                )
-              : tr("Your voice and screen go to {service} while you talk", {
-                  service: name,
-                })
+          live
+            ? videoSelected()
+              ? tr(videoChoice.detail)
+              : followsWindow()
+                ? tr(
+                    "Your voice and the screen with the active window go to {service} until you stop.",
+                    { service: name },
+                  )
+                : tr("Your voice and screen go to {service} while you talk", {
+                    service: name,
+                  })
             : tr("Follows along as you talk. Costs more."),
           live,
           attempt((on) => {

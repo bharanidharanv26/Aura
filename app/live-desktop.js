@@ -2,6 +2,7 @@ const { randomUUID } = require("node:crypto");
 const { OpenAI } = require("./openai");
 const { videoModel } = require("./ai");
 const { spokenStop } = require("./languages");
+const sessions = "https://api.openai.com/v1/live/sessions";
 
 // The voice peer has no desktop tool. Only the local microphone transcript
 // can start a proposal. The existing Responses client owns task history,
@@ -16,9 +17,8 @@ class LiveDesktop extends OpenAI {
 
   async voiceTask(text, signal) {
     if (spokenStop(text)) return text;
-    const words = /^(?:hey,?\s+)?open\s*sky[,:]?\s+(.+)$/is
-      .exec(text.trim())?.[1]
-      .trim();
+    const addressed = /^(?:hey,?\s+)?open\s*sky[,:]?\s+(.+)$/is;
+    const words = addressed.exec(text.trim())?.[1].trim();
     if (!words || spokenStop(words)) return words;
     // Wait for both outgoing tracks and playback to be muted before the
     // independent review window appears. A missed acknowledgement ends voice.
@@ -47,7 +47,7 @@ class LiveDesktop extends OpenAI {
       AbortSignal.timeout(15000),
     ]);
     try {
-      const response = await this.request("https://api.openai.com/v1/live/sessions", {
+      const response = await this.request(sessions, {
         method: "POST",
         redirect: "error",
         signal,
