@@ -153,6 +153,10 @@ const elsewhereNow = (from, to) =>
 const keys = (step) => step.action === "type" || step.action === "press";
 const kindOf = ({ action, text }) =>
   action === "press" ? "press " + String(text).trim().toLowerCase() : action;
+const clickFirst = (step) =>
+  step.action === "press"
+    ? "Which window has the keyboard is not known now, even if one looks active. Use a visible button instead of the keys, or click the box they are for first, in the same call."
+    : "Which box has the keyboard is not known now, even if one looks selected. Click the box where the text belongs first, in the same call as the text.";
 
 class Guard {
   constructor({
@@ -995,10 +999,7 @@ class Guard {
     return [
       count && `Only the first ${count > 1 ? count + " steps" : "step"} ran.`,
       "The screen changed before the next step, so it was not sent. Remaining actions were skipped. Inspect the new image and decide again.",
-      this.unplaced &&
-        (step.action === "press"
-          ? "Which window has the keyboard is not known now, even if one looks active. Use a visible button instead of the keys, or click the box they are for first, in the same call."
-          : "Which box has the keyboard is not known now, even if one looks selected. Click the box where the text belongs first, in the same call as the text."),
+      this.unplaced && clickFirst(step),
       count &&
         `${this.unplaced ? "Apart from that click, do" : "Do"} not repeat a step that ran.`,
     ]
@@ -1324,6 +1325,25 @@ class Guard {
     this.lost = lost;
     // The keys that were meant to follow are still missing.
     this.unfinished = lost && clicked;
+    // They pressed a key right after the click, and stayed in that window.
+    const from = this.unfinished && landed && (await observation.focus);
+    signal.throwIfAborted();
+    const pressed =
+      step.action === "click" &&
+      !did("clicks") &&
+      !!from &&
+      !!at &&
+      sameWindow(from, at);
+    if (pressed) this.unplaced = !at.field;
+    // The AI can need that click again to get back into the box, so it's no
+    // failed one. But a button can do something twice.
+    const anew = pressed && !target && this.looks < 2;
+    if (anew) {
+      this.looks++;
+      this.held = kindOf(hand.keys);
+      // No other input can come before a click in the same call.
+      if (this.capture) this.capture.unsent = true;
+    }
     this.unseen = (same && !sent) || unconfirmed;
     this.unverified = this.unseen || lost;
     // Reaching a point lets typing follow. By itself it doesn't confirm
@@ -1331,11 +1351,11 @@ class Guard {
     this.unverifiedClick =
       (this.unverified && local) ||
       (sent && !more && (frame === earlier || !turned()));
-    this.retry = same || unconfirmed ? this.attempt : null;
+    this.retry = (same && !anew) || unconfirmed ? this.attempt : null;
     this.retryPoint = unconfirmed ? signature(step) : null;
     if (this.unverified || this.unverifiedClick) {
       this.reason = unconfirmed ? "state" : local ? "click" : step.action;
-      if (this.attempt && this.stalled.length < 3) {
+      if (this.attempt && !anew && this.stalled.length < 3) {
         // Store no extra typed text. A failed typing action is enough to
         // require the person to check the field before any more typing.
         this.stalled.push({
@@ -1363,7 +1383,11 @@ class Guard {
     this.sights.clear();
     if (at) this.sights.set(frame, Promise.resolve(at));
     if (lost && (clicked || !same))
-      return elsewhere + " Remaining actions were skipped.";
+      return (
+        elsewhere +
+        " Remaining actions were skipped." +
+        (pressed && this.unplaced ? " " + clickFirst(hand.keys) : "")
+      );
     if (unconfirmed)
       return (
         "The app did not confirm the expected change. Do not repeat the click or assume it worked." +
