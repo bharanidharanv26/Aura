@@ -234,7 +234,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 
 | Key from | Starts with | Live conversation |
 | --- | --- | --- |
-| OpenAI | GPT-6.1 Terra | GPT Realtime 2.1 |
+| OpenAI | GPT-6.1 Terra | GPT Realtime 2.1. On Windows you can also choose GPT-Live 1.2 with GPT-6.1 Terra. |
 | Google | Gemini 4 Live, which is a live conversation | Gemini 4 Live or 3.8 Live. Turn it off to use Gemini 4 Neon |
 | OpenRouter | GPT-6.1 Terra | Gemini 3.8 Live |
 | Vercel AI Gateway | GPT-6.1 Terra | – |
@@ -242,6 +242,12 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | TrustedRouter | Claude Haiku 5.5 | – |
 
 **Two ways to talk to an AI.** Normally, your AI gets text and a picture of your screen only when you ask for something. In a **live conversation** it hears you directly and follows along until you stop. That feels quicker and costs more, and your voice goes to that company.
+
+**Live screen video on Windows.** With an OpenAI API connection, turn on **Live conversation** in Settings and choose **GPT-Live 1.2 · GPT-6.1 Terra**. This needs local Whisper and H.264 support. If you have several displays, choose one under **Settings → More**. Press the microphone each time to start. OpenAI receives live video of that screen and microphone audio, including during silence. Both models have separate API charges. Stop ends the session.
+
+Ask a question such as “What changed in this chart?” for a spoken answer. To start a desktop task, say “Opensky, circle the largest value.” Whisper reads the words locally. Check them in the separate question window and click **Allow** or use the approval shortcut. For a command at the pointer, use the shortcut so the pointer stays in place. The live feed and spoken replies pause during the task. Built-in commands run locally. For model tasks, Terra receives the task and fresh screenshots and shows its answer in the bar. Typed requests use the same task model without starting video.
+
+To change a task while it runs, say “Opensky, circle the smallest one instead.” New speech can interrupt work. Only another confirmed request can start new work by voice. The task model remembers interrupted requests in the current session. It has separate history from the spoken conversation. A task can still require approval for individual actions. Voice cannot approve anything in this mode. Use **Stop** or **Esc** during a question.
 
 **Follow-up questions.** With an API key, ChatGPT or your own server, Opensky remembers the conversation while the connection is open. With a key or your own server, that’s the last four questions and answers. A request you interrupt counts too, so “No, make it green” still makes sense. If you ask in English about something it just said, it can answer from memory without another picture of your screen.
 
@@ -441,6 +447,7 @@ When detecting the start of a local request, Opensky limits how much a short noi
 | **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. A live voice connection hears you the whole time, and decides by itself when you’re done. |
 | **VOICE-11** | Releasing the screen after a request leaves the microphone alone, even if it’s still starting. If the cancelled request was still opening the screen, the next request can start immediately. A late screen belongs only to the cancelled request and is released. Stop releases both the screen and the microphone. |
 | **VOICE-12** | A final, standalone local voice command to stop ends the current session without a new picture, model request or desktop action. A partial transcript, typed message or late result from an older turn cannot trigger it. |
+| **VOICE-13** | GPT-Live screen video starts manually on one monitor. The peer cannot submit actions. Both outgoing tracks and spoken playback must be muted before a task question opens. A disconnect ends the session without reconnecting or switching models. |
 | **VOICE-13** | When speech is turned into text on your computer, only recognized words interrupt a request that’s under way. No new step starts until it’s clear whether a sound was speech. If that can’t be found out, the request stops and the bar says why. **Stop** and Esc never wait for that. |
 
 ### Screens
@@ -744,6 +751,10 @@ Sometimes you want to be shown, not helped. Ask “Where do I turn on captions?�
 | Pointer with a label | One button or place |
 | Box | An area, such as a few rows |
 | Underline | A word or a number |
+| Circle | An oval around an area |
+| Arrow | A line pointing down and to the right |
+
+Try `circle 100 200 300 150 Total` or `arrow 100 200 300 150`. These commands work locally. The first two numbers are the starting position, followed by width and height. Each axis runs from 0 to 1000, starting at the top left of the shared screen. A caption is optional. The arrow ends at the opposite corner.
 
 If you name a button exactly, Opensky looks for it on your computer first. It can look beyond the short list it uses for numbers. If the search can’t finish or there isn’t exactly one match, your AI can help locate it.
 
