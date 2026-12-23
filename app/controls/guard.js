@@ -809,17 +809,18 @@ class Guard {
         if (area === false) stale();
         this.aimed = at;
       }
-      if (
+      const same =
         this.patchMatches(frame, now, step, area) ||
-        (await this.lively(before, step, now, area))
-      )
-        break;
+        (await this.lively(before, step, now, area));
+      if (same) break;
+      if (same === null) looks = 1;
       if (!--looks) {
         if (await this.painted(before, step)) break;
         if (!(await this.watchPlace(before, step, area)))
           redrawn(step, area, !!before.place?.movement);
-        // Everything above counts again after that.
-        looks = 1;
+        // Everything above counts again after that. Something can pass right
+        // over the place, such as snow, so look a few times.
+        looks = 4;
         continue;
       }
       await this.delay(100);
@@ -982,7 +983,8 @@ class Guard {
   // look the same, or what's right at the pointer if the app names neither. If a
   // mistake would cost something, so does all around it that stands still.
   // A button that glows never looks the same. Then the app has to confirm that
-  // it's still this one, and only an ordinary click may follow.
+  // it's still this one, and only an ordinary click may follow. Null means that
+  // looking again can't help.
   async lively(before, step, now, area) {
     const { frame, target, place } = before;
     const { movement, ordinary, background } = place ?? {};
@@ -997,7 +999,7 @@ class Guard {
     if (!target) return true;
     const same = await this.access.run("matches", target);
     this.signal.throwIfAborted();
-    return same === true;
+    return same === true || null;
   }
   // Something else was drawn while the AI was thinking, such as a notification
   // or the rest of a page. The step wasn't sent, so the AI can decide again from
@@ -1118,11 +1120,18 @@ class Guard {
     ) {
       if (same === "late") stale();
       if (!(await this.painted(before, step))) {
-        const watched = await this.watchPlace(before, step);
-        const again = watched && (await this.read());
-        signal.throwIfAborted();
-        if (!watched || !(await this.lively(before, step, again)))
-          redrawn(step, null, !!before.place?.movement);
+        await this.watchPlace(before, step);
+        let fine = false;
+        for (let i = 0; i < 4 && before.place?.movement; i++) {
+          if (i) await this.delay(100);
+          signal.throwIfAborted();
+          await (before.verify ?? before.place.check)();
+          const again = await this.read();
+          signal.throwIfAborted();
+          fine = await this.lively(before, step, again);
+          if (fine !== false) break;
+        }
+        if (!fine) redrawn(step, null, !!before.place?.movement);
       }
     }
     if (before.focus) {
