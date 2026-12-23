@@ -11,6 +11,7 @@ const {
   clipboard,
   ClipboardItem,
   nativeImage,
+  powerMonitor,
   shell,
 } = require("electron");
 // The request must survive failed session detection. Exit before registering
@@ -163,6 +164,7 @@ const {
   typeWindowsText,
   macText,
 } = require("./input-guard");
+const { idleSince } = require("./idle");
 const { language, translate } = require("./i18n");
 let locale = "en";
 const tr = (text, values) => translate(locale, text, values);
@@ -1968,6 +1970,11 @@ const tookMouse = (from, to) =>
 // When the person last moved the shared pointer, as far as we saw.
 let mouseMoved = -Infinity;
 let strayed;
+// On X11, whether nobody used the mouse or keyboard since then.
+const unusedSince = idleSince({
+  seconds: () => powerMonitor.getSystemIdleTime(),
+  delay,
+});
 // Its next move counts from here. Opensky's own moves aren't the person's.
 function watchPointer(place) {
   strayed = watchMovement(config.pointerMode);
@@ -2910,7 +2917,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         // Then typing can follow into a box that was selected already.
         const clicked = performance.now();
         arrived = !tookMouse(last, await position());
-        still = () => mouseMoved < clicked;
+        still = async () => {
+          if (mouseMoved >= clicked) return false;
+          // GNOME tells when somebody else presses a key, and that ends the
+          // request. Hyprland doesn't tell.
+          return driver.x11
+            ? unusedSince(clicked, signal)
+            : driver.gnome || null;
+        };
       }
       if (a === "scroll") {
         await check();
