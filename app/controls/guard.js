@@ -1105,6 +1105,14 @@ class Guard {
     if (keys(step)) this.held = kindOf(step);
     this.skipped = this.unfinished = true;
     this.unplaced ||= step.action.includes("click") || (keys(step) && !area);
+    // Then the AI has to click the box again, also if it was selected already and
+    // that click showed nothing. A button that the app names is remembered by its
+    // name, and stays refused.
+    if (keys(step) && this.unplaced) {
+      const unnamed = (attempt) => !!attempt && typeof attempt === "object";
+      if (unnamed(this.retry)) this.retry = null;
+      this.stalled = this.stalled.filter(({ attempt }) => !unnamed(attempt));
+    }
     // Only a picture from after this counts.
     this.newest = this.cached = null;
     // The AI may answer with the same call. That's no repeat if nothing in it
