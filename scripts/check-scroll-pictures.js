@@ -1,4 +1,4 @@
-// How often does Opensky notice that a page scrolled? Made-up pages are drawn
+// How often does Aura notice that a page scrolled? Made-up pages are drawn
 // in a hidden window, scrolled and compressed like the pictures it takes.
 // Nothing on the desktop is captured, clicked or sent anywhere.
 //   npm run bench:scroll

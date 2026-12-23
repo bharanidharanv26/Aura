@@ -1,3 +1,11 @@
+# Aura
+
+Aura is a modified fork of [OpenSky](https://github.com/saadkamal/opensky). It uses a separate profile and currently has no update channel. Skydive feature parity is not yet verified.
+
+The original OpenSky README follows. Its download links refer to OpenSky, not Aura.
+
+---
+
 <p align="center">
   <a href="https://saadkamal.github.io/opensky/"><img src="docs/social.png" width="600" alt="Opensky — Your computer, by voice. Open source. Use your ChatGPT plan, your own key or local AI."></a>
 </p>

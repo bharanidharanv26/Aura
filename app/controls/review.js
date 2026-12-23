@@ -232,7 +232,7 @@ function leftText(old, current, area, text) {
 
 let pending,
   counter = 0;
-const shortcut = "CommandOrControl+Shift+Enter";
+const shortcut = "CommandOrControl+Shift+F8";
 const width = 352;
 const wait = 24000;
 // A click that was already on its way shouldn't answer a new question.
@@ -290,7 +290,7 @@ function approve(
   const mac = process.platform === "darwin";
   const words = question(proposal, tr, {
     voice: !!listen,
-    keys: globalKeys ? (mac ? "⌘ ⇧ Return" : "Ctrl + Shift + Enter") : "",
+    keys: globalKeys ? (mac ? "⌘ ⇧ F8" : "Ctrl + Shift + F8") : "",
   });
   const { picture, marker } = pictureOf(step, frame, proposal.item);
   return new Promise((resolve) => {
@@ -384,9 +384,9 @@ function approve(
       pending = null;
       clearTimeout(timer);
       signal.removeEventListener("abort", cancel);
-      ipcMain.off("opensky:review", respond);
-      ipcMain.off("opensky:painted", painted);
-      ipcMain.off("opensky:read", reached);
+      ipcMain.off("aura:review", respond);
+      ipcMain.off("aura:painted", painted);
+      ipcMain.off("aura:read", reached);
       if (registered) globalShortcut.unregister(shortcut);
       voice?.close();
       if (!panel.isDestroyed()) panel.destroy();
@@ -400,9 +400,9 @@ function approve(
     counter++;
     const timer = setTimeout(() => finish(false, "timeout"), wait);
     signal.addEventListener("abort", cancel, { once: true });
-    ipcMain.on("opensky:review", respond);
-    ipcMain.on("opensky:painted", painted);
-    ipcMain.on("opensky:read", reached);
+    ipcMain.on("aura:review", respond);
+    ipcMain.on("aura:painted", painted);
+    ipcMain.on("aura:read", reached);
     panel.webContents.once("preload-error", cancel);
     panel.on("closed", cancel);
     panel.webContents.once("render-process-gone", cancel);

@@ -11,7 +11,7 @@ const { endpoint } = require("../app/local-services");
 const { isLoud } = require("../app/speech");
 const speech = require("./synthetic-speech");
 
-const profile = mkdtempSync(join(tmpdir(), "opensky-scroll-"));
+const profile = mkdtempSync(join(tmpdir(), "aura-scroll-"));
 app.setPath("userData", profile);
 app.dock?.hide();
 app.commandLine.appendSwitch("force-device-scale-factor", "1");

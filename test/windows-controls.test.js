@@ -369,12 +369,12 @@ test("Windows bounds unresponsive helpers and doesn't take silence for a no", as
 test("reading Windows buttons starts one ready-made program", () => {
   const at = (root) => helperPath("x64", root + "\\app\\controls");
   assert.equal(
-    at("C:\\Programs\\Opensky\\resources\\app.asar"),
-    "C:\\Programs\\Opensky\\resources\\controls\\opensky-controls.exe",
+    at("C:\\Programs\\Aura\\resources\\app.asar"),
+    "C:\\Programs\\Aura\\resources\\controls\\aura-controls.exe",
   );
   assert.equal(
-    at("C:\\code\\opensky"),
-    "C:\\code\\opensky\\vendor\\controls\\win-x64\\opensky-controls.exe",
+    at("C:\\code\\aura"),
+    "C:\\code\\aura\\vendor\\controls\\win-x64\\aura-controls.exe",
   );
   const code = fs.readFileSync(require.resolve("../app/controls/windows"));
   assert.doesNotMatch(String(code), /powershell|Add-Type|csc\.exe/i);

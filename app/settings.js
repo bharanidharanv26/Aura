@@ -214,10 +214,10 @@ const pages = {
       ),
       prefs.platform !== "linux" &&
         row(
-          tr("Show Opensky in"),
+          tr("Show Aura in"),
           "",
           segments(
-            tr("Show Opensky in"),
+            tr("Show Aura in"),
             [
               ["bar", tr(places[0])],
               ["dock", tr(places[1])],
@@ -420,7 +420,7 @@ const pages = {
       prefs.voice &&
         !videoSelected() &&
         toggles(
-          tr("Start listening when Opensky opens"),
+          tr("Start listening when Aura opens"),
           prefs.hears === "ai" &&
             (followsWindow()
               ? tr(
@@ -507,7 +507,7 @@ const pages = {
           {
             value: "never",
             title: tr("Never"),
-            detail: tr("Opensky acts without checking with you."),
+            detail: tr("Aura acts without checking with you."),
           },
         ],
         prefs.reviewMode,
@@ -555,14 +555,14 @@ const pages = {
       return [
         tip(
           tr(
-            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Opensky.",
+            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aura.",
           ),
         ),
       ];
     return [
       caps(prefs.shortcutKeys),
       prefs.shortcutKeys.length
-        ? tip(tr("Opens and hides Opensky from any app."))
+        ? tip(tr("Opens and hides Aura from any app."))
         : tip(tr("Not set"), "warn"),
       two(btn("sec", tr("Change"), () => recordShortcut())),
     ];
@@ -577,7 +577,7 @@ const pages = {
       section(
         "instructions",
         tr("Instructions"),
-        tr("How Opensky should work with you"),
+        tr("How Aura should work with you"),
       ),
       prefs.screens?.length > 0 &&
         h(".lab", null, tr("Screen to share until you quit")),
@@ -646,7 +646,9 @@ const pages = {
           prefs.shareControls,
           attempt((on) => set("shareControls", on)),
         ),
-      section("updates", tr("Updates"), ""),
+      prefs.updateChannel
+        ? section("updates", tr("Updates"), "")
+        : row("Aura " + prefs.version, tr("Manual updates only"), ""),
       opens(tr("Set up again"), "", () =>
         sky.invoke("openSetup", "welcome").catch(fail),
       ),
@@ -705,8 +707,10 @@ const pages = {
     ];
   },
   updates() {
+    if (!prefs.updateChannel)
+      return [row("Aura " + prefs.version, tr("Manual updates only"), "")];
     return [
-      row("Opensky " + prefs.version, prefs.updateProgress, ""),
+      row("Aura " + prefs.version, prefs.updateProgress, ""),
       prefs.packaged &&
         toggles(
           tr(prefs.updatesItself ? "Update automatically" : "Check every day"),

@@ -41,15 +41,15 @@ function verifyResources(root, electronPlatformName, cpu, projectDir) {
     join(root, "app.asar"),
     projectDir,
     electronPlatformName === "linux"
-      ? ["assets/icon.png", "packaging/omarchy/opensky.lua"]
+      ? ["assets/icon.png", "packaging/omarchy/aura.lua", "docs/linux.md", "docs/local.md"]
       : [],
   );
   const extra = entries.find(
     (s) => !/^\/(app|assets|node_modules|package\.json)(\/|$)/.test(s),
   );
-  if (extra || !entries.includes("/app/main.js"))
+  if (extra || !entries.includes("/app/main.js") || !entries.includes("/app/aura.js"))
     throw Error(
-      "Unexpected package contents: " + (extra || "missing app/main.js"),
+      "Unexpected package contents: " + (extra || "missing Aura entry point"),
     );
   const buildTool = entries.find((s) =>
     /\/node_modules\/(?:@electron\/asar|electron-builder|electron-winstaller|glob)\/package\.json$/.test(
@@ -117,7 +117,7 @@ function verifyResources(root, electronPlatformName, cpu, projectDir) {
     );
   if (electronPlatformName === "win32") {
     for (const file of [
-      join(root, "..", "Opensky.exe"),
+      join(root, "..", "Aura.exe"),
       binding,
       join(root, "llama", "llama-server.exe"),
       ...require("../app/whisper")

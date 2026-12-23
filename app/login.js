@@ -3,7 +3,7 @@ const os = require("node:os");
 const path = require("node:path");
 const LOGIN_FLAG = "--login";
 const unavailable = "Start at login is available in the installed app.";
-const marker = "X-Opensky-Managed=true";
+const marker = "X-Aura-Managed=true";
 
 // Quote one Exec argument for a desktop entry. The freedesktop spec reserves
 // backslash, quotes, backticks and dollar signs inside quotes, and every
@@ -22,7 +22,7 @@ function entryValue(value) {
   return value.replaceAll("\\", "\\\\");
 }
 
-// The autostart entry starts Opensky the same way a launcher would. An
+// The autostart entry starts Aura the same way a launcher would. An
 // AppImage runs from its temporary mount, so prefer the file the user keeps.
 function command(execPath, defaultApp, argv, env) {
   const parts = [env.APPIMAGE || execPath];
@@ -72,7 +72,7 @@ class Login {
       env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME)
         ? env.XDG_CONFIG_HOME
         : path.join(home, ".config");
-    this.file = path.join(config, "autostart", "opensky.desktop");
+    this.file = path.join(config, "autostart", "aura.desktop");
   }
   available() {
     if (this.platform === "linux") return true;
@@ -91,10 +91,10 @@ class Login {
   // the same pair used to write it.
   settings() {
     return this.platform === "win32"
-      ? { path: this.execPath, args: [LOGIN_FLAG] }
+      ? { name: "Aura", path: this.execPath, args: [LOGIN_FLAG] }
       : undefined;
   }
-  // Only a regular file with our marker belongs to Opensky. Symlinks and other
+  // Only a regular file with our marker belongs to Aura. Symlinks and other
   // people's entries stay untouched, so a custom Exec or an unrelated file is
   // never deleted or overwritten.
   entry() {
@@ -126,7 +126,7 @@ class Login {
         text.replace(line, () => this.exec(appImage)),
       );
     } catch {
-      // Settings shows what’s wrong with it. Opensky still opens.
+      // Settings shows what’s wrong with it. Aura still opens.
     }
   }
   exec(APPIMAGE = this.env.APPIMAGE) {
@@ -175,7 +175,7 @@ class Login {
       const entry = this.entry();
       if (enabled && entry?.foreign)
         throw Error(
-          "An autostart entry Opensky did not create is in the way. Move or remove " +
+          "An autostart entry Aura did not create is in the way. Move or remove " +
             this.file +
             " to use this setting.",
         );
@@ -186,10 +186,10 @@ class Login {
           [
             "[Desktop Entry]",
             "Type=Application",
-            "Name=Opensky",
+            "Name=Aura",
             "Comment=Control your desktop by voice or text",
             this.exec(),
-            "Icon=opensky",
+            "Icon=aura",
             "Terminal=false",
             "X-GNOME-Autostart-enabled=true",
             marker,
@@ -207,8 +207,8 @@ class Login {
     if (this.enabled() !== enabled)
       throw Error(
         enabled
-          ? "Opensky could not enable start at login."
-          : "Opensky could not disable start at login.",
+          ? "Aura could not enable start at login."
+          : "Aura could not disable start at login.",
       );
   }
 }

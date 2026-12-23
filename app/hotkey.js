@@ -90,8 +90,12 @@ async function conflict(value, platform = process.platform, run) {
   return null;
 }
 
-const standards = ["Control+Space", "Alt+Space", "Control+Alt+Space"];
-// Holds the one shortcut that opens Opensky from any app.
+const standards = [
+  "Control+Shift+Space",
+  "Alt+Shift+Space",
+  "Control+Alt+Shift+Space",
+];
+// Holds the one shortcut that opens Aura from any app.
 class Hotkey {
   constructor(globalShortcut, toggle, { platform, run } = {}) {
     Object.assign(this, { globalShortcut, toggle, platform, run });

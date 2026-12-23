@@ -104,7 +104,7 @@ function refresh() {
       : tr("Learning · {count}/8", { count: lesson.count })
     : hasReply
       ? tr("Ask a follow-up…")
-      : hint || (prefs?.oneWindow ? tr("One window only") : tr("Ask Opensky…"));
+      : hint || (prefs?.oneWindow ? tr("One window only") : tr("Ask Aura…"));
   closeReply.hidden = !!lesson || !hasReply || !idle || running;
   closeReply.title = tr("Close");
   closeReply.setAttribute("aria-label", closeReply.title);
@@ -428,7 +428,7 @@ async function startVoice(automatic, trialId) {
       if (v !== version || !session.videoId) return;
       const screen = display.getVideoTracks()[0];
       if (screen.getSettings().displaySurface !== "monitor")
-        throw Error("Opensky couldn’t see the screen.");
+        throw Error("Aura couldn’t see the screen.");
       const id = session.videoId;
       peer = new LivePeer({
         id,
@@ -589,8 +589,8 @@ function capture() {
         // The source can fail even when Windows already allows sharing.
         throw Error(
           prefs?.platform === "win32" && cause?.name === "NotReadableError"
-            ? "Opensky couldn’t see the screen. Check screen capture in Windows Settings."
-            : "Opensky couldn’t see the screen.",
+            ? "Aura couldn’t see the screen. Check screen capture in Windows Settings."
+            : "Aura couldn’t see the screen.",
           { cause },
         );
       });
