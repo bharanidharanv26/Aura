@@ -237,6 +237,8 @@ class Guard {
     this.looks = 0;
     // Where Opensky's own click put the cursor, while nothing can have moved it.
     this.placed = null;
+    // The kind of keys that still have to get through before that counts again.
+    this.held = null;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -788,6 +790,7 @@ class Guard {
     // This also protects unlabelled controls and apps with no accessibility API.
     // The bar and the question can still be in the first picture after it closed,
     // so look again for a moment. A change that stays still stops the step.
+    let quiet;
     for (let looks = allowed ? 4 : 1; ;) {
       const now = await this.read();
       signal.throwIfAborted();
@@ -817,23 +820,26 @@ class Guard {
           at.clicks == null &&
           seen.field &&
           !this.patchMatches(frame, now, step, area) &&
-          (await this.untouched(seen.at))
+          // Once somebody did something, that stays so.
+          quiet !== false &&
+          (quiet = await this.untouched(seen.at))
         )
           area = keyArea(seen, at);
         signal.throwIfAborted();
         this.aimed = at;
       }
-      if (
+      const same =
         this.patchMatches(frame, now, step, area) ||
-        (await this.lively(before, step, now, area))
-      )
-        break;
+        (await this.lively(before, step, now, area));
+      if (same) break;
+      if (same === null) looks = 1;
       if (!--looks) {
         if (await this.painted(before, step)) break;
         if (!(await this.watchPlace(before, step, area)))
           redrawn(step, area, !!before.place?.movement);
-        // Everything above counts again after that.
-        looks = 1;
+        // Everything above counts again after that. Something can pass right
+        // over the place, such as snow, so look a few times.
+        looks = 4;
         continue;
       }
       await this.delay(100);
@@ -1004,7 +1010,8 @@ class Guard {
   // look the same, or what's right at the pointer if the app names neither. If a
   // mistake would cost something, so does all around it that stands still.
   // A button that glows never looks the same. Then the app has to confirm that
-  // it's still this one, and only an ordinary click may follow.
+  // it's still this one, and only an ordinary click may follow. Null means that
+  // looking again can't help.
   async lively(before, step, now, area) {
     const { frame, target, place } = before;
     const { movement, ordinary, background, clicked } = place ?? {};
@@ -1017,11 +1024,11 @@ class Guard {
       !(movement.itself && ordinary && known && !background)
     )
       return false;
-    if (clicked) return this.untouched(clicked.at);
+    if (clicked) return (await this.untouched(clicked.at)) || null;
     if (!target) return true;
     const same = await this.access.run("matches", target);
     this.signal.throwIfAborted();
-    return same === true;
+    return same === true || null;
   }
   // Something else was drawn while the AI was thinking, such as a notification
   // or the rest of a page. The step wasn't sent, so the AI can decide again from
@@ -1062,6 +1069,7 @@ class Guard {
     if (!(await this.stayed(step, seen, observation.at))) return null;
     signal.throwIfAborted();
     this.looks++;
+    if (keys(step)) this.held = step.action;
     this.skipped = this.unfinished = true;
     this.unplaced ||= step.action.includes("click") || (keys(step) && !area);
     // Only a picture from after this counts.
@@ -1141,11 +1149,18 @@ class Guard {
     ) {
       if (same === "late") stale();
       if (!(await this.painted(before, step))) {
-        const watched = await this.watchPlace(before, step);
-        const again = watched && (await this.read());
-        signal.throwIfAborted();
-        if (!watched || !(await this.lively(before, step, again)))
-          redrawn(step, null, !!before.place?.movement);
+        await this.watchPlace(before, step);
+        let fine = false;
+        for (let i = 0; i < 4 && before.place?.movement; i++) {
+          if (i) await this.delay(100);
+          signal.throwIfAborted();
+          await (before.verify ?? before.place.check)();
+          const again = await this.read();
+          signal.throwIfAborted();
+          fine = await this.lively(before, step, again);
+          if (fine !== false) break;
+        }
+        if (!fine) redrawn(step, null, !!before.place?.movement);
       }
     }
     if (before.focus) {
@@ -1430,7 +1445,12 @@ class Guard {
     } else {
       this.reason = null;
       this.stalled = [];
-      this.looks = 0;
+      // The click before a text that isn't sent works each time. It must not
+      // let the AI try that text forever.
+      if (!this.held || ["type", this.held].includes(step.action)) {
+        this.looks = 0;
+        this.held = null;
+      }
     }
     this.cached = { frame, hands, at: captured };
     // Another complete call can arrive in this same model response.

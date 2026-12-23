@@ -1127,6 +1127,34 @@ test("a change is looked at again only twice, and only once it's calm", async ()
   assert.equal(await skip(video, type), null);
   assert(video.waits <= 15, "It waits only briefly");
 });
+test("text that never gets through isn't tried forever, even if the click works", async () => {
+  // The AI clicks the box again each time. That works, but the text doesn't.
+  let desk = desktop();
+  let shade = 0;
+  const round = async () => {
+    await desk.look();
+    await desk.guard.before(click, fine);
+    desk.draw("video", (shade += 60));
+    await desk.guard.after(click, type, { arrived: true, settle: true });
+    desk.draw("words", shade);
+    return skip(desk, type, [click]);
+  };
+  assert(await round());
+  assert(await round());
+  assert.equal(await round(), null);
+  // Text that did get through starts again.
+  desk = desktop();
+  shade = 0;
+  for (let i = 0; i < 4; i++) {
+    await desk.look();
+    desk.draw("words", (shade = (shade + 90) % 240));
+    assert(await skip(desk, type));
+    await desk.look();
+    await desk.guard.before(type, fine);
+    desk.draw("words", (shade = (shade + 90) % 240));
+    await desk.guard.after(type, undefined, { settle: true });
+  }
+});
 test("another window, the person's own click and an answered question still end it", async () => {
   // Another window or box has the keyboard.
   for (const focus of [
@@ -1310,7 +1338,7 @@ async function lively({
   desk.onRead = (reads) => {
     onRead?.(reads);
     if (reads < calm) show(++n);
-    desk.then?.(reads);
+    desk.drawn?.(reads);
   };
   return desk;
 }
@@ -1378,6 +1406,28 @@ test("the AI looks again if something else is there on a lively page", async () 
   assert.equal(await skip(asked, button), null);
 });
 
+test("something that only passes over the button doesn't stop the click", async () => {
+  // Such as a snowflake, right when Opensky compares the button.
+  const passing = async (over, options) => {
+    const desk = await lively({ known: false, ...options });
+    const from = desk.reads;
+    const label = (n) => desk.draw("label", over(n) ? 120 : 20);
+    label(1);
+    desk.drawn = (reads) => label(reads - from + 1);
+    return desk;
+  };
+  // While it watches, nothing passes. After that, once.
+  await press(await passing((n) => n === 1 || n === 9));
+  // On the last look before the click.
+  await press(await passing((n) => n === 1 || n === 10));
+  // Something that stays there is no snowflake.
+  await assert.rejects(press(await passing((n) => n >= 9)), changed);
+  await assert.rejects(press(await passing((n) => n >= 10)), changed);
+  // Another button never becomes the right one by looking again.
+  let asked = 0;
+  const other = await lively({ matches: () => ++asked > 1 });
+  await assert.rejects(press(other), changed);
+});
 test("a button that glows can be clicked only if the app confirms it", async () => {
   const glow = { moves: ["waves", "start"], over: { label: 20 } };
   await press(await lively(glow));
@@ -1448,12 +1498,12 @@ test("a text box on a page that never stands still can be typed in", async () =>
   for (const what of ["clicks", "strokes"])
     for (const when of [1, 4]) {
       const desk = await lively({ focus, moves: ["around", "glass"], over });
-      desk.then = (reads) => reads === when && desk[what]++;
+      desk.drawn = (reads) => reads === when && desk[what]++;
       await assert.rejects(write(desk), changed);
     }
   // Or the keys go to another box.
   const moved = await lively({ focus, moves: ["around", "glass"], over });
-  moved.then = (reads) =>
+  moved.drawn = (reads) =>
     reads === 4 && (moved.focus = { ...focus, field: address });
   await assert.rejects(write(moved), changed);
   // Nobody can say which box it is.
@@ -1515,7 +1565,7 @@ test("on X11, the text stays back if anything about that click is unclear", asyn
     "the person did something": (d) => (d.touched = performance.now() + 1e6),
     "they do it while Opensky watches the page": (d) => {
       const from = d.reads;
-      d.then = (reads) =>
+      d.drawn = (reads) =>
         reads === from + 4 && (d.touched = performance.now() + 1e6);
     },
     "something else is there": (d) => d.draw("hint", 20),
