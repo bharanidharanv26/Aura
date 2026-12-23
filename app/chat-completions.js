@@ -105,6 +105,11 @@ class ChatCompletions {
         if (turn.signal.aborted) return;
         if (!text) return noTranscript(this, pending);
         this.partial?.(text);
+        if (this.voiceTask) {
+          text = await this.voiceTask(text, turn.signal);
+          if (turn.signal.aborted) return;
+          if (!text) return this.missed(true);
+        }
         const workflow = this.workflow?.(text);
         if (workflow) {
           const result = await workflow;

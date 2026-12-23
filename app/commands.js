@@ -169,6 +169,21 @@ function local(input, language, platform = process.platform) {
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
+  const mark =
+    /^(circle|arrow) (\d+) (\d+) (\d+) (\d+)(?: (.+))?$/i.exec(input.trim());
+  if (mark) {
+    const [, name, x, y, w, h, text] = mark;
+    const shape = name.toLowerCase();
+    return {
+      action: shape === "circle" ? "box" : "line",
+      shape,
+      x: +x,
+      y: +y,
+      w: +w,
+      h: +h,
+      ...(text ? { text } : {}),
+    };
+  }
   if (chineseCommands(language)) {
     if (
       /^(?:打开|打開|开启|開啟) *(?:Google +)?Chrome[。！.!]?$/i.test(
@@ -312,6 +327,12 @@ const tool = {
           required: ["action", "effect"],
           properties: {
             action: { type: "string", enum: actions },
+            shape: {
+              type: "string",
+              enum: ["circle", "arrow"],
+              description:
+                "Optional: circle for box, arrow for line toward the bottom right. For teaching, draw marks without clicking.",
+            },
             x: number,
             y: number,
             w: number,
@@ -424,6 +445,18 @@ function validate(steps) {
     if (!s || usesReference(s) || !actions.includes(s.action))
       throw Error("Unsupported action");
     const { action: a, x, y, w, h } = s;
+    if (
+      Object.hasOwn(s, "shape") &&
+      !(a === "box" && s.shape === "circle") &&
+      !(a === "line" && s.shape === "arrow")
+    )
+      throw Error("Unsupported action");
+    if (
+      ["box", "line"].includes(a) &&
+      s.text != null &&
+      (typeof s.text !== "string" || s.text.length > 5000)
+    )
+      throw Error("Invalid text");
     if (
       ["open", "type", "press", "label"].includes(a) &&
       (typeof s.text !== "string" || !s.text || s.text.length > 5000)

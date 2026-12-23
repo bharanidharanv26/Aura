@@ -2,6 +2,17 @@
 // process and its windows, so a key is recognized before anything is sent.
 // “connection” is the id used in preferences. Live models hear you directly.
 const terra = "Sees your screen well, and answers quickly.";
+// Explicit selection in Windows Settings only. The Live switch continues
+// to choose Realtime for an existing OpenAI key.
+const videoModel = "gpt-live-1.2";
+const videoChoice = {
+  connection: "api",
+  id: videoModel,
+  name: "GPT-Live 1.2 · GPT-6.1 Terra",
+  detail:
+    "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.",
+  live: true,
+};
 const services = [
   {
     name: "OpenAI",
@@ -181,6 +192,7 @@ const own = {
 const serviceName = (connection) =>
   own[connection] || serviceFor(connection)?.name || "ChatGPT";
 const known = [
+  videoChoice,
   ...services.flatMap((s) => s.models),
   ...chatModels,
   { id: "qwen3-vl-2b", name: "Qwen3-VL 2B" },
@@ -197,6 +209,8 @@ function livePair(connection) {
 }
 if (typeof module !== "undefined")
   module.exports = {
+    videoModel,
+    videoChoice,
     services,
     browsable,
     chatModels,

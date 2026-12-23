@@ -1,4 +1,3 @@
-const WebSocket = require("ws");
 const { modelTool, modelSteps, shortcutHint, openHint } = require("./commands");
 const look =
   "After any click, typing, key press, scroll or app launch, inspect the new screen before clicking again.";
@@ -60,7 +59,7 @@ function refused(status) {
 }
 
 class Live {
-  constructor(key, callbacks, Socket = WebSocket) {
+  constructor(key, callbacks, Socket = require("ws")) {
     Object.assign(this, callbacks);
     this.generation = 0;
     this.queue = [];
