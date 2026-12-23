@@ -710,11 +710,7 @@ app
       const openServer = async () => {
         await open("switch");
         await run(row("Your own server") + ".click()");
-        await until(
-          () => setupWindow()?.isVisible(),
-          "setup for a server",
-          30,
-        );
+        await until(() => setupWindow()?.isVisible(), "setup for a server", 30);
         await until(() => setup('step === "server"'), "the server screen");
       };
       try {
