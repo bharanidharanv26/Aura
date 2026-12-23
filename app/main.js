@@ -73,6 +73,7 @@ const { WhisperServer } = require("./whisper");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
 const { OpenAI, Google } = require("./openai");
+const LiveDesktop = require("./live-desktop");
 const { TrustedRouter, trustedRouterModels } = require("./trustedrouter");
 const {
   takeProviderEnvironment,
@@ -100,7 +101,7 @@ const { computerCheck, desktopCommand } = require("./diagnostics");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
-const { serviceName, isLive } = require("./ai");
+const { serviceName, isLive, videoModel } = require("./ai");
 const { Hotkey, labels } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
@@ -173,6 +174,8 @@ const tr = (text, values) => translate(locale, text, values);
 let visibility;
 const provider = () =>
   config.provider || availableKey(config, providerEnv) || "chatgpt";
+const videoSelected = () =>
+  config.provider === "api" && config.models?.api === videoModel;
 let auth;
 async function account(login) {
   auth?.close("Sign-in cancelled.");
@@ -571,7 +574,8 @@ const guard = new Guard({
     let keyboard = false,
       clicked = false,
       touched = false;
-    const spoken = await canHearAnswer(proposal.signal);
+    // Spoken playback must never be able to answer a review.
+    const spoken = !live?.videoId && (await canHearAnswer(proposal.signal));
     const globalKeys = driver.approvalKeys
       ? await driver.approvalKeys(proposal.signal).catch(() => false)
       : !driver.gnome;
@@ -903,10 +907,12 @@ function settings() {
     startAtLoginError: loginStatus.error,
     startedAtLogin,
     voice: config.voice !== false,
-    autoListen: listensOnOpen(config, {
-      voiceHere: !!whisper,
-      direct: hearsDirectly(),
-    }),
+    autoListen:
+      !videoSelected() &&
+      listensOnOpen(config, {
+        voiceHere: !!whisper,
+        direct: hearsDirectly(),
+      }),
     packagedVoice: !!whisper,
     onboarded: !!config.onboarded,
     setupStep: config.setupStep || "",
@@ -1904,7 +1910,7 @@ function stop(message = "") {
   } else if (message) problem(message);
 }
 function listeningTip() {
-  return liveModels[provider()] || provider() === "minicpm"
+  return live?.videoId || liveModels[provider()] || provider() === "minicpm"
     ? tr("Opensky · Sharing screen and microphone")
     : tr("Opensky · Listening");
 }
@@ -1954,6 +1960,7 @@ function finish(message, kind = "done") {
   if (holding === "interrupted") holding = "clicked";
   end(kind, message);
   ui("busy", false);
+  if (voice && live?.videoId && !reviewing()) ui("resumeVideo", live.videoId);
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");
     ui("release");
@@ -3076,7 +3083,7 @@ function connect() {
     chatgpt: Subscription,
     openai: OpenAI,
     google: Google,
-    api: Live,
+    api: videoSelected() ? LiveDesktop : Live,
     gemini: Gemini,
     routerlive: Gemini,
     here: LocalVision,
@@ -3134,6 +3141,21 @@ function connect() {
     }, 600);
   }
   return (live = new Client(key, {
+    pauseVideo: (id) => captureMedia("pauseVideo", id),
+    confirmTask: async (words, signal) => {
+      // The review itself owns the next click or approval shortcut.
+      disarm();
+      const allowed = await guard.approve({
+        step: { action: "task" },
+        kind: "run",
+        hand: true,
+        words,
+        signal: AbortSignal.any([signal, guard.signal]),
+      });
+      if (signal.aborted || !allowed) return false;
+      arm();
+      return true;
+    },
     prepare,
     tr: trace,
     provider: mode,
@@ -3255,6 +3277,7 @@ function connect() {
     error: stop,
     status: (text) => {
       if (text === "Listening…") {
+        if (live?.videoId) request = undefined;
         // New speech interrupts the previous task before it can finish and
         // return the bar. Restore it without taking the keyboard back.
         handBack();
@@ -3346,6 +3369,8 @@ ipcMain.on("resize", (event, width, height) => {
 });
 ipcMain.on("stop", (event, reason) => {
   if (setup?.trial) return setup.failedTrial();
+  if (fromBar(event) && reason === "video" && live?.videoId)
+    return stop(tr("GPT-Live disconnected. Start listening to try again."));
   if (event.sender === bar?.webContents && reason === "microphone")
     return stop("Voice stopped. Check your microphone and try again.");
   stop();
@@ -3357,7 +3382,21 @@ ipcMain.on("hide", () => {
   stop();
   if (!bar.isDestroyed()) hideBar();
 });
-ipcMain.on("audio", (_, bytes) => {
+ipcMain.handle("liveOffer", async (event, id, sdp) => {
+  const current = () =>
+    fromBar(event) &&
+    voice &&
+    videoSelected() &&
+    live instanceof LiveDesktop &&
+    live.videoId === id &&
+    !reviewing() &&
+    !windowOnly.active;
+  if (!current()) return null;
+  const answer = await live.exchange(sdp);
+  return current() ? answer : null;
+});
+ipcMain.on("audio", (event, bytes, id) => {
+  if (!fromBar(event) || id !== live?.videoId) return;
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
   // While a question is open, nothing said reaches the AI.
@@ -3365,7 +3404,7 @@ ipcMain.on("audio", (_, bytes) => {
   else live?.audio(bytes);
 });
 ipcMain.handle("voice", async (event, automatic = false, trialId) => {
-  if (event.sender !== bar?.webContents) return;
+  if (!fromBar(event) || reviewing() || voice) return;
   // A delayed trial request must never open a regular voice session.
   if (trialId !== undefined && (!setup?.trial || trialId !== setup.trialId))
     return;
@@ -3390,6 +3429,11 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
   }
 });
 async function startListening(requested, automatic) {
+  if (videoSelected()) {
+    if (automatic || !windows) return;
+    if (multiple() && workScreen.automatic)
+      return end("note", tr("Choose one screen in Settings → More first."));
+  }
   if (windowOnly.active) {
     if (!automatic)
       end("note", tr("Type your request while One window only is on."));
@@ -3402,7 +3446,7 @@ async function startListening(requested, automatic) {
     setup.open("ai");
     return;
   }
-  if (!hearsDirectly() && !whisperLanguage(config.language))
+  if ((!hearsDirectly() || videoSelected()) && !whisperLanguage(config.language))
     throw Error(
       "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.",
     );
@@ -3469,7 +3513,11 @@ async function startListening(requested, automatic) {
   ui("busy", false);
   presence?.setToolTip(listeningTip());
   watchEscape();
-  return { capture: !compositor, rate: client.rate || 24000 };
+  return {
+    capture: !compositor,
+    rate: client.rate || 24000,
+    videoId: client.videoId,
+  };
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
 ipcMain.on("warm", () => {
@@ -3887,6 +3935,8 @@ ipcMain.on("next", (event, act, updateRequest) => {
   );
 });
 async function run(input, command) {
+  // Typed requests and Carry on use a fresh task without a live peer.
+  if (voice && live?.videoId) stop();
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
   if (windowOnly.active && !windowOnly.pin) {

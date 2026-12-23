@@ -3,6 +3,8 @@
 let page = "";
 const followsWindow = () =>
   prefs.screens?.some((s) => s.id === "auto" && s.selected);
+const videoSelected = () =>
+  prefs.provider === "api" && prefs.model === videoModel;
 const here = () =>
   tr(
     prefs.platform === "darwin"
@@ -302,7 +304,9 @@ const pages = {
       pair &&
         toggles(
           tr("Live conversation"),
-          live
+          videoSelected()
+            ? tr(videoChoice.detail)
+            : live
             ? followsWindow()
               ? tr(
                   "Your voice and the screen with the active window go to {service} until you stop.",
@@ -413,6 +417,7 @@ const pages = {
       ),
       section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
+        !videoSelected() &&
         toggles(
           tr("Start listening when Opensky opens"),
           prefs.hears === "ai" &&
@@ -450,7 +455,7 @@ const pages = {
         value: l.id,
         title: l.native || l.label,
         detail:
-          l.whisper === false && prefs.hears === "here"
+          l.whisper === false && (prefs.hears === "here" || videoSelected())
             ? tr("Typing only")
             : l.native && l.native !== l.label
               ? l.label

@@ -1,4 +1,8 @@
 const korean = {
+  "Choose one screen in Settings → More first.":
+    "먼저 설정 → 더 보기에서 화면 하나를 선택하세요.",
+  "GPT-Live disconnected. Start listening to try again.":
+    "GPT-Live 연결이 끊겼습니다. 다시 시도하려면 듣기를 시작하세요.",
   "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
     "말하지 않을 때도 화면 영상과 음성이 OpenAI로 전송됩니다. 작업 전에 “Opensky”라고 말하세요. 두 모델 모두 별도 요금이 부과됩니다.",
   "Paused · Open the app in Wayland mode to type.":
@@ -922,6 +926,10 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Choose one screen in Settings → More first.":
+    "请先在设置 → 更多中选择一个屏幕。",
+  "GPT-Live disconnected. Start listening to try again.":
+    "GPT-Live 已断开连接。请开始聆听以重试。",
   "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
     "即使不说话，屏幕视频和声音也会实时发送给 OpenAI。执行任务前先说“Opensky”。两个模型均另行收费。",
   "Paused · Open the app in Wayland mode to type.":
@@ -1843,6 +1851,10 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Choose one screen in Settings → More first.":
+    "請先在設定 → 更多中選擇一個螢幕。",
+  "GPT-Live disconnected. Start listening to try again.":
+    "GPT-Live 已中斷連線。請開始聆聽以重試。",
   "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
     "即使不說話，螢幕影片和聲音也會即時傳送給 OpenAI。執行任務前先說「Opensky」。兩個模型均另行收費。",
   "Paused · Open the app in Wayland mode to type.":
