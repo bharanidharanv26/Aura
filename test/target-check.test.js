@@ -1292,14 +1292,22 @@ test("on Linux, text doesn't follow the person after a click that changed nothin
   };
   // X11's pictures include the mouse pointer, which can appear a moment later.
   places.pointer = box(720, 450, 24, 32);
+  places.button = box(680, 430, 80, 40);
   const pointer = (desk, waits) => waits > 1 && desk.draw("pointer", 20);
   for (const act of [null, pointer]) {
     assert.equal((await go({ act }))[0], false);
     assert.equal((await go({ still: null, act }))[0], false);
   }
+  // They moved the mouse, but the click did something. A click elsewhere can't be
+  // told from that, and moving the mouse alone doesn't matter.
+  const ring = (desk) => desk.draw("button", 60);
+  assert.equal((await go({ still: false, act: ring }))[0], false);
   for (const change of [
     { still: false },
     { still: false, act: pointer },
+    // On X11 they pressed a key, or clicked without moving the mouse.
+    { still: "used" },
+    { still: "used", act: ring },
     { now: { ...window, source: "43" } },
     // Another chat in the same window, chosen with the mouse.
     { still: false, act: (desk) => desk.draw("list", 60) },
