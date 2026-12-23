@@ -142,6 +142,7 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     strokes: () => desk.strokes,
     windowAt: async () => desk.window ?? null,
     untouched: async (since) => desk.quiet?.(since) ?? false,
+    pressed: async (since) => desk.pressed?.(since) ?? false,
   });
   // The app does this with each picture for a request.
   const look = async () => {
@@ -1639,6 +1640,22 @@ test("on X11, what changes while Opensky waits for an answer counts too", async 
     if (sent) await result;
     else await assert.rejects(result, changed);
   }
+});
+test("on X11, a key pressed after Opensky's click counts even if nothing looks different", async () => {
+  // Tab can go on to a box that shows no ring.
+  for (const pressed of [true, false]) {
+    const desk = await onX11({ moves: [] });
+    await clickInto(desk);
+    const { at } = desk.guard.placed;
+    desk.pressed = (since) => pressed && since === at;
+    const result = desk.guard.before(type, fine);
+    if (pressed) await assert.rejects(result, changed);
+    else await result;
+  }
+  // Nothing of Opensky's own came before that.
+  const desk = await onX11({ moves: [] });
+  desk.pressed = () => true;
+  await desk.guard.before(type, fine);
 });
 test("on X11, a slow answer leaves time for the screen to get calm", async () => {
   const desk = desktop({ focus: null });

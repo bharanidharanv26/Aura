@@ -181,6 +181,7 @@ class Guard {
     windowAt,
     anyFrame,
     untouched = () => false,
+    pressed = () => false,
   }) {
     Object.assign(this, {
       access,
@@ -205,6 +206,7 @@ class Guard {
       windowAt,
       anyFrame,
       untouched,
+      pressed,
     });
     this.reset();
   }
@@ -815,6 +817,12 @@ class Guard {
         const touched = did("clicks", "click") || did("strokes", "keys");
         area = keyArea(seen, at, touched);
         if (area === false) stale();
+        // They can go on to another box that looks the same. Where nobody counts,
+        // X11 can still tell that they pressed something after Opensky did.
+        const { placed } = this;
+        if (placed && !allowed && (await this.pressed(placed.at)))
+          redrawn(step, area, true);
+        signal.throwIfAborted();
         // X11 doesn't count, but it can tell that nobody did anything. Then the
         // box itself is enough, as it is where clicks are counted.
         if (
