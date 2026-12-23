@@ -244,7 +244,10 @@ test("only the active bar session can exchange an offer or request review", asyn
     },
   };
   const event = { sender, senderFrame: sender.mainFrame };
-  const screen = { getAllDisplays: () => [{ id: 1 }] };
+  const screen = {
+    getAllDisplays: () => [{ id: 1 }],
+    getPrimaryDisplay: () => ({ id: 1 }),
+  };
   const mocks = {
     electron: {
       ipcMain,
