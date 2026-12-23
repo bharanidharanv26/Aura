@@ -1,11 +1,20 @@
 // X11 doesn't count clicks or keys. It only says how long ago anyone used the
-// mouse or keyboard, in whole seconds, rounded down. Opensky's own input counts
-// too. So right after a click it can take up to a second to be sure.
-function idleSince({ seconds, delay, now = () => performance.now() }) {
+// mouse or keyboard, and Opensky's own input counts too. `exact` asks the X
+// server for milliseconds. If that fails, Electron tells whole seconds, rounded
+// down. Then it can take up to a second after a click to be sure.
+function idleSince({
+  exact = async () => null,
+  seconds,
+  delay,
+  now = () => performance.now(),
+}) {
   // As of `at`, the last use was no later than `by`.
   let by = Infinity,
     at = -Infinity;
   return async (since, signal) => {
+    const ago = await exact();
+    signal.throwIfAborted();
+    if (ago != null) return now() - ago <= since;
     for (let i = 0; i < 110; i++) {
       if (i) await delay(10);
       signal.throwIfAborted();
