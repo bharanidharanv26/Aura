@@ -152,3 +152,164 @@ test("a stopped session discards the SDP and never exchanges it twice", async ()
   assert.equal(await first, null);
   assert.equal(count, 1);
 });
+
+test("a failed media pause cannot open a question or start input", async () => {
+  const { say, events, client } = session({ pauseVideo: async () => false });
+  await say("Opensky, press enter");
+  assert.equal(client.closed, true);
+  assert.deepEqual(events, [["error", "Opensky couldn’t see the screen."]]);
+});
+
+test("a correction takes a new picture and drops an earlier tool call", async () => {
+  const sent = Promise.withResolvers();
+  const delayed = Promise.withResolvers();
+  const bodies = [];
+  const complete = (item) => {
+    const event = {
+      type: "response.completed",
+      response: { status: "completed", output: [item] },
+    };
+    return new Response("data: " + JSON.stringify(event) + "\n\n", {
+      headers: { "Content-Type": "text/event-stream" },
+    });
+  };
+  const call = (step) =>
+    complete({
+      type: "function_call",
+      call_id: "call",
+      name: "desktop",
+      arguments: JSON.stringify({ steps: [{ ...step, effect: "none" }] }),
+    });
+  const mark = local("circle 10 50 200 80");
+  let frame = 0;
+  const acted = [];
+  const { client, say, events } = session(
+    {
+      frame: async () => "data:image/jpeg;base64,frame" + ++frame,
+      bind: (picture) => (steps) => {
+        acted.push([picture, steps]);
+      },
+    },
+    async (url, options) => {
+      assert.equal(url, "https://api.openai.com/v1/responses");
+      bodies.push(JSON.parse(options.body));
+      if (bodies.length === 1) {
+        sent.resolve();
+        return delayed.promise;
+      }
+      if (bodies.length === 2) return call(mark);
+      return complete({
+        type: "message",
+        content: [{ type: "output_text", text: "Circled it." }],
+      });
+    },
+  );
+  const original = say("Opensky, find the total and click it");
+  await sent.promise;
+  client.interrupt();
+  await say("Opensky, circle it instead");
+  delayed.resolve(call({ action: "click", x: 100, y: 60 }));
+  await original;
+  assert.deepEqual(acted, [
+    ["data:image/jpeg;base64,frame2", [{ ...mark, effect: "none" }]],
+  ]);
+  assert.equal(bodies.length, 3);
+  assert.equal(bodies[1].model, "gpt-6.1-terra");
+  assert.equal(bodies[1].store, false);
+  assert.match(JSON.stringify(bodies[1].input), /interrupted/);
+  assert.doesNotMatch(JSON.stringify(bodies[1].input), /frame1|input_audio/);
+  assert.equal(events.at(-1), "done");
+});
+
+test("only the active bar session can exchange an offer or request review", async (t) => {
+  const { readFileSync } = require("node:fs");
+  const { createRequire } = require("node:module");
+  const { compileFunction } = require("node:vm");
+  const { EventEmitter } = require("node:events");
+  const main = require.resolve("../app/main");
+  const load = createRequire(main);
+  const ipcMain = new EventEmitter();
+  const handlers = {};
+  ipcMain.handle = (name, fn) => (handlers[name] = fn);
+  let active = 1;
+  const offers = [];
+  const questions = [];
+  const messages = [];
+  const sender = {
+    mainFrame: {},
+    send(channel, name, data) {
+      messages.push(name);
+      if (name === "media" && data.kind === "pauseVideo")
+        queueMicrotask(() => ipcMain.emit("result", event, data.id, true));
+    },
+  };
+  const event = { sender, senderFrame: sender.mainFrame };
+  const screen = { getAllDisplays: () => [{ id: 1 }] };
+  const mocks = {
+    electron: {
+      ipcMain,
+      screen,
+      app: { requestSingleInstanceLock: () => false, quit() {}, on() {} },
+      globalShortcut: { unregister() {}, isRegistered: () => true },
+    },
+    "./gemini": {},
+    "./minicpm": {},
+    "./setup-window": {},
+    "./presence": {},
+    "./updates": { Updates: class {} },
+    "./controls/platform": { platformAccess: () => ({ close() {} }) },
+    "./native": {
+      active: () => active,
+      typing: () => false,
+      pressing: () => false,
+      strokes: () => 0,
+      clicks: () => 0,
+    },
+    "./controls/review": {
+      reviewing: () => false,
+      approve: async (proposal, _, options) => {
+        questions.push([proposal.words, proposal.hand, options.listen]);
+        active++;
+        return true;
+      },
+    },
+  };
+  const boot = compileFunction(
+    readFileSync(main, "utf8") +
+      `
+      config = { provider: "api", models: { api: "gpt-live-1.2" } };
+      bar = { webContents: sender, isDestroyed: () => false, isFocused: () => false };
+      visibility = { restore() {} };
+      const client = connect();
+      client.voiceReady = async () => {};
+      client.exchange = async (sdp) => { offers.push(sdp); return "answer"; };
+      client.speech.recognize = async () => "Opensky, type example";
+      client.act = async () => { offers.push("input"); };
+      return client;
+    `,
+    ["require", "process", "sender", "offers"],
+    { filename: main },
+  );
+  const client = boot(
+    (id) => mocks[id] ?? load(id),
+    { platform: "win32", env: { OPENAI_API_KEY: "sample" }, argv: [] },
+    sender,
+    offers,
+  );
+  t.after(() => ipcMain.emit("stop", event));
+  const offer = (who = event, id = client.videoId) =>
+    handlers.liveOffer(who, id, "offer");
+  assert.equal(await handlers.voice(event, true), undefined);
+  assert.equal(await offer(), null);
+  const started = await handlers.voice(event);
+  assert.equal(started.rate, 16000);
+  assert.equal(started.videoId, client.videoId);
+  assert.equal(await offer({ ...event, senderFrame: {} }), null);
+  assert.equal(await offer(event, "stale"), null);
+  assert.equal(await offer(), "answer");
+  await client.ask(null, "synthetic");
+  assert.deepEqual(questions, [["type example", true, undefined]]);
+  assert.deepEqual(offers, ["offer"]);
+  assert.ok(messages.includes("reset"));
+  assert.equal(await offer(), null);
+});

@@ -3141,21 +3141,10 @@ function connect() {
     }, 600);
   }
   return (live = new Client(key, {
-    pauseVideo: (id) => captureMedia("pauseVideo", id),
-    confirmTask: async (words, signal) => {
-      // The review itself owns the next click or approval shortcut.
-      disarm();
-      const allowed = await guard.approve({
-        step: { action: "task" },
-        kind: "run",
-        hand: true,
-        words,
-        signal: AbortSignal.any([signal, guard.signal]),
-      });
-      if (signal.aborted || !allowed) return false;
-      arm();
-      return true;
-    },
+    ...(Client === LiveDesktop && {
+      pauseVideo: (id) => captureMedia("pauseVideo", id),
+      confirmTask,
+    }),
     prepare,
     tr: trace,
     provider: mode,
@@ -3339,6 +3328,45 @@ function connect() {
     arm,
   }));
 }
+async function confirmTask(words, turn) {
+  const signal = AbortSignal.any([turn, guard.signal]);
+  await soundsClear(signal);
+  signal.throwIfAborted();
+  const target = frontNow();
+  if (!target || bar.isFocused()) throw Error("Paused · You took control");
+  const step = shortcuts.peek(words, config.language);
+  const point = step && atPointer([step]) && driver.cursorPixels();
+  const version = barFocusVersion;
+  const before = guard.hands();
+  countInput();
+  // The review itself owns the next click or approval shortcut.
+  disarm();
+  const allowed = await guard.approve({
+    step: { action: "task" },
+    kind: "run",
+    hand: true,
+    words,
+    signal,
+  });
+  signal.throwIfAborted();
+  if (!allowed) return false;
+  await delay(85);
+  signal.throwIfAborted();
+  const now = guard.hands();
+  if (
+    target !== frontNow() ||
+    version !== barFocusVersion ||
+    bar.isFocused() ||
+    driver.typing() ||
+    driver.pressing() ||
+    now.clicks - before.clicks > Number(allowed === "click") ||
+    now.strokes - before.strokes > Number(allowed === "keys") ||
+    (point && !samePlace(point, driver.cursorPixels()))
+  )
+    throw Error("Paused · You took control");
+  arm();
+  return true;
+}
 ipcMain.handle("settings", (event) => {
   if (ours(event)) return settings();
 });
@@ -3432,7 +3460,7 @@ async function startListening(requested, automatic) {
   if (videoSelected()) {
     if (automatic || !windows) return;
     if (multiple() && workScreen.automatic)
-      return end("note", tr("Choose one screen in Settings → More first."));
+      return end("note", tr("Choose a screen in Settings → More."));
   }
   if (windowOnly.active) {
     if (!automatic)
