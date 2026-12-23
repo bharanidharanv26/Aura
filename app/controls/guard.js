@@ -161,7 +161,8 @@ class Guard {
     read,
     approve,
     patchMatches,
-    leftText = () => false,
+    leftText = (old, now, area) =>
+      !patchMatches(old, now, { action: "type" }, area),
     movement,
     scrollChanged,
     showLabel,
@@ -1232,9 +1233,7 @@ class Guard {
       (local && this.patchMatches(earlier, frame, step)) ||
       (scrolling &&
         !this.scrollChanged(earlier, frame, { ...scrolling, dy: step.dy })) ||
-      (field &&
-        this.patchMatches(earlier, frame, step, field) &&
-        !this.leftText(earlier, frame, field, step.text));
+      (field && !this.leftText(earlier, frame, field, step.text));
     let frame = await next();
     let same = unchanged(frame);
     if (same) {
