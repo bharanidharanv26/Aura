@@ -151,6 +151,8 @@ const left = (from, to) =>
 const elsewhereNow = (from, to) =>
   left(from, to) && (!sameWindow(from, to) || !overlap(from.field, to.field));
 const keys = (step) => step.action === "type" || step.action === "press";
+const kindOf = ({ action, text }) =>
+  action === "press" ? "press " + String(text).trim().toLowerCase() : action;
 
 class Guard {
   constructor({
@@ -230,7 +232,7 @@ class Guard {
     this.lost = this.unseen = this.strayed = false;
     this.skipped = this.unplaced = this.answered = this.unfinished = false;
     this.looks = 0;
-    // The kind of keys that still have to get through before that counts again.
+    // The text or key that still has to get through before that counts again.
     this.held = null;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
@@ -978,7 +980,7 @@ class Guard {
     if (!(await this.stayed(step, seen, observation.at))) return null;
     signal.throwIfAborted();
     this.looks++;
-    if (keys(step)) this.held = step.action;
+    if (keys(step)) this.held = kindOf(step);
     this.skipped = this.unfinished = true;
     this.unplaced ||= step.action.includes("click") || (keys(step) && !area);
     // Only a picture from after this counts.
@@ -1327,9 +1329,9 @@ class Guard {
     } else {
       this.reason = null;
       this.stalled = [];
-      // The click before a text that isn't sent works each time. It must not
-      // let the AI try that text forever.
-      if (!this.held || ["type", this.held].includes(step.action)) {
+      // The click before a text that isn't sent works each time, and so can
+      // another key. That must not let the AI try the same thing forever.
+      if (!this.held || this.held === kindOf(step)) {
         this.looks = 0;
         this.held = null;
       }
