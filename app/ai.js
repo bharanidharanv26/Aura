@@ -1,4 +1,4 @@
-// The services Opensky works with, in the words people see. Shared by the main
+// The services Aura works with, in the words people see. Shared by the main
 // process and its windows, so a key is recognized before anything is sent.
 // “connection” is the id used in preferences. Live models hear you directly.
 const terra = "Sees your screen well, and answers quickly.";
@@ -10,7 +10,7 @@ const videoChoice = {
   id: videoModel,
   name: "GPT-Live 1.2 · GPT-6.1 Terra",
   detail:
-    "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.",
+    "OpenAI receives live screen video and voice, even in silence. Say “Aura” before a task. Both models cost extra.",
   live: true,
 };
 const services = [

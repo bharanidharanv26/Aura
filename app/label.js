@@ -5,7 +5,7 @@ function bubble(text) {
   label.textContent = text;
   return label;
 }
-// The logo's peak points at the exact coordinate. Its label stays off it.
+// The pointer tip marks the exact coordinate. Its label stays off it.
 function pointer() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   // Center the outer edge of the stroked peak on the Windows target.

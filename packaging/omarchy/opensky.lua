@@ -1,3 +1,4 @@
+-- Reference for the archived upstream guides only. Aura ships aura.lua.
 -- Copy the lines you want into ~/.config/hypr/bindings.lua.
 -- Change the chords if your keymap already uses them.
 o.bind("SUPER + ALT + O", "Open Opensky", "opensky")

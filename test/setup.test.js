@@ -15,7 +15,7 @@ const { trouble, unanswered } = require("../app/trouble");
 const { setOption } = require("../app/options");
 
 const folder = (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-setup-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aura-setup-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
@@ -55,7 +55,7 @@ test("a shortcut needs a key that ordinary typing doesn't use", () => {
   assert.deepEqual(labels("Control+Space", "win32"), ["Ctrl", "Space"]);
 });
 
-test("typing a capital F never opens Opensky, but Shift with a function key can", async () => {
+test("typing a capital F never opens Aura, but Shift with a function key can", async () => {
   for (const platform of ["win32", "darwin", "linux"]) {
     assert.equal(parse("Shift+F", platform), null);
     assert.ok(parse("Control+Shift+F", platform));
@@ -64,10 +64,10 @@ test("typing a capital F never opens Opensky, but Shift with a function key can"
       assert.equal(parse("Shift+" + key, platform), null);
     const keys = keyboard();
     const hotkey = new Hotkey(keys, () => {}, { platform, run: apple({}) });
-    assert.equal(await hotkey.start("Shift+F"), "Control+Space");
+    assert.equal(await hotkey.start("Shift+F"), "Control+Shift+Space");
     hotkey.pause();
     assert.equal((await hotkey.change("Shift+F")).error, "unsuitable");
-    assert.deepEqual([...keys.held.keys()], ["Control+Space"]);
+    assert.deepEqual([...keys.held.keys()], ["Control+Shift+Space"]);
   }
 });
 
@@ -85,22 +85,22 @@ test("keys that macOS keeps for itself are never offered", async () => {
     await conflict("Command+Space", "darwin", apple({})),
     "Spotlight",
   );
-  const run = apple(used(60, control));
+  const run = apple(used(60, control | (1 << 17)));
   const hotkey = new Hotkey(keyboard(), () => {}, { platform: "darwin", run });
-  assert.equal(await hotkey.start(), "Alt+Space");
+  assert.equal(await hotkey.start(), "Alt+Shift+Space");
 });
 
 test("changing the shortcut keeps the old one until the new one works", async () => {
   const keys = keyboard(["Control+K"]);
   const hotkey = new Hotkey(keys, () => {}, { platform: "win32" });
-  assert.equal(await hotkey.start(), "Control+Space");
+  assert.equal(await hotkey.start(), "Control+Shift+Space");
   hotkey.pause();
   assert.equal(keys.held.size, 0);
   assert.deepEqual(await hotkey.change("Control+K"), {
     error: "taken",
     owner: null,
   });
-  assert.ok(keys.held.has("Control+Space"));
+  assert.ok(keys.held.has("Control+Shift+Space"));
   assert.equal((await hotkey.change("Space")).error, "unsuitable");
   assert.deepEqual(await hotkey.change("Alt+J"), { value: "Alt+J" });
   assert.deepEqual([...keys.held.keys()], ["Alt+J"]);
@@ -108,7 +108,7 @@ test("changing the shortcut keeps the old one until the new one works", async ()
   const other = new Hotkey(keyboard(["Alt+J"]), () => {}, {
     platform: "win32",
   });
-  assert.equal(await other.start("Alt+J"), "Control+Space");
+  assert.equal(await other.start("Alt+J"), "Control+Shift+Space");
   assert.equal(other.lost, true);
 });
 
@@ -609,7 +609,7 @@ test("cancelling verification preserves unverified bytes only as a part file", a
   assert.deepEqual(fs.readFileSync(file), body);
 });
 
-test("the model server is private to Opensky and never goes online", () => {
+test("the model server is private to Aura and never goes online", () => {
   const args = new ModelServer("programs", "models").args(9, "/secret");
   const after = (name) => args[args.indexOf(name) + 1];
   assert.equal(after("--host"), "127.0.0.1");

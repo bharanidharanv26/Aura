@@ -149,7 +149,7 @@ const enterKeys = (samples, options) =>
   keySamples(waitForEnterRelease, samples, options);
 
 test("Windows waits for the approval keys to lift before allowing input", async () => {
-  const chord = [13, 16, 17, 0xa0, 0xa3];
+  const chord = [0x77, 16, 17, 0xa0, 0xa3];
   const keys = approvalKeys([...Array(12).fill(chord), [17, 0xa3], []]);
   assert(windowsTyping(keys.held));
   await keys.run();
@@ -160,9 +160,9 @@ test("Windows waits for the approval keys to lift before allowing input", async 
   assert.equal(released.elapsed(), 0);
 });
 
-test("Windows rejects other input, a fresh modifier or re-pressed Enter during approval", async () => {
-  for (const key of [1, 2, 4, 5, 6, 13, 18, 27, 65, 0xa1, 0xa3]) {
-    const keys = approvalKeys([[13, 16, 17], [16, 17], [16, 17, key], []]);
+test("Windows rejects other input, a fresh modifier or re-pressed F8 during approval", async () => {
+  for (const key of [1, 2, 4, 5, 6, 13, 18, 27, 65, 0x77, 0xa1, 0xa3]) {
+    const keys = approvalKeys([[0x77, 16, 17], [16, 17], [16, 17, key], []]);
     await assert.rejects(keys.run(), /You took control/);
   }
   const changed = approvalKeys([[16], [16], []], { interruptAt: 1 });
@@ -170,10 +170,10 @@ test("Windows rejects other input, a fresh modifier or re-pressed Enter during a
 });
 
 test("Windows fails closed on a stuck approval shortcut or Stop", async () => {
-  const stuck = approvalKeys([[13, 16, 17]]);
+  const stuck = approvalKeys([[0x77, 16, 17]]);
   await assert.rejects(stuck.run(), /You took control/);
   assert.equal(stuck.elapsed(), 600);
-  const stopped = approvalKeys([[13], []], { stopAt: 1 });
+  const stopped = approvalKeys([[0x77], []], { stopAt: 1 });
   await assert.rejects(stopped.run(), { name: "AbortError" });
 });
 

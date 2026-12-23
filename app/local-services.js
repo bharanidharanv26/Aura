@@ -7,12 +7,12 @@ const ports = { studio: 8080, whisper: 8178, minicpm: 9060, ollama: 11434 };
 function endpoint(name, env = process.env) {
   if (!Object.hasOwn(ports, name)) throw Error("Unknown local service.");
   const port =
-    env["OPENSKY_" + name.toUpperCase() + "_PORT"] || String(ports[name]);
+    env["AURA_" + name.toUpperCase() + "_PORT"] || String(ports[name]);
   if (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535)
     throw Error("Invalid local port for " + name + ".");
   return "http://127.0.0.1:" + port;
 }
-// The speech server packaged with Opensky. Without it, people run their own.
+// The speech server packaged with Aura. Without it, people run their own.
 let packaged = null;
 function usePackagedWhisper(server) {
   packaged = server;
@@ -106,11 +106,11 @@ async function ready(name, request = fetch, signal) {
     // Never look for another speech server when this installation is damaged.
     if (packaged.incomplete)
       throw new WhisperUnavailable(
-        "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.",
+        "Part of Aura’s voice is missing. Install Aura again to use it. You can still type.",
       );
     const url = await packaged.start().catch(() => {
       throw new WhisperUnavailable(
-        "Voice couldn’t start. Try again, or reopen Opensky. You can still type.",
+        "Voice couldn’t start. Try again, or reopen Aura. You can still type.",
       );
     });
     signal?.throwIfAborted();

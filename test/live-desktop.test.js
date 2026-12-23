@@ -93,9 +93,13 @@ function session(options = {}, request = assert.fail) {
 test("only addressed final voice requests reach a desktop task", async () => {
   const { say, events } = session();
   await say("Please click it");
-  await say("She said Opensky, type red");
-  await say("Opensky, type Blue");
+  await say("She said Aura, type red");
+  await say("Opensky, type red");
+  await say("Aurora, type red");
+  await say("Hey, Aura, type Blue");
   assert.deepEqual(events, [
+    "idle",
+    "idle",
     "idle",
     "idle",
     "pause",
@@ -111,7 +115,7 @@ test("Stop bypasses approval and refusal starts no task", async () => {
     confirmTask: async () => false,
     workflow: (text) => (events.push(text), "Stopped"),
   });
-  await say("Opensky scroll down");
+  await say("Aura scroll down");
   await say("Stop");
   assert.deepEqual(events, ["pause", "idle", "Stop", "done"]);
 });
@@ -125,7 +129,7 @@ test("interrupting an outstanding review invalidates its answer", async () => {
       return approved.promise;
     },
   });
-  const old = say("Open Sky, click");
+  const old = say("Aura, click");
   await waiting.promise;
   client.interrupt();
   approved.resolve(true);
@@ -155,9 +159,9 @@ test("a stopped session discards the SDP and never exchanges it twice", async ()
 
 test("a failed media pause cannot open a question or start input", async () => {
   const { say, events, client } = session({ pauseVideo: async () => false });
-  await say("Opensky, press enter");
+  await say("Aura, press enter");
   assert.equal(client.closed, true);
-  assert.deepEqual(events, [["error", "Opensky couldn’t see the screen."]]);
+  assert.deepEqual(events, [["error", "Aura couldn’t see the screen."]]);
 });
 
 test("a correction takes a new picture and drops an earlier tool call", async () => {
@@ -204,10 +208,10 @@ test("a correction takes a new picture and drops an earlier tool call", async ()
       });
     },
   );
-  const original = say("Opensky, find the total and click it");
+  const original = say("Aura, find the total and click it");
   await sent.promise;
   client.interrupt();
-  await say("Opensky, circle it instead");
+  await say("Aura, circle it instead");
   delayed.resolve(call({ action: "click", x: 100, y: 60 }));
   await original;
   assert.deepEqual(acted, [
@@ -286,7 +290,7 @@ test("only the active bar session can exchange an offer or request review", asyn
       const client = connect();
       client.voiceReady = async () => {};
       client.exchange = async (sdp) => { offers.push(sdp); return "answer"; };
-      client.speech.recognize = async () => "Opensky, type example";
+      client.speech.recognize = async () => "Aura, type example";
       client.act = async () => { offers.push("input"); };
       return client;
     `,
