@@ -1142,6 +1142,21 @@ test("text that never gets through isn't tried forever, even if the click works"
   assert(await round());
   assert(await round());
   assert.equal(await round(), null);
+  // Nor is a key, whatever other keys and texts work.
+  for (const other of [{ action: "press", text: "tab" }, type]) {
+    desk = desktop();
+    shade = 0;
+    for (const again of [true, true, false]) {
+      await desk.look();
+      desk.draw("words", (shade = (shade + 50) % 240));
+      assert.equal(!!(await skip(desk, enter)), again);
+      if (!again) break;
+      await desk.look();
+      await desk.guard.before(other, fine);
+      desk.draw("words", (shade = (shade + 50) % 240));
+      await desk.guard.after(other, undefined, { settle: true });
+    }
+  }
   // Text that did get through starts again.
   desk = desktop();
   shade = 0;
@@ -1277,11 +1292,14 @@ test("on Linux, text doesn't follow the person after a click that changed nothin
     return [desk.guard.unverified, said];
   };
   assert.equal((await go({}))[0], false);
+  assert.equal((await go({ still: null }))[0], false);
   for (const change of [
     { still: false },
     { now: { ...window, source: "43" } },
     // Another chat in the same window, chosen with the mouse.
     { still: false, act: (desk) => desk.draw("list", 60) },
+    // Or with a key, where nobody can tell. Something in the window changed.
+    { still: null, act: (desk) => desk.draw("list", 60) },
   ]) {
     const [stopped, said] = await go(change);
     assert.equal(stopped, true);
