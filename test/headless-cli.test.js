@@ -1044,10 +1044,7 @@ test("typing waits for focus to return from the terminal, or sends nothing", asy
   const back = screenDesk();
   const returns = harness({
     ...back,
-    ...during(() => {
-      back.state.focus = "terminal";
-      setTimeout(() => (back.state.focus = "editor"), 15);
-    }),
+    ...answering(back),
     argv: ["x"],
     ask: model([{ action: "type", text: "hunter2" }]),
   });
@@ -1118,10 +1115,7 @@ test("focus moving away mid-batch stops the remaining typing", async () => {
   d.state.typed = "dialog";
   const run = harness({
     ...d,
-    ...during(() => {
-      d.state.focus = "terminal";
-      setTimeout(() => (d.state.focus = "editor"), 15);
-    }),
+    ...answering(d),
     argv: ["x"],
     ask: model([
       { action: "type", text: "first" },
@@ -1138,14 +1132,23 @@ test("focus moving away mid-batch stops the remaining typing", async () => {
 // is answered, then the user goes back to the window they were in.
 function answering(d, answers = []) {
   const shown = [];
+  // Model the answer and return in observation order. A timer competing with
+  // the test's short target deadline can leave the terminal focused on busy CI.
+  const focus = d.screen.focus;
+  let answeringPrompt = false;
+  d.screen.focus = async () => {
+    if (!answeringPrompt) return focus();
+    answeringPrompt = false;
+    return "terminal";
+  };
   return {
     shown,
     async approve(steps) {
       shown.push(steps);
       if (answers[shown.length - 1] === false) throw Error("Action cancelled");
-      const back = d.state.focus;
-      d.state.focus = "terminal";
-      setTimeout(() => (d.state.focus = back), 15);
+      answeringPrompt = steps.some(({ action }) =>
+        ["type", "press"].includes(action),
+      );
     },
   };
 }
@@ -1184,6 +1187,7 @@ test("an unreadable focus after approval sends no typing", async () => {
   const review = answering(d);
   // Only the first read after the second prompt fails.
   let fail = false;
+  const focus = d.screen.focus;
   const approve = review.approve;
   review.approve = async (steps) => {
     await approve(steps);
@@ -1194,7 +1198,7 @@ test("an unreadable focus after approval sends no typing", async () => {
       fail = false;
       throw Error("No active window");
     }
-    return d.state.focus;
+    return focus();
   };
   const run = harness({
     ...d,
@@ -1425,6 +1429,7 @@ test("the next request waits until a cancelled batch has unwound", async () => {
 test("a click that moves focus to another window asks before typing", async () => {
   const refused = screenDesk();
   refused.driver.click = async (p) => {
+    assert.equal(await refused.screen.focus(), "editor");
     refused.log.push(["click", p.x, p.y]);
     refused.state.focus = "dialog";
   };
@@ -1447,14 +1452,16 @@ test("a click that moves focus to another window asks before typing", async () =
 
   // Allowed again, the typing goes to the window shown in that prompt.
   const allowed = screenDesk();
+  const allowedReview = answering(allowed);
   allowed.driver.click = async () => (allowed.state.focus = "dialog");
   const again = harness({
     ...allowed,
-    ...answering(allowed),
+    ...allowedReview,
     argv: ["x"],
     ask: model(steps),
   });
   assert.equal(await again.code, 0);
+  assert.deepEqual(allowedReview.shown, [steps, steps.slice(1)]);
   assert.deepEqual(typedInto(allowed), ["dialog"]);
 });
 
