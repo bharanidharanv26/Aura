@@ -1279,9 +1279,10 @@ test("on Linux, text doesn't follow the person after a click that changed nothin
     desk.window = window;
     await desk.look();
     await desk.guard.before(click, fine);
-    desk.onWait = () => {
+    const from = desk.waits;
+    desk.onWait = (waits) => {
       desk.window = now;
-      act?.(desk);
+      act?.(desk, waits - from);
     };
     const said = await desk.guard.after(click, type, {
       arrived: true,
@@ -1291,15 +1292,25 @@ test("on Linux, text doesn't follow the person after a click that changed nothin
     });
     return [desk.guard.unverified, said];
   };
-  assert.equal((await go({}))[0], false);
-  assert.equal((await go({ still: null }))[0], false);
+  // X11's pictures include the mouse pointer, which can appear a moment later.
+  places.pointer = box(720, 450, 24, 32);
+  const pointer = (desk, waits) => waits > 1 && desk.draw("pointer", 20);
+  for (const act of [null, pointer]) {
+    assert.equal((await go({ act }))[0], false);
+    assert.equal((await go({ still: null, act }))[0], false);
+  }
   for (const change of [
     { still: false },
+    { still: false, act: pointer },
     { now: { ...window, source: "43" } },
     // Another chat in the same window, chosen with the mouse.
     { still: false, act: (desk) => desk.draw("list", 60) },
     // Or with a key, where nobody can tell. Something in the window changed.
     { still: null, act: (desk) => desk.draw("list", 60) },
+    {
+      still: null,
+      act: (desk, n) => (pointer(desk, n), desk.draw("list", 60)),
+    },
   ]) {
     const [stopped, said] = await go(change);
     assert.equal(stopped, true);
