@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld("sky", {
     if (
       [
         "voice",
+        "liveOffer",
         "settings",
         "set",
         "connect",
