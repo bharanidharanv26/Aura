@@ -365,8 +365,10 @@ async function verify() {
           () => xdotool("getmouselocation").startsWith(there),
           "Opensky's click",
         );
-        await wait(250);
+        await wait(150);
         xdotool("key", "Tab");
+        await until(() => ended.length, "an end", 15000);
+        assert(!events.join().includes('"Typing"'), "It typed after that");
       },
     );
   steps = undefined;
