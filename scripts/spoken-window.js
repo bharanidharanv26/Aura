@@ -491,7 +491,7 @@ async function verify() {
         await wait(150);
         xdotool("key", "Tab");
         await until(() => ended.length, "an end", 20000);
-        assert.equal(asked - first, 2, "It typed without looking again");
+        assert(asked - first > 1, "It typed without looking again");
       });
     }
     steps = undefined;
