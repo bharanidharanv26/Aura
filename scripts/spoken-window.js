@@ -351,6 +351,24 @@ async function verify() {
     await listen();
     await speak();
   });
+  // They go on to the button with Tab. The text must not follow them there, and
+  // the place of the click looks the same.
+  if (linux)
+    await scenario(
+      "pressing a key right after such a click",
+      { ends: "notice", text: "" },
+      async () => {
+        await listen();
+        await speak();
+        const there = `x:${editor.x} y:${editor.y} `;
+        await until(
+          () => xdotool("getmouselocation").startsWith(there),
+          "Opensky's click",
+        );
+        await wait(250);
+        xdotool("key", "Tab");
+      },
+    );
   steps = undefined;
   tell("move");
   await scenario("something else that keeps moving", {}, async () => {

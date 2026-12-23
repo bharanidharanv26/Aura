@@ -1031,11 +1031,14 @@ test("on Linux, text doesn't follow the person after a click that changed nothin
     return [desk.guard.unverified, said];
   };
   assert.equal((await go({}))[0], false);
+  assert.equal((await go({ still: null }))[0], false);
   for (const change of [
     { still: false },
     { now: { ...window, source: "43" } },
     // Another chat in the same window, chosen with the mouse.
     { still: false, act: (desk) => desk.draw("list", 60) },
+    // Or with a key, where nobody can tell. Something in the window changed.
+    { still: null, act: (desk) => desk.draw("list", 60) },
   ]) {
     const [stopped, said] = await go(change);
     assert.equal(stopped, true);

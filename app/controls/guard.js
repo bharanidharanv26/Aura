@@ -990,7 +990,8 @@ class Guard {
   // sent its input, how many of each that input added, whether keys follow,
   // which window was in front, if the system says so right away, and whether the
   // app was there.
-  // `still` tells whether the shared mouse stayed there, where nobody counts.
+  // `still` tells whether nobody touched the shared mouse or the keyboard since,
+  // where nobody counts. It says null if the mouse stayed but keys are unknown.
   async after(
     step,
     more,
@@ -1165,11 +1166,18 @@ class Guard {
     }
     let sent = same && local && arrived && expected == null;
     // Linux doesn't count the person's clicks. They may have chosen another chat
-    // or window meanwhile, and the text must not follow them there.
+    // or window meanwhile, and the text must not follow them there. If they can
+    // have used a key for that, the whole window has to look as it did.
     if (sent && still) {
       const from = await observation.focus;
-      sent = (!from || !at || sameWindow(from, at)) && (await still());
+      const quiet = await still();
       signal.throwIfAborted();
+      const window = keyArea(from, at, true);
+      sent =
+        (!from || !at || sameWindow(from, at)) &&
+        (quiet ??
+          (window !== false &&
+            this.patchMatches(earlier, frame, { action: "wait" }, window)));
     }
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
