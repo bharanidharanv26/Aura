@@ -22,7 +22,7 @@ test("circle and arrow are bounded, non-input annotations", () => {
     validateModel([mark]);
     for (const change of [
       { x: -1 },
-      { w: 0 },
+      { w: 0, h: 0 },
       { h: 1001 },
       { text: {} },
       { shape: "html" },
@@ -33,6 +33,16 @@ test("circle and arrow are bounded, non-input annotations", () => {
   assert.throws(() =>
     validateModel([{ ...local("circle 900 20 200 30"), effect: "none" }]),
   );
+});
+test("arrows accept signed and axis-aligned deltas", () => {
+  for (const [w, h] of [[-100, -200], [-100, 100], [100, -200], [0, -200], [-100, 0]]) {
+    const step = local(`arrow 500 500 ${w} ${h}`);
+    assert.equal(step.w, w);
+    assert.equal(step.h, h);
+    validateModel([{ ...step, effect: "none" }]);
+    }
+  for (const input of ["arrow 10 20 -11 0", "arrow 10 20 0 -21", "arrow 1000 500 1 0", "arrow 500 1000 0 1", "arrow 500 500 0 0"]) assert.throws(() => validateModel([{ ...local(input), effect: "none" }]));
+  assert.throws(() => validateModel([{ ...local("circle 500 500 -1 20"), effect: "none" }]));
 });
 
 test("switching to video cannot inherit listening or a waived review", () => {

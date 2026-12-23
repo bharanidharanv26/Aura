@@ -33,18 +33,19 @@ function drawBox(el, x, y, w, h) {
   place(el, left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 }
 function drawLine(el, x, y, w, h, arrow) {
-  place(el, x, y, w, h);
+  const x1 = Math.max(0, -w), y1 = Math.max(0, -h), x2 = x1 + w, y2 = y1 + h;
+  place(el, x - x1, y - y1, Math.max(1, Math.abs(w)), Math.max(1, Math.abs(h)));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", "100%");
   svg.setAttribute("height", "100%");
-  svg.innerHTML = '<line x2="100%" y2="100%"/>';
+  svg.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   if (arrow) {
     const tip = document.createElementNS(svg.namespaceURI, "path");
     const size = Math.min(14, Math.hypot(w, h) / 3);
     tip.setAttribute("d", "M-1 -.6 L0 0 L-1 .6");
     tip.setAttribute(
       "transform",
-      `translate(${w} ${h}) rotate(${(Math.atan2(h, w) * 180) / Math.PI}) scale(${size})`,
+      `translate(${x2} ${y2}) rotate(${(Math.atan2(h, w) * 180) / Math.PI}) scale(${size})`,
     );
     tip.setAttribute("vector-effect", "non-scaling-stroke");
     svg.append(tip);

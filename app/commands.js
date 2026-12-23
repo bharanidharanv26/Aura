@@ -170,7 +170,7 @@ function local(input, language, platform = process.platform) {
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
   const mark =
-    /^(circle|arrow) (\d+) (\d+) (\d+) (\d+)(?: (.+))?$/i.exec(input.trim());
+    /^(circle|arrow) (\d+) (\d+) (-?\d+) (-?\d+)(?: (.+))?$/i.exec(input.trim());
   if (mark) {
     const [, name, x, y, w, h, text] = mark;
     const shape = name.toLowerCase();
@@ -309,11 +309,12 @@ const actions = [
 ];
 const { effects } = require("./controls/cost");
 const number = { type: "number", minimum: 0, maximum: 1000 };
+const dimension = { type: "number", minimum: -1000, maximum: 1000 };
 const maxSteps = 8;
 const tool = {
   type: "function",
   name: "desktop",
-  description: `Perform 1–${maxSteps} ordered actions per call, including waits. All positions and dimensions use 0 to 1000 on each axis. For copy_region give x, y, w and h of the requested image. To copy text, use the app's Copy command. Inspect the new screen before the next batch.`,
+  description: `Perform 1–${maxSteps} ordered actions per call, including waits. Positions use 0 to 1000, while line offsets may be signed on each axis. For copy_region give x, y, w and h of the requested image. To copy text, use the app's Copy command. Inspect the new screen before the next batch.`,
   parameters: {
     type: "object",
     required: ["steps"],
@@ -331,12 +332,12 @@ const tool = {
               type: "string",
               enum: ["circle", "arrow"],
               description:
-                "Optional: circle for box, arrow for line toward the bottom right. For teaching, draw marks without clicking.",
+                "Optional: circle for box, arrow for line. Line w and h are signed offsets from x,y to the tip; both endpoints must stay on screen. Box and copy_region dimensions must be positive. For teaching, draw marks without clicking.",
             },
             x: number,
             y: number,
-            w: number,
-            h: number,
+            w: dimension,
+            h: dimension,
             text: {
               type: "string",
               description:
@@ -488,8 +489,9 @@ function validate(steps) {
       if (![x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1000))
         throw new InvalidPosition("Invalid position");
     }
+    if (a === "line" && (![w, h].every(Number.isFinite) || (w === 0 && h === 0) || x + w < 0 || x + w > 1000 || y + h < 0 || y + h > 1000)) throw Error("Invalid region");
     if (
-      ["box", "line", "copy_region"].includes(a) &&
+      ["box", "copy_region"].includes(a) &&
       (![w, h].every((n) => Number.isFinite(n) && n > 0) ||
         x + w > 1000 ||
         y + h > 1000)
