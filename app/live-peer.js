@@ -39,7 +39,8 @@ class LivePeer {
       });
       video.setCodecPreferences(codecs);
       connection.onconnectionstatechange = () => {
-        if (["disconnected", "failed", "closed"].includes(connection.connectionState))
+        const state = connection.connectionState;
+        if (["disconnected", "failed", "closed"].includes(state))
           this.fail();
       };
       connection.ontrack = ({ track }) => {
@@ -133,9 +134,10 @@ class LivePeer {
     try {
       if (this.events?.readyState === "open")
         this.events.send(JSON.stringify({ type: "session.close" }));
-    } finally {
-      this.connection.close();
+    } catch {
+      // A channel can disappear between reading its state and sending.
     }
+    this.connection.close();
   }
 }
 if (typeof module !== "undefined") module.exports = LivePeer;

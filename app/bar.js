@@ -367,7 +367,9 @@ async function startVoice(automatic, trialId) {
   const session = await sky.invoke("voice", automatic, trialId);
   if (v !== version || !session) return;
   voice = true;
-  show("listening");
+  if (session.videoId)
+    show("working", tr("Connecting to {service}", { service: "OpenAI" }));
+  else show("listening");
   const mic = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
   });
@@ -405,13 +407,15 @@ async function startVoice(automatic, trialId) {
     if (!voice || v !== version) return;
     if (data?.byteLength !== rate / 25) return audioFailed();
     lastBlock = performance.now();
+    if (session.videoId && !peer?.ready) return;
     if (!audioReady) {
       audioReady = true;
-      refresh();
+      if (session.videoId) show("listening");
+      else refresh();
     }
     wave.set(loudness(data));
     if (!session.videoId) sky.send("audio", data);
-    else if (peer?.ready) sky.send("audio", data, session.videoId);
+    else sky.send("audio", data, session.videoId);
   };
   context
     .createMediaStreamSource(stream)
@@ -596,7 +600,9 @@ function capture() {
     }
     display = s;
     s.getVideoTracks()[0].onended = () => {
-      if (s === display) sky.send("stop");
+      if (s !== display) return;
+      if (peer) reset();
+      sky.send("stop");
     };
     video.srcObject = s;
     await video.play();
