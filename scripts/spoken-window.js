@@ -495,8 +495,10 @@ async function verify() {
         await speak();
       });
     if (linux) {
-      const pause = { action: "wait", effect: "none" };
-      steps = [...box, pause, pause, pause, text];
+      // They press it once Opensky has looked at its click, during these two
+      // seconds.
+      const pauses = Array(5).fill({ action: "wait", effect: "none" });
+      steps = [...box, ...pauses, text];
       // Tab goes on to the button, and the page hides that. The text may only
       // follow after the AI has looked again and clicked the box once more.
       await scenario("pressing a key before the text " + name, {}, async () => {
@@ -508,7 +510,7 @@ async function verify() {
           () => xdotool("getmouselocation").startsWith(there),
           "Opensky's click",
         );
-        await wait(150);
+        await wait(1700);
         xdotool("key", "Tab");
         await until(() => ended.length, "an end", 20000);
         assert(asked - first > 1, "It typed without looking again");

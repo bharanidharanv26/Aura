@@ -1730,14 +1730,43 @@ test("on X11, a key pressed after Opensky's click counts even if nothing looks d
     await clickInto(desk);
     const { at } = desk.guard.placed;
     desk.pressed = (since) => pressed && since === at;
-    const result = desk.guard.before(type, fine);
-    if (pressed) await assert.rejects(result, changed);
-    else await result;
+    if (!pressed) {
+      await desk.guard.before(type, fine);
+      continue;
+    }
+    // The AI looks again and clicks the box once more.
+    desk.quiet = () => false;
+    assert.match(await skip(desk, type), /Click the box.*first/);
+    await desk.look();
+    await assert.rejects(desk.guard.before(type, fine), changed);
+    desk.pressed = desk.quiet = null;
+    await clickInto(desk);
+    await desk.guard.before(type, fine);
+  }
+  // Not if they went on to another window, or can have clicked somewhere.
+  for (const act of [
+    (desk) => (desk.window = { ...desk.window, source: "43" }),
+    (desk) => (desk.pressed = () => false),
+  ]) {
+    const gone = await onX11({ moves: [] });
+    await clickInto(gone);
+    gone.pressed = () => true;
+    const error = await gone.guard.before(type, fine).catch((e) => e);
+    act(gone);
+    assert.equal(await gone.guard.lookAgain(error), null);
   }
   // Nothing of Opensky's own came before that.
   const desk = await onX11({ moves: [] });
   desk.pressed = () => true;
   await desk.guard.before(type, fine);
+  // The app says that it's still the same box.
+  const named = await onX11({ moves: [] });
+  const { browser } = places;
+  named.focus = { window: "browser", frame: browser, field: search };
+  await named.look();
+  await clickInto(named);
+  named.pressed = () => true;
+  await named.guard.before(type, fine);
 });
 test("on X11, a slow answer leaves time for the screen to get calm", async () => {
   const desk = desktop({ focus: null });

@@ -78,10 +78,11 @@ const stale = () => {
 };
 // The same window or control, but its picture changed before anything was sent.
 // `area` is what had to look the same for keys, and `lively` means that the place
-// never stands still. See lookAgain.
-const redrawn = (step, area = null, lively = false) => {
+// never stands still. With `pressed`, only a key of theirs was in the way. See
+// lookAgain.
+const redrawn = (step, area = null, lively = false, pressed = false) => {
   const error = Error("Paused · The target changed. Ask again.");
-  throw Object.assign(error, { redrawn: { step, area, lively } });
+  throw Object.assign(error, { redrawn: { step, area, lively, pressed } });
 };
 const needsFocus =
   "Paused · Click the window on the shared screen, then carry on.";
@@ -821,11 +822,12 @@ class Guard {
         const touched = did("clicks", "click") || did("strokes", "keys");
         area = keyArea(seen, at, touched);
         if (area === false) stale();
-        // They can go on to another box that looks the same. Where nobody counts,
-        // X11 can still tell that they pressed something after Opensky did.
+        // They can go on to another box that looks the same. If the app doesn't
+        // name it, X11 can still tell that they pressed something after Opensky.
         const { placed } = this;
-        if (placed && !allowed && (await this.pressed(placed.at)))
-          redrawn(step, area, true);
+        const unnamed = !(seen.field && at?.field);
+        if (placed && !allowed && unnamed && (await this.pressed(placed.at)))
+          redrawn(step, area, true, true);
         signal.throwIfAborted();
         // X11 doesn't count, but it can tell that nobody did anything. Then the
         // box itself is enough, as it is where clicks are counted.
@@ -1068,7 +1070,7 @@ class Guard {
   // steps of this call that came before.
   async lookAgain(error, ran = []) {
     const { signal, capture, observation } = this;
-    const { step, area, lively } = error?.redrawn ?? {};
+    const { step, area, lively, pressed } = error?.redrawn ?? {};
     if (
       !step ||
       !observation ||
@@ -1081,8 +1083,16 @@ class Guard {
       return null;
     signal.throwIfAborted();
     const seen = await observation.focus;
+    // After a key of theirs, the AI has to click the box again. That's fine as
+    // long as they are still in that window and haven't moved the mouse either.
+    const stayed = async () => {
+      if (!pressed) return this.stayed(step, seen, observation.at);
+      const now = await this.focused();
+      if (!seen || !now || !sameWindow(seen, now)) return false;
+      return this.pressed(this.placed.at);
+    };
     // The first answer can take a while on X11. That's no time for the screen.
-    if (!(await this.stayed(step, seen, observation.at))) return null;
+    if (!(await stayed())) return null;
     signal.throwIfAborted();
     const until = performance.now() + 1200;
     // Nothing moved if only the click is missing, and a game never gets calm.
@@ -1095,16 +1105,17 @@ class Guard {
       const last = frame;
       frame = await this.read();
       signal.throwIfAborted();
-      if (!(await this.stayed(step, seen, observation.at))) return null;
+      if (!(await stayed())) return null;
       calm = this.patchMatches(last, frame, step, area);
     }
     // Once more, because they can do something at any time.
-    if (!(await this.stayed(step, seen, observation.at))) return null;
+    if (!(await stayed())) return null;
     signal.throwIfAborted();
     this.looks++;
     if (keys(step)) this.held = kindOf(step);
     this.skipped = this.unfinished = true;
-    this.unplaced ||= step.action.includes("click") || (keys(step) && !area);
+    this.unplaced ||=
+      pressed || step.action.includes("click") || (keys(step) && !area);
     // Then the AI has to click the box again, also if it was selected already and
     // that click showed nothing. A button that the app names is remembered by its
     // name, and stays refused.
