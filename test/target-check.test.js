@@ -1127,6 +1127,34 @@ test("a change is looked at again only twice, and only once it's calm", async ()
   assert.equal(await skip(video, type), null);
   assert(video.waits <= 15, "It waits only briefly");
 });
+test("text that never gets through isn't tried forever, even if the click works", async () => {
+  // The AI clicks the box again each time. That works, but the text doesn't.
+  let desk = desktop();
+  let shade = 0;
+  const round = async () => {
+    await desk.look();
+    await desk.guard.before(click, fine);
+    desk.draw("video", (shade += 60));
+    await desk.guard.after(click, type, { arrived: true, settle: true });
+    desk.draw("words", shade);
+    return skip(desk, type, [click]);
+  };
+  assert(await round());
+  assert(await round());
+  assert.equal(await round(), null);
+  // Text that did get through starts again.
+  desk = desktop();
+  shade = 0;
+  for (let i = 0; i < 4; i++) {
+    await desk.look();
+    desk.draw("words", (shade = (shade + 90) % 240));
+    assert(await skip(desk, type));
+    await desk.look();
+    await desk.guard.before(type, fine);
+    desk.draw("words", (shade = (shade + 90) % 240));
+    await desk.guard.after(type, undefined, { settle: true });
+  }
+});
 test("another window, the person's own click and an answered question still end it", async () => {
   // Another window or box has the keyboard.
   for (const focus of [

@@ -233,6 +233,8 @@ class Guard {
     this.lost = this.unseen = this.strayed = false;
     this.skipped = this.unplaced = this.answered = this.unfinished = false;
     this.looks = 0;
+    // The kind of keys that still have to get through before that counts again.
+    this.held = null;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -1036,6 +1038,7 @@ class Guard {
     if (!(await this.stayed(step, seen, observation.at))) return null;
     signal.throwIfAborted();
     this.looks++;
+    if (keys(step)) this.held = step.action;
     this.skipped = this.unfinished = true;
     this.unplaced ||= step.action.includes("click") || (keys(step) && !area);
     // Only a picture from after this counts.
@@ -1393,7 +1396,12 @@ class Guard {
     } else {
       this.reason = null;
       this.stalled = [];
-      this.looks = 0;
+      // The click before a text that isn't sent works each time. It must not
+      // let the AI try that text forever.
+      if (!this.held || ["type", this.held].includes(step.action)) {
+        this.looks = 0;
+        this.held = null;
+      }
     }
     this.cached = { frame, hands, at: captured };
     // Another complete call can arrive in this same model response.
