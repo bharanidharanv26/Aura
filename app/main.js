@@ -165,6 +165,7 @@ const {
   macText,
 } = require("./input-guard");
 const { idleSince } = require("./idle");
+const { x11Idle } = require("./x11-idle");
 const { language, translate } = require("./i18n");
 let locale = "en";
 const tr = (text, values) => translate(locale, text, values);
@@ -1964,6 +1965,7 @@ let mouseMoved = -Infinity;
 let strayed;
 // On X11, whether nobody used the mouse or keyboard since then.
 const unusedSince = idleSince({
+  exact: x11Idle(),
   seconds: () => powerMonitor.getSystemIdleTime(),
   delay,
 });
@@ -2888,14 +2890,19 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
         // Without a hand on the mouse meanwhile, that's where the click went.
         // Then typing can follow into a box that was selected already.
         const clicked = performance.now();
-        arrived = !tookMouse(last, await position());
+        const there = await position();
+        arrived = !tookMouse(last, there);
         still = async () => {
+          if (driver.x11 && (await unusedSince(clicked, signal))) return true;
+          const place = await position();
+          sawPointer(place);
           if (mouseMoved >= clicked) return false;
           // GNOME tells when somebody else presses a key, and that ends the
-          // request. Hyprland doesn't tell.
-          return driver.x11
-            ? unusedSince(clicked, signal)
-            : driver.gnome || null;
+          // request. Hyprland doesn't tell. On X11, only the mouse can have moved
+          // a little, or it was something else.
+          if (driver.gnome) return true;
+          const stayed = place.x === there.x && place.y === there.y;
+          return driver.x11 && stayed ? "used" : null;
         };
       }
       if (a === "scroll") {
