@@ -97,6 +97,7 @@ function loadBar(options = {}) {
         getDisplayMedia: options.getDisplayMedia || (async () => stream),
       },
     },
+    LivePeer: options.LivePeer,
     AudioContext: class {
       audioWorklet = { addModule: async () => {} };
       destination = {};
@@ -714,6 +715,65 @@ function screenStream(name) {
     getVideoTracks: () => [track],
   };
 }
+
+test("live video reuses the selected monitor and releases it on Stop", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  const display = screenStream("monitor");
+  display.track.getSettings = () => ({ displaySurface: "monitor" });
+  const mic = { stop: t.mock.fn() };
+  let peer;
+  class Peer {
+    constructor(options) {
+      peer = this;
+      Object.assign(this, options);
+    }
+    async start(audio, video) {
+      this.sources = [audio, video];
+    }
+    pause(id) {
+      return (this.paused = id === this.id);
+    }
+    resume(id) {
+      if (id === this.id) this.paused = false;
+    }
+    close() {
+      this.closed = true;
+    }
+  }
+  const { submit, get, processors, sent, ui } = loadBar({
+    LivePeer: Peer,
+    invoke: async () => ({ capture: true, rate: 16000, videoId: "session" }),
+    getUserMedia: async () => ({
+      getTracks: () => [mic],
+      getAudioTracks: () => [mic],
+    }),
+    getDisplayMedia: async () => display,
+    video: { async play() {} },
+  });
+  await submit();
+  assert.deepEqual(peer.sources, [mic, display.track]);
+  const data = new ArrayBuffer(640);
+  const block = () => processors[0].port.onmessage({ data });
+  block();
+  assert.deepEqual(sent, []);
+  peer.ready = true;
+  block();
+  assert.deepEqual(sent.pop(), ["audio", data, "session"]);
+  await ui("media", { id: 3, kind: "pauseVideo", arg: "session" });
+  assert.deepEqual(sent.pop(), ["result", 3, true]);
+  await ui("review", true);
+  await ui("resumeVideo", "session");
+  assert.equal(peer.paused, true);
+  await ui("review", false);
+  await ui("resumeVideo", "session");
+  assert.equal(peer.paused, false);
+  get("stop").onclick();
+  block();
+  assert.equal(peer.closed, true);
+  assert.equal(display.track.stops, 1);
+  assert.equal(mic.stop.mock.callCount(), 1);
+  assert.deepEqual(sent, [["stop"]]);
+});
 
 // A new JPEG can still contain an earlier video presentation.
 async function movingMonitor(t, { surface = "monitor", advance = 20 } = {}) {

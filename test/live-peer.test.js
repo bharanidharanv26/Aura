@@ -126,3 +126,26 @@ test("a peer disconnect ends sharing once", async () => {
   assert.ok(tracks.every((t) => t.readyState === "ended"));
   assert.deepEqual(errors, ["failed"]);
 });
+
+test("startup timeout, missing H.264 and rejected offers fail closed", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const problem of ["timeout", "codec", "offer", "direction"]) {
+    const { peer, event, start, errors, connection, tracks } = pair(
+      async () => (problem === "offer" ? null : "answer"),
+    );
+    if (problem === "codec") peer.codecs = [];
+    if (problem === "direction") {
+      const make = connection.addTransceiver;
+      connection.addTransceiver = (kind, options) => ({
+        ...make(kind, options),
+        currentDirection: "inactive",
+      });
+    }
+    await start();
+    if (problem === "timeout") t.mock.timers.tick(30000);
+    if (problem === "direction") await event("session.started");
+    assert.equal(connection.closed, true, problem);
+    assert.ok(tracks.every((t) => t.readyState === "ended"));
+    assert.deepEqual(errors, ["failed"]);
+  }
+});
