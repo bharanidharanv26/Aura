@@ -165,6 +165,7 @@ const {
   typeWindowsText,
   macText,
 } = require("./input-guard");
+const { idleSince } = require("./idle");
 const { language, translate } = require("./i18n");
 let locale = "en";
 const tr = (text, values) => translate(locale, text, values);
@@ -522,18 +523,6 @@ function topFrame() {
     return null;
   }
 }
-// Whether nobody used the mouse or keyboard since then. X11 answers in whole
-// seconds, rounded down, so the next one can be needed to be sure. Opensky's own
-// input counts too.
-async function unusedSince(since, signal) {
-  for (let i = 0; i < 12; i++) {
-    if (i) await delay(100);
-    signal.throwIfAborted();
-    const idle = powerMonitor.getSystemIdleTime() * 1000;
-    if (performance.now() - idle <= since) return true;
-  }
-  return false;
-}
 const guard = new Guard({
   access: platformAccess((read) => marks.behind(read)),
   scope: windowOnly,
@@ -549,7 +538,7 @@ const guard = new Guard({
   },
   // GNOME can't count clicks, but it tells when somebody else presses a key or
   // a button, and that ends the request. A click elsewhere moves the mouse too.
-  // X11 tells how long ago anyone used the mouse or keyboard. Hyprland doesn't.
+  // X11 tells how long ago anyone used either of them. Hyprland doesn't.
   untouched: async (since) => {
     if (driver.x11) return unusedSince(since, guard.signal);
     if (!driver.gnome) return false;
@@ -1984,6 +1973,11 @@ const tookMouse = (from, to) =>
 // When the person last moved the shared pointer, as far as we saw.
 let mouseMoved = -Infinity;
 let strayed;
+// On X11, whether nobody used the mouse or keyboard since then.
+const unusedSince = idleSince({
+  seconds: () => powerMonitor.getSystemIdleTime(),
+  delay,
+});
 // Its next move counts from here. Opensky's own moves aren't the person's.
 function watchPointer(place) {
   strayed = watchMovement(config.pointerMode);
@@ -2927,7 +2921,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         // Then typing can follow into a box that was selected already.
         const clicked = performance.now();
         arrived = !tookMouse(last, await position());
-        still = () => mouseMoved < clicked;
+        still = async () => {
+          if (mouseMoved >= clicked) return false;
+          // GNOME tells when somebody else presses a key, and that ends the
+          // request. Hyprland doesn't tell.
+          return driver.x11
+            ? unusedSince(clicked, signal)
+            : driver.gnome || null;
+        };
       }
       if (a === "scroll") {
         await check();
@@ -3013,7 +3014,11 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     // A click or key can change focus. A wait, a move or a mark can't
     // authorize a different window to receive the next step.
     if (a.includes("click") || a === "press") returned = null;
-    if (a === "type") guard.wrote(s.text);
+    if (a === "type") {
+      guard.wrote(s.text);
+      // On X11, Opensky's own keys count as use too.
+      hand.at = performance.now();
+    }
     if (!localOnly) await delay(config.slow ? 250 : 55);
     await verify();
     if (

@@ -154,6 +154,8 @@ const left = (from, to) =>
 const elsewhereNow = (from, to) =>
   left(from, to) && (!sameWindow(from, to) || !overlap(from.field, to.field));
 const keys = (step) => step.action === "type" || step.action === "press";
+const kindOf = ({ action, text }) =>
+  action === "press" ? "press " + String(text).trim().toLowerCase() : action;
 
 class Guard {
   constructor({
@@ -237,7 +239,7 @@ class Guard {
     this.looks = 0;
     // Where Opensky's own click put the cursor, while nothing can have moved it.
     this.placed = null;
-    // The kind of keys that still have to get through before that counts again.
+    // The text or key that still has to get through before that counts again.
     this.held = null;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
@@ -790,7 +792,8 @@ class Guard {
     // This also protects unlabelled controls and apps with no accessibility API.
     // The bar and the question can still be in the first picture after it closed,
     // so look again for a moment. A change that stays still stops the step.
-    let quiet;
+    let quiet,
+      late = 0;
     for (let looks = allowed ? 4 : 1; ;) {
       const now = await this.read();
       signal.throwIfAborted();
@@ -821,11 +824,15 @@ class Guard {
           seen.field &&
           !this.patchMatches(frame, now, step, area) &&
           // Once somebody did something, that stays so.
-          quiet !== false &&
-          (quiet = await this.untouched(seen.at))
-        )
-          area = keyArea(seen, at);
-        signal.throwIfAborted();
+          quiet !== false
+        ) {
+          quiet = await this.quietSince(seen.at);
+          if (quiet === null && late++ < 3) {
+            await check();
+            continue;
+          }
+          if (quiet) area = keyArea(seen, at);
+        }
         this.aimed = at;
       }
       const same =
@@ -1024,11 +1031,22 @@ class Guard {
       !(movement.itself && ordinary && known && !background)
     )
       return false;
-    if (clicked) return (await this.untouched(clicked.at)) || null;
+    if (clicked) {
+      const quiet = await this.quietSince(clicked.at);
+      return quiet === null ? false : quiet || null;
+    }
     if (!target) return true;
     const same = await this.access.run("matches", target);
     this.signal.throwIfAborted();
     return same === true || null;
+  }
+  // Whether nobody did anything since then. X11 can need up to a second to tell,
+  // and the last picture is old by then. Null means to look again and ask again.
+  async quietSince(since) {
+    const from = performance.now();
+    const quiet = await this.untouched(since);
+    this.signal.throwIfAborted();
+    return !!quiet && (performance.now() - from < 50 || null);
   }
   // Something else was drawn while the AI was thinking, such as a notification
   // or the rest of a page. The step wasn't sent, so the AI can decide again from
@@ -1051,6 +1069,9 @@ class Guard {
       return null;
     signal.throwIfAborted();
     const seen = await observation.focus;
+    // The first answer can take a while on X11. That's no time for the screen.
+    if (!(await this.stayed(step, seen, observation.at))) return null;
+    signal.throwIfAborted();
     const until = performance.now() + 1200;
     // Nothing moved if only the click is missing, and a game never gets calm.
     let calm = lively || (this.unplaced && keys(step));
@@ -1069,7 +1090,7 @@ class Guard {
     if (!(await this.stayed(step, seen, observation.at))) return null;
     signal.throwIfAborted();
     this.looks++;
-    if (keys(step)) this.held = step.action;
+    if (keys(step)) this.held = kindOf(step);
     this.skipped = this.unfinished = true;
     this.unplaced ||= step.action.includes("click") || (keys(step) && !area);
     // Only a picture from after this counts.
@@ -1207,7 +1228,8 @@ class Guard {
   // sent its input, how many of each that input added, whether keys follow,
   // which window was in front, if the system says so right away, and whether the
   // app was there.
-  // `still` tells whether the shared mouse stayed there, where nobody counts.
+  // `still` tells whether nobody touched the shared mouse or the keyboard since,
+  // where nobody counts. It says null if the mouse stayed but keys are unknown.
   async after(
     step,
     more,
@@ -1389,11 +1411,18 @@ class Guard {
     }
     let sent = same && local && arrived && expected == null;
     // Linux doesn't count the person's clicks. They may have chosen another chat
-    // or window meanwhile, and the text must not follow them there.
+    // or window meanwhile, and the text must not follow them there. If they can
+    // have used a key for that, the whole window has to look as it did.
     if (sent && still) {
       const from = await observation.focus;
-      sent = (!from || !at || sameWindow(from, at)) && (await still());
+      const quiet = await still();
       signal.throwIfAborted();
+      const window = keyArea(from, at, true);
+      sent =
+        (!from || !at || sameWindow(from, at)) &&
+        (quiet ??
+          (window !== false &&
+            this.patchMatches(earlier, frame, { action: "wait" }, window)));
     }
     // The next keys go where this click was, or where the last one was if this
     // only typed there. A shortcut, a scroll or another window can change that.
@@ -1401,7 +1430,9 @@ class Guard {
     const spot = clicks
       ? local && arrived && step
       : step.action === "type" && placed;
-    if (spot && at && sameWindow((await observation.focus) ?? {}, at))
+    const window = spot && at && (await observation.focus);
+    signal.throwIfAborted();
+    if (window && sameWindow(window, at))
       this.placed = { x: spot.x, y: spot.y, at: done };
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
@@ -1445,9 +1476,9 @@ class Guard {
     } else {
       this.reason = null;
       this.stalled = [];
-      // The click before a text that isn't sent works each time. It must not
-      // let the AI try that text forever.
-      if (!this.held || ["type", this.held].includes(step.action)) {
+      // The click before a text that isn't sent works each time, and so can
+      // another key. That must not let the AI try the same thing forever.
+      if (!this.held || this.held === kindOf(step)) {
         this.looks = 0;
         this.held = null;
       }

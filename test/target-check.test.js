@@ -1142,6 +1142,21 @@ test("text that never gets through isn't tried forever, even if the click works"
   assert(await round());
   assert(await round());
   assert.equal(await round(), null);
+  // Nor is a key, whatever other keys and texts work.
+  for (const other of [{ action: "press", text: "tab" }, type]) {
+    desk = desktop();
+    shade = 0;
+    for (const again of [true, true, false]) {
+      await desk.look();
+      desk.draw("words", (shade = (shade + 50) % 240));
+      assert.equal(!!(await skip(desk, enter)), again);
+      if (!again) break;
+      await desk.look();
+      await desk.guard.before(other, fine);
+      desk.draw("words", (shade = (shade + 50) % 240));
+      await desk.guard.after(other, undefined, { settle: true });
+    }
+  }
   // Text that did get through starts again.
   desk = desktop();
   shade = 0;
@@ -1277,11 +1292,14 @@ test("on Linux, text doesn't follow the person after a click that changed nothin
     return [desk.guard.unverified, said];
   };
   assert.equal((await go({}))[0], false);
+  assert.equal((await go({ still: null }))[0], false);
   for (const change of [
     { still: false },
     { now: { ...window, source: "43" } },
     // Another chat in the same window, chosen with the mouse.
     { still: false, act: (desk) => desk.draw("list", 60) },
+    // Or with a key, where nobody can tell. Something in the window changed.
+    { still: null, act: (desk) => desk.draw("list", 60) },
   ]) {
     const [stopped, said] = await go(change);
     assert.equal(stopped, true);
@@ -1554,10 +1572,87 @@ test("on X11, text follows Opensky's click on a page that never stands still", a
   const desk = await onX11();
   await clickInto(desk);
   await desk.guard.before(type, fine);
-  // So does Enter after the text, and a second text.
+  // So does Enter after the text. X11 can't tell Opensky's keys from others, so
+  // what counts is the time after the last one.
+  desk.touched = performance.now();
   desk.draw("hint", 60);
-  await desk.guard.after(type, enter, { settle: true, hand: { own: {} } });
+  const hand = { own: {}, at: performance.now() };
+  await desk.guard.after(type, enter, { settle: true, hand });
   await desk.guard.before({ ...enter, effect: "none" }, fine);
+});
+
+// X11 can need up to a second to answer.
+const slowly = (desk, act) => {
+  const { quiet } = desk;
+  desk.quiet = async (since) => {
+    desk.quiet = quiet;
+    await new Promise((done) => setTimeout(done, 60));
+    act?.();
+    return quiet(since);
+  };
+};
+test("on X11, what changes while Opensky waits for an answer counts too", async () => {
+  // A page that never stands still, and one where something changed once.
+  const lively = async () => {
+    const desk = await onX11();
+    await clickInto(desk);
+    return desk;
+  };
+  const once = async () => {
+    const desk = await onX11({ moves: [] });
+    const { browser } = places;
+    desk.focus = { window: "browser", frame: browser, field: search };
+    desk.guard.observation.focus = Promise.resolve(await desk.guard.focused());
+    desk.draw("list", 60);
+    return desk;
+  };
+  for (const [open, act, sent] of [
+    [lively, null, true],
+    [lively, (desk) => desk.draw("hint", 20), false],
+    [once, null, true],
+    [once, (desk) => desk.draw("search", 20), false],
+    // The page opened something that took the keyboard.
+    [once, (desk) => (desk.focus = { ...desk.focus, field: address }), false],
+  ]) {
+    const desk = await open();
+    slowly(desk, () => act?.(desk));
+    const result = desk.guard.before(type, fine);
+    if (sent) await result;
+    else await assert.rejects(result, changed);
+  }
+});
+test("on X11, a slow answer leaves time for the screen to get calm", async () => {
+  const desk = desktop({ focus: null });
+  desk.clicks = desk.strokes = null;
+  desk.window = { source: "42", frame: places.browser };
+  await desk.look();
+  desk.draw("video", 60);
+  const { quiet } = Object.assign(desk, { quiet: () => true });
+  desk.quiet = async () => {
+    desk.quiet = quiet;
+    await new Promise((done) => setTimeout(done, 1250));
+    return true;
+  };
+  // It fades in for a few pictures.
+  let shade = 60;
+  desk.onRead = () => shade < 200 && desk.draw("video", (shade += 40));
+  assert(await skip(desk, type));
+});
+test("what a stopped request still finds out isn't kept", async () => {
+  const desk = await onX11();
+  await desk.guard.before(into, fine);
+  let answer;
+  desk.guard.observation.focus = new Promise((done) => (answer = done));
+  const after = desk.guard.after(into, undefined, {
+    arrived: true,
+    settle: true,
+    hand: { own: {}, at: performance.now() },
+  });
+  await new Promise((done) => setTimeout(done, 50));
+  desk.guard.reset();
+  answer({ source: "42", frame: null });
+  await assert.rejects(after, /abort/i);
+  assert(!desk.guard.observation && !desk.guard.cached && !desk.guard.placed);
 });
 
 test("on X11, the text stays back if anything about that click is unclear", async () => {
