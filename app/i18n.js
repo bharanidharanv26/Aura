@@ -1,6 +1,4 @@
 const korean = {
-  "Choose one screen in Settings → More first.":
-    "먼저 설정 → 더 보기에서 화면 하나를 선택하세요.",
   "GPT-Live disconnected. Start listening to try again.":
     "GPT-Live 연결이 끊겼습니다. 다시 시도하려면 듣기를 시작하세요.",
   "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
@@ -926,8 +924,6 @@ const korean = {
 };
 
 const simplifiedChinese = {
-  "Choose one screen in Settings → More first.":
-    "请先在设置 → 更多中选择一个屏幕。",
   "GPT-Live disconnected. Start listening to try again.":
     "GPT-Live 已断开连接。请开始聆听以重试。",
   "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
@@ -1851,8 +1847,6 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
-  "Choose one screen in Settings → More first.":
-    "請先在設定 → 更多中選擇一個螢幕。",
   "GPT-Live disconnected. Start listening to try again.":
     "GPT-Live 已中斷連線。請開始聆聽以重試。",
   "OpenAI receives live screen video and voice, even in silence. Say “Opensky” before a task. Both models cost extra.":
