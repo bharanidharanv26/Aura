@@ -20,6 +20,7 @@ let prefs,
   voice = false,
   audioReady = false,
   busy = false,
+  peer,
   stream,
   context,
   audioTimer,
@@ -336,6 +337,8 @@ $("gear").onblur = () => {
   refresh();
 };
 function releaseDisplay() {
+  peer?.close();
+  peer = null;
   displayVersion++;
   lastSample = null;
   pendingFrame?.finish();
@@ -407,7 +410,8 @@ async function startVoice(automatic, trialId) {
       refresh();
     }
     wave.set(loudness(data));
-    sky.send("audio", data);
+    if (!session.videoId) sky.send("audio", data);
+    else if (peer?.ready) sky.send("audio", data, session.videoId);
   };
   context
     .createMediaStreamSource(stream)
@@ -417,9 +421,24 @@ async function startVoice(automatic, trialId) {
   if (v === version && session.capture) {
     try {
       await capture();
+      if (v !== version || !session.videoId) return;
+      const screen = display.getVideoTracks()[0];
+      if (screen.getSettings().displaySurface !== "monitor")
+        throw Error("Opensky couldn’t see the screen.");
+      const id = session.videoId;
+      peer = new LivePeer({
+        id,
+        exchange: (sdp) => sky.invoke("liveOffer", id, sdp),
+        failed: () => {
+          if (v !== version) return;
+          sky.send("stop", "video");
+          reset();
+        },
+      });
+      await peer.start(track, screen);
     } catch (error) {
       // Cancelling one screen request leaves the microphone running.
-      if (error !== screenCancelled) throw error;
+      if (session.videoId || error !== screenCancelled) throw error;
     }
   }
 }
@@ -507,7 +526,10 @@ closeReply.onclick = () => {
   refresh();
   sky.send("hide");
 };
-$("stop").onclick = () => sky.send("stop");
+$("stop").onclick = () => {
+  if (peer) reset();
+  sky.send("stop");
+};
 $("carry").onclick = () => sky.send("next", "carry");
 document.onkeydown = (e) => {
   if (e.isComposing) return;
@@ -651,6 +673,7 @@ function waitForMonitor(track) {
   return wait;
 }
 async function media(kind, arg, fresh = false, windowOnly = false) {
+  if (kind === "pauseVideo") return peer?.pause(arg) === true;
   if (fresh) {
     // Bind every GNOME recording to a new verified source. Leave the voice
     // session and any newer recording alone on failure or cancellation.
@@ -815,6 +838,9 @@ sky.on("ui", async (name, data) => {
       // The question has its own window, right on top of the bar.
       if (data) show("waiting", tr("Waiting for you"));
       else if (mode === "waiting") show(voice ? "listening" : "working");
+      break;
+    case "resumeVideo":
+      if (mode !== "waiting") peer?.resume(data);
       break;
     case "status":
       clearTimeout(startErrorTimer);
