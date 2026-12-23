@@ -1248,6 +1248,55 @@ test("what the person does while Opensky waits for calm counts too", async () =>
   desk.draw("button", 60);
   assert.equal(await skip(desk, click), null);
 });
+test("after a key of theirs, the AI can choose the same box again", async () => {
+  // A box that shows no change, or a ring. X11 can't count, but it can tell.
+  const go = async ({ x11, shade, clicks = 0, target, times = 1 } = {}) => {
+    const desk = desktop(x11 ? { focus: null } : {});
+    if (x11) {
+      desk.clicks = desk.strokes = null;
+      desk.window = { source: "42", frame: places.browser };
+    }
+    await desk.look();
+    const { guard } = desk;
+    for (let i = 1; ; i++) {
+      const run = guard.bind(guard.observation.frame, fine);
+      await guard.before(click, fine);
+      if (i > times) return desk;
+      if (!x11) desk.clicks++;
+      const hand = { ...guard.hands(), own: {}, keys: type };
+      if (!x11) desk.strokes++;
+      desk.clicks &&= desk.clicks + clicks;
+      if (shade) desk.draw("button", shade + i * 90);
+      const options = { arrived: true, settle: true, hand, target };
+      if (x11) options.still = async () => "used";
+      const said = await guard.after(click, type, options);
+      assert.match(said, /have the keyboard now.*skipped/);
+      assert.equal(/Click the box.*first/.test(said), !!x11);
+      assert.equal(run.unsent(), i < 3 && !clicks && !target);
+      await assert.rejects(guard.before(type, fine), /new screen/);
+      await desk.look();
+      // On X11 nobody knows where the keys go before that click.
+      if (x11) await assert.rejects(guard.before(type, fine), changed);
+    }
+  };
+  for (const x11 of [false, true])
+    for (const shade of [0, 10]) {
+      const desk = await go({ x11, shade });
+      // The text can follow now.
+      const hand = { ...desk.guard.hands(), own: {}, keys: type };
+      const still = async () => true;
+      const options = { arrived: true, settle: true, hand, still };
+      await desk.guard.after(click, type, options);
+      await desk.guard.before(type, fine);
+      // Not forever.
+      await go({ x11, shade, times: 2 });
+      await assert.rejects(go({ x11, times: 3 }), /no visible effect/);
+    }
+  // They may have chosen another chat, and a button can do something twice.
+  await assert.rejects(go({ clicks: 1 }), /no visible effect/);
+  const target = { control: { role: "button" } };
+  await assert.rejects(go({ target }), /no visible effect/);
+});
 test("only a call that didn't run can come again", async () => {
   for (const [focus, step, ran, unsent] of [
     [undefined, click, [], true],

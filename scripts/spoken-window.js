@@ -71,11 +71,10 @@ globalThis.fetch = async (address, options) => {
   await wait(thinks);
   const { messages } = JSON.parse(options.body);
   const { content } = messages.at(-1);
-  // It decides the same again when nothing was sent.
-  const unsent = messages
-    .findLast(({ role }) => role === "tool")
-    ?.content.includes("was not sent");
-  if (unsent) log("the AI hears that nothing was sent");
+  // It decides the same again when nothing was sent, or when the text wasn't.
+  const last = messages.findLast(({ role }) => role === "tool")?.content;
+  const unsent = /was not sent|Click the box/.test(last);
+  if (unsent) log("the AI hears that something wasn't sent");
   const done =
     !unsent && content.some?.(({ text }) => text?.startsWith("Updated"));
   const picture = content.find?.(({ image_url }) => image_url)?.image_url.url;
@@ -358,26 +357,24 @@ async function verify() {
     await listen();
     await speak();
   });
-  // They go on to the button with Tab. The text must not follow them there, and
-  // the place of the click looks the same.
+  // They go on to the button with Tab, and the place of the click looks the same.
+  // The text must not follow them there. The AI looks again and clicks the box
+  // once more.
   if (linux)
-    await scenario(
-      "pressing a key right after such a click",
-      { ends: "notice", text: "" },
-      async () => {
-        await listen();
-        await speak();
-        const there = `x:${editor.x} y:${editor.y} `;
-        await until(
-          () => xdotool("getmouselocation").startsWith(there),
-          "Opensky's click",
-        );
-        await wait(150);
-        xdotool("key", "Tab");
-        await until(() => ended.length, "an end", 15000);
-        assert(!events.join().includes('"Typing"'), "It typed after that");
-      },
-    );
+    await scenario("pressing a key right after such a click", {}, async () => {
+      await listen();
+      await thinking();
+      const first = asked;
+      const there = `x:${editor.x} y:${editor.y} `;
+      await until(
+        () => xdotool("getmouselocation").startsWith(there),
+        "Opensky's click",
+      );
+      await wait(150);
+      xdotool("key", "Tab");
+      await until(() => ended.length, "an end", 20000);
+      assert(asked - first > 1, "It typed without looking again");
+    });
   steps = undefined;
   tell("move");
   await scenario("something else that keeps moving", {}, async () => {

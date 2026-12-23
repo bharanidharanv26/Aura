@@ -2736,10 +2736,10 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         own,
         window: frontNow(),
         there: a === "open" && alreadyThere(s.text),
-        // Whether keys follow. They must not go where the person just clicked.
+        // The next keys, if any. They must not go where the person just clicked.
         keys: steps
           .slice(index + 1)
-          .some(({ action }) => action === "type" || action === "press"),
+          .find(({ action }) => action === "type" || action === "press"),
       };
     };
     const clicking = async (place) => {
