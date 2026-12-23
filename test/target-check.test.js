@@ -1578,6 +1578,27 @@ test("a few words in a large text box count as typed, and its cursor doesn't", a
   }
 });
 
+test("text counts as typed where an editor names only the spot at its cursor", async () => {
+  // Code editors and terminals keep a tiny box there, and it moves on with it.
+  places.typed = box(400, 300, 150, 12);
+  places.spot = box(400, 296, 4, 20);
+  for (const [draws, typed] of [
+    ["typed", true],
+    ["spot", false],
+    [null, false],
+  ]) {
+    const field = { id: "cursor", ...places.spot };
+    const desk = desktop({
+      focus: { window: "browser", frame: places.browser, field },
+    });
+    const step = { action: "type", text: "See you at 5 tomorrow" };
+    await desk.look();
+    await desk.guard.before(step, fine);
+    if (draws) desk.draw(draws, 30);
+    await desk.guard.after(step, null, { settle: true });
+    assert.equal(desk.guard.unverified, !typed, String(draws));
+  }
+});
 test("a line or a ring at a text box isn't text", async () => {
   // Such as the line that some apps draw below the box in use.
   const { x, y, width, height } = address;
