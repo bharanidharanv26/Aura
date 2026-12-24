@@ -128,6 +128,8 @@ For [numbered navigation](docs/commands.md#choose-a-control-by-number), Aura hol
 
 Each list gets a new random prefix. The system’s window and control identifiers stay on your computer. Your AI can use one reference for a single click, subject to the usual approvals. Stop, a new view or using that view invalidates the list. Close-ups include no references. Aura checks the exact control again before sending input. If it can’t confirm the target or activate a referenced button directly, it pauses without trying a coordinate click.
 
+<a id="when-opensky-asks-first"></a>
+
 ### When Aura asks first
 
 **Only when it matters** is the default for new setups. Aura asks before a step that could pay, order, send, post, share, delete, move, record, run a command, install something or accept terms. It doesn’t ask for other clicks, typing or shortcuts. An earlier version also had a level called “Clicks and typing”. That level is gone, and anyone who had it now has this one. Version 0.8.0 saved **Every click and keystroke** for everyone, so 0.9.1 moves it to this level once, and a message in the bar says so. If you choose it again, it stays. **Never** isn’t changed.

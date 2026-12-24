@@ -68,15 +68,10 @@ function question(
   let details = "";
   let no = "Cancel";
   const pressing = () =>
-    tr(
-      where
-        ? "Aura will press {keys} in {app}."
-        : "Aura will press {keys}.",
-      {
-        keys: keyNames(step.text, platform),
-        app: where,
-      },
-    );
+    tr(where ? "Aura will press {keys} in {app}." : "Aura will press {keys}.", {
+      keys: keyNames(step.text, platform),
+      app: where,
+    });
   const clicking = () =>
     tr(
       where

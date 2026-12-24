@@ -52,7 +52,7 @@ npm run setup:opensky -- whisper
 npm run opensky -- whisper
 ```
 
-Setup builds whisper.cpp and downloads the multilingual `base` weights (148 MB). The default address is `127.0.0.1:8178`. If your server uses another port, set `OPENSKY_WHISPER_PORT` for Opensky too. [More local setup help](local.md#add-voice-with-whisper)
+Setup builds whisper.cpp and downloads the multilingual `base` weights (148 MB). The default address is `127.0.0.1:8178`. If your server uses another port, set `AURA_WHISPER_PORT` for Aura too. [More local setup help](local.md#add-voice-with-whisper)
 
 ## What happens during the pause?
 
@@ -94,7 +94,7 @@ Both medians fall in my **200–300 ms** target range for a familiar voice short
 On a Mac, [this test](../scripts/check-voice.js) streams 16 spoken requests in two macOS voices through the voice pipeline and the packaged speech server, at the speed of a microphone. It adds room noise to the audio and plays noises while a request is under way. Nothing is recorded or sent. Pass the folder with the speech server, such as the one in an installed app.
 
 ```sh
-npm run test:voice -- /Applications/Opensky.app/Contents/Resources/whisper
+npm run test:voice -- /Applications/Aura.app/Contents/Resources/whisper
 ```
 
 | Room | 0.9.9, requests that ended | 0.9.10, requests that ended | 0.9.10, every word right | From the end of speech |

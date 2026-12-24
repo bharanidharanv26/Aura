@@ -33,7 +33,10 @@ function drawBox(el, x, y, w, h) {
   place(el, left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 }
 function drawLine(el, x, y, w, h, arrow) {
-  const x1 = Math.max(0, -w), y1 = Math.max(0, -h), x2 = x1 + w, y2 = y1 + h;
+  const x1 = Math.max(0, -w),
+    y1 = Math.max(0, -h),
+    x2 = x1 + w,
+    y2 = y1 + h;
   place(el, x - x1, y - y1, Math.max(1, Math.abs(w)), Math.max(1, Math.abs(h)));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", "100%");

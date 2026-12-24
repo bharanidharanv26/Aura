@@ -41,13 +41,22 @@ function verifyResources(root, electronPlatformName, cpu, projectDir) {
     join(root, "app.asar"),
     projectDir,
     electronPlatformName === "linux"
-      ? ["assets/icon.png", "packaging/omarchy/aura.lua", "docs/linux.md", "docs/local.md"]
+      ? [
+          "assets/icon.png",
+          "packaging/omarchy/aura.lua",
+          "docs/linux.md",
+          "docs/local.md",
+        ]
       : [],
   );
   const extra = entries.find(
     (s) => !/^\/(app|assets|node_modules|package\.json)(\/|$)/.test(s),
   );
-  if (extra || !entries.includes("/app/main.js") || !entries.includes("/app/aura.js"))
+  if (
+    extra ||
+    !entries.includes("/app/main.js") ||
+    !entries.includes("/app/aura.js")
+  )
     throw Error(
       "Unexpected package contents: " + (extra || "missing Aura entry point"),
     );

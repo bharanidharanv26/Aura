@@ -159,4 +159,4 @@ npm run test:local -- studio
 npm run test:local -- minicpm
 ```
 
-Run `npm run results` to recheck the recorded timings and score the saved points offline. The [20 warm label samples](benchmarks/overlay.jsonl) come from `OPENSKY_SAMPLE_TIMES=1 npm run smoke`. The median was **7.7 ms** to the overlay DOM and the nearest-rank 95th percentile was **10.1 ms**. A screen refresh adds time.
+Run `npm run results` to recheck the recorded timings and score the saved points offline. The [20 warm label samples](benchmarks/overlay.jsonl) come from `AURA_SAMPLE_TIMES=1 npm run smoke`. The median was **7.7 ms** to the overlay DOM and the nearest-rank 95th percentile was **10.1 ms**. A screen refresh adds time.

@@ -67,8 +67,7 @@ function waylandCommands(env, exec) {
     if (outputs.length !== 1 || typeof output !== "string" || !output)
       throw Error("Use one active display on niri or Sway.");
     const { id, pid } = await active(signal);
-    if (pid === process.pid)
-      throw Error("Focus a window before opening Aura.");
+    if (pid === process.pid) throw Error("Focus a window before opening Aura.");
     return { output, id, pid };
   }
 

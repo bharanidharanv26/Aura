@@ -20,10 +20,7 @@ test("allow only named folders and apps, including polite spoken requests", () =
     ["Open my documents", "documents"],
     ["Could you open pictures, please?", "pictures"],
     ["Please can you open Chrome?", "chrome"],
-    [
-      "Hey Aura, please could you please open my Downloads folder",
-      "downloads",
-    ],
+    ["Hey Aura, please could you please open my Downloads folder", "downloads"],
     ["open videos", "videos"],
     ["Open Safari", "browser"],
     ["open Google Chrome", "chrome"],

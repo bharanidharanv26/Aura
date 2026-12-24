@@ -209,7 +209,12 @@ class Updates {
     return !!action && accepted === true;
   }
   canInstall(update) {
-    return !!this.catalog && this.app.isPackaged && update.automatic && this.installs();
+    return (
+      !!this.catalog &&
+      this.app.isPackaged &&
+      update.automatic &&
+      this.installs()
+    );
   }
   // A daily check is quiet: it downloads the update and leaves an offer.
   // Someone who asks while that runs joins it instead of starting another.

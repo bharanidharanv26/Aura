@@ -35,14 +35,29 @@ test("circle and arrow are bounded, non-input annotations", () => {
   );
 });
 test("arrows accept signed and axis-aligned deltas", () => {
-  for (const [w, h] of [[-100, -200], [-100, 100], [100, -200], [0, -200], [-100, 0]]) {
+  for (const [w, h] of [
+    [-100, -200],
+    [-100, 100],
+    [100, -200],
+    [0, -200],
+    [-100, 0],
+  ]) {
     const step = local(`arrow 500 500 ${w} ${h}`);
     assert.equal(step.w, w);
     assert.equal(step.h, h);
     validateModel([{ ...step, effect: "none" }]);
-    }
-  for (const input of ["arrow 10 20 -11 0", "arrow 10 20 0 -21", "arrow 1000 500 1 0", "arrow 500 1000 0 1", "arrow 500 500 0 0"]) assert.throws(() => validateModel([{ ...local(input), effect: "none" }]));
-  assert.throws(() => validateModel([{ ...local("circle 500 500 -1 20"), effect: "none" }]));
+  }
+  for (const input of [
+    "arrow 10 20 -11 0",
+    "arrow 10 20 0 -21",
+    "arrow 1000 500 1 0",
+    "arrow 500 1000 0 1",
+    "arrow 500 500 0 0",
+  ])
+    assert.throws(() => validateModel([{ ...local(input), effect: "none" }]));
+  assert.throws(() =>
+    validateModel([{ ...local("circle 500 500 -1 20"), effect: "none" }]),
+  );
 });
 
 test("switching to video cannot inherit listening or a waived review", () => {
@@ -55,12 +70,7 @@ test("switching to video cannot inherit listening or a waived review", () => {
     models: { api: "gpt-realtime-2.1", gemini: "gemini-4-live" },
     secret: "sample",
   };
-  const saved = saveConfig(
-    prefs,
-    { ...prefs, model: "gpt-live-1.2" },
-    {},
-    {},
-  );
+  const saved = saveConfig(prefs, { ...prefs, model: "gpt-live-1.2" }, {}, {});
   assert.equal(saved.autoListen, false);
   assert.equal(saved.reviewMode, "matters");
   assert.equal(saved.shareControls, false);

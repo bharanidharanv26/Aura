@@ -20,9 +20,7 @@ test("browser commands keep the older app launcher and unrelated requests intact
   ])
     assert.equal(browserCommand(phrase), undefined);
   assert.deepEqual(
-    browserCommand(
-      "Aura, please open browser https://EXAMPLE.org/News?q=City",
-    ),
+    browserCommand("Aura, please open browser https://EXAMPLE.org/News?q=City"),
     { action: "open", url: "https://example.org/News?q=City" },
   );
   assert.deepEqual(browserCommand("Browser click   Find  flights"), {

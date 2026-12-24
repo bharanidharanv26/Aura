@@ -54,16 +54,19 @@ test("the profile and Windows taskbar identity are set before loading main", (t)
       setAppUserModelId: (value) => (app.id = value),
     };
     let started = false;
-    boot((id) => {
-      if (id === "electron") return { app };
-      if (id !== "./main") return load(id);
-      assert.equal(app.name, "Aura");
-      assert.equal(app.id, manifest.build.appId);
-      assert.equal(paths.userData, path.join(custom ? old : root, "Aura"));
-      assert.equal(paths.sessionData, paths.userData);
-      assert.deepEqual(fs.readdirSync(paths.userData), []);
-      started = true;
-    }, { platform: "win32" });
+    boot(
+      (id) => {
+        if (id === "electron") return { app };
+        if (id !== "./main") return load(id);
+        assert.equal(app.name, "Aura");
+        assert.equal(app.id, manifest.build.appId);
+        assert.equal(paths.userData, path.join(custom ? old : root, "Aura"));
+        assert.equal(paths.sessionData, paths.userData);
+        assert.deepEqual(fs.readdirSync(paths.userData), []);
+        started = true;
+      },
+      { platform: "win32" },
+    );
     assert.ok(started);
     assert.equal(fs.readFileSync(file, "utf8"), '{"autoListen":true}');
   }
@@ -114,11 +117,18 @@ test("packaged Aura cannot check, link, download or install upstream updates", a
   assert.deepEqual(calls, []);
   assert.equal(
     findUpdate(
-      [{ tag_name: "v2.0.0", assets: [
-        { name: "Opensky-2.0.0-win-x64-Setup.exe", state: "uploaded" },
-        { name: "latest.yml", state: "uploaded" },
-      ] }],
-      "1.0.0", "win32", "x64",
+      [
+        {
+          tag_name: "v2.0.0",
+          assets: [
+            { name: "Opensky-2.0.0-win-x64-Setup.exe", state: "uploaded" },
+            { name: "latest.yml", state: "uploaded" },
+          ],
+        },
+      ],
+      "1.0.0",
+      "win32",
+      "x64",
     ),
     undefined,
   );

@@ -98,8 +98,9 @@ async function run(target, mode) {
   function ownsProfile(pid) {
     try {
       return (
-        readlinkSync(join(directory, "Aura", "SingletonLock")).endsWith("-" + pid) &&
-        hasProfile(argsFor(pid), profile)
+        readlinkSync(join(directory, "Aura", "SingletonLock")).endsWith(
+          "-" + pid,
+        ) && hasProfile(argsFor(pid), profile)
       );
     } catch (e) {
       if (e.code !== "ENOENT") throw e;

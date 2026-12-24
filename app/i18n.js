@@ -69,8 +69,7 @@ const korean = {
   "Aura is up to date": "Aura가 최신 버전입니다",
   "You’re running {version}. No newer compatible download is available.":
     "현재 버전은 {version}입니다. 호환되는 새 버전이 없습니다.",
-  "Aura {version} is available":
-    "Aura {version}을(를) 사용할 수 있습니다",
+  "Aura {version} is available": "Aura {version}을(를) 사용할 수 있습니다",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
     "현재 버전은 {version}입니다. 지금 업데이트를 다운로드할까요? 다시 시작할 시점은 직접 정할 수 있습니다.",
   "Current version {version}. Open the release page to update this installation manually.":
@@ -631,8 +630,7 @@ const korean = {
   "Testing…": "테스트 중…",
   "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aura.":
     "이 데스크톱에서는 앱이 단축키를 설정할 수 없습니다. 키보드 설정에서 Aura를 여는 단축키를 추가하세요.",
-  "Opens and hides Aura from any app.":
-    "어떤 앱에서든 Aura를 열고 숨깁니다.",
+  "Opens and hides Aura from any app.": "어떤 앱에서든 Aura를 열고 숨깁니다.",
   "What you can say": "말할 수 있는 명령",
   "Quick commands that skip your AI": "AI를 거치지 않는 빠른 명령",
   Instructions: "지침",
@@ -729,8 +727,7 @@ const korean = {
   "Click “{name}”?": "“{name}”을(를) 클릭할까요?",
   "Double-click “{name}”?": "“{name}”을(를) 두 번 클릭할까요?",
   "Right-click “{name}”?": "“{name}”을(를) 마우스 오른쪽 버튼으로 클릭할까요?",
-  "Aura will press {keys} in {app}.":
-    "Aura가 {app}에서 {keys} 키를 누릅니다.",
+  "Aura will press {keys} in {app}.": "Aura가 {app}에서 {keys} 키를 누릅니다.",
   "Aura will press {keys}.": "Aura가 {keys} 키를 누릅니다.",
   "Aura will click “{name}” in {app}.":
     "Aura가 {app}에서 “{name}”을(를) 클릭합니다.",
@@ -1452,8 +1449,7 @@ const simplifiedChinese = {
   "The test picture was discarded.": "测试图片已丢弃。",
   "One window only is on. Screen test skipped.":
     "已启用“仅限一个窗口”。已跳过屏幕测试。",
-  "Turn on screen access and reopen Aura.":
-    "请允许访问屏幕并重新打开 Aura。",
+  "Turn on screen access and reopen Aura.": "请允许访问屏幕并重新打开 Aura。",
   Display: "显示器",
   "Check your display selection in More.": "请在“更多”中检查选择的显示器。",
   "This desktop can’t report keyboard focus.": "此桌面无法报告键盘焦点。",
@@ -1599,8 +1595,7 @@ const simplifiedChinese = {
   "Right-click “{name}”?": "右键点按“{name}”？",
   "Aura will press {keys} in {app}.": "Aura 将在 {app} 中按下 {keys}。",
   "Aura will press {keys}.": "Aura 将按下 {keys}。",
-  "Aura will click “{name}” in {app}.":
-    "Aura 将在 {app} 中点按“{name}”。",
+  "Aura will click “{name}” in {app}.": "Aura 将在 {app} 中点按“{name}”。",
   "Aura will click “{name}”.": "Aura 将点按“{name}”。",
   "Aura can’t read what this button does. Check the picture first.":
     "Aura 无法识别这个按钮的作用。请先查看图片。",
@@ -1650,8 +1645,7 @@ const simplifiedChinese = {
   "Paused · GNOME couldn’t confirm your keyboard layout.":
     "已暂停 · GNOME 无法确认当前的键盘布局。",
 
-  "Focus a window before opening Aura.":
-    "打开 Aura 前，请先选中目标窗口。",
+  "Focus a window before opening Aura.": "打开 Aura 前，请先选中目标窗口。",
 
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，请只启用一台显示器。",
@@ -2376,8 +2370,7 @@ const traditionalChinese = {
   "The test picture was discarded.": "測試圖片已捨棄。",
   "One window only is on. Screen test skipped.":
     "已開啟「僅限一個視窗」。已略過螢幕測試。",
-  "Turn on screen access and reopen Aura.":
-    "請允許存取螢幕並重新開啟 Aura。",
+  "Turn on screen access and reopen Aura.": "請允許存取螢幕並重新開啟 Aura。",
   Display: "顯示器",
   "Check your display selection in More.": "請在「更多」中檢查選取的顯示器。",
   "This desktop can’t report keyboard focus.": "此桌面無法回報鍵盤焦點。",
@@ -2425,8 +2418,7 @@ const traditionalChinese = {
   "Testing…": "正在測試…",
   "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aura.":
     "你的桌面不允許應用程式設定快速鍵。請在鍵盤設定中加入開啟 Aura 的快速鍵。",
-  "Opens and hides Aura from any app.":
-    "在任何應用程式中開啟或隱藏 Aura。",
+  "Opens and hides Aura from any app.": "在任何應用程式中開啟或隱藏 Aura。",
   "What you can say": "你可以說什麼",
   "Quick commands that skip your AI": "不需 AI 的快速指令",
   Instructions: "指示",
@@ -2524,8 +2516,7 @@ const traditionalChinese = {
   "Right-click “{name}”?": "要在「{name}」上按右鍵嗎？",
   "Aura will press {keys} in {app}.": "Aura 會在 {app} 中按下 {keys}。",
   "Aura will press {keys}.": "Aura 會按下 {keys}。",
-  "Aura will click “{name}” in {app}.":
-    "Aura 會在 {app} 中按一下「{name}」。",
+  "Aura will click “{name}” in {app}.": "Aura 會在 {app} 中按一下「{name}」。",
   "Aura will click “{name}”.": "Aura 會按一下「{name}」。",
   "Aura can’t read what this button does. Check the picture first.":
     "Aura 無法辨識這個按鈕的作用。請先查看圖片。",
@@ -2575,8 +2566,7 @@ const traditionalChinese = {
   "Paused · GNOME couldn’t confirm your keyboard layout.":
     "已暫停 · GNOME 無法確認目前的鍵盤配置。",
 
-  "Focus a window before opening Aura.":
-    "開啟 Aura 前，請先選取目標視窗。",
+  "Focus a window before opening Aura.": "開啟 Aura 前，請先選取目標視窗。",
 
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，請只啟用一台顯示器。",

@@ -123,11 +123,7 @@ test("without a key the error lists every variable and exits 2", async () => {
 for (const [provider, env, reason] of [
   ["unknown", {}, /Unknown provider unknown/],
   ["openrouter", {}, /Set OPENROUTER_API_KEY/],
-  [
-    "custom",
-    { AURA_CUSTOM_BASE_URL: "http://localhost:1/v1" },
-    /Pass --model/,
-  ],
+  ["custom", { AURA_CUSTOM_BASE_URL: "http://localhost:1/v1" }, /Pass --model/],
 ]) {
   test("provider errors honor CLI JSON mode for " + provider, async () => {
     const run = (...flags) =>
@@ -628,9 +624,7 @@ test(
     for (const mode of ["frame", "crop"])
       for (const presses of [1, 2]) {
         const label = mode + " × " + presses;
-        const dir = fs.mkdtempSync(
-          path.join(os.tmpdir(), "aura-interrupt-"),
-        );
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aura-interrupt-"));
         let child;
         try {
           child = spawn(process.execPath, ["-e", script, mode], {

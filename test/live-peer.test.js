@@ -84,7 +84,10 @@ test("media starts once, after session.started, and pauses for review", async ()
   assert.equal(attached.length, 0);
   await event("session.started");
   await event("session.started");
-  assert.deepEqual(attached.map((t) => t.kind), ["audio", "video"]);
+  assert.deepEqual(
+    attached.map((t) => t.kind),
+    ["audio", "video"],
+  );
   assert.ok(tracks.every((t) => t.enabled));
   assert.equal(peer.pause("one"), true);
   assert.ok(tracks.every((t) => !t.enabled));
@@ -130,8 +133,8 @@ test("a peer disconnect ends sharing once", async () => {
 test("startup timeout, missing H.264 and rejected offers fail closed", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   for (const problem of ["timeout", "codec", "offer", "direction"]) {
-    const { peer, event, start, errors, connection, tracks } = pair(
-      async () => (problem === "offer" ? null : "answer"),
+    const { peer, event, start, errors, connection, tracks } = pair(async () =>
+      problem === "offer" ? null : "answer",
     );
     if (problem === "codec") peer.codecs = [];
     if (problem === "direction") {

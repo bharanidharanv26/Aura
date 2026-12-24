@@ -167,10 +167,7 @@ test("a source build only opens the official release page", async () => {
   client.schedule(true);
   assert.equal(client.enabled, false);
   await client.check();
-  assert.equal(
-    target,
-    "https://github.com/fixture/aura/releases/tag/v0.10.1",
-  );
+  assert.equal(target, "https://github.com/fixture/aura/releases/tag/v0.10.1");
   assert.deepEqual(events, ["View release"]);
 });
 async function daily(answers = [], overrides = {}) {
@@ -184,8 +181,7 @@ async function daily(answers = [], overrides = {}) {
   clearInterval(all.client.timer);
   return { ...all, offers };
 }
-const address =
-  "https://github.com/fixture/aura/releases/download/v0.10.1/";
+const address = "https://github.com/fixture/aura/releases/download/v0.10.1/";
 test("a daily check downloads quietly and then offers a restart", async () => {
   const shown = [];
   const { client, events, engine, offers } = await daily([], {
@@ -237,10 +233,7 @@ test("a copy that can’t replace itself gets a link and no download", async () 
   await client.restart();
   assert.deepEqual(events, []);
   await client.page();
-  assert.equal(
-    opened,
-    "https://github.com/fixture/aura/releases/tag/v0.10.1",
-  );
+  assert.equal(opened, "https://github.com/fixture/aura/releases/tag/v0.10.1");
 });
 test("Check now on a packaged copy that can’t install offers only the release page", async () => {
   const opened = [];

@@ -40,8 +40,7 @@ class LivePeer {
       video.setCodecPreferences(codecs);
       connection.onconnectionstatechange = () => {
         const state = connection.connectionState;
-        if (["disconnected", "failed", "closed"].includes(state))
-          this.fail();
+        if (["disconnected", "failed", "closed"].includes(state)) this.fail();
       };
       connection.ontrack = ({ track }) => {
         if (this.closed || track.kind !== "audio") return;

@@ -86,8 +86,7 @@ async function main() {
     const results = { primary: await measure(clips) };
     // Keep the audio samples identical when comparing a second local server.
     if (process.env.AURA_COMPARE_WHISPER_PORT) {
-      process.env.AURA_WHISPER_PORT =
-        process.env.AURA_COMPARE_WHISPER_PORT;
+      process.env.AURA_WHISPER_PORT = process.env.AURA_COMPARE_WHISPER_PORT;
       await ready("whisper");
       results.comparison = await measure(clips);
     }

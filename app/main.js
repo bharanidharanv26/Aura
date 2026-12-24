@@ -21,9 +21,7 @@ const linux = process.platform === "linux";
 const driver = linux ? require("./linux").linux() : require("./native");
 const { wayland } = driver;
 if (waylandOnly && !wayland) {
-  console.error(
-    "AURA_WAYLAND_LOCAL requires a niri or Sway Wayland session.",
-  );
+  console.error("AURA_WAYLAND_LOCAL requires a niri or Sway Wayland session.");
   return app.exit(1);
 }
 const {
@@ -3379,7 +3377,9 @@ const links = {
 };
 // Open only the bundled guides. No path comes from the renderer.
 async function openGuide(file) {
-  const root = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
+  const root = app.isPackaged
+    ? process.resourcesPath
+    : path.join(__dirname, "..");
   const error = await shell.openPath(path.join(root, "docs", file));
   if (error) throw Error("Couldn’t open the guide.");
 }
@@ -3477,7 +3477,10 @@ async function startListening(requested, automatic) {
     setup.open("ai");
     return;
   }
-  if ((!hearsDirectly() || videoSelected()) && !whisperLanguage(config.language))
+  if (
+    (!hearsDirectly() || videoSelected()) &&
+    !whisperLanguage(config.language)
+  )
     throw Error(
       "Aura can’t turn this language into text on this computer yet. Type instead, or choose another language.",
     );

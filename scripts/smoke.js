@@ -585,11 +585,7 @@ app
     assert.equal(before.startedAtLogin, false);
     await open("main");
     if (process.platform === "linux") {
-      const entry = require("node:path").join(
-        xdg,
-        "autostart",
-        "aura.desktop",
-      );
+      const entry = require("node:path").join(xdg, "autostart", "aura.desktop");
       await run(row("Open at login") + ".click()");
       await check("prefs.startAtLogin === true");
       assert.match(fs.readFileSync(entry, "utf8"), / --login$/m);

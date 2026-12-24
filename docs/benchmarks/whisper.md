@@ -38,4 +38,4 @@ These are development examples. I used some of them to tune the language hints. 
 
 [Raw transcripts and timings](whisper-languages.json) · [Test script](../../scripts/check-languages.js) · [Shortcut phrases](../../app/phrases.json)
 
-To try it on macOS, start [multilingual Whisper](../local.md#add-voice-with-whisper) and install FFmpeg. Run `node scripts/check-languages.js` in the Opensky checkout. The script uses the system voices named in the fixture. To compare a second local server on the same generated audio, set `OPENSKY_COMPARE_WHISPER_PORT` to its port. In the saved results, `primary` is Base and `comparison` is Small.
+To try it on macOS, start [multilingual Whisper](../local.md#add-voice-with-whisper) and install FFmpeg. Run `node scripts/check-languages.js` in the Opensky checkout. The script uses the system voices named in the fixture. To compare a second local server on the same generated audio, set `AURA_COMPARE_WHISPER_PORT` to its port. In the saved results, `primary` is Base and `comparison` is Small.

@@ -169,8 +169,9 @@ function local(input, language, platform = process.platform) {
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
-  const mark =
-    /^(circle|arrow) (\d+) (\d+) (-?\d+) (-?\d+)(?: (.+))?$/i.exec(input.trim());
+  const mark = /^(circle|arrow) (\d+) (\d+) (-?\d+) (-?\d+)(?: (.+))?$/i.exec(
+    input.trim(),
+  );
   if (mark) {
     const [, name, x, y, w, h, text] = mark;
     const shape = name.toLowerCase();
@@ -489,7 +490,16 @@ function validate(steps) {
       if (![x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1000))
         throw new InvalidPosition("Invalid position");
     }
-    if (a === "line" && (![w, h].every(Number.isFinite) || (w === 0 && h === 0) || x + w < 0 || x + w > 1000 || y + h < 0 || y + h > 1000)) throw Error("Invalid region");
+    if (
+      a === "line" &&
+      (![w, h].every(Number.isFinite) ||
+        (w === 0 && h === 0) ||
+        x + w < 0 ||
+        x + w > 1000 ||
+        y + h < 0 ||
+        y + h > 1000)
+    )
+      throw Error("Invalid region");
     if (
       ["box", "copy_region"].includes(a) &&
       (![w, h].every((n) => Number.isFinite(n) && n > 0) ||

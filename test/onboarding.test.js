@@ -386,7 +386,14 @@ test("an old Mac permission is removed once, and only for this app", async () =>
   ]);
   // Without its own ID, it must not run at all. That would reset every app.
   calls.length = 0;
-  for (const text of ["", plist(""), plist("All"), plist("a b.c"), plist("app.opensky.desktop"), Error("x")])
+  for (const text of [
+    "",
+    plist(""),
+    plist("All"),
+    plist("a b.c"),
+    plist("app.opensky.desktop"),
+    Error("x"),
+  ])
     assert.equal(await make(text).clear("mic"), false);
   assert.equal(calls.length, 0);
   assert.equal(

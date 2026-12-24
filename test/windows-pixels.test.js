@@ -48,8 +48,12 @@ test("the renderer uses the monitor pixel offset for the label and pointer at 15
     offsetWidth: 60,
     offsetHeight: 24,
     children: [],
-    append(child) { this.children.push(child); },
-    setAttribute(name, value) { this[name] = value; },
+    append(child) {
+      this.children.push(child);
+    },
+    setAttribute(name, value) {
+      this[name] = value;
+    },
     replaceChildren() {},
     classList: { add() {}, toggle() {}, remove() {} },
   });
@@ -85,8 +89,16 @@ test("the renderer uses the monitor pixel offset for the label and pointer at 15
   assert.equal(label.style.top, y);
   listeners.mark({ ...step, action: "label", text: "Unscaled" });
   assert.equal(elements[2].style.left, (790 * 1707) / 1000 + "px");
-  listeners.mark({ action: "line", shape: "arrow", x: 1000, y: 500, w: -1000, h: 0 });
-  const line = elements[3], svg = line.children[0];
+  listeners.mark({
+    action: "line",
+    shape: "arrow",
+    x: 1000,
+    y: 500,
+    w: -1000,
+    h: 0,
+  });
+  const line = elements[3],
+    svg = line.children[0];
   assert.equal(line.style.left, "0px");
   assert.equal(line.style.top, "480px");
   assert.equal(line.style.width, "1707px");

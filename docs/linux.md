@@ -1,6 +1,6 @@
 # Linux and Omarchy
 
-The 0.9.11 Linux x64 downloads support **X11**, and **Omarchy with Hyprland** on one active display. On X11 with several displays, Aura works on the one you’re using. You can also use the [GNOME desktop portal on Wayland](#gnome-on-wayland) or try a limited local mode on [niri and Sway](#niri-and-sway). Run it as your regular user.
+Linux x64 builds of Aura support **X11**, and **Omarchy with Hyprland** on one active display. On X11 with several displays, Aura works on the one you’re using. You can also use the [GNOME desktop portal on Wayland](#gnome-on-wayland) or try a limited local mode on [niri and Sway](#niri-and-sway). Run it as your regular user.
 
 ## 1. Install the desktop tools
 
@@ -23,15 +23,17 @@ For the tray icon, your desktop needs a status notifier host. To save an API key
 
 ## 2. Install Aura
 
-Download the Linux x64 AppImage or tar.gz archive and `SHA256SUMS` from [Aura 0.9.11](https://github.com/saadkamal/opensky/releases/tag/v0.9.11). From your downloads folder, verify the file you downloaded.
+Aura has no download page and no automatic update channel. Build the Linux x64 artifacts from this repository on Linux x64. You need Node.js 24, npm and the desktop tools above.
 
 ```sh
-sha256sum --check --ignore-missing SHA256SUMS
+node scripts/check-lockfile.js
+npm ci --ignore-scripts
+npm run dist:linux
 ```
 
-Check that the exact filename you downloaded shows `OK`. Choose one installation method below.
+The build writes `Aura-0.9.11-linux-x64.AppImage` and `Aura-0.9.11-linux-x64.tar.gz` under `dist/`. To update, build again and replace the copy you use yourself. Choose one installation method below.
 
-### AppImage with in-app updates
+### AppImage
 
 Keep the AppImage in a writable directory. Run these commands from that directory.
 
@@ -40,11 +42,11 @@ chmod +x Aura-0.9.11-linux-x64.AppImage
 ./Aura-0.9.11-linux-x64.AppImage
 ```
 
-The AppImage keeps itself up to date if it’s in a folder you can write to. Once a day, it gets new versions from GitHub and installs them when you quit. A message tells you before the first check. You can turn it off under **Settings → More → Updates**, or choose **Check for updates** there or in the tray. For the Omarchy bindings below, use the full path to the AppImage in place of `aura`.
+For the Omarchy bindings below, use the full path to the AppImage in place of `aura`.
 
-### tar.gz with manual updates
+### tar.gz
 
-If your distribution can’t run AppImages, unpack the archive and link the executable. For each update, download the new archive and repeat the verification step. If `~/.local/bin/aura` already exists, check where it points before updating it.
+If your distribution can’t run AppImages, unpack the archive and link the executable. If `~/.local/bin/aura` already exists, check where it points before replacing it.
 
 ```sh
 mkdir -p ~/.local/opt ~/.local/bin
@@ -53,16 +55,16 @@ ln -s ~/.local/opt/Aura-0.9.11-linux-x64/aura ~/.local/bin/aura
 ~/.local/bin/aura
 ```
 
-Keep the executable and its resources together. Add `~/.local/bin` to your desktop session’s `PATH` if needed. To build from source, run `npm ci && npm run dist:linux` in the repository.
+Keep the executable and its resources together. Add `~/.local/bin` to your desktop session’s `PATH` if needed. To build from source, run `node scripts/check-lockfile.js && npm ci --ignore-scripts && npm run dist:linux` in the repository.
 
 ## 3. Set up shortcuts on Omarchy
 
-Hyprland can intercept Ctrl + Space and Esc. Run `omarchy menu keybindings --print` to check for conflicts, then copy the [Aura shortcuts and window rules](../packaging/omarchy/aura.lua) into `~/.config/hypr/bindings.lua`. These rules use Omarchy’s Lua configuration and keep the bar floating.
+Aura tries Ctrl + Shift + Space for its global shortcut, then Alt + Shift + Space, then Ctrl + Alt + Shift + Space if a chord is already used. Its approval shortcut is Ctrl + Shift + F8. Hyprland can still intercept these chords or Esc. Run `omarchy menu keybindings --print` to check for conflicts, then copy the [Aura shortcuts and window rules](../packaging/omarchy/aura.lua) into `~/.config/hypr/bindings.lua`. These rules use Omarchy’s Lua configuration and keep the bar floating.
 
 | Shortcut | Terminal command | What it does |
 | --- | --- | --- |
-| Super + Alt + O | `aura` | Open Aura or bring the bar back. |
-| Super + Alt + Esc | `aura --stop` | End the session and hide the bar. |
+| Super + Alt + A | `aura` | Open Aura or bring the bar back. |
+| Super + Alt + Shift + Esc | `aura --stop` | End the session and hide the bar. |
 
 If Aura is outside your `PATH`, use the absolute path in both bindings. Try the stop shortcut before asking a model to control your desktop.
 
@@ -80,7 +82,7 @@ Aura asks GNOME for permission through the desktop portal. It doesn’t need roo
 2. In GNOME’s dialog, choose a display and turn on **Allow Remote Interaction**. Keep **Remember This Selection** checked to skip the dialog next time.
 3. Click **Share**. GNOME shows an orange indicator in the top bar while Aura can see and control your desktop. Click it to stop sharing. Stop in Aura ends sharing too, and so does finishing the permission check. Otherwise it ends after 90 seconds without a command. GNOME keeps the indicator up for at least 5 seconds, even if sharing ended sooner.
 
-**Set a shortcut.** GNOME doesn’t let Aura register Ctrl + Space. In GNOME **Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts**, add one that runs `aura`, and another that runs `aura --stop`. Use the full path if it isn’t in your `PATH`.
+**Set a shortcut.** GNOME doesn’t let Aura register Ctrl + Shift + Space or its fallbacks. In GNOME **Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts**, add one that runs `aura`, and another that runs `aura --stop`. Use the full path if it isn’t in your `PATH`.
 
 **Take back control.** Click or press any key while Aura works. Moving the mouse doesn’t interrupt it, except during a click.
 
@@ -110,11 +112,13 @@ Aura exits if you request this mode without an identifiable niri or Sway Wayland
 
 Keyboard commands including `type` and `press` are disabled because a focus change could send a key to another window. The helpers cannot verify the global pointer position or detect all physical input. Clicks, pointer movement, recording and numbered controls are unavailable.
 
+<a id="4-open-opensky-from-a-launcher"></a>
+
 ## 4. Open Aura from a launcher
 
 In a regular session, **Settings → Open at login** is optional. It writes `~/.config/autostart/aura.desktop`, or uses `$XDG_CONFIG_HOME` if you set it. The entry runs the AppImage when Aura is an AppImage, otherwise the installed executable, and adds `--login`. A login start waits in the tray without the bar, microphone or screen sharing. Press the shortcut or choose **Ask Aura** to begin. Turning the setting off removes the file.
 
-An update can save the AppImage under a new name and remove the old one. Aura then points its own entry to the new file, or does so the next time it opens. It does that only if the old file is gone and you haven’t changed the `Exec` line.
+Aura has no automatic update channel. If you replace or move the AppImage yourself, turn **Open at login** off and on again so the entry points at the new file, or edit the `Exec` line yourself.
 
 Each entry Aura writes carries `X-Aura-Managed=true`. Aura only changes or removes a regular file with that marker. Aura leaves symlinks and files without that marker alone. If it finds one, it shows the setting as off and asks you to move the entry before it creates its own. An entry you disabled with `Hidden=true` or `X-GNOME-Autostart-enabled=false` counts as off, and turning the setting off removes it.
 
@@ -122,7 +126,7 @@ If the entry cannot be read, for example because something that is not a folder 
 
 Choosing **Quit Aura** in the tray stops the app and its shortcut. If you enabled **Open at login**, Aura starts again the next time you sign in. On Omarchy, the [shortcut from step 3](#3-set-up-shortcuts-on-omarchy) can start it at any time.
 
-For a desktop launcher that works while Aura is closed, save `~/.local/share/applications/aura.desktop` and point `Exec` at your AppImage or `aura` binary. Rename the AppImage to `Aura.AppImage` first, so an update keeps that name:
+For a desktop launcher that works while Aura is closed, save `~/.local/share/applications/aura.desktop` and point `Exec` at your AppImage or `aura` binary. Rename the AppImage to `Aura.AppImage` first, then update `Exec` if you move or replace it:
 
 ```ini
 [Desktop Entry]
@@ -134,7 +138,7 @@ Icon=aura
 Terminal=false
 ```
 
-Most desktops then list **Aura** in their launcher and let you pin it. With the Omarchy bindings from step 3, **Super + Alt + O** already runs `aura`, which launches it when it isn’t running and shows the bar when it is.
+Most desktops then list **Aura** in their launcher and let you pin it. With the Omarchy bindings from step 3, **Super + Alt + A** already runs `aura`, which launches it when it isn’t running and shows the bar when it is.
 
 The experimental niri and Sway mode skips login settings. If you use that mode, disable regular autostart first and bind the command [above](#niri-and-sway) in your compositor. A second launch in a different mode will leave the running session alone.
 
@@ -153,7 +157,7 @@ If you use display scaling, check that the pointer lands where you expect. **Sto
 
 ## If something doesn’t work
 
-- **The AppImage prints `dlopen(): error loading libfuse.so.2`.** It couldn’t load the FUSE library. You can [verify the Linux archive](#2-install-aura) and [run the tar.gz version](#targz-with-manual-updates) without mounting an AppImage.
+- **The AppImage prints `dlopen(): error loading libfuse.so.2`.** It couldn’t load the FUSE library. Use the [tar.gz version](#targz) instead, without mounting an AppImage.
 
 - **Aura starts but no window opens on Hyprland.** Try starting it with `aura --ozone-platform=x11` (or pass the same flag to the AppImage). Aura normally selects X11 before opening windows. This flag makes the choice at launch. Keep the Chromium sandbox enabled.
 

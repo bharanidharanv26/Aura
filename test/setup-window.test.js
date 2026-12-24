@@ -125,9 +125,15 @@ test("the Linux voice setup link opens the Whisper instructions", async () => {
   assert.deepEqual(requests, [["getKey", "voiceGuide"]]);
 
   const main = readFileSync(require.resolve("../app/main"), "utf8");
-  const target = main.match(/id === "voiceGuide" && linux\) return openGuide\("([^"]+)"\)/)?.[1];
+  const target = main.match(
+    /id === "voiceGuide" && linux\) return openGuide\("([^"]+)"\)/,
+  )?.[1];
   assert.equal(target, "local.md");
-  assert.ok(require("../package.json").build.linux.extraResources.includes("docs/" + target));
+  assert.ok(
+    require("../package.json").build.linux.extraResources.includes(
+      "docs/" + target,
+    ),
+  );
   const guide = readFileSync(require.resolve("../docs/local.md"), "utf8");
   assert.match(guide, /^## Add voice with Whisper$/m);
 });
@@ -448,9 +454,7 @@ test("with no free shortcut, setup names the menu bar on a Mac", () => {
     assert.equal(context.heading, "Aura is ready", platform);
     assert(
       live.textContent.startsWith(
-        "Aura is ready. Open it from the " +
-          place +
-          " whenever you need it.",
+        "Aura is ready. Open it from the " + place + " whenever you need it.",
       ),
       platform + ": " + live.textContent,
     );
