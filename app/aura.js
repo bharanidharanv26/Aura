@@ -11,7 +11,11 @@ if (process.platform === "win32") app.setAppUserModelId("app.aura.desktop");
 const parent = app.commandLine.hasSwitch("user-data-dir")
   ? app.getPath("userData")
   : app.getPath("appData");
-const profile = path.join(parent, "Aura");
+// A second launch must never forward a local-only request to an existing
+// provider-enabled instance, or import its listening preferences.
+const local =
+  process.platform === "win32" && process.argv?.includes("--local-only");
+const profile = path.join(parent, local ? "Aura Local" : "Aura");
 fs.mkdirSync(profile, { recursive: true, mode: 0o700 });
 if (fs.lstatSync(profile).isSymbolicLink())
   throw Error("Aura needs a separate profile directory.");

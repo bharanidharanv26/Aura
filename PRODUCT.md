@@ -14,8 +14,8 @@ This guide describes **Aura 0.9.11**.
 - [What happens when you ask for something](#what-happens-when-you-ask-for-something)
 - Getting started: [Setup](#setup) · [Your AI](#your-ai) · [Permissions](#permissions)
 - Every day: [The bar](#the-bar) · [Voice](#voice) · [Built-in commands](#built-in-commands) · [Seeing the screen](#seeing-the-screen) · [Clicking and typing](#clicking-and-typing) · [Asking first](#asking-first) · [Stopping and taking over](#stopping-and-taking-over)
-- More ways to use it: [Pointing things out](#pointing-things-out) · [Numbers](#numbers) · [Workflows](#workflows) · [Screenshots and recordings](#screenshots-and-recordings) · [Command line](#command-line)
-- Around it: [Settings](#settings) · [Menus, shortcut and login](#menus-shortcut-and-login) · [When something is off](#when-something-is-off) · [Updates](#updates) · [Languages](#languages)
+- More ways to use it: [Pointing things out](#pointing-things-out) · [Numbers](#numbers) · [Workflows](#workflows) · [Font size](#font-size) · [OpenCode handoff and reports](#opencode-handoff-and-reports) · [Screenshots and recordings](#screenshots-and-recordings) · [Command line](#command-line)
+- Around it: [Local-only profile](#local-only-profile) · [History](#history) · [Settings](#settings) · [Menus, shortcut and login](#menus-shortcut-and-login) · [When something is off](#when-something-is-off) · [Updates](#updates) · [Languages](#languages)
 - Behind it: [Privacy and data](#privacy-and-data) · [Windows, Mac and Linux](#windows-mac-and-linux) · [How the app is put together](#how-the-app-is-put-together) · [Testing and releasing](#testing-and-releasing)
 - [What isn’t done yet](#what-isnt-done-yet) · [Your first day](#your-first-day) · [Words we use](#words-we-use) · [Keeping this guide true](#keeping-this-guide-true)
 
@@ -85,8 +85,12 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Numbers](#numbers) | ✅ | ✅ | 🟡 | X11 at normal display scaling only |
 | [Separate browser window](#separate-browser-window) | ✅ | ✅ | 🟡 | Typed commands only. Unavailable in limited niri and Sway mode |
 | [Workflows](#workflows) | ✅ | ✅ | 🟡 | Steps that look for a button by name need X11. Not on niri or Sway |
+| [Font size](#font-size) | ➖ | 🟡 | ➖ | Windows only. Tested in WinForms and on a local Chrome page. Needs one uniquely named, writable `Font size` control |
+| [OpenCode handoff and reports](#opencode-handoff-and-reports) | ➖ | 🟡 | ➖ | Typed bar commands only. OpenCode uses your account; reports stay local until you copy them |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅ | ✅ | 🟡 | No recording on niri or Sway |
-| [Menus, shortcut and login](#menus-shortcut-and-login) | ✅ | 🟡 | 🟡 | On GNOME with Wayland, people add the shortcut in the system settings |
+| [Local-only profile](#local-only-profile) | ➖ | 🟡 | ➖ | Windows `--local-only` uses a separate `Aura Local` profile with no provider requests or updates |
+| [History](#history) | ➖ | 🟡 | ➖ | Off by default. Only category and time summaries when you opt in |
+| [Menus, shortcut and login](#menus-shortcut-and-login) | ✅ | 🟡 | 🟡 | On GNOME with Wayland, people add the shortcut in the system settings. Windows adds an emergency stop shortcut |
 | [Updates](#updates) | Manual | Manual | Manual | Build and install a reviewed copy of Aura |
 | [Command line](#command-line) | 🟡 | 🟡 | 🟡 | Run it from the source code. Text only, with gaps on Mac and Windows |
 
@@ -379,7 +383,7 @@ Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd
 | --- | --- |
 | **BAR-1** | Pointing at the idle bar reveals Settings without moving the microphone. Typing widens it. **Stop** is in the same place whenever Aura is listening, working, recording or waiting. |
 | **BAR-2** | The bar says what it’s doing, but never shows the words it’s typing. |
-| **BAR-3** | It gives the keyboard back to the window you came from before it acts there. Opening it from its icon in the Windows taskbar, or while Start is open, gives it to the window you used before that. An AI’s text never goes to the taskbar, because that opens Windows Search. A Mac brings Aura forward when you click the bar or start Aura, so Aura brings your app forward again, also when you hide the bar after a click. On Windows, the bar can take a moment to notice it lost focus. Aura waits briefly for the bar and Windows to agree. If you return to the bar or another window gets the keyboard, it pauses. |
+| **BAR-3** | It gives the keyboard back to the window you came from before it acts there. Opening it from its icon in the Windows taskbar, or while Start is open, gives it to the window you used before that. An AI’s text never goes to the taskbar, because that opens Windows Search. A Mac brings Aura forward when you click the bar or start Aura, so Aura brings your app forward again, also when you hide the bar after a click. On Windows, Aura asks for the transfer while the bar still has the keyboard. It keeps the original destination even if Windows refuses. Aura waits briefly for the bar and Windows to agree. If you return to the bar or another window gets the keyboard, it pauses. |
 | **BAR-4** | It stays visible while your words become text. It hides for a screen capture or a click below it, then comes back, even if you interrupt with a new request. The bar returns without taking the keyboard while a local vision model studies a picture. For other foreground pictures and close-ups it comes back if the model is still thinking after 600 ms. It hides again before another picture or an action. A click back in the bar pauses the task. Aura still checks the target against the original picture. If you hid the bar, it stays hidden. |
 | **BAR-5** | The bar can’t approve anything. Questions have their own window. |
 | **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again. |
@@ -431,13 +435,15 @@ When detecting the start of a local request, Aura limits how much a short noise 
 
 **Stopping by voice.** When Whisper turns your speech into text locally, say “Stop” or “Stop listening” on its own. Aura waits for the end of the sentence so you can still say “Stop the video”. During a spoken approval, “Stop” declines that action. Press **Stop** to end the session immediately, including when the AI hears you directly or speech recognition misses a word.
 
+**In the local-only profile.** Voice is off until you turn on **Settings → Voice → Voice**. It never starts when the bar opens or with Windows. Press the microphone in the bar to listen; press **Stop** or say “Stop” to end. Speech stays on this computer through the bundled Whisper server. Final transcripts can only guide or change a [font size](#font-size) or stop; anything else gets a local reply. No provider client or screenshot is created.
+
 ### Rules
 
 | Rule | What must stay true |
 | --- | --- |
 | **VOICE-1** | **Settings → Voice** always says who hears you. If it isn’t only your computer, Aura names the company. |
 | **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. An expired local transcript or model reply can’t start an action, even if it arrives after the deadline. |
-| **VOICE-3** | Opening the bar starts listening. Hiding it stops listening. You can turn the first part off. |
+| **VOICE-3** | Outside the local-only profile, opening the bar starts listening and hiding it stops listening. You can turn the first part off. |
 | **VOICE-4** | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself. |
 | **VOICE-5** | Opening at login never turns on the microphone. |
 | **VOICE-6** | Aura never saves your voice. |
@@ -449,6 +455,8 @@ When detecting the start of a local request, Aura limits how much a short noise 
 | **VOICE-12** | A final, standalone local voice command to stop ends the current session without a new picture, model request or desktop action. A partial transcript, typed message or late result from an older turn cannot trigger it. |
 | **VOICE-13** | When speech is turned into text on your computer, only recognized words interrupt a request that’s under way. No new step starts until it’s clear whether a sound was speech. If that can’t be found out, the request stops and the bar says why. **Stop** and Esc never wait for that. |
 | **VOICE-14** | GPT-Live screen video starts manually on one monitor. The peer cannot submit actions. Both outgoing tracks and spoken playback must be muted before a task question opens. A disconnect ends the session without reconnecting or switching models. |
+| **VOICE-15** | In the local-only profile, voice starts only when you press the microphone, never on open, at login or from a saved auto-listen setting. It uses only local Whisper on loopback, creates no provider client and takes no picture. Only final transcripts that match a local font command or Stop can act; anything else gets a local reply. |
+| **VOICE-16** | A new local utterance interrupts pending local input before transcription has words. Only a fresh final transcript from the current listening session can read or write a font size; a cancelled, late or stale transcript cannot act. |
 
 ### Screens
 
@@ -464,7 +472,7 @@ When detecting the start of a local request, Aura limits how much a short noise 
 </tr>
 </table>
 
-**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. Tests: [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
+**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. Tests: [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js) and [typed command harness](test/typed-command.test.js) for local-only voice. [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room. See [Aura on Windows](docs/aura-local.md) for the local-only voice flow.
 
 ## Built-in commands
 
@@ -479,6 +487,7 @@ Aura understands many short requests by itself. They run at once, don’t need a
 | Clicking | `click`, `double click`, `right click`, where your mouse is |
 | The screen | `screenshot`, `record 3`, `label Look here` |
 | Finding things | `point to the Search button`, `show numbers` |
+| Spotify on Windows | `Go Spotify and play Vibe Venuma song`, `Play Vibe Venuma on Spotify` |
 | Workflows | `learn workflow …`, `review workflow`, `save workflow …`, `run workflow …` |
 | [Separate browser window](#separate-browser-window) | `open browser https://example.org/`, `browser click Find`, `browser type Search = ferry tickets`, `close browser` |
 
@@ -507,6 +516,59 @@ Aura understands many short requests by itself. They run at once, don’t need a
 
 **Code and tests.** [commands.js](app/commands.js), [shortcuts.js](app/shortcuts.js) for the phrases, [phrases.json](app/phrases.json) for other languages, and [windows-apps.js](app/windows-apps.js) for apps on Windows. Tests: [shortcuts](test/shortcuts.test.js), [core](test/core.test.js), [Windows apps](test/windows-apps.test.js).
 
+## Spotify song
+
+On Windows, Aura can search the installed Microsoft Store Spotify app for one named song and press its Play button. Type or say a complete English request such as `Go Spotify and play Vibe Venuma song.` or `Play Vibe Venuma on Spotify.`
+
+A separate review shows the exact title Spotify will receive. Approve it with the review’s own click or approval shortcut. Nothing is searched or played before that review is approved. Stop, Escape, extra input, takeover, a changed foreground window or a changed target cancels the request. Cancellation and failure leave playback as it was and are never retried automatically.
+
+Aura launches Spotify through its fixed Store application ID, then checks the installed Spotify package, foreground window, search query and `Search results` grid through Windows UI Automation. It accepts only one exact song row with a song-specific options cell and visible Play button. Identically named playlists, albums and generic top results are not selected. After invoking Play once, Aura checks the `Now playing` title and Pause control and reports success only if both match. A later pause is left alone.
+
+On Windows, this route runs locally before general model navigation, including when Gemini Live hears the request before its first tool call. It keeps the song title out of command-line arguments, history and model tools. `--local-only` and One window only refuse playback. Support depends on the English Microsoft Store app and its observed accessibility structure; other versions, locales and standalone installations are unverified.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **SPOT-1** | Only a complete English playback request naming one song starts this route. It runs locally before model navigation and never passes the title to a shell, Explorer, command-line arguments, history or a model. |
+| **SPOT-2** | Every request shows a separate review with the exact song title. Voice cannot approve it. Its click or approval shortcut is consumed once; cancellation, takeover, extra input, Stop, Escape or a changed target prevents input and never retries. |
+| **SPOT-3** | Spotify must be the verified Microsoft Store package in the foreground. The helper must see the exact current query, one exact song row with its song-specific options cell and visible Play button, then the matching `Now playing` title and Pause control in the same window. If any check fails, it stops without replaying input. |
+| **SPOT-4** | Gemini Live may replace its own pending navigation only when it hears a complete Spotify request before acting. A later correction cancels the review. Changing or pausing playback later never triggers an automatic restart. |
+
+**Code and tests.** [spotify.js](app/spotify.js), [windows-apps.js](app/windows-apps.js), [windows.js](app/controls/windows.js), [windows-helper.cs](app/controls/windows-helper.cs) and [gemini.js](app/gemini.js). Tests: [typed commands](test/typed-command.test.js), [Windows apps](test/windows-apps.test.js), [Windows controls](test/windows-controls.test.js) and [Gemini](test/gemini.test.js). Setup and limits are in [Aura on Windows](docs/aura-local.md).
+
+## Font size
+
+On Windows, Aura can find one editable font size control in the foreground window and change it without asking an AI. Put an app with one visible, enabled, writable control named `Font size` in front, then type or say:
+
+1. `Where is the font size?` or `Show me where to change the font.`
+   Aura reads the value through UI Automation, marks the control for 7 seconds and keeps the selection in memory for 30 seconds. Nothing goes to a model.
+2. `Set it to 14.`
+   Aura checks the foreground window, process, control, bounds and value again, writes the integer through `ValuePattern`, then reads it back.
+3. `Wait, make that 16.`
+   A correction replaces a pending write while the same selection is still valid. Whisper may also transcribe this as `Wait. Make that 16.`
+4. `Stop.`
+   Clears the selection, pending input, marks and any review.
+
+For a short break, use `pause font` while the editor is in front. `resume font` checks the same field and shows its size again. The original 30-second limit still applies. A fresh instruction is required for any change. `What is the font size?` only reads the value and clears any earlier selection.
+
+The control must be unique and expose `ValuePattern`. Canvases, custom menus, web views without that control and apps that reuse the name or leave it read-only aren’t supported. A failed or different readback is reported, never retried. When **Ask before** is **Every click and keystroke**, a separate review shows the exact value first.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **FONT-1** | Font guide and change stay local. They never send a model, provider or developer request, and they never fall back to a coordinate click, keystroke or simulated typing. |
+| **FONT-2** | Only one visible, enabled, writable integer `Font size` control accepting `ValuePattern` in the foreground window can be selected. Values must be whole numbers from 1 to 200. A password, offscreen or ambiguous match is refused. |
+| **FONT-3** | A write requires the same foreground window, process, control identity, bounds and unchanged value from the current selection within 30 seconds. Focus, target, input, cancellation and the value are checked again before dispatch. Stop, a manual change or another selection clears the old one. |
+| **FONT-4** | After writing, Aura reads the value back and reports success only if it equals the requested integer. A wrong, missing or unclear readback ends the attempt without a retry. |
+| **FONT-5** | With Every click and keystroke, a separate review shows the exact before value and target size. Only its own click or approval shortcut consumes it. Extra input, takeover, a changed window, Stop or a changed value cancels the write and the selection. |
+| **FONT-6** | Pause disables writes. Resume checks the original window, process, field and value, without extending the deadline, restoring approval or replaying work. Stop, expiry or any failed check discards the reference. A request for the current size creates no change or history entry. |
+
+### Code and tests
+
+[Font control](app/controls/font.js), [Windows helper source](app/controls/windows-helper.cs) and [UIA wrapper](app/controls/windows.js) carry the selection and write checks. Tests: [font unit tests](test/font.test.js), [typed command harness](test/typed-command.test.js) for review input, cancellation, stale turns and voice history, and [Windows isolated smoke](scripts/windows-isolated.ps1). Setup and limits are in [Aura on Windows](docs/aura-local.md).
+
 ## Separate browser window
 
 Type `open browser https://example.org/` to open a site in its own window. Type `close browser` or close the window to clear its session. The shorter `open browser` still launches your usual browser. A site can act on what you enter immediately. Keep private links, passwords and payment information out of these commands. [Examples and limitations](docs/browser.md)
@@ -520,6 +582,39 @@ Type `open browser https://example.org/` to open a site in its own window. Type 
 | **WEB-5** | Wait up to 1.5 seconds for readiness without acting. A named row or group must be unique. Stay inside the active modal dialog. Check selections, checkboxes, radio buttons and reported expansion changes locally. Tell the person if the result is unclear. Never repeat an action automatically. |
 
 **Code and tests.** [Commands](app/browser-commands.js), [browser](app/browser/index.js), [page controls](app/browser/control.js), [approval tests](test/browser-commands.test.js), [browser tests](test/browser.test.js) and [Chromium smoke test](scripts/browser-smoke.js).
+
+## OpenCode handoff and reports
+
+Aura can hand one selected file and a short task to a local [OpenCode](https://opencode.ai) session, then show a report with the result. You can copy a report into ChatGPT yourself or use a manual handoff note to ask OpenCode in a folder you choose. This is a Windows development workflow. It never edits your files or submits anything to ChatGPT by itself.
+
+| Command from the bar | What it does |
+| --- | --- |
+| `developer review: <task>` | Pick one file, review the exact task, copy, model, session and cost warning, then let OpenCode read only the private copy and return a report |
+| `developer edit: <task>` | Same, but OpenCode may propose an edit to the copy. The report includes the proposed file. The original stays unchanged and no patch is applied |
+| `transfer task: <task>` | Pick a folder and build a local report with the folder and task for a manual OpenCode handoff. Nothing is sent |
+| `manual reply: <text>` | Build a local report with your text for a manual ChatGPT reply. Nothing is sent |
+| `prepare report` | Show the current report again while it is still current |
+| **Copy report** button | Copy the shown report once |
+
+Files must end in `.md`, `.txt`, `.js`, `.ts` or `.py`, be at most 8 KB of valid UTF-8 without null characters, be a regular file with one link, not be a symbolic link and not be inside the Aura project. Names that look like agent or task files, or contain `secret`, `token`, `credential`, `password`, `private` or `keyfile`, are refused. Tasks are 1 to 2,048 characters, well-formed text without null characters or obvious secret patterns.
+
+Aura checks the fixed executable `%APPDATA%\npm\node_modules\@opencode\cli\bin\opencode.exe`, version `2.6.6`, the needed flags and the configured model `openai/gpt-6.3-astra`. It runs a new standalone session named `AURA <id>` with a disposable working folder holding your file, `task.txt` and `opencode.json`. The generated config disables sharing, snapshots, formatters and LSP, denies all provider, skill, plugin, MCP, web-search and tool use, then allows only the OpenAI provider and reads of the two files (plus edits to the copy in edit mode). The child gets only a small allowlist of Windows environment variables, no shell and no inherited OpenCode session.
+
+**Limits.** OpenCode can still load machine, global or parent-folder OpenCode configuration, plugins or provider settings. Your OpenCode account sends the task and file copy to its configured OpenAI provider, usage may cost money and OpenCode may keep the session. Do not use this for secrets or a file you can’t share. Reports stay in memory until you close them and choose **Copy report**; your operating system’s clipboard managers or sync tools may keep a copy. A manual report is never submitted to ChatGPT or OpenCode automatically. See [Aura on Windows](docs/aura-local.md) for setup.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **DEV-1** | Only typed commands from the bar can start a report or OpenCode round. A model, voice transcript, website, workflow or setup window can’t start one. In the local-only profile `developer review` and `developer edit` are refused; `manual reply` and `transfer task` only build a local report. |
+| **DEV-2** | `developer review` and `developer edit` show a separate manual review with the exact task, copied file, model, new session, private folder and cost/data warning before launch. No model response, timer or synthetic event approves it. A rejected review or any change to the original file stops the round. |
+| **DEV-3** | OpenCode runs only through the fixed native CLI path, checked version `2.6.6`, checked flags and model `openai/gpt-6.3-astra`, in a new standalone session with an explicit disposable working folder, an allowlisted environment and no shell. The generated agent permissions default to deny and allow only reads of the copied file and `task.txt`, plus edits of that copy in edit mode. |
+| **DEV-4** | The original file is never the working directory and is never changed. Only the private copy can be read or proposed as changed. A proposal is shown as report text and never applied automatically. |
+| **DEV-5** | A report is accepted only from valid JSON rows for one new session that end with a normal stop and non-empty text. Every tool use must be completed and point only to the reviewed paths and allowed tools, with strict patch headers for edits. Malformed output, a permission event, errors, extra files, a changed staging folder or a changed original fails with a fixed message that does not echo private output. |
+| **DEV-6** | Stop or cancellation kills the OpenCode child, discards the private folder in cleanup and blocks any late report. A report can be shown or copied only while it is the current report; `Copy report` matches its id, refuses while a task is busy, voice is listening or a review is open, copies the complete accessible text once and consumes it. |
+| **DEV-7** | Manual reports are local text only. Aura never sends them to ChatGPT, OpenCode or another service, and never opens a browser or submits a form for them. |
+
+**Code and tests.** [developer.js](app/developer.js) stages copies, runs the CLI and validates reports. [main.js](app/main.js) routes commands and owns the one-shot report, with [bar.js](app/bar.js) showing the report and **Copy report** button. Tests: [developer tests](test/developer.test.js), [typed command harness](test/typed-command.test.js) and [Windows package check](scripts/windows-package.ps1). Setup and limits are in [Aura on Windows](docs/aura-local.md).
 
 ## Seeing the screen
 
@@ -542,6 +637,8 @@ To keep it on one screen, choose that under **Settings → More → Screen to sh
 A window counts as being on a screen when more than half of it is there, and so is the box that gets the keys. If an app doesn’t say where that box is, its window decides. If it’s split more evenly between two screens, Aura pauses. If your computer can’t say where the window is, Aura stays on the screen it had.
 
 On Windows, the first command after choosing a screen or pressing **Carry on** can take a moment while Aura checks which window has the keyboard. If it can’t confirm the target, it pauses. A command at your pointer must still be on the shared screen when it runs.
+
+If the pause asks you to choose a window, click inside the app and choose **Carry on** once. If Windows still can’t confirm the window, Aura closes the request. Move the window fully onto the chosen screen, check what already happened and ask again. A failed font handoff, a workflow or a command at the pointer needs a fresh request after a focus failure.
 
 ### Rules
 
@@ -737,6 +834,7 @@ You never have to fight Aura for your computer.
 | **STOP-5** | **Carry on** looks at the screen before resuming a request, because part of the work may be done already. If no words came through yet and the microphone is still on, the bar returns to **Listening** with the same microphone. |
 | **STOP-6** | On Windows, a key that doesn’t type anything and is already stuck down when you send a request or start listening doesn’t count as typing. That covers input method keys such as Hangul or Kanji, Caps Lock, F13 to F24, and media and volume keys. Pressing it again counts as keyboard use. Another key that stays down, such as Ctrl, still pauses, because it would change what Aura types. The pause says so. |
 | **STOP-7** | Opening the bar during work pauses it. A pending local search can’t go on to ask the AI, and a delayed app launch is cancelled. The next spoken request can give the keyboard back unless you typed in the bar. |
+| **STOP-8** | In the window selection notice, **Stop** and Escape discard the paused request. On Windows, **Carry on** allows one focus check for a saved request. A refused handoff, a different foreground window or intervening input must prevent a resumed local shortcut. A second focus failure removes **Carry on** and asks for a fresh command. |
 
 On Linux, people can choose how much mouse movement counts, under **Settings → More**. Aura can’t always tell there that you’ve started typing, so use Stop or click the bar. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
 
@@ -884,6 +982,52 @@ On X11 it sends a picture of all your displays, not only the main one. There’s
 
 **Code and tests.** [aura-cli.js](bin/aura-cli.js) starts [cli.js](app/headless/cli.js), which uses [runner.js](app/headless/runner.js), [approve.js](app/headless/approve.js), [capture.js](app/headless/capture.js), [target.js](app/headless/target.js) and [open.js](app/headless/open.js). Tests: [CLI](test/headless-cli.test.js), [runner](test/headless-runner.test.js), [approve](test/headless-approve.test.js), [capture](test/headless-capture.test.js).
 
+## Local-only profile
+
+Start the Windows app with `--local-only` to use Aura without any provider, model, updates or automatic listening. It uses its own `%APPDATA%\Aura Local` folder (or `<user-data-dir>\Aura Local`) and never imports the normal `Aura` profile. The packaged `Aura.exe --local-only` uses it too.
+
+| Still works locally | Refused or hidden in this profile |
+| --- | --- |
+| Built-in commands that need no AI, window controls, [font guide/change](#font-size), optional [local voice](#voice), [history](#history) commands, manual ChatGPT/OpenCode reports, shortcut, permissions and display sharing that the existing app supports | Provider connections and model requests, automatic listening and microphone auto-start, update checks and downloads, setup/account/connection/model-list windows, browser commands other than `close browser`, Spotify song playback, and `developer review` / `developer edit` |
+
+The **Your AI** row becomes a plain **Local commands only** line and doesn’t open a connection page. Settings also hides auto-listen, open at login, instructions, Share button names, update controls and Set up again. The voice switch still exists, off until you turn it on.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **LOCAL-1** | On Windows, `--local-only` always uses a separate `Aura Local` profile under the configured parent folder, refuses a symbolic link there, never reads the normal `Aura` profile and never forwards a second launch to a normal instance. A normal launch never forwards to a local-only instance. |
+| **LOCAL-2** | The local-only profile makes no provider connection, model request, developer/OpenCode request, update check or download, and creates no provider client. Opening the bar or logging in never starts listening or the microphone; only an explicit microphone press after turning voice on can start it. |
+| **LOCAL-3** | In the local-only profile, voice uses only the bundled local Whisper server on loopback, asks the renderer for no screen capture, and routes only fresh final transcripts that match a font command or Stop. All other speech gets a local reply. No prompt, sound or font value leaves the computer. |
+| **LOCAL-4** | Manual ChatGPT and OpenCode handoffs in the local-only profile only build a local report. They never contact either service, open a provider window or write to the normal profile. |
+
+**Code and tests.** [aura.js](app/aura.js) selects the separate profile before main starts, and [main.js](app/main.js) enforces the local-only routes. Tests: [typed command harness](test/typed-command.test.js), [local services](test/local-services.test.js) and the packaged check in [windows-package.ps1](scripts/windows-package.ps1). Setup, shortcuts and limits are in [Aura on Windows](docs/aura-local.md).
+
+## History
+
+Task history is off by default. Type `history on` to keep a short local record after finished work: a local font change, a manual ChatGPT reply, a manual OpenCode transfer or a verified OpenCode round. Each entry has only a time and a category, at most 20 are kept in `preferences.json`, and nothing is replayed. Prompts, file names, paths, approvals, model replies, screenshots and actions are never saved.
+
+| Command | What it does |
+| --- | --- |
+| `history on` / `history off` | Start saving summaries, or stop and remove them |
+| `task history` | Show saved summaries in the bar |
+| `export history` | Build a local report of summaries with a one-shot **Copy report** |
+| `clear history` | Remove saved summaries without changing the on/off choice |
+| `forget history` | Remove saved summaries and turn saving off |
+
+The same commands work in the local-only profile. Failed, cancelled, interrupted or rejected work doesn’t add an entry. The short [font pause](#font-size) stays in memory independently of history. Saved summaries can’t reopen a window or resume work after a restart.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **HIST-1** | History is off until `history on`. A saved summary may contain only a valid timestamp and one allowed category. It never contains a prompt, target, path, approval, reply, screenshot, pointer or key event. |
+| **HIST-2** | A summary is added only after a completed local font change, manual ChatGPT reply, manual OpenCode transfer or verified OpenCode round. Cancelled, failed, interrupted or rejected work is never recorded. |
+| **HIST-3** | At most 20 summaries are kept in the profile’s `preferences.json`. Invalid or unknown entries are ignored on load. Summaries are never replayed, sent to a provider or sent to OpenCode. |
+| **HIST-4** | `history off` stops new summaries and removes saved ones, `forget history` removes them and leaves saving off, and `clear history` removes them without changing the setting. `export history` uses the current-report one-shot copy, and stale or forged report ids copy nothing. |
+
+**Code and tests.** [main.js](app/main.js) validates, stores and routes history commands; [settings.js](app/settings.js) and [bar.js](app/bar.js) show reports. Tests: [typed command harness](test/typed-command.test.js) for opt-in, limits, restart, clearing, local-only and offline voice checkpoints. See [Aura on Windows](docs/aura-local.md).
+
 ## Settings
 
 Settings open inside the bar, one page at a time. If you move the bar to a shorter screen, open pages and replies adjust to fit. You can scroll to the last row and **Back** takes you to the row you left. If the screen size changes, only the list scrolls to keep that row in view. The command bar stays in reach. With Reduce Motion on, the new page appears in place immediately. There’s no Save button, except for your instructions. Changes count right away.
@@ -952,6 +1096,8 @@ Aura lives where you’d look for it: in the menu bar and the Dock on a Mac, or 
 
 The shortcut is Ctrl + Shift + Space. If that isn’t free, Aura tries Alt + Shift + Space and then Ctrl + Alt + Shift + Space. On GNOME with Wayland, Hyprland, niri and Sway, people set the shortcut [in their desktop](docs/linux.md). The approval shortcut is Ctrl + Shift + F8 (Command + Shift + F8 on a Mac). Escape remains the emergency stop. Use one desktop controller at a time, since only one app can register a global key like Escape.
 
+On Windows, Aura also registers an independent emergency stop shortcut, **Control + Shift + F12** by default. It runs the same cleanup as **Stop** and stays separate from the open shortcut and the approval shortcut. Type `stop shortcut` in the bar to see it, or `stop shortcut Control+Shift+F10` to choose another valid combination. A key already used by Windows or another app leaves it **Not set** or keeps the previous saved key.
+
 ### Rules
 
 | Rule | What must stay true |
@@ -963,6 +1109,7 @@ The shortcut is Ctrl + Shift + Space. If that isn’t free, Aura tries Alt + Shi
 | **HOME-5** | **Quit Aura** really quits, including its speech and AI programs. |
 | **HOME-6** | There’s only ever one Aura running. Opening it again brings back the bar. |
 | **HOME-7** | On Mac, **Dock** and **Both** show the full Aura app icon at launch and after opening a window. **Menu bar** hides it. If the Dock can’t appear, the menu stays available. |
+| **HOME-8** | On Windows, the independent emergency stop shortcut triggers the same cleanup as **Stop** without opening, approving or typing anything. It defaults to `Control+Shift+F12`. Only a valid hotkey that isn’t the approval shortcut `Control+Shift+F8` and isn’t already registered can replace it; a conflict or failed save leaves the previous shortcut working and saved. |
 
 ### Screens
 
@@ -979,7 +1126,7 @@ The shortcut is Ctrl + Shift + Space. If that isn’t free, Aura tries Alt + Shi
 </tr>
 </table>
 
-**Code and tests.** [presence.js](app/presence.js) and [menu.js](app/menu.js) for the menus, [hotkey.js](app/hotkey.js) for the shortcut, [login.js](app/login.js) for opening at login. Tests: [presence](test/presence.test.js), [setup](test/setup.test.js), [login](test/login.test.js).
+**Code and tests.** [presence.js](app/presence.js) and [menu.js](app/menu.js) for the menus, [hotkey.js](app/hotkey.js) for the shortcut and Windows emergency stop, [login.js](app/login.js) for opening at login. Tests: [presence](test/presence.test.js), [setup](test/setup.test.js), [login](test/login.test.js), [Windows emergency shortcut](test/typed-command.test.js).
 
 ## When something is off
 
@@ -1087,12 +1234,17 @@ There are four different things here, and it helps to keep them apart.
 | You use | Who gets something | What |
 | --- | --- | --- |
 | Built-in commands, numbers and workflows | Nobody | |
+| Font guide and change on Windows | Nobody | The helper reads and writes one named `Font size` control through UI Automation. The value and selection stay in memory and are never saved or sent to a model. |
+| Local-only profile | Nobody | Provider connections, updates, automatic listening and developer requests are disabled. An opted-in local voice session sends audio only to the bundled Whisper server on loopback and keeps no recording. |
 | Separate browser window | The site you opened | HTTPS requests and what you enter on that site. A later screen share can show this window. |
 | The private AI on this computer | Nobody | |
 | ChatGPT | OpenAI | Your words and pictures of your screen. Your voice only if local transcription is off and the model accepts audio |
-| An API key | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen |
+| OpenCode handoff (`developer review` / `developer edit`) | OpenAI through your OpenCode account | The task, a copy of the selected file, the session title `AURA <id>` and request metadata. OpenCode may retain the session and usage may cost money. The original file is never sent as the working copy. |
+| Manual reports and copied reports | Windows clipboard when you press **Copy report** | The report stays in Aura’s memory until you copy it. Pasting or clipboard managers and sync tools can then share it. Aura never submits a manual report to ChatGPT or OpenCode. |
+| API keys and your own server | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen |
 | A live conversation | That company, and for OpenRouter also Google | Your voice and your screen, until you stop |
 | Your own server | That server | Your words, the recent conversation and pictures of your screen |
+| History (only if you run `history on`) | Nobody | At most 20 local time-and-category summaries in `preferences.json`. No prompt, target, path, reply, approval or screen data. |
 | Optional model and connector downloads | Hugging Face or npm | Your IP address |
 
 ### What stays on your computer
@@ -1101,11 +1253,13 @@ Aura keeps these in its own folder.
 
 | File | What’s in it |
 | --- | --- |
-| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted. Changes are written to a private temporary file in the same folder before replacing the saved copy. A failed write leaves the previous settings intact. |
+| `preferences.json` | Your settings, instructions, emergency stop shortcut and, only when you turn history on, up to 20 time-and-category task summaries, all as plain text; your keys are encrypted. Changes are written to a private temporary file in the same folder before replacing the saved copy. A failed write leaves the previous settings intact. |
+| `Aura Local/preferences.json` | The separate local-only profile’s own settings, shortcut and optional history summaries. It doesn’t read the normal `Aura` profile’s keys, connector, models, workflows or history. |
 | `workflows.json` | Your workflows, as plain text |
 | `models/` | The private AI, if you downloaded it |
 | `connector/` | Codex and its desktop tool host for ChatGPT. If an older copy lacks the host, choose ChatGPT in setup to add it from the verified package. |
 | `gnome-session` | A token for the screen and remote control you let GNOME remember |
+| Memory and clipboard | The current manual or exported report stays in the main process until closed, replaced or copied. **Copy report** writes it to the clipboard once; Windows clipboard history, managers and sync tools may keep their own copy. |
 
 ### Rules
 
@@ -1116,8 +1270,10 @@ Aura keeps these in its own folder.
 | **DATA-3** | A new place that data goes to, a new permission or a new saved value is explained in SECURITY.md in the same change. |
 | **DATA-4** | The speech and AI programs inside the app only listen on your own computer, at a secret address. |
 | **DATA-5** | Aura’s windows can’t open other pages, and have no more access than they need. |
+| **DATA-6** | The local-only profile never reads, writes or imports data from the normal `Aura` profile. Font selection, control values, voice audio and manual reports stay on the computer; copied reports leave only through the clipboard. |
+| **DATA-7** | An OpenCode round sends only the reviewed file copy and task, and only after separate manual approval. Reports, history and manual handoffs are never sent to ChatGPT or OpenCode automatically. History entries contain only a time and an allowed category, at most 20, and only after `history on`. |
 
-**Code and tests.** [providers.js](app/providers.js), [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js) and [review-preload.js](app/controls/review-preload.js). Tests: [preload](test/preload.test.js), [provider environment](test/provider-environment.test.js), [Codex environment](test/codex-environment.test.js).
+**Code and tests.** [providers.js](app/providers.js), [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js) and [review-preload.js](app/controls/review-preload.js), plus [aura.js](app/aura.js) for the separate Windows profile and [developer.js](app/developer.js) for OpenCode staging. Tests: [preload](test/preload.test.js), [provider environment](test/provider-environment.test.js), [Codex environment](test/codex-environment.test.js), [developer](test/developer.test.js) and [typed command harness](test/typed-command.test.js). See [SECURITY.md](SECURITY.md) and [Aura on Windows](docs/aura-local.md).
 
 ## Windows, Mac and Linux
 
@@ -1129,7 +1285,7 @@ Aura keeps these in its own folder.
 | Sends clicks and keys with | macOS itself | Windows itself | `xdotool` on X11, `wlrctl` and `wtype` on Hyprland, the system’s portal on GNOME |
 | Reads button names with | Accessibility | UI Automation | AT-SPI, on X11 |
 
-On Windows, a small signed program inside Aura reads and presses other apps’ buttons. It’s ready when the app is, so nothing has to be put together on the person’s computer first.
+On Windows, a small signed program inside Aura reads and presses other apps’ buttons. It’s ready when the app is, so nothing has to be put together on the person’s computer first. The same helper can read and write one uniquely named `Font size` control after a local guide selection. The Windows-only `--local-only` profile runs with its own `Aura Local` folder and no provider connection. The local OpenCode handoff and manual reports also use Windows paths. See [Aura on Windows](docs/aura-local.md).
 
 The published Windows download is x64. The [Windows ARM check](.github/workflows/windows-arm.yml) builds a separate development package on Windows 11 ARM. It checks the processor type of the app, input library and both local servers before testing speech and a question about a sample picture. It does not publish an installer. The x64 package keeps its second speech program for older PCs.
 
@@ -1200,7 +1356,8 @@ flowchart LR
 | API keys and your own server | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |
 | Live conversations | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [realtime.js](app/realtime.js), [minicpm.js](app/minicpm.js) |
 | Private AI, Ollama and Studio | [local-vision.js](app/local-vision.js) |
-| Windows | [bar.js](app/bar.js), [settings.js](app/settings.js), [setup-window.js](app/setup-window.js), [setup.js](app/setup.js), [coach.js](app/coach.js), [helper.js](app/helper.js), [menu.js](app/menu.js), [overlay.js](app/overlay.js), [label.js](app/label.js) |
+| Windows | [aura.js](app/aura.js), [bar.js](app/bar.js), [settings.js](app/settings.js), [setup-window.js](app/setup-window.js), [setup.js](app/setup.js), [coach.js](app/coach.js), [helper.js](app/helper.js), [menu.js](app/menu.js), [overlay.js](app/overlay.js), [label.js](app/label.js) |
+| Windows local additions | [font.js](app/controls/font.js), [windows-helper.cs](app/controls/windows-helper.cs), [developer.js](app/developer.js) |
 | The bridge between windows and main | [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js), [review-preload.js](app/controls/review-preload.js) |
 | Looks | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [sky.js](app/sky.js), [examples.js](app/examples.js) |
 | Living on your computer | [presence.js](app/presence.js), [hotkey.js](app/hotkey.js), [login.js](app/login.js), [permissions.js](app/permissions.js), [updates.js](app/updates.js), [visibility.js](app/visibility.js), [bar-bounds.js](app/bar-bounds.js), [options.js](app/options.js), [trouble.js](app/trouble.js), [i18n.js](app/i18n.js) |
@@ -1219,6 +1376,9 @@ flowchart LR
 | [Spoken requests](scripts/spoken-window.js) | The real app with real clicks, keys and pictures of the screen, and a pretend microphone, speech server and AI. Someone speaks, clicks the bar at every moment, moves the mouse, or takes over in another window. The text must land in the right window, or nowhere. With a second display, also requests on that one | Trusted pull requests and pushes to main, on GitHub-hosted Mac, Windows and Linux, and with two pretend displays on Linux |
 | `npm run bench:desktop` and `npm run bench:desktop:window` | [Verify task outcomes](docs/desktop-benchmarks.md) in memory and in a hidden Electron window, counting wrong actions and false pauses | Each desktop CI run |
 | `npm run test:voice` | [How well it hears spoken requests](docs/fast-voice.md) in a quiet and a noisy room, and what interrupts it. Needs the built speech server and a Mac’s voices | Changes to voice |
+| `npm run test:whisper -- <whisper folder>` | Starts the packaged Whisper server and its compatibility server, recognizes test audio and checks restart and cleanup | Changes to speech or packaging |
+| [Windows isolated check](scripts/windows-isolated.ps1) | Runs Electron smoke on a temporary Windows desktop without switching the person’s input desktop. The `font` mode checks a foreground font fixture; an inactive temporary desktop cannot establish foreground focus | Windows desktop changes |
+| [Windows package check](scripts/windows-package.ps1) | Launches a packaged build in a temporary profile, completes a manual report through the accessible bar, checks **Copy report**, shuts down gracefully and verifies no child process survives | Each Windows package |
 | `npm run test:understanding` | [How well a real AI carries out everyday tasks](docs/desktop-benchmarks.md#everyday-tasks-with-a-real-ai) in stand-in apps. Uses your ChatGPT plan | Changes to what the AI is told, run by hand |
 | `npm run audit:deps` | Checks the packages we depend on | Changes to packages |
 | `npm run pack` | Builds the app on your computer, as **Aura Dev** | Changes to packaging |
@@ -1246,6 +1406,10 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 | The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs | [Pointing things out](#pointing-things-out) |
 | Numbers, and finding a button by its name, don’t work on Wayland | [Numbers](#numbers) |
 | Aura sees just one display at a time, and needs a new picture for a window on another one. GNOME shares the display picked in its dialog. Hyprland needs a single one | [Seeing the screen](#seeing-the-screen) |
+| The installed app completed the guide, two changes and Stop in WinForms and on a disposable Chrome page. Windows can still deny foreground focus. Other editors and Notepad typing/readback are unverified. | [Font size](#font-size) |
+| Isolated Windows smoke passed at 100% and 125%. Forced 150% triggered the display mismatch guard. Physical mixed-DPI displays, live microphone input and hardware emergency-shortcut delivery remain unverified. | [Local-only profile](#local-only-profile) |
+| OpenCode can inherit machine, global or parent configuration and plugins. The stricter completion checks still need a fresh paid live round, and CMake native-server rebuild, signing and installers are not part of this build | [OpenCode handoff and reports](#opencode-handoff-and-reports) |
+| Only a current font task can pause and resume. History stores short time-and-category summaries. | [History](#history) |
 
 ## Your first day
 

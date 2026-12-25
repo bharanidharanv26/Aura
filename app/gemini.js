@@ -2,6 +2,7 @@ const WebSocket = require("ws");
 const { isDeepStrictEqual } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
 const { validate, local, modelTool, modelSteps } = require("./commands");
+const { spotifyCommand } = require("./spotify");
 const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
@@ -434,12 +435,63 @@ class Gemini {
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
     if (!turn || turn.preparing) return;
+    if (turn.music) {
+      // A correction invalidates the preview. Never run a later model batch
+      // in parallel with the local search, even during the approval wait.
+      if (e.transcript?.trim()) this.barge();
+      return;
+    }
     if (e.transcript && this.streaming) {
       // Google streams input transcription in fragments; OpenRouter sends it whole.
       turn.heard = this.direct
         ? (turn.heard || "") + e.transcript
         : e.transcript;
       this.expect(turn, turn.heard);
+    }
+    if (
+      this.spotify &&
+      !turn.rounds &&
+      turn.heard &&
+      (e.calls?.length || e.done)
+    ) {
+      const song = spotifyCommand(turn.heard);
+      if (song) {
+        if (turn.requestVersion !== this.screen.displayVersion())
+          throw Error("Paused · The target changed. Ask again.");
+        const calls = e.calls ?? [];
+        const ids = new Set();
+        for (const call of calls) {
+          if (
+            call.name !== "desktop" ||
+            typeof call.id !== "string" ||
+            !call.id ||
+            ids.has(call.id) ||
+            this.seen.has(call.id)
+          )
+            throw Error("Invalid Gemini Live tool call.");
+          ids.add(call.id);
+        }
+        for (const id of ids) this.seen.add(id);
+        turn.music = true;
+        turn.pending = ids;
+        const result = await this.spotify(song);
+        if (this.turn !== turn) return;
+        if (calls.length) {
+          const replies = calls.map(({ id }) => ({
+            id,
+            name: "desktop",
+            response: { output: "Handled locally." },
+          }));
+          for (const message of this.wire.results(replies, null, true))
+            this.send(message);
+        }
+        this.turn = null;
+        turn.controller.abort();
+        clearTimeout(this.timer);
+        this.done(result);
+        this.renewIfIdle();
+        return;
+      }
     }
     if (e.visible && turn.written !== null) {
       const text = (turn.written ?? "") + e.visible;

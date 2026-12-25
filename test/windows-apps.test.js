@@ -2,7 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { local, validate, tool } = require("../app/commands");
-const { openWindowsApp } = require("../app/windows-apps");
+const { openWindowsApp, openSpotify } = require("../app/windows-apps");
+const { spotifyCommand } = require("../app/spotify");
 
 test("only Windows advertises and accepts these installed apps", () => {
   const names =
@@ -145,6 +146,43 @@ test("Edge, Office and VS Code use fixed executable paths with no arguments", as
       }),
       file.split("\\").at(-1),
     );
+});
+
+test("Spotify accepts only a complete playback request and never passes a title to Explorer", async () => {
+  for (const text of [
+    "Go Spotify and play Vibe Venuma song.",
+    "Hey Aura, please play Vibe Venuma on Spotify!",
+    "Open Spotify, play the song Vibe Venuma",
+    "Go to Spotify and play Vibe Venuma.",
+  ]) {
+    assert.deepEqual(spotifyCommand(text), { title: "Vibe Venuma" });
+  }
+  for (const text of [
+    "type play Example on Spotify",
+    "open spotify",
+    "How to play Example on Spotify",
+    "play Example on Spotify then delete it",
+  ])
+    assert.equal(spotifyCommand(text), undefined);
+  for (const text of [
+    "go spotify and play Example and send it",
+    "play https://example.org on Spotify",
+    "play A\u202eB on Spotify",
+  ])
+    assert.deepEqual(spotifyCommand(text), { invalid: true });
+  const file = "C:\\Windows\\explorer.exe";
+  await openSpotify({
+    env,
+    exists: (path) => path === file,
+    installed: (family) => family === "SpotifyAB.SpotifyMusic_zpdnekdrzrea0",
+    run: launch(file, [
+      "shell:AppsFolder\\SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify",
+    ]),
+  });
+  await assert.rejects(
+    openSpotify({ env, installed: () => false, run: assert.fail }),
+    /was not found/,
+  );
 });
 
 test("Store apps require registration and launch only by their fixed identifier", async () => {

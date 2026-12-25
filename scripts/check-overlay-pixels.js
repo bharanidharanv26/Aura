@@ -12,7 +12,9 @@ async function checkOverlayPixels(page) {
   });
   try {
     assert.deepEqual(
-      await run("[innerWidth, innerHeight, devicePixelRatio]"),
+      // Chromium stores the emulated scale as a float. Converting back
+      // through a fractional host scale can add half a float ULP.
+      await run("[innerWidth, innerHeight, Math.fround(devicePixelRatio)]"),
       [1707, 960, 1.5],
     );
     for (const [x, y, px, py] of [

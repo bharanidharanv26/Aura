@@ -94,6 +94,7 @@ sky.on("mark", (s, pixel) => {
     }
     return;
   }
+  if (s.action === "label" && s.tracking) document.body.replaceChildren();
   const el = add(s.action);
   const { x, y } = overlayPoint(s, pixel);
   if (s.action === "label") {

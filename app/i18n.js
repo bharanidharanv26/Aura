@@ -184,6 +184,10 @@ const korean = {
     "일시 정지 · 공유 화면에서 작업할 창을 클릭한 후 계속하세요.",
   "Click the window you want to use, then choose Carry on.":
     "작업할 창을 클릭한 다음 계속하기를 선택하세요.",
+  "Aura couldn’t confirm the window. Click inside the app you want to use and ask again.":
+    "Aura가 창을 확인하지 못했어요. 작업할 앱 안을 클릭하고 다시 요청하세요.",
+  "Aura couldn’t confirm the window. Move it fully onto {screen}, click inside it and ask again.":
+    "Aura가 창을 확인하지 못했어요. 창 전체를 {screen} 안으로 옮긴 후 창 안을 클릭하고 다시 요청하세요.",
   "Click the window you want to use on {screen}, then choose Carry on.":
     "{screen}에서 작업할 창을 클릭한 다음 계속하기를 선택하세요.",
   "Open it from the tray": "트레이에서 열기",
@@ -741,6 +745,21 @@ const korean = {
   "Send this?": "보낼까요?",
   "Don’t send": "보내지 않음",
   "Run this command?": "이 명령을 실행할까요?",
+  "Copy report": "보고서 복사",
+  Copied: "복사했어요",
+  "Local commands only": "로컬 명령만",
+  "Local commands only. Try “show numbers” or “where is the font size?”":
+    "로컬 명령만 사용할 수 있어요. “show numbers” 또는 “where is the font size?”를 입력하세요.",
+  "Emergency stop: {keys}": "긴급 정지: {keys}",
+  "Task history: {state}": "작업 기록: {state}",
+  "No task summaries saved.": "저장한 작업 요약이 없어요.",
+  "Couldn’t copy the report.": "보고서를 복사하지 못했어요.",
+  "Manual transfer to OpenCode": "OpenCode로 직접 전달",
+  "Manual reply for ChatGPT": "ChatGPT에 직접 보낼 답변",
+  "No verified report. Check the file, approval and OpenCode connection.":
+    "보고서를 확인할 수 없어요. 파일, 승인 및 OpenCode 연결을 확인하세요.",
+  "Type “developer review: ” or “developer edit: ” followed by a task. For a manual handoff, use “transfer task: ” or “manual reply: ”.":
+    "“developer review: ” 또는 “developer edit: ” 뒤에 작업을 입력하세요. 직접 전달하려면 “transfer task: ” 또는 “manual reply: ”를 사용하세요.",
   "Don’t run": "실행 안 함",
   "Move or rename this?": "이동하거나 이름을 바꿀까요?",
   "Record your screen for {seconds} seconds?":
@@ -795,6 +814,29 @@ const korean = {
   "Display changed. Ask again.":
     "디스플레이가 변경되었습니다. 다시 요청해 주세요.",
   Marked: "표시됨",
+  "Font size": "글꼴 크기",
+  "Font size: {size}.": "글꼴 크기: {size}.",
+  "Font task paused. Use “resume font” to check the field again.":
+    "글꼴 작업이 일시 중지되었습니다. “resume font”로 입력란을 다시 확인하세요.",
+  "Change the font size?": "글꼴 크기를 변경할까요?",
+  "Search and play on Spotify?": "Spotify에서 검색하고 재생할까요?",
+  "Spotify will receive “{title}”. Playback may appear in your listening history.":
+    "Spotify에 “{title}”을 보냅니다. 재생 기록에 남을 수 있어요.",
+  "Playing “{title}” on Spotify.": "Spotify에서 “{title}”을 재생 중이에요.",
+  "Try “play Vibe Venuma on Spotify”.":
+    "“play Vibe Venuma on Spotify”라고 요청해 보세요.",
+  "Check Spotify. Aura couldn’t confirm playback. Choose the song in Search.":
+    "Aura가 재생을 확인하지 못했어요. Spotify 검색 결과에서 곡을 선택하세요.",
+  "Aura stopped again. Check what changed, then ask for the next step.":
+    "Aura가 다시 멈췄어요. 변경 내용을 확인하고 다음 단계를 요청하세요.",
+  "Try “where is the font size?” or say “Stop”.":
+    "“where is the font size?” 또는 “Stop”이라고 말해 보세요.",
+  "Show one editable font size and ask again.":
+    "편집할 수 있는 글꼴 크기 하나를 표시한 후 다시 요청하세요.",
+  "Check the font size. Aura couldn’t verify the change.":
+    "글꼴 크기를 확인하세요. Aura가 변경을 확인하지 못했어요.",
+  "Font size changed from {before} to {size}.":
+    "글꼴 크기를 {before}에서 {size}(으)로 변경했어요.",
   "Say or type “click 1” or “hide numbers”.":
     "“click 1” 또는 “hide numbers”라고 말하거나 입력하세요.",
   "Numbers hidden.": "번호를 숨겼습니다.",
@@ -1082,6 +1124,10 @@ const simplifiedChinese = {
     "已暂停 · 点击共享屏幕上的窗口，然后继续。",
   "Click the window you want to use, then choose Carry on.":
     "点击要操作的窗口，然后选择“继续”。",
+  "Aura couldn’t confirm the window. Click inside the app you want to use and ask again.":
+    "Aura 无法确认窗口。请点击要操作的应用内部，然后重新提出请求。",
+  "Aura couldn’t confirm the window. Move it fully onto {screen}, click inside it and ask again.":
+    "Aura 无法确认窗口。请将窗口完全移到{screen}上，点击窗口内部，然后重新提出请求。",
   "Click the window you want to use on {screen}, then choose Carry on.":
     "点击{screen}上要操作的窗口，然后选择“继续”。",
   "Open it from the tray": "从托盘打开",
@@ -1606,6 +1652,21 @@ const simplifiedChinese = {
   "Send this?": "要发送吗？",
   "Don’t send": "不发送",
   "Run this command?": "要运行此指令吗？",
+  "Copy report": "复制报告",
+  Copied: "已复制",
+  "Local commands only": "仅限本地命令",
+  "Local commands only. Try “show numbers” or “where is the font size?”":
+    "仅限本地命令。试试“show numbers”或“where is the font size?”。",
+  "Emergency stop: {keys}": "紧急停止：{keys}",
+  "Task history: {state}": "任务历史：{state}",
+  "No task summaries saved.": "没有保存的任务摘要。",
+  "Couldn’t copy the report.": "无法复制报告。",
+  "Manual transfer to OpenCode": "手动传给 OpenCode",
+  "Manual reply for ChatGPT": "手动回复 ChatGPT",
+  "No verified report. Check the file, approval and OpenCode connection.":
+    "无法验证报告。请检查文件、授权和 OpenCode 连接。",
+  "Type “developer review: ” or “developer edit: ” followed by a task. For a manual handoff, use “transfer task: ” or “manual reply: ”.":
+    "在“developer review: ”或“developer edit: ”后输入任务。手动传递请使用“transfer task: ”或“manual reply: ”。",
   "Don’t run": "不运行",
   "Move or rename this?": "要移动或重命名吗？",
   "Record your screen for {seconds} seconds?": "要录制屏幕 {seconds} 秒吗？",
@@ -1654,6 +1715,29 @@ const simplifiedChinese = {
 
   "Display changed. Ask again.": "显示设置已更改。请重新发出指令。",
   Marked: "已标记",
+  "Font size": "字号",
+  "Font size: {size}.": "字号：{size}。",
+  "Font task paused. Use “resume font” to check the field again.":
+    "字号调整已暂停。使用“resume font”重新检查输入框。",
+  "Change the font size?": "更改字号？",
+  "Search and play on Spotify?": "在 Spotify 搜索并播放？",
+  "Spotify will receive “{title}”. Playback may appear in your listening history.":
+    "Spotify 将收到“{title}”。播放内容可能会出现在收听记录中。",
+  "Playing “{title}” on Spotify.": "正在 Spotify 播放“{title}”。",
+  "Try “play Vibe Venuma on Spotify”.":
+    "请尝试说“play Vibe Venuma on Spotify”。",
+  "Check Spotify. Aura couldn’t confirm playback. Choose the song in Search.":
+    "Aura 无法确认播放状态。请在 Spotify 搜索结果中选择歌曲。",
+  "Aura stopped again. Check what changed, then ask for the next step.":
+    "Aura 再次停止。请检查已有的更改，然后提出下一步要求。",
+  "Try “where is the font size?” or say “Stop”.":
+    "试着说“where is the font size?”或“Stop”。",
+  "Show one editable font size and ask again.":
+    "显示一个可编辑的字号框后再试。",
+  "Check the font size. Aura couldn’t verify the change.":
+    "请检查字号。Aura 无法确认更改。",
+  "Font size changed from {before} to {size}.":
+    "字号已从 {before} 改为 {size}。",
   "Say or type “click 1” or “hide numbers”.":
     "请说出或输入“click 1”或“hide numbers”。",
   "Numbers hidden.": "已隐藏编号。",
@@ -2003,6 +2087,10 @@ const traditionalChinese = {
     "已暫停 · 按一下分享螢幕上的視窗，然後繼續。",
   "Click the window you want to use, then choose Carry on.":
     "按一下要操作的視窗，然後選擇「繼續」。",
+  "Aura couldn’t confirm the window. Click inside the app you want to use and ask again.":
+    "Aura 無法確認視窗。請在要操作的 App 內按一下，然後重新提出要求。",
+  "Aura couldn’t confirm the window. Move it fully onto {screen}, click inside it and ask again.":
+    "Aura 無法確認視窗。請將視窗完整移到{screen}上，在視窗內按一下，然後重新提出要求。",
   "Click the window you want to use on {screen}, then choose Carry on.":
     "按一下{screen}上要操作的視窗，然後選擇「繼續」。",
   "Open it from the tray": "從系統匣開啟",
@@ -2527,6 +2615,21 @@ const traditionalChinese = {
   "Send this?": "要傳送嗎？",
   "Don’t send": "不傳送",
   "Run this command?": "要執行此指令嗎？",
+  "Copy report": "複製報告",
+  Copied: "已複製",
+  "Local commands only": "僅限本機指令",
+  "Local commands only. Try “show numbers” or “where is the font size?”":
+    "僅限本機指令。試試「show numbers」或「where is the font size?」。",
+  "Emergency stop: {keys}": "緊急停止：{keys}",
+  "Task history: {state}": "工作紀錄：{state}",
+  "No task summaries saved.": "沒有儲存的工作摘要。",
+  "Couldn’t copy the report.": "無法複製報告。",
+  "Manual transfer to OpenCode": "手動傳給 OpenCode",
+  "Manual reply for ChatGPT": "手動回覆 ChatGPT",
+  "No verified report. Check the file, approval and OpenCode connection.":
+    "無法驗證報告。請檢查檔案、授權與 OpenCode 連線。",
+  "Type “developer review: ” or “developer edit: ” followed by a task. For a manual handoff, use “transfer task: ” or “manual reply: ”.":
+    "在「developer review: 」或「developer edit: 」後輸入任務。手動傳遞請用「transfer task: 」或「manual reply: 」。",
   "Don’t run": "不執行",
   "Move or rename this?": "要移動或重新命名嗎？",
   "Record your screen for {seconds} seconds?": "要錄製螢幕 {seconds} 秒嗎？",
@@ -2575,6 +2678,29 @@ const traditionalChinese = {
 
   "Display changed. Ask again.": "顯示設定已變更。請重新下達指令。",
   Marked: "已標記",
+  "Font size": "字型大小",
+  "Font size: {size}.": "字型大小：{size}。",
+  "Font task paused. Use “resume font” to check the field again.":
+    "字型大小調整已暫停。使用「resume font」重新檢查輸入欄位。",
+  "Change the font size?": "變更字型大小？",
+  "Search and play on Spotify?": "在 Spotify 搜尋並播放？",
+  "Spotify will receive “{title}”. Playback may appear in your listening history.":
+    "Spotify 將收到「{title}」。播放內容可能會出現在聆聽紀錄中。",
+  "Playing “{title}” on Spotify.": "正在 Spotify 播放「{title}」。",
+  "Try “play Vibe Venuma on Spotify”.":
+    "請試著說「play Vibe Venuma on Spotify」。",
+  "Check Spotify. Aura couldn’t confirm playback. Choose the song in Search.":
+    "Aura 無法確認播放狀態。請在 Spotify 搜尋結果中選擇歌曲。",
+  "Aura stopped again. Check what changed, then ask for the next step.":
+    "Aura 再次停止。請確認變更，再提出下一步要求。",
+  "Try “where is the font size?” or say “Stop”.":
+    "試著說「where is the font size?」或「Stop」。",
+  "Show one editable font size and ask again.":
+    "顯示一個可編輯的字型大小欄位後再試。",
+  "Check the font size. Aura couldn’t verify the change.":
+    "請檢查字型大小。Aura 無法確認變更。",
+  "Font size changed from {before} to {size}.":
+    "字型大小已從 {before} 改為 {size}。",
   "Say or type “click 1” or “hide numbers”.":
     "請說出或輸入「click 1」或「hide numbers」。",
   "Numbers hidden.": "已隱藏編號。",

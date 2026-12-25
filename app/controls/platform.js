@@ -90,6 +90,7 @@ class Access {
   close(options) {
     this.focusVersion++;
     this.pending?.abort();
+    this.pending = null;
     this.adapter?.close?.(options);
     this.keys?.close(options);
   }
@@ -115,9 +116,10 @@ class Access {
     const controller = (this.pending = new AbortController());
     const { signal } = controller;
     const walk = method === "snapshot" && target.named === true && !target.at;
+    const music = method.startsWith("spotify");
     const timer = setTimeout(
       () => controller.abort(),
-      (walk ? this.namedLimit : undefined) ??
+      (music ? 9200 : walk ? this.namedLimit : undefined) ??
         this.limit ??
         (method === "snapshot" ? 310 : 520),
     );

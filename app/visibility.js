@@ -265,8 +265,14 @@ function watchActiveWindow(win, onActive, intervalMs = 200) {
 // Give the keyboard back to the window people came from. Windows can leave the
 // bar focused after both steps, and Aura would take that for a takeover.
 function letGo(win, target, focus, platform = process.platform) {
+  // Windows may refuse SetForegroundWindow once blur has left the bar
+  // without foreground rights. Transfer directly while we still own it.
+  if (platform === "win32" && target && focus) {
+    focus(target);
+    if (!win.isFocused()) return false;
+  }
   win.blur();
-  if (target) focus?.(target);
+  if (platform !== "win32" && target) focus?.(target);
   if (platform !== "win32" || !win.isVisible() || !win.isFocused())
     return false;
   win.hide();

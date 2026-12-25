@@ -274,6 +274,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
           return change("workScreen", id);
         },
         command: text => ipcMain.listeners("command")[0]({ sender: bar.webContents }, text),
+        next: act => ipcMain.listeners("next")[0]({ sender: bar.webContents }, act),
         carry: () => ipcMain.listeners("next")[0]({ sender: bar.webContents }, "carry"),
         point: (text) => guard.point(text),
         shared: () => shared().id,
@@ -496,6 +497,50 @@ test("a key command sent with the arrow waits for its window too", async (t) => 
   assert.equal(other.ended.length, 1);
   assert.notEqual(other.ended[0].kind, "done");
   assert.deepEqual(other.sent, []);
+});
+
+test("Windows can transfer focus only while Aura still owns the foreground", async (t) => {
+  const desk = desktop(t);
+  desk.driver.focus = (window) =>
+    desk.front === "bar" ? desk.switchTo(window) : 0;
+  await desk.api.command("zoom in");
+  assert.deepEqual(desk.sent, [["editor", "primary+="]]);
+});
+
+test("a refused Windows handoff never redirects a shortcut to the next app", async (t) => {
+  const desk = desktop(t);
+  desk.driver.focus = () => 0;
+  await desk.api.command("zoom in");
+  assert.deepEqual(desk.sent, []);
+  assert.notEqual(desk.ended.at(-1).kind, "done");
+});
+
+test("the first shortcut stays bound to the editor during the final wait", async (t) => {
+  const desk = desktop(t);
+  desk.later(25, () => desk.switchTo("other"));
+  await desk.api.command("zoom in");
+  assert.deepEqual(desk.sent, []);
+  assert.notEqual(desk.ended.at(-1).kind, "done");
+});
+
+test("a refused voice handoff cannot direct the spoken shortcut to another app", async (t) => {
+  const desk = desktop(t);
+  assert.ok(await desk.api.listen(true));
+  desk.driver.focus = () => 0;
+  desk.api.arm();
+  await desk.pass(50);
+  await assert.rejects(
+    desk.api.act([{ action: "press", text: "primary+=" }], true),
+  );
+  assert.deepEqual(desk.sent, []);
+});
+
+test("voice cannot start when Windows accepts the transfer but selects a different app", async (t) => {
+  const desk = desktop(t);
+  desk.lands = "chat";
+  assert.equal(await desk.api.listen(), undefined);
+  assert.equal(desk.api.voice, false);
+  assert.deepEqual(desk.sent, []);
 });
 
 test("a bar that Windows won’t let go of still hands over", async (t) => {
@@ -849,6 +894,115 @@ test("Carry on can check focus again after a genuine off-screen pause", async (t
   assert.deepEqual(ends(desk), ["notice", "done"]);
 });
 
+test("Stop on a focus notice discards the request even if the editor comes back", async (t) => {
+  const desk = extended(t);
+  const selected = desk.focused;
+  desk.focused = () => null;
+  await desk.api.command("zoom in");
+  const notice = desk.ended[0];
+  assert.equal(notice.left.label, "Stop");
+  await desk.api.next(notice.left.act);
+  desk.focused = selected;
+  await desk.api.carry();
+  await desk.api.next("retry");
+  assert.deepEqual(desk.sent, []);
+  assert.deepEqual(ends(desk), ["notice"]);
+});
+
+test("a second failed focus check ends the request instead of looping on Carry on", async (t) => {
+  const desk = extended(t);
+  const selected = desk.focused;
+  desk.focused = () => null;
+  await desk.api.command("zoom in");
+  assert.equal(desk.ended[0].right.act, "carry");
+  await desk.api.carry();
+  const failed = desk.ended[1];
+  assert.match(failed.text, /Screen 2.*ask again/i);
+  assert.equal(failed.right.act, "dismiss");
+  desk.focused = selected;
+  await desk.api.carry();
+  await desk.api.next("retry");
+  assert.deepEqual(desk.sent, []);
+  await desk.api.command("zoom in");
+  assert.deepEqual(desk.sent, [["editor", "primary+="]]);
+});
+
+test("Carry on verifies the chosen window even if Windows declines to focus it", async (t) => {
+  for (const accepts of [true, false]) {
+    const desk = extended(t);
+    const selected = desk.focused;
+    desk.focused = () => null;
+    await desk.api.command("zoom in");
+    desk.focused = selected;
+    desk.barFocused = true;
+    desk.front = "bar";
+    desk.api.barFocused();
+    desk.api.previous = "editor";
+    if (!accepts) desk.driver.focus = () => 0;
+    await desk.api.carry();
+    assert.deepEqual(desk.sent, accepts ? [["editor", "primary+="]] : []);
+    if (!accepts) assert.equal(desk.ended.at(-1).right.act, "dismiss");
+  }
+});
+
+test("a single-screen focus pause gives a window choice without referring to a shared screen", async (t) => {
+  const desk = working(t);
+  await desk.api.command("Describe this window.");
+  desk.api.stop(
+    "Paused · Click the window on the shared screen, then carry on.",
+  );
+  assert.equal(
+    desk.ended[0].text,
+    "Click the window you want to use, then choose Carry on.",
+  );
+  assert.equal(desk.ended[0].right.act, "carry");
+});
+
+test("a failed font handoff never offers to replay the local command as an AI request", async (t) => {
+  const desk = desktop(t);
+  desk.lands = "taskbar";
+  desk.down.add(ENTER);
+  desk.later(40, () => desk.down.delete(ENTER));
+  await desk.api.command("Set it to 14.");
+  assert.match(desk.ended[0].text, /ask again/i);
+  assert.equal(desk.ended[0].right.act, "dismiss");
+  desk.front = "editor";
+  await desk.api.carry();
+  await desk.api.next("retry");
+  assert.equal(desk.question, undefined);
+  assert.deepEqual(desk.sent, []);
+});
+
+test("a focus retry ignores a second Carry on and Stop interrupts the first", async (t) => {
+  for (const stop of [true, false]) {
+    const desk = extended(t);
+    const selected = desk.focused;
+    desk.focused = () => null;
+    await desk.api.command("zoom in");
+    desk.focused = selected;
+    const pending = desk.api.carry();
+    await desk.api.carry();
+    if (stop) desk.api.stop();
+    await pending;
+    await desk.api.carry();
+    assert.deepEqual(desk.sent, stop ? [] : [["editor", "primary+="]]);
+  }
+});
+
+test("Carry on cannot send a shortcut to a replacement window during the final wait", async (t) => {
+  const desk = extended(t);
+  const selected = desk.focused;
+  desk.focused = () => null;
+  await desk.api.command("zoom in");
+  desk.focused = selected;
+  desk.later(15, () => {
+    desk.front = "other";
+  });
+  await desk.api.carry();
+  assert.deepEqual(desk.sent, []);
+  assert.equal(desk.ended.at(-1).right.act, "dismiss");
+});
+
 test("Stop, a new display selection or takeover during Windows startup prevents a launch", async (t) => {
   for (const interrupt of [
     (d) => d.api.stop(),
@@ -910,6 +1064,24 @@ test("a late Windows startup reply cannot release a timed-out command", async (t
   );
   assert.deepEqual([...desk.sent, ...desk.opened], []);
   assert.equal(desk.children[1].killed, true);
+});
+
+test("a focus pause cannot turn a pointer command or scroll follow-up into a new action", async (t) => {
+  for (const text of ["click", "scroll down", "a little more"]) {
+    const desk = extended(t, 1);
+    desk.driver.scroll = () => desk.sent.push(["scroll"]);
+    if (text === "a little more") {
+      await desk.api.command("scroll down");
+      assert.deepEqual(desk.sent.splice(0), [["scroll"]]);
+    }
+    desk.at = { x: -10, y: 400 };
+    await desk.api.command(text);
+    assert.equal(desk.ended.at(-1).right.act, "dismiss", text);
+    desk.at = { x: 20, y: 400 };
+    await desk.api.carry();
+    assert.deepEqual(desk.sent, []);
+    assert.equal(desk.question, undefined);
+  }
 });
 
 test("a local click or scroll stays on the selected display while Windows starts the reader", async (t) => {

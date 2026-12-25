@@ -117,7 +117,7 @@ function aiStatus() {
 function hearing() {
   if (videoSelected()) return tip(tr(videoChoice.detail));
   const computer = { computer: here() };
-  if (prefs.provider !== "chatgpt")
+  if (prefs.offline || prefs.provider !== "chatgpt")
     return tip(
       prefs.hears === "ai"
         ? tr("{service} hears you directly while you talk.", {
@@ -187,7 +187,9 @@ const pages = {
     const places =
       prefs.platform === "darwin" ? ["Menu bar", "Dock"] : ["Tray", "Taskbar"];
     return [
-      section("ai", tr("Your AI"), aiLine()),
+      prefs.offline
+        ? row(tr("Your AI"), tr("Local commands only"), "")
+        : section("ai", tr("Your AI"), aiLine()),
       section(
         "voice",
         tr("Voice"),
@@ -418,6 +420,7 @@ const pages = {
       ),
       section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
+        !prefs.offline &&
         !videoSelected() &&
         toggles(
           tr("Start listening when Aura opens"),
@@ -574,11 +577,12 @@ const pages = {
         tr("What you can say"),
         tr("Quick commands that skip your AI"),
       ),
-      section(
-        "instructions",
-        tr("Instructions"),
-        tr("How Aura should work with you"),
-      ),
+      !prefs.offline &&
+        section(
+          "instructions",
+          tr("Instructions"),
+          tr("How Aura should work with you"),
+        ),
       prefs.screens?.length > 0 &&
         h(".lab", null, tr("Screen to share until you quit")),
       prefs.screens?.length > 0 &&
@@ -638,7 +642,8 @@ const pages = {
         prefs.slow,
         attempt((on) => set("slow", on)),
       ),
-      prefs.controlNames &&
+      !prefs.offline &&
+        prefs.controlNames &&
         prefs.provider !== "minicpm" &&
         toggles(
           tr("Share button names"),
@@ -649,9 +654,10 @@ const pages = {
       prefs.updateChannel
         ? section("updates", tr("Updates"), "")
         : row("Aura " + prefs.version, tr("Manual updates only"), ""),
-      opens(tr("Set up again"), "", () =>
-        sky.invoke("openSetup", "welcome").catch(fail),
-      ),
+      !prefs.offline &&
+        opens(tr("Set up again"), "", () =>
+          sky.invoke("openSetup", "welcome").catch(fail),
+        ),
     ];
   },
   commands() {

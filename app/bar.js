@@ -147,19 +147,22 @@ function show(next, text = "") {
   announce(next === "listening" ? tr("Listening") : text);
   refresh();
 }
-let updateRequest;
+let updateRequest,
+  pauseNotice = false;
 function answerUpdate(action = "dismiss") {
   if (updateRequest === undefined) return;
   sky.send("next", action, updateRequest);
   updateRequest = undefined;
 }
 function closeSheet() {
+  pauseNotice = false;
   answerUpdate();
   $("sheet").hidden = true;
   $("sheet").dataset.kind = "";
   $("sheet").replaceChildren();
 }
 function openSheet(kind, ...nodes) {
+  pauseNotice = false;
   // A replacement can arrive without first closing the old sheet.
   answerUpdate();
   if (!$("settings").hidden) closeSettings();
@@ -265,6 +268,7 @@ function notice({
     (left || right) && two(...buttons.filter(Boolean)),
   );
   updateRequest = request;
+  pauseNotice = left?.act === "stop";
   announce(title + ". " + text);
 }
 // Something to say when the bar has nothing else to show. It never covers a
@@ -293,6 +297,31 @@ function fail(e) {
 }
 function finish({ kind, text, notice: problem }) {
   clearTimeout(startErrorTimer);
+  if (kind === "report") {
+    show("idle");
+    const report = h(
+      ".reply.report",
+      { tabindex: "0", dir: "auto" },
+      ...text.text.split("\n").map((line) => h("p", null, line)),
+    );
+    openSheet(
+      "reply",
+      report,
+      two(
+        btn("sec", tr("Close"), () => {
+          closeSheet();
+          refresh();
+        }),
+        btn("pri", tr("Copy report"), (event) => {
+          if (!event.isTrusted) return;
+          sky.send("next", "copy-report:" + text.id);
+          closeSheet();
+          refresh();
+        }),
+      ),
+    );
+    return announce(tr("Copy report"));
+  }
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
   if (kind === "missed" && !text) return show(voice ? "listening" : "idle");
@@ -351,6 +380,7 @@ function releaseDisplay() {
   current?.getTracks().forEach((t) => t.stop());
 }
 function reset() {
+  if ($("sheet").querySelector(".report")) closeSheet();
   version++;
   releaseDisplay();
   clearTimeout(audioTimer);
@@ -569,7 +599,7 @@ document.onkeydown = (e) => {
   else if (!$("sheet").hidden) {
     const { kind } = $("sheet").dataset;
     if (kind === "notice" && updateRequest === undefined)
-      sky.send("next", "dismiss");
+      sky.send("next", pauseNotice ? "stop" : "dismiss");
     if (kind === "offer" && closing) sky.send("next", closing);
     closeSheet();
     refresh();
@@ -899,6 +929,8 @@ sky.on("ui", async (name, data) => {
       }
       break;
     case "reset":
+      if (pauseNotice) closeSheet();
+      if (mode === "paused") show("idle");
       reset();
       break;
     case "release":

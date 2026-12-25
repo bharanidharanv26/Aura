@@ -44,7 +44,11 @@ test("the profile and Windows taskbar identity are set before loading main", (t)
     "require",
     "process",
   ]);
-  for (const custom of [false, true]) {
+  for (const [custom, local] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ]) {
     const paths = { appData: root, userData: old, sessionData: old };
     const app = {
       commandLine: { hasSwitch: () => custom },
@@ -60,12 +64,15 @@ test("the profile and Windows taskbar identity are set before loading main", (t)
         if (id !== "./main") return load(id);
         assert.equal(app.name, "Aura");
         assert.equal(app.id, manifest.build.appId);
-        assert.equal(paths.userData, path.join(custom ? old : root, "Aura"));
+        assert.equal(
+          paths.userData,
+          path.join(custom ? old : root, local ? "Aura Local" : "Aura"),
+        );
         assert.equal(paths.sessionData, paths.userData);
         assert.deepEqual(fs.readdirSync(paths.userData), []);
         started = true;
       },
-      { platform: "win32" },
+      { platform: "win32", argv: local ? ["Aura.exe", "--local-only"] : [] },
     );
     assert.ok(started);
     assert.equal(fs.readFileSync(file, "utf8"), '{"autoListen":true}');

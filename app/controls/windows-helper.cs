@@ -1,6 +1,6 @@
 // Reads the buttons of the window in front through Windows UI Automation.
 // It runs in its own process, because a single app that doesn't answer can block
-// it for good. Requests carry only a process ID, flags, a window token and a point.
+// it for good. Font requests also carry a foreground handle and optional size.
 //
 // Releases contain it already built and signed, so nothing is compiled on
 // people's computers. Build it with "npm run windows-helper".
@@ -92,6 +92,10 @@ public sealed class ActiveWindow {
   }
 
   public ActiveWindow(int self) : this(self, null) {}
+
+  public static bool Foreground(string expected) {
+    return GetForegroundWindow().ToString() == expected;
+  }
 
   public ActiveWindow(int self, int x, int y) : this(self, new Pixel { x = x, y = y }) {}
 
@@ -245,6 +249,243 @@ public sealed class ActiveWindow {
 
   public void Walk(bool named) { Visit(root, 0, named); }
 
+  // Separate from Walk: editable controls and values never enter a model map.
+  AutomationElement font;
+  int oldSize;
+  Rect fontBox;
+  void FindFont(AutomationElement parent, int depth) {
+    var node = walker.GetFirstChild(parent, cache);
+    while (node != null) {
+      if (depth >= 32 || --remaining < 0 || timer.ElapsedMilliseconds > 1000)
+        throw new InvalidOperationException();
+      var c = node.Cached;
+      if (c.ProcessId == owner && c.IsEnabled && !c.IsPassword && !c.IsOffscreen) {
+        if (c.ControlType == ControlType.Edit || c.ControlType == ControlType.ComboBox ||
+            c.ControlType == ControlType.Spinner) {
+          if (String.Equals(node.Current.Name.Trim().TrimEnd(':'), "Font size", StringComparison.OrdinalIgnoreCase)) {
+            if (font != null) throw new InvalidOperationException();
+            font = node;
+          }
+        } else if (c.ControlType != ControlType.Window) FindFont(node, depth + 1);
+      }
+      node = walker.GetNextSibling(node, cache);
+    }
+  }
+
+  ValuePattern FontPattern() {
+    object pattern;
+    var c = font.Current;
+    if (c.IsPassword || !c.IsEnabled || c.IsOffscreen || c.ProcessId != owner ||
+        !String.Equals(c.Name.Trim().TrimEnd(':'), "Font size", StringComparison.OrdinalIgnoreCase) ||
+        !font.TryGetCurrentPattern(ValuePattern.Pattern, out pattern)) throw new InvalidOperationException();
+    var value = (ValuePattern)pattern;
+    if (value.Current.IsReadOnly || fontBox != c.BoundingRectangle ||
+        fontBox.IsEmpty || fontBox.Width < 1 || fontBox.Height < 1) throw new InvalidOperationException();
+    var hit = Hit(checked((int)Math.Floor(fontBox.X + fontBox.Width / 2)),
+                  checked((int)Math.Floor(fontBox.Y + fontBox.Height / 2)), font);
+    for (int i = 0; i < 4 && hit != null; i++) {
+      if (Automation.Compare(hit, font)) return value;
+      hit = walker.GetParent(hit);
+    }
+    throw new InvalidOperationException();
+  }
+
+  public object Font(string expected) {
+    if (handle.ToString() != expected || !Active()) throw new InvalidOperationException();
+    FindFont(root, 0);
+    if (font == null) return null;
+    fontBox = font.Current.BoundingRectangle;
+    var text = FontPattern().Current.Value;
+    if (!Int32.TryParse(text, out oldSize) || oldSize.ToString() != text ||
+        oldSize < 1 || oldSize > 200 || !Active()) throw new InvalidOperationException();
+    return new { window, id = Identity(font, window), pid = owner, value = oldSize,
+      x = fontBox.X, y = fontBox.Y, width = fontBox.Width, height = fontBox.Height };
+  }
+
+  public bool SetFont(int size) {
+    if (font == null || size < 1 || size > 200 || size == oldSize) return false;
+    var pattern = FontPattern();
+    if (pattern.Current.Value != oldSize.ToString() || !Active()) return false;
+    pattern.SetValue(size.ToString());
+    return true;
+  }
+
+  // This path never exposes the search box, other rows or the current track
+  // through the general control map. Only the Store package may receive input.
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+  static extern int GetPackageFamilyName(IntPtr process, ref int length, StringBuilder name);
+  [DllImport("oleacc.dll")]
+  static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id, ref Guid iid,
+    [MarshalAs(UnmanagedType.Interface)] out object result);
+
+  AutomationElement search;
+  string oldQuery;
+  Rect musicBox;
+
+  AutomationElement Unique(AutomationElement parent, ControlType type, string name) {
+    if (parent == null) return null;
+    var matches = parent.FindAll(TreeScope.Descendants, new AndCondition(
+      new PropertyCondition(AutomationElement.ControlTypeProperty, type),
+      new PropertyCondition(AutomationElement.NameProperty, name, PropertyConditionFlags.IgnoreCase)));
+    if (matches.Count > 1) throw new InvalidOperationException();
+    if (matches.Count == 0) return null;
+    var found = matches[0];
+    var info = found.Current;
+    return info.ProcessId == owner && info.IsEnabled && !info.IsPassword && !info.IsOffscreen ?
+      found : null;
+  }
+
+  bool MusicHit(AutomationElement element) {
+    var info = element.Current;
+    if (info.ProcessId != owner || info.IsOffscreen || info.IsPassword || !info.IsEnabled ||
+        info.BoundingRectangle != musicBox || musicBox.IsEmpty || musicBox.Width < 1 || musicBox.Height < 1)
+      return false;
+    var hit = Hit((int)(musicBox.X + musicBox.Width / 2), (int)(musicBox.Y + musicBox.Height / 2), element);
+    for (int i = 0; i < 4 && hit != null; i++) {
+      if (Automation.Compare(hit, element)) return Active();
+      hit = walker.GetParent(hit);
+    }
+    return false;
+  }
+
+  ValuePattern Query() {
+    var box = Unique(root, ControlType.ComboBox, "What do you want to play?");
+    if (box == null || !Automation.Compare(box, search)) throw new InvalidOperationException();
+    var value = (ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern);
+    if (value.Current.IsReadOnly) throw new InvalidOperationException();
+    return value;
+  }
+
+  // The Home screen shows suggestions instead of full results. Only the
+  // search phrase itself has a title link and no buttons in its row.
+  AutomationElement Results(string title) {
+    if (Unique(root, ControlType.DataGrid, "Search results") != null) return search;
+    var parent = walker.GetParent(search);
+    var list = parent.FindFirst(TreeScope.Descendants,
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.List));
+    if (list == null || list.Current.IsOffscreen || list.Current.ProcessId != owner) return null;
+    var rows = list.FindAll(TreeScope.Descendants, new AndCondition(
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem),
+      new PropertyCondition(AutomationElement.NameProperty, title, PropertyConditionFlags.IgnoreCase)));
+    AutomationElement phrase = null;
+    foreach (AutomationElement row in rows) {
+      if (walker.GetParent(row).Current.ControlType != ControlType.DataGrid ||
+          row.FindFirst(TreeScope.Descendants, new PropertyCondition(
+            AutomationElement.ControlTypeProperty, ControlType.Button)) != null) continue;
+      var link = Unique(row, ControlType.Hyperlink, title);
+      if (link == null) continue;
+      if (phrase != null) throw new InvalidOperationException();
+      phrase = link;
+    }
+    return phrase;
+  }
+
+  // Spotify also shows albums, playlists and a generic top-result Play button.
+  // Require a unique exact song row, including the song-specific options cell.
+  AutomationElement Song(string title) {
+    var grid = Unique(root, ControlType.DataGrid, "Search results");
+    if (grid == null) return null;
+    var rows = grid.FindAll(TreeScope.Children, new AndCondition(
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem),
+      new PropertyCondition(AutomationElement.NameProperty, title, PropertyConditionFlags.IgnoreCase)));
+    AutomationElement song = null;
+    foreach (AutomationElement row in rows) {
+      bool isSong = false;
+      foreach (AutomationElement cell in row.FindAll(TreeScope.Descendants,
+          new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem))) {
+        if (cell.Current.Name.StartsWith("Song More options for " + title + " ",
+            StringComparison.OrdinalIgnoreCase)) isSong = true;
+      }
+      if (!isSong) continue;
+      if (song != null) throw new InvalidOperationException();
+      song = row;
+    }
+    if (Unique(song, ControlType.Hyperlink, title) == null) return null;
+    return Unique(song, ControlType.Button, "Play " + title);
+  }
+
+  bool Playing(string title) {
+    var bar = Unique(root, ControlType.Group, "Now playing bar");
+    var controls = Unique(bar, ControlType.Group, "Player controls");
+    return Unique(controls, ControlType.Button, "Pause") != null &&
+      Unique(bar, ControlType.Hyperlink, title) != null && Active();
+  }
+
+  public object Music(string title, string stage) {
+    if (stage != "spotifySearch" && stage != "spotifyResults" && stage != "spotifyPlay") return null;
+    if (String.IsNullOrWhiteSpace(title) || title.Length > 80 || !Active()) return null;
+    using (var app = Process.GetProcessById(owner)) {
+      int length = 128;
+      var family = new StringBuilder(length);
+      if (GetPackageFamilyName(app.Handle, ref length, family) != 0 ||
+          family.ToString() != "SpotifyAB.SpotifyMusic_zpdnekdrzrea0" ||
+          !String.Equals(app.ProcessName, "Spotify", StringComparison.OrdinalIgnoreCase)) return null;
+    }
+    // Chromium can defer building its accessibility tree until the first client.
+    Guid iid = new Guid("618736e0-3c3d-11cf-810c-00aa00389b71");
+    object client;
+    AccessibleObjectFromWindow(handle, 0xfffffffc, ref iid, out client);
+    do {
+      if (!Active()) return null;
+      search = Unique(root, ControlType.ComboBox, "What do you want to play?");
+      if (search != null) {
+        oldQuery = Query().Current.Value;
+        if (stage == "spotifySearch") target = search;
+        else if (!String.Equals(oldQuery, title, StringComparison.OrdinalIgnoreCase)) return null;
+        else if (stage == "spotifyResults") target = Results(title);
+        else target = Song(title);
+        if (target != null) break;
+      }
+      System.Threading.Thread.Sleep(130);
+    } while (timer.ElapsedMilliseconds < 4200);
+    if (target == null) return null;
+    musicBox = target.Current.BoundingRectangle;
+    // Chromium may initially hit-test the document while it resolves a
+    // descendant. Wait only for this exact element at its original location.
+    for (int i = 0; !MusicHit(target); i++) {
+      if (i >= 4 || !Active() || target.Current.BoundingRectangle != musicBox) return null;
+      System.Threading.Thread.Sleep(80);
+    }
+    return new { window, x = musicBox.X, y = musicBox.Y, width = musicBox.Width, height = musicBox.Height };
+  }
+
+  public bool StartMusic(string title, string stage) {
+    if (!Active() || Query().Current.Value != oldQuery) return false;
+    if (stage == "spotifySearch") {
+      bool same = String.Equals(oldQuery, title, StringComparison.OrdinalIgnoreCase);
+      if (same && Results(title) != null) return true;
+      if (!MusicHit(search)) return false;
+      search.SetFocus();
+      var query = Query();
+      if (!search.Current.HasKeyboardFocus || query.Current.Value != oldQuery || !MusicHit(search)) return false;
+      if (same) return true;
+      query.SetValue(title);
+    } else if (stage == "spotifyResults") {
+      var result = Results(title);
+      if (result == null || !Automation.Compare(result, target)) return false;
+      if (Automation.Compare(result, search)) return true;
+      var open = (InvokePattern)result.GetCurrentPattern(InvokePattern.Pattern);
+      if (Query().Current.Value != oldQuery || !MusicHit(result)) return false;
+      open.Invoke();
+      return true;
+    } else {
+      if (Playing(title)) return true;
+      var button = Song(title);
+      if (button == null || !Automation.Compare(button, target)) return false;
+      var invoke = (InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern);
+      if (Query().Current.Value != oldQuery || !MusicHit(button)) return false;
+      invoke.Invoke();
+    }
+    // Only read while Spotify updates. Never issue the input a second time.
+    var wait = Stopwatch.StartNew();
+    do {
+      System.Threading.Thread.Sleep(120);
+      if (!Active()) return false;
+      if (stage == "spotifyPlay" ? Playing(title) : Query().Current.Value == title) return true;
+    } while (wait.ElapsedMilliseconds < 3500);
+    return false;
+  }
+
   void Visit(AutomationElement parent, int depth, bool named) {
     if (Done(named) || (!named && depth >= 32)) return;
     var node = walker.GetFirstChild(parent, cache);
@@ -367,8 +608,28 @@ public static class Helper {
     int self = Number(request, "self");
     var at = Get(request, "at") as IDictionary<string, object>;
     var window = Get(request, "window") as string;
+    var font = Get(request, "font") as string;
+    var spotify = Get(request, "spotify") as string;
+    if (spotify != null && (font != null || at != null || window != null || !ActiveWindow.Foreground(spotify))) return 1;
+    if (font != null && (at != null || window != null || !ActiveWindow.Foreground(font))) return 1;
     var view = at == null ? new ActiveWindow(self) :
       new ActiveWindow(self, Number(at, "x"), Number(at, "y"));
+    if (spotify != null) {
+      if (!ActiveWindow.Foreground(spotify) || !view.Active()) return 1;
+      var title = Get(request, "title") as string;
+      var stage = Get(request, "stage") as string;
+      var target = view.Music(title, stage);
+      Send(target);
+      if (target != null && reader.ReadLine() == "invoke") Send(view.StartMusic(title, stage));
+      return 0;
+    }
+    if (font != null) {
+      var field = view.Font(font);
+      Send(field);
+      int size = Number(request, "size");
+      if (field != null && size != 0 && reader.ReadLine() == "invoke") Send(view.SetFont(size));
+      return 0;
+    }
     if (window == null) view.Walk(Flag(request, "named"));
     else if (window != view.window) return 1;
     else view.Probe(Number(request, "x"), Number(request, "y"));

@@ -129,6 +129,10 @@
 .reply > * + * {
   margin-top: 10px;
 }
+.reply.report > p {
+  white-space: pre-wrap;
+  margin-top: 0;
+}
 .reply ol,
 .reply ul {
   padding-left: 22px;

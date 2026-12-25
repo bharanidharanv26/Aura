@@ -14,6 +14,28 @@ const roles = new Set([
 const token = (value) =>
   typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
+function fontField(reply) {
+  if (
+    !reply ||
+    !token(reply.window) ||
+    !token(reply.id) ||
+    !Number.isSafeInteger(reply.pid) ||
+    reply.pid <= 0 ||
+    reply.pid === process.pid ||
+    !Number.isInteger(reply.value) ||
+    reply.value < 1 ||
+    reply.value > 200 ||
+    !["x", "y", "width", "height"].every(
+      (key) => Number.isFinite(reply[key]) && Math.abs(reply[key]) <= 1_000_000,
+    ) ||
+    reply.width < 1 ||
+    reply.height < 1
+  )
+    return null;
+  const { window, id, pid, value, x, y, width, height } = reply;
+  return { window, id, pid, value, x, y, width, height };
+}
+
 function item(value) {
   if (!value) return null;
   const { id, name, role, x, y, width, height, state } = value;
@@ -103,8 +125,10 @@ function createAdapter(
 ) {
   function run(method, options) {
     const { window, control, signal, check } = options ?? {};
-    const reading = method === "snapshot",
-      press = method === "press";
+    const font = method === "font" || method === "setFont";
+    const music = method.startsWith("spotify");
+    const reading = method === "snapshot" || method === "font",
+      press = music || method === "press" || method === "setFont";
     const failure = reading ? null : false;
     if (!start || signal?.aborted || startup.failures >= maxStartupFailures)
       return Promise.resolve(failure);
@@ -126,7 +150,39 @@ function createAdapter(
       request.at = { x, y };
     }
     let expected;
-    if (!reading) {
+    if (music) {
+      const { title, handle, area } = options ?? {};
+      if (
+        typeof check !== "function" ||
+        request.at ||
+        !cleanName(title) ||
+        title.length > 80 ||
+        !/^[1-9]\d{0,19}$/.test(String(handle)) ||
+        !area ||
+        ![area.x, area.y, area.width, area.height].every(Number.isFinite) ||
+        (method !== "spotifySearch" && !token(window))
+      )
+        return Promise.resolve(false);
+      request.spotify = String(handle);
+      request.title = title;
+      request.stage = method;
+    } else if (font) {
+      request.font = String(options.handle);
+      if (!/^[1-9]\d{0,19}$/.test(request.font))
+        return Promise.resolve(failure);
+      if (press) {
+        expected = fontField(options.field);
+        if (
+          !expected ||
+          !Number.isInteger(options.size) ||
+          options.size < 1 ||
+          options.size > 200 ||
+          typeof check !== "function"
+        )
+          return Promise.resolve(false);
+        request.size = options.size;
+      }
+    } else if (!reading) {
       expected = item(control);
       if (!token(window) || !expected || (press && expected.role !== "button"))
         return Promise.resolve(false);
@@ -170,15 +226,22 @@ function createAdapter(
       // the caller is told: "late" for a check, "unsent" for a press. That's
       // only said while nothing can have been pressed. Once it's ready, an app
       // that keeps it waiting is a different matter and counts as a no.
-      const unknown = reading ? null : press ? "unsent" : "late";
+      const unknown = music
+        ? false
+        : reading
+          ? null
+          : press
+            ? "unsent"
+            : "late";
       let ready, stuck;
       const late = (error) => {
         if (error?.code === "EACCES" || error?.code === "EPERM")
           return broken();
         finish(confirmed || checking || stuck ? failure : unknown, !!error);
       };
-      const deadline = performance.now() + timeout;
-      const timer = setTimeout(late, timeout);
+      const limit = music ? 9000 : timeout;
+      const deadline = performance.now() + limit;
+      const timer = setTimeout(late, limit);
       try {
         child = openHelper(start);
         signal?.addEventListener("abort", cancel, { once: true });
@@ -207,10 +270,39 @@ function createAdapter(
           try {
             const reply = JSON.parse(buffer);
             buffer = "";
-            if (reading) return (result = snapshotData(reply, request.named));
-            if (confirmed) return (result = reply === true);
-            if (signal?.aborted || !sameTarget(reply, window, expected))
-              return cancel();
+            if (reading)
+              return (result = font
+                ? fontField(reply)
+                : snapshotData(reply, request.named));
+            if (confirmed)
+              return (result =
+                reply === true &&
+                (method === "spotifySearch" ? expected : true));
+            if (music) {
+              const area = options.area;
+              const { x, y, width, height } = reply;
+              if (
+                !token(reply.window) ||
+                (method !== "spotifySearch" && reply.window !== window) ||
+                ![x, y, width, height].every(Number.isFinite) ||
+                width < 1 ||
+                height < 1 ||
+                x < area.x ||
+                y < area.y ||
+                x + width > area.x + area.width ||
+                y + height > area.y + area.height ||
+                reply.pointerOnly !== undefined
+              )
+                return cancel();
+              expected = reply.window;
+            }
+            const same =
+              music ||
+              (font
+                ? fontField(reply) &&
+                  Object.keys(expected).every((k) => reply[k] === expected[k])
+                : sameTarget(reply, window, expected));
+            if (signal?.aborted || !same) return cancel();
             if (!press) return (result = true);
             if (
               reply.pointerOnly !== undefined &&
@@ -221,7 +313,8 @@ function createAdapter(
             // A user may take over while the helper or a provider starts.
             if (check) {
               checking = true;
-              if ((await check()) === false) return cancel();
+              const allowed = await check();
+              if (music ? allowed !== true : allowed === false) return cancel();
               checking = false;
             }
             if (done || signal?.aborted) return cancel();
@@ -248,6 +341,11 @@ function createAdapter(
     snapshot: (options) => run("snapshot", options),
     matches: (options) => run("matches", options),
     press: (options) => run("press", options),
+    font: (options) => run("font", options),
+    setFont: (options) => run("setFont", options),
+    spotifySearch: (options) => run("spotifySearch", options),
+    spotifyResults: (options) => run("spotifyResults", options),
+    spotifyPlay: (options) => run("spotifyPlay", options),
   };
 }
 

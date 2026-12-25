@@ -54,9 +54,23 @@ function registered(family) {
   return result === 122 && count.readUInt32LE() > 0; // ERROR_INSUFFICIENT_BUFFER
 }
 
+// Playback needs the Store package verified by the accessibility helper.
+// Keep ordinary "open Spotify" compatible with the standalone installation.
+function openSpotify(options) {
+  return launch(
+    { label: "Spotify", id: "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify" },
+    options,
+  );
+}
+
+async function openWindowsApp(name, options) {
+  if (!windowsApps.includes(name)) throw Error("Unsupported app");
+  return launch(apps[name], options);
+}
+
 // No PATH search. Only fixed locations or an exact packaged app ID can launch.
-async function openWindowsApp(
-  name,
+async function launch(
+  app,
   {
     env = process.env,
     exists = isFile,
@@ -64,8 +78,6 @@ async function openWindowsApp(
     run = spawn,
   } = {},
 ) {
-  if (!windowsApps.includes(name)) throw Error("Unsupported app");
-  const app = apps[name];
   const candidates = [];
   const add = (root, relative) => {
     if (/^[a-z]:[\\/]/i.test(root) && !root.split(/[\\/]/).includes(".."))
@@ -109,4 +121,4 @@ async function openWindowsApp(
   }
 }
 
-module.exports = { windowsApps, openWindowsApp };
+module.exports = { windowsApps, openWindowsApp, openSpotify };

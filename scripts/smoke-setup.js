@@ -246,13 +246,21 @@ module.exports = async function checkSetup({
   );
   // A finished request moves the practice on. Nothing is sent to an AI here.
   await bar.webContents.executeJavaScript('sky.send("command","label Ready")');
-  await until(
-    () =>
-      guide(
-        '$("title").textContent === "There it is" && $("row").lastElementChild.innerText === "Continue"',
-      ),
-    "the practice to notice a finished request",
-  );
+  try {
+    await until(
+      () =>
+        guide(
+          '$("title").textContent === "There it is" && $("row").lastElementChild.innerText === "Continue"',
+        ),
+      "the practice to notice a finished request",
+    );
+  } catch (error) {
+    console.error(
+      "Practice bar:",
+      await ask("[mode, said, document.body.innerText, devicePixelRatio]"),
+    );
+    throw error;
+  }
   await run('go("ready")');
   await title("Aura is ready");
   await until(() => !find("coach"), "the practice panel to close");

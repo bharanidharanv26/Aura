@@ -202,7 +202,11 @@ app
         "Timeout waiting for " +
           code +
           " " +
-          (await run("JSON.stringify([mode, said, document.body.innerText])")),
+          (await run(
+            "JSON.stringify([mode, said, document.body.innerText, innerWidth, innerHeight, devicePixelRatio, panel.offsetWidth, panel.offsetHeight])",
+          )) +
+          " " +
+          JSON.stringify(bar.getBounds()),
       );
     };
     // The environment names a server, so nothing is missing at first. Setup
@@ -426,7 +430,11 @@ app
       // Each Back step returns to the row that opened that page.
       const before = await layout();
       assert.equal(before.command, 42);
-      assert.equal(Math.round(before.top), before.content - before.height);
+      // scrollHeight and offsetHeight are rounded separately at fractional
+      // scales. Check the actual scroll limit, including subpixel offsets.
+      assert(before.content > before.height);
+      await run('$("settings").scrollTop += 2');
+      assert.deepEqual(await layout(), before, "Settings reached the last row");
       assert(before.bottom <= 0);
       await run(row("More") + ".click()");
       assert.equal(await run('positions.get("main")'), before.top);
@@ -992,6 +1000,117 @@ app
         check()
       })`);
     await waitForLabel("Hello");
+    if (process.platform === "win32") {
+      // Exercise both renderers and the real command IPC. Substitute a private
+      // control for native UIA, which requires an active Windows desktop.
+      const { Access } = require("../app/controls/platform");
+      const access = Access.prototype.run;
+      const active = driver.active;
+      const target = new BrowserWindow({ width: 420, height: 240 });
+      const handle = target.getNativeWindowHandle().readBigUInt64LE();
+      const field = {
+        window: "fixture",
+        id: "size",
+        pid: 42,
+        value: 11,
+        x: 300,
+        y: 360,
+        width: 80,
+        height: 24,
+      };
+      const writes = [];
+      try {
+        driver.active = () => (target.isFocused() ? handle : null);
+        Access.prototype.run = async function (method, step) {
+          if (method !== "font" && method !== "setFont") return null;
+          assert.equal(step.handle, handle);
+          if (method === "font") return { ...field };
+          if (!step.check()) return false;
+          writes.push(step.size);
+          field.value = step.size;
+          return true;
+        };
+        target.focus();
+        await until(
+          () => target.isFocused() && !bar.isFocused(),
+          "editor focus",
+        );
+        const expect = async (command, text) => {
+          await send(command);
+          await check(
+            `!busy && $("sheet").innerText.includes(${JSON.stringify(text)})`,
+          );
+        };
+        await expect("Where is the font size?", "Font size: 11.");
+        await waitForLabel("Font size");
+        const left = () =>
+          overlay.webContents.executeJavaScript(
+            'document.querySelector(".label")?.style.left',
+          );
+        const initial = await left();
+        field.x += 100;
+        await until(async () => {
+          const next = await left();
+          return next && next !== initial;
+        }, "font mark to follow the field");
+        await expect("Set it to 14.", "Font size changed from 11 to 14.");
+        await expect("Pause font.", "Font task paused.");
+        await expect("Resume font.", "Font size: 14.");
+        await expect("Wait, make that 16.", "Font size changed from 14 to 16.");
+        await send("Stop.");
+        await check('input.placeholder === "Stopped"');
+        await expect("Set it to 18.", "Show one editable font size");
+        assert.deepEqual(writes, [14, 16]);
+        assert(!overlay.isVisible());
+        console.log(
+          "Font guide, movement, pause, resume, correction and Stop passed with simulated UIA",
+        );
+        // Inject a refusal before any input. Exercise the actual notice
+        // buttons and IPC with only the disposable window and a fake driver.
+        const press = driver.press;
+        let attempts = 0;
+        try {
+          driver.press = () => {
+            attempts++;
+            throw Error(require("../app/controls/guard").needsFocus);
+          };
+          await send("zoom in");
+          await notice("choose Carry on");
+          await run('$("sheet").querySelector(".pri").click()');
+          await notice("ask again");
+          assert.equal(attempts, 2);
+          await run('$("sheet").querySelector(".pri").click()');
+          await send("zoom in");
+          await notice("choose Carry on");
+          await run(
+            '$("sheet").querySelector(".sec").click(); sky.send("next","carry")',
+          );
+          await check('$("sheet").hidden && !busy && !input.hidden');
+          await wait(150);
+          assert.equal(attempts, 3);
+          assert(await run('$("sheet").hidden && !busy && !input.hidden'));
+          console.log("A repeated focus refusal and Stop both clear Carry on");
+        } finally {
+          driver.press = press;
+        }
+      } finally {
+        await run('sky.send("stop")');
+        Access.prototype.run = access;
+        try {
+          target.destroy();
+          // Leave the simulated editor before starting the unrelated numbers
+          // test. Otherwise the bar can retain its now-closed window handle.
+          driver.active = () => null;
+          bar.hide();
+          await until(() => !bar.isFocused(), "the test editor to close");
+          secondLaunch([], false);
+          await until(() => bar.isVisible(), "the bar on an empty desktop");
+          await check("!busy && !voice");
+        } finally {
+          driver.active = active;
+        }
+      }
+    }
     // Two identically named controls, without reading the user's windows.
     const { Guard } = require("../app/controls/guard");
     const { controlMap } = require("../app/controls/map");
@@ -1156,11 +1275,38 @@ app
     // The renderer and the frameless native window must agree on the size.
     // An invisible larger window could still intercept desktop clicks.
     await run('over = false; closeSheet(); show("idle")');
-    await check("innerWidth === 240 && innerHeight === 42");
+    // A 42 DIP panel at 125% needs 53 physical pixels. Electron reports
+    // those as 43 DIPs. Check the actual native rectangle to catch even
+    // a single extra invisible pixel, as well as the CSS panel size.
+    const scale = await run("devicePixelRatio");
+    const pixels = [240, 42].map((n) => Math.ceil(n * scale));
+    const compactHeight =
+      process.platform === "win32" ? Math.ceil(pixels[1] / scale) : 42;
+    await check(`innerWidth === 240 && innerHeight === ${compactHeight}`);
     assert.deepEqual(
-      [bar.getBounds().width, bar.getBounds().height],
+      await run("[panel.offsetWidth, panel.offsetHeight]"),
       [240, 42],
     );
+    if (process.platform === "win32") {
+      const ffi = require("koffi");
+      const rect = Buffer.alloc(16);
+      const bounds = ffi
+        .load("user32.dll")
+        .func("int GetWindowRect(void *, void *)");
+      assert(bounds(ffi.decode(bar.getNativeWindowHandle(), "void *"), rect));
+      assert.deepEqual(
+        [
+          rect.readInt32LE(8) - rect.readInt32LE(0),
+          rect.readInt32LE(12) - rect.readInt32LE(4),
+        ],
+        pixels,
+      );
+    } else {
+      assert.deepEqual(
+        [bar.getBounds().width, bar.getBounds().height],
+        [240, 42],
+      );
+    }
     await run('finish({ kind: "reply", text: "مرحبا ".repeat(200) })');
     await check("innerHeight > 200 && innerHeight < 340 && innerWidth === 352");
     const reply = 'document.querySelector(".reply")';
@@ -1215,7 +1361,7 @@ app
     );
     await until(() => !bar.isVisible(), "Esc to close the reply, then hide");
     secondLaunch([], false);
-    await check('$("sheet").hidden && innerHeight === 42');
+    await check(`$("sheet").hidden && innerHeight === ${compactHeight}`);
     await run('finish({ kind: "reply", text: "Over budget. ".repeat(200) })');
     await check(`${reply}.scrollHeight > ${reply}.clientHeight`);
     await run(`${reply}.scrollTop = ${reply}.scrollHeight`);
@@ -1226,13 +1372,13 @@ app
     await until(() => !bar.isVisible(), "Close to hide the reply and bar");
     secondLaunch([], false);
     await check(
-      '$("sheet").hidden && innerWidth === 240 && innerHeight === 42',
+      `$("sheet").hidden && innerWidth === 240 && innerHeight === ${compactHeight}`,
     );
     await run('$("gear").click()');
     await check('innerWidth === 352 && page === "main"');
     await run('$("gear").click()');
     await check(
-      "innerWidth === 240 && innerHeight === 42 && document.activeElement === input",
+      `innerWidth === 240 && innerHeight === ${compactHeight} && document.activeElement === input`,
     );
     console.log("Compact bar, long reply and settings round trip passed");
     await send("label مرحبًا");
@@ -1333,9 +1479,13 @@ app
           const keys = [];
           // The transcript stays pending, so send the full 1.2 seconds of
           // silence in 20 ms blocks before checking the handoff.
-          const speak = () => {
+          const speak = (senderFrame = bar.webContents.mainFrame) => {
             for (let i = 0; i < 4 + 60; i++)
-              ipcMain.emit("audio", {}, Buffer.alloc(640, i < 4 ? 8 : 0));
+              ipcMain.emit(
+                "audio",
+                { sender: bar.webContents, senderFrame },
+                Buffer.alloc(640, i < 4 ? 8 : 0),
+              );
           };
           try {
             driver.press = (key) => keys.push(key);
@@ -1403,6 +1553,11 @@ app
             // Hold transcription open while the user returns to the bar.
             driver.typing = () => false;
             screen.getCursorScreenPoint = () => ({ x: 1, y: 1 });
+            speak(dialog.webContents.mainFrame);
+            assert(
+              await run('said !== "Working"'),
+              "Audio from another frame was accepted",
+            );
             speak();
             await check('said === "Working"');
             secondLaunch([], false);
@@ -1506,6 +1661,9 @@ app
       await check('mode==="paused" && said==="Paused. You took over."');
       assert.equal(items, null);
       driver.typing = () => false;
+      await run('sky.send("stop")');
+      await check('mode==="idle" && $("carry").hidden && !$("prompt").hidden');
+      assert.equal(items, null);
       console.log("Moving the mouse is fine, and typing takes over");
       await require("./smoke-workflows")({ bar, driver, send, check });
     } finally {
@@ -1669,7 +1827,7 @@ app
     await check('voice && audioReady && mode === "listening"');
     // Listening is visible and Stop is always in reach.
     await check(
-      'innerHeight === 42 && !$("wave").hidden && !$("stop").hidden && $("stop").getBoundingClientRect().right <= innerWidth',
+      `innerHeight === ${compactHeight} && !$("wave").hidden && !$("stop").hidden && $("stop").getBoundingClientRect().right <= innerWidth`,
     );
     bar.webContents.send("ui", "partial", "where did I go over budget");
     await check(

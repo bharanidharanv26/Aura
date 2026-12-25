@@ -179,6 +179,34 @@ test("Gemini audio keeps its initial control lookup local and skips idle video",
   );
 });
 
+test("a spoken Spotify request replaces Gemini navigation only at a response boundary", async (t) => {
+  const music = [],
+    review = Promise.withResolvers();
+  const { bot, actions, answers, errors } = setup(t, "gemini", {
+    spotify: (command) => {
+      music.push(command);
+      return review.promise;
+    },
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  for (const text of ["Go to Spotify and play Vibe", " Venuma song."])
+    ws.message({ serverContent: { inputTranscription: { text } } });
+  assert.deepEqual(music, []);
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(music, [{ title: "Vibe Venuma" }]);
+  ws.message({ toolCall: { functionCalls: [{ ...call, id: "again" }] } });
+  ws.message({ serverContent: { turnComplete: true } });
+  review.resolve("Cancelled");
+  await flush();
+  assert.deepEqual(actions, []);
+  assert.deepEqual(answers, ["Cancelled"]);
+  assert.deepEqual(errors, []);
+  assert.equal(music.length, 1);
+});
+
 test("a spoken answer cannot use an old monitor, even with identical pixels", async (t) => {
   let version = 1;
   const { bot, actions, errors } = setup(t, "gemini", {

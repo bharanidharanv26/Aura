@@ -88,7 +88,18 @@ function question(
       "Aura can’t read what this button does. Check the picture first.",
     );
   };
-  if (browser && (action === "type" || action === "select")) {
+  if (action === "spotify") {
+    title = tr("Search and play on Spotify?");
+    details = tr(
+      "Spotify will receive “{title}”. Playback may appear in your listening history.",
+      { title: visible(step.text) },
+    );
+  } else if (action === "font") {
+    title = tr("Change the font size?");
+    details =
+      (where ? tr("In {app}.", { app: visible(where) }) + "\n" : "") +
+      tr("Font size: {size}.", { size: step.before + " → " + step.size });
+  } else if (browser && (action === "type" || action === "select")) {
     title =
       action === "select"
         ? tr("Choose an option for “{name}”?", { name })

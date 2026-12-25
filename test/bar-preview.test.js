@@ -401,6 +401,30 @@ test("Tab leaves Stop and the keyboard alone during a voice request", async () =
   await ui("reset");
 });
 
+test("Stop clears both kinds of pause and Escape cancels a paused request", async () => {
+  const { ui, get, key, sent } = loadBar();
+  const pause = () =>
+    ui("end", {
+      kind: "notice",
+      notice: {
+        title: "Paused",
+        text: "Click the window you want to use, then choose Carry on.",
+        left: { label: "Stop", act: "stop" },
+        right: { label: "Carry on", act: "carry" },
+      },
+    });
+  await pause();
+  key({ key: "Escape", preventDefault() {} });
+  assert.deepEqual(sent.splice(0), [["next", "stop"]]);
+  await pause();
+  await ui("reset");
+  assert.equal(get("sheet").hidden, true);
+  await ui("end", { kind: "paused", text: "Paused. You took over." });
+  await ui("reset");
+  assert.equal(get("carry").hidden, true);
+  assert.equal(get("prompt").hidden, false);
+});
+
 test("leaving an update notice settles just that check, once", async () => {
   const { ui, sent, key, buttons, submit, get } = loadBar();
   const notice = (id) =>

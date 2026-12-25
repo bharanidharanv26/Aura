@@ -85,6 +85,101 @@ test("Windows returns only visible control metadata and filters sensitive labels
   assert.deepEqual(await result, snapshot);
 });
 
+test("font changes require the current value, original control and final takeover check", async () => {
+  const field = {
+    window,
+    id: control.id,
+    pid: 42,
+    value: 12,
+    x: -45,
+    y: 50,
+    width: 30,
+    height: 10,
+  };
+  for (const change of [
+    { value: 14 },
+    { x: 5 },
+    { id: "c".repeat(64) },
+    { window: "f".repeat(64) },
+    { pid: 101 },
+    { value: "secret" },
+    null,
+  ]) {
+    const child = bridge();
+    const result = child.adapter.setFont({
+      field,
+      size: 16,
+      handle: 42n,
+      check: () => false,
+    });
+    child.send({ ...field, ...change });
+    assert.equal(await result, false);
+    assert.equal(child.lines.length, 1);
+  }
+  const child = bridge();
+  const result = child.adapter.setFont({
+    field,
+    size: 16,
+    handle: 42n,
+    check: () => true,
+  });
+  child.send(field);
+  await Promise.resolve();
+  assert.deepEqual(child.lines, [
+    JSON.stringify({ self: process.pid, font: "42", size: 16 }),
+    "invoke",
+  ]);
+  child.send(true);
+  child.close();
+  assert.equal(await result, true);
+});
+
+test("Spotify dispatch requires a fresh check, a control on this display and the search window", async () => {
+  const options = {
+    handle: 42n,
+    title: "Example",
+    window,
+    area: { x: 0, y: 0, width: 800, height: 600 },
+  };
+  const box = { window, x: 30, y: 10, width: 20, height: 15 };
+  for (const method of ["spotifySearch", "spotifyResults", "spotifyPlay"]) {
+    for (const [change, allowed] of [
+      [{ x: -1 }, true],
+      [{ height: 0 }, true],
+      [{ width: 800 }, true],
+      [{ window: "broken" }, true],
+      [{ pointerOnly: true }, true],
+      [{}, false],
+      [{}, undefined],
+      ...(method === "spotifySearch" ? [] : [[{ window: control.id }, true]]),
+    ]) {
+      const child = bridge();
+      const pending = child.adapter[method]({
+        ...options,
+        check: () => allowed,
+      });
+      child.send({ ...box, ...change });
+      assert.equal(await pending, false);
+      assert.equal(child.lines.length, 1);
+    }
+    const child = bridge();
+    const pending = child.adapter[method]({ ...options, check: () => true });
+    assert.deepEqual(child.command.args, []);
+    assert.deepEqual(JSON.parse(child.lines[0]), {
+      self: process.pid,
+      spotify: "42",
+      title: "Example",
+      stage: method,
+    });
+    child.send(box);
+    await Promise.resolve();
+    assert.equal(child.lines[1], "invoke");
+    child.send(true);
+    child.close();
+    assert.equal(await pending, method === "spotifySearch" ? window : true);
+  }
+});
+
 test("Windows compares the entire control before acknowledging a press", async () => {
   for (const method of ["matches", "press"]) {
     const child = bridge();

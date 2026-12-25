@@ -30,12 +30,21 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   };
   stub("electron", {
     ipcMain,
+    dialog: options.dialog,
+    clipboard: options.clipboard,
+    ClipboardItem: class {
+      constructor(items) {
+        this.items = items;
+      }
+    },
     nativeImage: options.nativeImage,
     desktopCapturer: options.desktopCapturer,
     app: {
       commandLine: { appendSwitch() {} },
       relaunch() {},
       exit() {},
+      getVersion: () => "0.9.11",
+      isPackaged: false,
       requestSingleInstanceLock: () => false,
       quit() {},
       on() {},
@@ -64,6 +73,11 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   driver.cursorPixels ??= cursor;
   driver.monitorPixels ??= (rect) => rect;
   stub("../app/native", driver);
+  if (options.openSpotify)
+    stub("../app/windows-apps", {
+      ...require("../app/windows-apps"),
+      openSpotify: options.openSpotify,
+    });
   stub("../app/linux", { linux: () => driver });
   stub("../app/controls/platform", {
     platformAccess: () => options.access ?? { close() {} },
@@ -77,7 +91,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     });
     stub("../app/controls/front", {
       ...require("../app/controls/front"),
-      frontApp: () => ({ name: "Editor", pid: 42 }),
+      frontApp: options.frontApp ?? (() => ({ name: "Editor", pid: 42 })),
       frontWindow: () => "editor:42",
       keepFront: () => ({ stop() {} }),
     });
@@ -93,12 +107,20 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   stub("../app/providers", {
     takeProviderEnvironment: () => ({}),
     availableKey: () => "chatgpt",
+    credentials: () => ({}),
     readKey: () => "",
     modelSettings: () => ({}),
-    reviewLevel: () => "all",
+    reviewLevel: () => options.reviewMode ?? "all",
     slots: {},
   });
   stub("../app/codex", { Subscription: Client });
+  if (options.developer) stub("../app/developer", options.developer);
+  if (options.recognize)
+    stub("../app/local-services", {
+      ...require("../app/local-services"),
+      ready: async () => {},
+      transcribe: options.recognize,
+    });
   const main = require.resolve("../app/main");
   // A real command must come from the bar's main frame.
   const ends = new EventEmitter();
@@ -138,7 +160,14 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     fs.readFileSync(main, "utf8") +
       `
       bar=fakeBar;
-      visibility={park(){},restore(){}};
+      if(fakeBar.options.emergency)emergency=fakeBar.options.emergency;
+      if(fakeBar.options.recognize){whisper={};config.voice=true;}
+      if (fakeBar.options.mark) guard.showLabel=fakeBar.options.mark;
+      if (fakeBar.options.configPath) {
+        configPath=fakeBar.options.configPath;
+        config=JSON.parse(fs.readFileSync(configPath,"utf8"));
+      }
+      visibility={park(){},restore(){},review(){}};
       if (!fakeBar.options.media) guard.read=async()=>"same";
       if (fakeBar.options.foreground || fakeBar.options.frontWindow) {
         config = { oneWindow:true, reviewMode:"all", shareControls:true };
@@ -167,6 +196,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     options.platform
       ? Object.create(process, {
           platform: { value: options.platform },
+          argv: { value: options.argv ?? process.argv },
           env: { value: {} },
         })
       : process,
@@ -190,14 +220,920 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   submit.bar = fakeBar;
   submit.lesson = () => webContents.lesson;
   submit.retry = () => next({ sender: webContents }, "retry");
+  submit.action = (act) =>
+    next({ sender: webContents, senderFrame: webContents.mainFrame }, act);
   submit.next = (act) =>
     new Promise((resolve) => {
       ends.once("end", resolve);
       next({ sender: webContents }, act);
     });
   submit.stop = () => ipcMain.emit("stop", {});
+  submit.set = (name, value) =>
+    handles.get("set")(
+      { sender: webContents, senderFrame: webContents.mainFrame },
+      name,
+      value,
+    );
+  submit.settings = () =>
+    handles.get("settings")({
+      sender: webContents,
+      senderFrame: webContents.mainFrame,
+    });
+  submit.listen = (automatic) =>
+    handles.get("voice")(
+      { sender: webContents, senderFrame: webContents.mainFrame },
+      automatic,
+    );
+  submit.speak = () => {
+    for (let i = 0; i < 64; i++)
+      ipcMain.emit(
+        "audio",
+        { sender: webContents, senderFrame: webContents.mainFrame },
+        Buffer.alloc(640, i < 4 ? 8 : 0),
+      );
+  };
+  submit.ended = () => new Promise((resolve) => ends.once("end", resolve));
   return submit;
 }
+
+test(
+  "offline voice requires manual start and routes only final local speech without a display stream",
+  { timeout: 3000 },
+  async (t) => {
+    let text,
+      reads = 0;
+    const writes = [];
+    const field = {
+      window: "window",
+      id: "size",
+      pid: 41,
+      value: 11,
+      x: 10,
+      y: 20,
+      width: 30,
+      height: 10,
+    };
+    const send = loadCommand(
+      t,
+      null,
+      {
+        active: () => 42,
+        typing: () => false,
+        pressing: () => false,
+        clicks: () => 0,
+        strokes: () => 0,
+      },
+      undefined,
+      {
+        platform: "win32",
+        argv: ["Aura.exe", "--local-only"],
+        reviewMode: "matters",
+        mark() {},
+        recognize: async () => text,
+        access: {
+          close() {},
+          async run(method, s) {
+            if (method === "font") {
+              reads++;
+              return { ...field };
+            }
+            if (method === "setFont" && s.check()) {
+              writes.push(s.size);
+              field.value = s.size;
+              return true;
+            }
+          },
+        },
+      },
+    );
+    t.after(send.stop);
+    assert.equal(await send.listen(true), undefined);
+    const session = await send.listen(false);
+    assert.equal(session?.capture, false);
+    assert.equal(session.rate, 16000);
+    for (text of [
+      "developer edit: run a command",
+      "Where is the font size?",
+      "Set it to 14",
+      "Wait. Make that 16",
+      "Stop",
+    ]) {
+      const done = send.ended();
+      send.speak();
+      await done;
+      if (text.startsWith("developer")) assert.equal(reads, 0);
+    }
+    assert.deepEqual(writes, [14, 16]);
+    const before = reads;
+    text = "Where is the font size?";
+    send.speak();
+    await tick();
+    assert.equal(reads, before);
+  },
+);
+
+test("the local-only profile keeps voice off until opted in and never listens automatically", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aura-offline-settings-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const configPath = path.join(dir, "preferences.json");
+  fs.writeFileSync(
+    configPath,
+    JSON.stringify({ voice: false, autoListen: true }),
+  );
+  const send = loadCommand(
+    t,
+    null,
+    { active: () => 42, typing: () => false, pressing: () => false },
+    undefined,
+    {
+      platform: "win32",
+      argv: ["Aura.exe", "--local-only"],
+      configPath,
+      recognize: async () => "",
+      access: { close() {}, run: async () => null },
+    },
+  );
+  t.after(send.stop);
+  const before = send.settings();
+  assert.equal(before.offline, true);
+  assert.equal(before.configured, false);
+  assert.equal(before.voice, false);
+  assert.equal(before.autoListen, false);
+  assert.equal(before.hears, "here");
+  assert.equal(before.updateChannel, false);
+  assert.equal(before.startAtLoginAvailable, false);
+  assert.equal(await send.listen(true), undefined);
+  assert.equal(await send.listen(false), undefined);
+  const on = await send.set("voice", true);
+  assert.equal(on.voice, true);
+  assert.equal(on.autoListen, false);
+  assert.equal(JSON.parse(fs.readFileSync(configPath, "utf8")).voice, true);
+  assert.equal(await send.listen(true), undefined);
+  const session = await send.listen(false);
+  assert.equal(session?.capture, false);
+  assert.equal(session?.rate, 16000);
+  const off = await send.set("voice", false);
+  assert.equal(off.voice, false);
+  assert.equal(await send.listen(false), undefined);
+});
+
+test(
+  "offline voice cancels pending work, binds a fresh window and records only completed changes",
+  { timeout: 5000 },
+  async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aura-offline-history-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const configPath = path.join(dir, "preferences.json");
+    const saved = () => JSON.parse(fs.readFileSync(configPath, "utf8"));
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({ voice: true, historyEnabled: true, taskHistory: [] }),
+    );
+    let active = 42,
+      reads = 0,
+      recognize = async () => "";
+    const writes = [],
+      marks = [];
+    const field = {
+      window: "first",
+      id: "size",
+      pid: 42,
+      value: 11,
+      x: 10,
+      y: 20,
+      width: 30,
+      height: 10,
+    };
+    let setHold, setEntered;
+    const access = {
+      close() {},
+      async run(method, step) {
+        if (method === "font") {
+          reads++;
+          return { ...field };
+        }
+        assert.equal(method, "setFont");
+        if (setHold) {
+          const hold = setHold;
+          setHold = undefined;
+          setEntered?.resolve();
+          await hold.promise;
+        }
+        if (!step.check()) return false;
+        writes.push(step.size);
+        field.value = step.size;
+        return true;
+      },
+    };
+    const send = loadCommand(
+      t,
+      null,
+      {
+        active: () => active,
+        typing: () => false,
+        pressing: () => false,
+        clicks: () => 0,
+        strokes: () => 0,
+      },
+      undefined,
+      {
+        platform: "win32",
+        argv: ["Aura.exe", "--local-only"],
+        configPath,
+        reviewMode: "matters",
+        mark: (_, point) => marks.push(point),
+        recognize: (...args) => recognize(args[2]),
+        access,
+      },
+    );
+    t.after(send.stop);
+    const speak = async (text) => {
+      recognize = async () => text;
+      const done = send.ended();
+      send.speak();
+      await done;
+    };
+    assert.equal((await send.listen(false))?.capture, false);
+    await speak("Where is the font size?");
+    assert.equal(reads, 1);
+    assert.ok(marks.length >= 1);
+    await speak("Set it to 14");
+    assert.deepEqual(writes, [14]);
+    await speak("Set it to 14");
+    assert.deepEqual(writes, [14], "An unchanged value needs no write");
+    assert.deepEqual(
+      saved().taskHistory.map((item) => [item.category, Object.keys(item)]),
+      [["Font size", ["time", "category"]]],
+    );
+
+    // The old selection belongs to the first window and cannot change a new one.
+    active = 43;
+    Object.assign(field, { window: "second", pid: 43, value: 11 });
+    await speak("Set it to 14");
+    assert.deepEqual(writes, [14]);
+    assert.match(send.last().text, /Show one editable font size/);
+    assert.equal(saved().taskHistory.length, 1);
+    await speak("Where is the font size?");
+    await speak("Set it to 16");
+    assert.deepEqual(writes, [14, 16]);
+    assert.equal(saved().taskHistory.length, 2);
+
+    // Stop drops a transcript that is still being recognized.
+    const late = Promise.withResolvers();
+    const entered = Promise.withResolvers();
+    recognize = async () => {
+      entered.resolve();
+      return late.promise;
+    };
+    const before = reads;
+    send.speak();
+    await entered.promise;
+    send.stop();
+    late.resolve("Where is the font size?");
+    await tick();
+    await tick();
+    assert.equal(reads, before);
+    assert.equal(saved().taskHistory.length, 2);
+
+    // A new utterance interrupts a pending write before changing the target.
+    assert.equal((await send.listen(false))?.capture, false);
+    active = 44;
+    Object.assign(field, { window: "third", pid: 44, value: 11 });
+    await speak("Where is the font size?");
+    const hold = Promise.withResolvers();
+    setHold = hold;
+    setEntered = Promise.withResolvers();
+    recognize = async () => "Set it to 14";
+    send.speak();
+    await setEntered.promise;
+    active = 45;
+    Object.assign(field, { window: "fourth", pid: 45, value: 11 });
+    await speak("Where is the font size?");
+    assert.deepEqual(writes, [14, 16]);
+    assert.match(send.last().text, /Font size: 11/);
+    hold.resolve();
+    await tick();
+    await tick();
+    assert.deepEqual(writes, [14, 16]);
+    assert.equal(saved().taskHistory.length, 2);
+  },
+);
+
+test("font review accepts only its own approval input and rechecks the target window", async (t) => {
+  const field = {
+    window: "a".repeat(64),
+    id: "b".repeat(64),
+    pid: 42,
+    value: 11,
+    x: 25,
+    y: 50,
+    width: 60,
+    height: 20,
+  };
+  const writes = [];
+  let active = 42,
+    clicks = 0,
+    strokes = 0,
+    scenario = "click",
+    reviews = 0;
+  const access = {
+    close() {},
+    async run(method, options) {
+      if (method === "font") return { ...field };
+      if (!(await options.check())) return false;
+      writes.push(options.size);
+      field.value = options.size;
+      return true;
+    },
+  };
+  const send = loadCommand(
+    t,
+    null,
+    {
+      active: () => active,
+      typing: () => false,
+      pressing: () => false,
+      clicks: () => clicks,
+      strokes: () => strokes,
+    },
+    undefined,
+    {
+      platform: "win32",
+      reviewMode: "all",
+      access,
+      mark() {},
+      approve: async (proposal, _, callbacks) => {
+        reviews++;
+        if (scenario === "cancel") return false;
+        if (scenario === "unattributed") return true;
+        if (scenario === "no input") {
+          callbacks.onClick(true);
+          return true;
+        }
+        if (scenario === "takeover") {
+          active = 43;
+          return true;
+        }
+        if (scenario === "extra") {
+          callbacks.onClick(true);
+          clicks++;
+          strokes++;
+          return true;
+        }
+        if (scenario === "keys") {
+          callbacks.onShortcut();
+          strokes++;
+        } else {
+          callbacks.onClick(true);
+          clicks++;
+        }
+        return true;
+      },
+    },
+  );
+  t.after(send.stop);
+  await send({}, "Where is the font size?");
+  await send({}, "Set it to 14.");
+  assert.equal(writes[0], 14);
+  assert.equal(reviews, 1);
+  for (const next of [
+    "extra",
+    "cancel",
+    "takeover",
+    "unattributed",
+    "no input",
+  ]) {
+    scenario = next;
+    await send({}, "Where is the font size?");
+    const before = writes.length;
+    const seen = reviews;
+    await send({}, "Set it to 16.");
+    assert.equal(reviews, seen + 1, next);
+    assert.equal(writes.length, before, next);
+    active = 42;
+  }
+  scenario = "keys";
+  await send({}, "Where is the font size?");
+  await send({}, "Set it to 15.");
+  assert.equal(writes.at(-1), 15);
+  scenario = "click";
+  await send({}, "Where is the font size?");
+  active = 44;
+  const beforeReview = reviews;
+  await send({}, "Set it to 16.");
+  assert.equal(reviews, beforeReview);
+  assert.equal(writes.at(-1), 15);
+});
+
+test("local-only rejects model and developer requests, manual report copy is one-shot", async (t) => {
+  const copied = [];
+  let requests = 0;
+  const send = loadCommand(
+    t,
+    class {
+      ask() {
+        requests++;
+        return Promise.resolve();
+      }
+    },
+    {},
+    null,
+    {
+      platform: "win32",
+      argv: ["Aura.exe", "--local-only"],
+      dialog: {
+        showOpenDialog() {
+          requests++;
+        },
+      },
+      clipboard: {
+        write: async (items) => copied.push(items[0].items["text/plain"]),
+      },
+    },
+  );
+  t.after(send.stop);
+  await send({}, "Explain this screen");
+  await send({}, "developer review: read draft.md");
+  assert.equal(requests, 0);
+  await send({}, "manual reply: **Local** <script> send this");
+  assert.equal(send.last().kind, "report");
+  const { id, text } = send.last().text;
+  await send.action("copy-report:forged");
+  assert.equal(copied.length, 0);
+  await send.action("copy-report:" + id);
+  await send.action("copy-report:" + id);
+  assert.deepEqual(copied, [text]);
+  assert.match(text, /\*\*Local\*\* <script>/);
+});
+
+test("developer commands require exact approval, report failures and never revive an old report", async (t) => {
+  const previews = [],
+    copied = [],
+    picked = [];
+  let mode = "ok";
+  const submit = loadCommand(t, null, {}, null, {
+    platform: "win32",
+    dialog: {
+      showOpenDialog: async () => {
+        picked.push(mode);
+        if (mode === "nodialog") return { canceled: true, filePaths: [] };
+        return { canceled: false, filePaths: ["C:\\sample\\draft.md"] };
+      },
+    },
+    clipboard: {
+      write: async (items) => copied.push(items[0].items["text/plain"]),
+    },
+    approve: async (proposal, _, callbacks) => {
+      assert.match(proposal.words, /^review preview/);
+      assert.equal(proposal.hand, true);
+      previews.push(proposal.words);
+      // The preview is visible through the same separate review window.
+      callbacks.onVisible(true);
+      callbacks.onVisible(false);
+      return mode !== "cancel";
+    },
+    developer: {
+      async round(args) {
+        const approved = await args.approve("review preview " + args.task);
+        if (!approved) throw Error("Cancelled");
+        if (mode === "malformed")
+          throw Error("OpenCode did not confirm this task.");
+        if (mode === "abort") {
+          await new Promise((_, reject) =>
+            args.signal.addEventListener("abort", () =>
+              reject(Error("OpenCode stopped.")),
+            ),
+          );
+        }
+        assert.equal(args.edit, false);
+        return {
+          id: "round-id",
+          session: "ses_safe",
+          text: "verified",
+          report: "Verified report for " + args.task,
+          changed: false,
+          proposal: "",
+        };
+      },
+    },
+  });
+  t.after(submit.stop);
+  mode = "cancel";
+  await submit({}, "developer review: inspect draft");
+  assert.equal(submit.last().kind, "note");
+  assert.equal(submit.last().text, "Cancelled");
+  assert.equal(submit.last().notice, undefined);
+  await submit({}, "prepare report");
+  assert.match(submit.last().text, /developer review/);
+
+  mode = "malformed";
+  await submit({}, "developer review: inspect draft");
+  assert.equal(submit.last().kind, "reply");
+  assert.match(submit.last().text, /No verified report/);
+
+  mode = "ok";
+  await submit({}, "developer review: inspect draft");
+  const first = submit.last();
+  assert.equal(first.kind, "report");
+  assert.match(first.text.text, /Verified report for inspect draft/);
+  await submit({}, "prepare report");
+  assert.deepEqual(submit.last().text, first.text);
+  await submit.action("copy-report:forged");
+  assert.deepEqual(copied, []);
+
+  await submit({}, "developer review: inspect another draft");
+  const second = submit.last();
+  assert.notEqual(second.text.id, first.text.id);
+  await submit.action("copy-report:" + first.text.id);
+  assert.deepEqual(copied, []);
+  await submit.action("copy-report:" + second.text.id);
+  await submit.action("copy-report:" + second.text.id);
+  assert.deepEqual(copied, [second.text.text]);
+
+  mode = "nodialog";
+  await submit({}, "developer edit: change draft");
+  assert.equal(submit.last().kind, "note");
+  assert.equal(submit.last().text, "Cancelled");
+  await submit({}, "prepare report");
+  assert.match(submit.last().text, /developer review/);
+
+  mode = "abort";
+  const pending = submit({}, "developer review: slow draft");
+  await tick();
+  submit.stop();
+  await pending;
+  await submit({}, "prepare report");
+  assert.match(submit.last().text, /developer review/);
+  assert.deepEqual(previews, [
+    "review preview inspect draft",
+    "review preview inspect draft",
+    "review preview inspect draft",
+    "review preview inspect another draft",
+    "review preview slow draft",
+  ]);
+});
+
+test("the Windows emergency shortcut is validated, kept on conflict and replaced only after saving", async (t) => {
+  const { Hotkey } = require("../app/hotkey");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aura-emergency-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const configPath = path.join(dir, "preferences.json");
+  fs.writeFileSync(configPath, "{}");
+  const held = new Map();
+  const taken = new Set(["Control+Shift+F11"]);
+  const keys = {
+    held,
+    register: (key, fn) =>
+      !taken.has(key) && !held.has(key) && !!held.set(key, fn),
+    unregister: (key) => held.delete(key),
+    isRegistered: (key) => held.has(key),
+  };
+  let stops = 0;
+  const emergency = new Hotkey(keys, () => stops++, { platform: "win32" });
+  assert.equal(await emergency.start("Control+Shift+F12"), "Control+Shift+F12");
+  const send = loadCommand(t, null, {}, null, {
+    platform: "win32",
+    configPath,
+    emergency,
+  });
+  t.after(send.stop);
+  await send({}, "stop shortcut");
+  assert.equal(send.last().kind, "reply");
+  assert.equal(send.last().text, "Emergency stop: Control+Shift+F12");
+  for (const value of [
+    "Control+Shift+F8",
+    "Shift+A",
+    "Control+Shift+F11",
+    "not a shortcut",
+  ]) {
+    await send({}, "stop shortcut " + value);
+    assert.equal(send.last().kind, "note", value);
+    assert.equal(emergency.current, "Control+Shift+F12");
+    assert.deepEqual([...held.keys()], ["Control+Shift+F12"]);
+    assert.deepEqual(JSON.parse(fs.readFileSync(configPath, "utf8")), {});
+  }
+  await send({}, "stop shortcut Control+Shift+F10");
+  assert.equal(send.last().text, "Emergency stop: Control+Shift+F10");
+  assert.equal(emergency.current, "Control+Shift+F10");
+  assert.deepEqual([...held.keys()], ["Control+Shift+F10"]);
+  assert.equal(
+    JSON.parse(fs.readFileSync(configPath, "utf8")).emergencyShortcut,
+    "Control+Shift+F10",
+  );
+  held.get("Control+Shift+F10")();
+  assert.equal(stops, 1);
+  // A restart selects the saved shortcut.
+  held.clear();
+  const again = new Hotkey(keys, () => {}, { platform: "win32" });
+  assert.equal(
+    await again.start(
+      JSON.parse(fs.readFileSync(configPath, "utf8")).emergencyShortcut,
+    ),
+    "Control+Shift+F10",
+  );
+});
+
+test("history is opt-in and restart restores summaries without replay or prompt text", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aura-restart-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const configPath = path.join(dir, "preferences.json");
+  fs.writeFileSync(configPath, "{}");
+  const open = () =>
+    loadCommand(t, null, {}, null, { platform: "win32", configPath });
+  const send = open();
+  t.after(send.stop);
+  await send({}, "manual reply: private example");
+  assert.equal(fs.readFileSync(configPath, "utf8"), "{}");
+  await send({}, "history on");
+  await send({}, "manual reply: private example");
+  const saved = fs.readFileSync(configPath, "utf8");
+  assert.ok(!saved.includes("private example"));
+  const restarted = open();
+  t.after(restarted.stop);
+  assert.equal(restarted.last(), undefined);
+  await restarted({}, "task history");
+  assert.match(restarted.last().text, /Manual reply for ChatGPT/);
+  await restarted({}, "forget history");
+  assert.ok(!JSON.parse(fs.readFileSync(configPath, "utf8")).taskHistory);
+});
+
+test("history exports only validated summaries, limits entries and revokes old copy buttons", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aura-summaries-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const configPath = path.join(dir, "preferences.json");
+  const saved = () => JSON.parse(fs.readFileSync(configPath, "utf8"));
+  const copied = [];
+  fs.writeFileSync(
+    configPath,
+    JSON.stringify({
+      historyEnabled: true,
+      taskHistory: [
+        { time: 1, category: "Font size", text: "private" },
+        { time: -1, category: "OpenCode" },
+        { time: Date.now() + 60000, category: "OpenCode" },
+        { time: 1, category: "private" },
+        null,
+      ],
+    }),
+  );
+  const send = loadCommand(t, null, {}, null, {
+    platform: "win32",
+    argv: ["Aura.exe", "--local-only"],
+    configPath,
+    clipboard: {
+      write: async (items) => copied.push(items[0].items["text/plain"]),
+    },
+  });
+  t.after(send.stop);
+  await send({}, "export history");
+  const exported = send.last().text;
+  assert.equal(exported.text, "1970-01-01T00:00:00.001Z · Font size");
+  assert.deepEqual(copied, []);
+  for (let i = 0; i < 21; i++) await send({}, "manual reply: private " + i);
+  assert.equal(saved().taskHistory.length, 20);
+  assert.doesNotMatch(JSON.stringify(saved()), /private|Font size/);
+  await send({}, "export history");
+  const current = send.last().text;
+  await send.action("copy-report:" + exported.id);
+  await send.action("copy-report:" + current.id);
+  await send.action("copy-report:" + current.id);
+  assert.deepEqual(copied, [current.text]);
+  assert.equal(current.text.split("\n").length, 20);
+  await send({}, "clear history");
+  assert.equal(saved().historyEnabled, true);
+  assert.equal(saved().taskHistory, undefined);
+  await send({}, "manual reply: private");
+  assert.equal(saved().taskHistory.length, 1);
+  await send({}, "history off");
+  assert.equal(saved().historyEnabled, false);
+  assert.equal(saved().taskHistory, undefined);
+});
+
+test("a repeated Windows model pause ends the request and cannot queue more Carry on attempts", async (t) => {
+  const attempts = [];
+  const submit = loadCommand(
+    t,
+    class {
+      constructor(_, callbacks) {
+        this.callbacks = callbacks;
+      }
+      async ask(text) {
+        attempts.push(text);
+        this.callbacks.error("Paused · The target changed. Ask again.");
+      }
+      close() {}
+    },
+    { active: () => 42 },
+    undefined,
+    { platform: "win32" },
+  );
+  t.after(submit.stop);
+  await submit({}, "Find the playback controls");
+  assert.equal(submit.last().notice.right.act, "carry");
+  await submit.action("carry");
+  assert.equal(submit.last().notice.right.act, "dismiss");
+  await submit.action("carry");
+  await submit.retry();
+  assert.equal(attempts.length, 2);
+});
+
+test("Spotify song requests use one reviewed search and play, never a model or Carry on", async (t) => {
+  let active = 42,
+    clicks = 0,
+    scenario = "success",
+    reviews = 0;
+  const events = [];
+  const send = loadCommand(
+    t,
+    class {
+      ask() {
+        events.push("model");
+        return Promise.resolve();
+      }
+    },
+    {
+      active: () => active,
+      typing: () => false,
+      pressing: () => false,
+      clicks: () => clicks,
+      strokes: () => 0,
+    },
+    undefined,
+    {
+      platform: "win32",
+      reviewMode: "matters",
+      frontApp: () => ({ id: active === 43 ? "Spotify.exe" : "Editor.exe" }),
+      openSpotify: async () => {
+        events.push("open");
+        active = 43;
+      },
+      approve: async (proposal, _, callbacks) => {
+        reviews++;
+        assert.equal(proposal.hand, true);
+        assert.deepEqual(proposal.step, {
+          action: "spotify",
+          text: "Vibe Venuma",
+        });
+        if (scenario === "cancel") return false;
+        if (scenario === "unattributed") return true;
+        callbacks.onClick(true);
+        clicks += scenario === "extra" ? 2 : 1;
+        return true;
+      },
+      access: {
+        close() {},
+        async run(method, opts) {
+          if (scenario === "switch" && method === "spotifyPlay") active = 44;
+          if (scenario === "stop" && method === "spotifyPlay") send.stop();
+          if (!(await opts.check())) return false;
+          events.push([method, opts.title, opts.handle]);
+          if (scenario === "missing" && method === "spotifyPlay") return false;
+          return method === "spotifySearch"
+            ? "a".repeat(64)
+            : opts.window === "a".repeat(64);
+        },
+      },
+    },
+  );
+  t.after(send.stop);
+  const input = "Go Spotify and play Vibe Venuma song.";
+  await send({}, input);
+  const expected = [
+    "open",
+    ["spotifySearch", "Vibe Venuma", 43],
+    ["spotifyResults", "Vibe Venuma", 43],
+    ["spotifyPlay", "Vibe Venuma", 43],
+  ];
+  assert.deepEqual(events, expected);
+  assert.match(send.last().text, /Playing.*Vibe Venuma/);
+  for (scenario of [
+    "cancel",
+    "unattributed",
+    "extra",
+    "missing",
+    "switch",
+    "stop",
+  ]) {
+    events.length = 0;
+    active = 42;
+    await send({}, input);
+    await send.action("carry");
+    await send.retry();
+    const count =
+      scenario === "missing"
+        ? 4
+        : ["switch", "stop"].includes(scenario)
+          ? 3
+          : 0;
+    assert.deepEqual(events, expected.slice(0, count), scenario);
+    assert.notEqual(send.last()?.notice?.right?.act, "carry");
+  }
+  assert.equal(reviews, 7);
+});
+
+test("Windows font guide and follow-up stay local and verify the actual value", async (t) => {
+  let calls = 0;
+  let active = 42;
+  const writes = [],
+    marks = [];
+  const field = {
+    window: "a".repeat(64),
+    id: "b".repeat(64),
+    pid: 42,
+    value: 11,
+    x: 25,
+    y: 50,
+    width: 60,
+    height: 20,
+  };
+  const access = {
+    close() {},
+    async run(method, options) {
+      if (method === "font") return { ...field };
+      assert.equal(method, "setFont");
+      assert.equal(options.field.value, field.value);
+      if (!(await options.check())) return false;
+      writes.push(options.size);
+      field.value = options.size;
+      return true;
+    },
+  };
+  const send = loadCommand(
+    t,
+    class {
+      ask() {
+        calls++;
+        return Promise.resolve();
+      }
+    },
+    {
+      active: () => active,
+      typing: () => false,
+      pressing: () => false,
+      strokes: () => 0,
+      clicks: () => 0,
+    },
+    undefined,
+    {
+      platform: "win32",
+      reviewMode: "matters",
+      access,
+      mark: (_, point) => marks.push(point),
+    },
+  );
+  t.after(send.stop);
+  await send({}, "Show me where to change the font.");
+  assert.equal(calls, 0);
+  assert.deepEqual(marks, [{ x: 55, y: 60 }]);
+  assert.deepEqual(writes, []);
+  field.x += 10;
+  await send({}, "Set it to 14.");
+  assert.match(JSON.stringify(send.last()), /14/);
+  await send({}, "Pause font.");
+  assert.match(send.last().text, /paused/i);
+  await send({}, "Resume font.");
+  assert.match(send.last().text, /Font size: 14/);
+  await send({}, "Wait, make that 16");
+  assert.deepEqual(writes, [14, 16]);
+  active = null;
+  await send({}, "Set it to 18.");
+  active = 42;
+  await send({}, "Set it to 19.");
+  assert.deepEqual(writes, [14, 16], "A lost window ends the reference");
+  await send({}, "Where is the font size?");
+  await send({}, "Stop.");
+  await send({}, "Set it to 15.");
+  assert.deepEqual(writes, [14, 16]);
+  assert.equal(calls, 0);
+});
+
+test("Stop invalidates queued Retry and Carry on while a model response is pending", async (t) => {
+  const pending = Promise.withResolvers();
+  const attempts = [];
+  const submit = loadCommand(
+    t,
+    class {
+      constructor(_, callbacks) {
+        this.interrupt = callbacks.cancel;
+      }
+      ask(text) {
+        attempts.push(text);
+        return pending.promise;
+      }
+      close() {}
+    },
+  );
+  t.after(submit.stop);
+  const request = submit({}, "Describe a test document");
+  await tick();
+  submit.stop();
+  const retry = submit.retry();
+  await tick();
+  pending.resolve();
+  await Promise.all([request, retry]);
+  await submit.action("carry");
+  assert.deepEqual(attempts, ["Describe a test document"]);
+});
 
 test("a late typed command failure cannot stop its replacement", async (t) => {
   const attempts = [];
